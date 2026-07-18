@@ -1,0 +1,434 @@
+// =====================================================================
+//  CivicSaathi — Complaint Management ERD (DBML)
+//  Target: https://dbdiagram.io/d  (paste this whole file)
+//  Source: CivicSaathi_UML_Documentation_Styled (1).html (Mermaid class diagram)
+//
+//  Notes:
+//   - Class-table inheritance: base `users` + 1:1 subtype tables.
+//   - Guests live in the customer table (`citizens`) via `customer_ref`
+//     (pattern guest_<uuid>); a new customer row is created per new docket.
+//   - Enum MEMBER VALUES are proposed defaults (the UML named enum TYPES only).
+//   - `tenders`/`projects` retained for fidelity but are OUT-OF-CORE-FLOW.
+// =====================================================================
+
+Project CivicSaathi {
+  database_type: 'PostgreSQL'
+  Note: 'Relational ERD derived from the CivicSaathi UML class diagram, extended for docket numbers, guest submissions, AI-recommended category, AI before/after resolution scoring (separate from the human decision), and unified evidence (text is a form of evidence).'
+}
+
+// ---------------------------------------------------------------------
+//  ENUMS  (member values are proposed defaults — adjust as needed)
+// ---------------------------------------------------------------------
+Enum user_role {
+  CITIZEN
+  DEPARTMENT_OFFICER
+  EXECUTION_TEAM
+  GOVERNMENT_ANALYST
+  ADMIN
+}
+
+Enum account_status {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  PENDING_VERIFICATION
+}
+
+Enum account_type {
+  INDIVIDUAL
+  ORGANIZATION
+  NON_PROFIT
+}
+
+Enum complaint_status {
+  SUBMITTED
+  ACKNOWLEDGED
+  UNDER_REVIEW
+  CONFIRMED
+  ASSIGNED
+  IN_PROGRESS
+  RESOLVED
+  VERIFIED
+  CLOSED
+  REJECTED
+  REOPENED
+}
+
+Enum execution_type {
+  IN_HOUSE
+  CONTRACTOR
+}
+
+Enum evidence_type {
+  TEXT       // a comment is a form of evidence
+  IMAGE
+  VIDEO
+  DOCUMENT
+  AUDIO
+}
+
+Enum evidence_role {
+  SUBMISSION
+  BEFORE_RESOLUTION
+  AFTER_RESOLUTION
+  PROGRESS_PROOF
+  COMMENT
+}
+
+Enum priority_level {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+Enum severity_level {
+  MINOR
+  MODERATE
+  MAJOR
+  SEVERE
+}
+
+Enum work_status {
+  PENDING
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+Enum notification_type {
+  EMAIL
+  SMS
+  PUSH
+  IN_APP
+}
+
+Enum report_type {
+  COMPLAINT_SUMMARY
+  DEPARTMENT_PERFORMANCE
+  SLA_COMPLIANCE
+  WARD_ANALYSIS
+}
+
+Enum export_format {
+  PDF
+  CSV
+  XLSX
+}
+
+Enum frequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+}
+
+Enum ai_verdict {
+  MATCH
+  PARTIAL_MATCH
+  MISMATCH
+}
+
+Enum final_decision {
+  PENDING
+  APPROVED
+  REJECTED
+  REWORK_REQUIRED
+}
+
+Enum tender_status {
+  DRAFT
+  PUBLISHED
+  CLOSED
+  AWARDED
+  CANCELLED
+}
+
+Enum project_status {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  ON_HOLD
+  CANCELLED
+}
+
+// =====================================================================
+//  USER DOMAIN  (class-table inheritance)
+// =====================================================================
+Table users {
+  user_id       int           [pk, increment]
+  full_name     varchar
+  email         varchar       [not null, unique, note: 'candidate key; also the guest email the docket is mailed to']
+  phone_number  varchar
+  password_hash varchar       [note: 'NULL for guest accounts']
+  role          user_role     [not null]
+  status        account_status [not null, default: 'ACTIVE']
+  created_at    timestamp     [not null, default: `now()`]
+  Note: 'Abstract base of the user hierarchy. Subtype rows share this PK.'
+}
+
+Table citizens {
+  user_id           int          [pk, note: 'PK = FK to users (1:1 subtype)']
+  customer_ref      varchar      [not null, unique, note: 'Unified id for both types: CUST-000123 or guest_<uuid>']
+  is_guest          boolean      [not null, default: false]
+  account_type      account_type [not null, default: 'INDIVIDUAL']
+  organization_name varchar      [note: 'set when account_type is ORGANIZATION / NON_PROFIT']
+  address           varchar
+  ward              varchar
+  gps_enabled       boolean      [default: false]
+  Note: 'The customer table. Registered citizens, organizations, non-profits, AND guests all live here (guests get a generated customer_ref, new row per docket).'
+}
+
+Table department_officers {
+  user_id       int     [pk]
+  employee_id   varchar [not null, unique]
+  designation   varchar
+  department_id int     [not null]
+}
+
+Table execution_teams {
+  user_id          int            [pk]
+  team_id          varchar        [not null, unique]
+  team_type        execution_type [not null, note: 'IN_HOUSE supervisor vs CONTRACTOR company']
+  specialization   varchar
+  current_workload int            [default: 0]
+}
+
+Table government_analysts {
+  user_id     int     [pk]
+  employee_id varchar [not null, unique]
+  jurisdiction varchar
+}
+
+Table user_sessions {
+  session_id  varchar   [pk]
+  user_id     int       [not null]
+  token       varchar   [not null]
+  login_time  timestamp [not null, default: `now()`]
+  expiry_time timestamp
+  Note: 'Weak entity — existence-dependent on users (owns).'
+}
+
+// =====================================================================
+//  COMPLAINT DOMAIN
+// =====================================================================
+Table complaint_categories {
+  category_id   int     [pk, increment]
+  category_name varchar [not null, unique]
+}
+
+Table complaints {
+  complaint_id            int              [pk, increment]
+  docket_number           varchar          [not null, unique, note: 'Human-readable acknowledgement id; generated for registered AND guest submissions']
+  parent_ticket_number    varchar          [note: 'NULL initially; self-ref to a parent complaint docket_number']
+  citizen_id              int              [not null, note: 'submitter (guest is a citizen row => never null)']
+  category_id             int              [note: 'confirmed category; NULL until classified']
+  AI_recommended_category int              [note: 'AI-suggested category (exact column name); FK to complaint_categories']
+  ai_category_confidence  "decimal(5,2)"   [note: 'AI confidence 0-100 for the recommendation']
+  title                   varchar
+  description             text
+  status                  complaint_status [not null, default: 'SUBMITTED']
+  submission_date         timestamp        [not null, default: `now()`]
+  resolution_date         timestamp
+  created_at              timestamp        [not null, default: `now()`]
+
+  Indexes {
+    docket_number [unique]
+    citizen_id
+    status
+  }
+}
+
+Table complaint_locations {
+  location_id  int            [pk, increment]
+  complaint_id int            [not null, unique, note: '1:1 composition — one location per complaint']
+  latitude     "decimal(9,6)"
+  longitude    "decimal(9,6)"
+  address      varchar
+  ward         varchar
+  district     varchar
+  Note: 'Weak entity (composition). Composite location attribute decomposed into columns.'
+}
+
+Table evidence {
+  evidence_id   int           [pk, increment]
+  complaint_id  int           [not null, note: 'which complaint this evidence belongs to']
+  work_order_id int           [note: 'set for progress / after-resolution proof']
+  evidence_type evidence_type [not null]
+  evidence_role evidence_role [not null, default: 'SUBMISSION']
+  media_url     varchar       [note: 'NULL when evidence_type = TEXT']
+  text_content  text          [note: 'used when evidence_type = TEXT (e.g. a comment)']
+  uploaded_by   int           [note: 'FK to users; NULL if system-generated']
+  uploaded_at   timestamp     [not null, default: `now()`, note: 'timestamp it entered the system']
+  Note: 'Unified evidence store (= UML Media, extended). A text comment is evidence with evidence_type = TEXT.'
+
+  Indexes {
+    complaint_id
+    (complaint_id, evidence_role)
+  }
+}
+
+Table assignments {
+  assignment_id int            [pk, increment]
+  complaint_id  int            [not null]
+  department_id int            [not null, note: 'assigned to']
+  assigned_by   int            [note: 'FK to department_officers (assigned by)']
+  priority      priority_level [not null, default: 'MEDIUM']
+  severity      severity_level [not null, default: 'MODERATE']
+  assigned_date timestamp      [not null, default: `now()`]
+  deadline      timestamp
+  Note: 'Associative entity resolving Complaint x Department x Officer.'
+}
+
+Table work_orders {
+  work_order_id       int         [pk, increment]
+  assignment_id       int         [not null]
+  execution_team_id   int         [note: 'FK to execution_teams (supervisor / contract company)']
+  work_status         work_status [not null, default: 'PENDING']
+  scheduled_date      timestamp
+  completion_deadline timestamp
+  completed_at        timestamp
+}
+
+Table complaint_status_history {
+  history_id   int              [pk, increment]
+  complaint_id int              [not null]
+  old_status   complaint_status [note: 'NULL for the first transition']
+  new_status   complaint_status [not null]
+  remarks      varchar
+  updated_by   int              [not null, note: 'FK to users']
+  updated_at   timestamp        [not null, default: `now()`]
+  Note: 'Weak entity — audit trail of status transitions per complaint.'
+}
+
+Table resolution_verification {
+  verification_id   int            [pk, increment]
+  complaint_id      int            [not null]
+  work_order_id     int
+  before_evidence_id int           [note: 'FK to evidence (submission / before image)']
+  after_evidence_id  int           [note: 'FK to evidence (execution proof / after image)']
+  ai_match_score    "decimal(5,2)" [note: 'AI score comparing before/after vs description — stored SEPARATELY']
+  ai_verdict        ai_verdict     [note: 'AI-suggested outcome']
+  final_decision    final_decision [not null, default: 'PENDING', note: 'ACTUAL human decision — separate column from the AI score']
+  decided_by        int            [note: 'FK to users (reviewing officer)']
+  decided_at        timestamp
+  created_at        timestamp      [not null, default: `now()`]
+  Note: 'NEW. Associative entity: Complaint x WorkOrder x before/after Evidence. Keeps the AI score and the human decision in distinct columns.'
+}
+
+Table notifications {
+  notification_id   int               [pk, increment]
+  complaint_id      int               [note: 'triggering complaint (nullable for system notices)']
+  recipient_user_id int               [not null, note: 'sent to']
+  type              notification_type [not null]
+  message           varchar
+  is_read           boolean           [not null, default: false]
+  sent_at           timestamp         [not null, default: `now()`]
+}
+
+// =====================================================================
+//  ANALYTICS / ADMINISTRATION DOMAIN
+// =====================================================================
+Table departments {
+  department_id  int     [pk, increment]
+  department_name varchar [not null]
+  contact_number varchar
+  email          varchar
+}
+
+Table reports {
+  report_id     int           [pk, increment]
+  generated_by  int           [not null, note: 'FK to government_analysts']
+  report_type   report_type   [not null]
+  time_period   varchar
+  export_format export_format
+  created_at    timestamp     [not null, default: `now()`]
+}
+
+Table report_schedules {
+  schedule_id int       [pk, increment]
+  report_id   int       [not null]
+  frequency   frequency [not null]
+  next_run    timestamp
+  Note: 'Weak entity — dependent on reports.'
+}
+
+// --- OUT-OF-CORE-FLOW (kept for fidelity to source UML; tender route ignored) ---
+Table tenders {
+  tender_id    int           [pk, increment]
+  created_by   int           [not null, note: 'FK to government_analysts']
+  title        varchar
+  status       tender_status [not null, default: 'DRAFT']
+  publish_date timestamp
+  closing_date timestamp
+  Note: 'OUT-OF-CORE-FLOW'
+}
+
+Table projects {
+  project_id          int            [pk, increment]
+  tender_id           int            [not null]
+  execution_team_id   int            [note: 'executed by']
+  department_id       int            [note: 'supervised by']
+  project_name        varchar
+  status              project_status [not null, default: 'NOT_STARTED']
+  progress_percentage int            [default: 0]
+  Note: 'OUT-OF-CORE-FLOW'
+}
+
+// =====================================================================
+//  RELATIONSHIPS
+// =====================================================================
+// User hierarchy (1:1 subtypes)
+Ref: citizens.user_id - users.user_id
+Ref: department_officers.user_id - users.user_id
+Ref: execution_teams.user_id - users.user_id
+Ref: government_analysts.user_id - users.user_id
+
+// Sessions
+Ref: user_sessions.user_id > users.user_id                       // owns
+
+// Complaint core
+Ref: complaints.citizen_id > citizens.user_id                    // submits
+Ref: complaints.category_id > complaint_categories.category_id   // belongs to (confirmed)
+Ref: complaints.AI_recommended_category > complaint_categories.category_id // AI suggestion
+Ref: complaints.parent_ticket_number > complaints.docket_number  // parent ticket (self, nullable)
+Ref: complaint_locations.complaint_id - complaints.complaint_id  // contains (1:1)
+Ref: evidence.complaint_id > complaints.complaint_id             // contains (1..*)
+Ref: evidence.work_order_id > work_orders.work_order_id
+Ref: evidence.uploaded_by > users.user_id
+
+// Assignment / execution
+Ref: assignments.complaint_id > complaints.complaint_id          // assigned through
+Ref: assignments.department_id > departments.department_id       // assigned to
+Ref: assignments.assigned_by > department_officers.user_id       // assigned by
+Ref: work_orders.assignment_id > assignments.assignment_id       // creates
+Ref: work_orders.execution_team_id > execution_teams.user_id     // assigned to (supervisor/contractor)
+
+// Status history
+Ref: complaint_status_history.complaint_id > complaints.complaint_id // generates
+Ref: complaint_status_history.updated_by > users.user_id            // updated by
+
+// Resolution verification (AI score vs human decision)
+Ref: resolution_verification.complaint_id > complaints.complaint_id
+Ref: resolution_verification.work_order_id > work_orders.work_order_id
+Ref: resolution_verification.before_evidence_id > evidence.evidence_id
+Ref: resolution_verification.after_evidence_id > evidence.evidence_id
+Ref: resolution_verification.decided_by > users.user_id
+
+// Notifications
+Ref: notifications.complaint_id > complaints.complaint_id        // triggers
+Ref: notifications.recipient_user_id > users.user_id             // sent to
+
+// Departments / officers
+Ref: department_officers.department_id > departments.department_id // manages
+
+// Analytics
+Ref: reports.generated_by > government_analysts.user_id          // generates
+Ref: report_schedules.report_id > reports.report_id              // scheduled by
+
+// Out-of-core-flow
+Ref: tenders.created_by > government_analysts.user_id
+Ref: projects.tender_id > tenders.tender_id
+Ref: projects.execution_team_id > execution_teams.user_id
+Ref: projects.department_id > departments.department_id
