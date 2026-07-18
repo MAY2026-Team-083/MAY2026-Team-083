@@ -1,0 +1,482 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>CivicSaathi | Department Officer Dashboard</title>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Google Fonts: Inter -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "tertiary": "#943700",
+                    "surface-tint": "#0053db",
+                    "error": "#ba1a1a",
+                    "secondary": "#505f76",
+                    "tertiary-fixed-dim": "#ffb596",
+                    "surface-container": "#ededf9",
+                    "on-secondary": "#ffffff",
+                    "primary-container": "#2563eb",
+                    "surface-container-lowest": "#ffffff",
+                    "on-surface": "#191b23",
+                    "secondary-fixed": "#d3e4fe",
+                    "tertiary-fixed": "#ffdbcd",
+                    "primary-fixed": "#dbe1ff",
+                    "surface-container-highest": "#e1e2ed",
+                    "primary": "#004ac6",
+                    "on-primary": "#ffffff",
+                    "on-secondary-fixed": "#0b1c30",
+                    "outline-variant": "#c3c6d7",
+                    "on-primary-container": "#eeefff",
+                    "primary-fixed-dim": "#b4c5ff",
+                    "surface-variant": "#e1e2ed",
+                    "error-container": "#ffdad6",
+                    "on-background": "#191b23",
+                    "on-tertiary-fixed-variant": "#7d2d00",
+                    "on-secondary-fixed-variant": "#38485d",
+                    "on-tertiary-fixed": "#360f00",
+                    "surface-container-high": "#e7e7f3",
+                    "surface-bright": "#faf8ff",
+                    "secondary-container": "#d0e1fb",
+                    "inverse-surface": "#2e3039",
+                    "on-surface-variant": "#434655",
+                    "outline": "#737686",
+                    "surface-container-low": "#f3f3fe",
+                    "on-tertiary": "#ffffff",
+                    "on-error": "#ffffff",
+                    "on-error-container": "#93000a",
+                    "inverse-primary": "#b4c5ff",
+                    "background": "#faf8ff",
+                    "inverse-on-surface": "#f0f0fb",
+                    "surface": "#faf8ff",
+                    "on-tertiary-container": "#ffede6",
+                    "secondary-fixed-dim": "#b7c8e1",
+                    "tertiary-container": "#bc4800",
+                    "on-primary-fixed-variant": "#003ea8",
+                    "on-secondary-container": "#54647a",
+                    "surface-dim": "#d9d9e5",
+                    "on-primary-fixed": "#00174b"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "max-width": "1280px",
+                    "sm": "8px",
+                    "lg": "24px",
+                    "margin-desktop": "48px",
+                    "gutter": "16px",
+                    "margin-mobile": "16px",
+                    "xs": "4px",
+                    "md": "16px",
+                    "xl": "32px",
+                    "unit": "8px"
+            },
+            "fontFamily": {
+                    "headline-lg-mobile": ["Inter"],
+                    "display": ["Inter"],
+                    "label-md": ["Inter"],
+                    "body-md": ["Inter"],
+                    "body-sm": ["Inter"],
+                    "title-md": ["Inter"],
+                    "headline-lg": ["Inter"]
+            },
+            "fontSize": {
+                    "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "display": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "title-md": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+                    "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #faf8ff;
+        }
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-auto-rows: minmax(100px, auto);
+            gap: 16px;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .chart-bar {
+            transition: height 1s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-surface">
+<!-- SideNavBar Integration -->
+<nav class="fixed left-0 top-0 h-full flex flex-col h-screen w-64 border-r border-outline-variant bg-surface transition-colors duration-200 ease-in-out z-50">
+<div class="p-lg flex items-center gap-md">
+<div class="w-10 h-10 bg-primary rounded-lg flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">account_balance</span>
+</div>
+<div>
+<h1 class="font-headline-lg text-headline-lg font-bold text-primary">CivicSaathi</h1>
+<p class="text-label-md font-label-md text-on-surface-variant uppercase tracking-wider">City Governance</p>
+</div>
+</div>
+<div class="mt-xl flex-1 px-md space-y-xs">
+<!-- Dashboard (Active) -->
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-primary font-bold border-r-4 border-primary transition-colors duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-md text-label-md">Dashboard</span>
+</a>
+<!-- Complaints -->
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined">description</span>
+<span class="font-label-md text-label-md">Complaints</span>
+</a>
+<!-- Assignments -->
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined">assignment</span>
+<span class="font-label-md text-label-md">Assignments</span>
+</a>
+<!-- Work Orders -->
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined">engineering</span>
+<span class="font-label-md text-label-md">Work Orders</span>
+</a>
+<!-- Analytics -->
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined">analytics</span>
+<span class="font-label-md text-label-md">Analytics</span>
+</a>
+<!-- Reports -->
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined">assessment</span>
+<span class="font-label-md text-label-md">Reports</span>
+</a>
+<!-- Notifications -->
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined">notifications</span>
+<span class="font-label-md text-label-md">Notifications</span>
+</a>
+</div>
+<div class="p-md border-t border-outline-variant">
+<div class="flex items-center gap-md p-sm rounded-lg hover:bg-surface-container cursor-pointer transition-colors">
+<img class="w-10 h-10 rounded-full border border-outline-variant" data-alt="A professional headshot of a middle-aged male government official in a clean, formal navy blue suit. He has a warm yet authoritative expression, posed against a soft-focus office background with natural lighting. The image style is polished and high-quality, aligning with a trustworthy and efficient civic governance brand." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCDkJZx6oLyq1yXxR2vAQru88zwOrDNzdAx5RRCT84NEEXah4H9-0d9c3fQoDyIu8_rhAM5VsfIcnnrcICgoyFu1XrZ1UeJa9AELmTDl9VxeMZLSvXa0L2vs7oNrMfs258AmD7-imoRvP-NTJ6yGBzb24KfhqwT5qPNW9OSQxsVg5uX6JcXC-_Dl8LNU8m5GdCd2BqOoqvf7WF8YXTm6BbSGMXVjlGwlfp-4zbvbtC921mplObxEERU36UXiKZMA2aIWKavGHeDVCOJ">
+<div class="overflow-hidden">
+<p class="font-label-md text-label-md text-on-surface truncate">Officer Rajesh K.</p>
+<p class="text-[10px] text-on-surface-variant truncate">Public Works Dept.</p>
+</div>
+</div>
+</div>
+</nav>
+<!-- Main Content Wrapper -->
+<main class="ml-64 min-h-screen">
+<!-- TopNavBar Integration -->
+<header class="fixed top-0 right-0 w-[calc(100%-16rem)] flex justify-between items-center px-lg py-sm z-40 bg-white border-b border-outline-variant">
+<div class="flex items-center flex-1">
+<div class="relative w-full max-w-md">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
+<input class="w-full pl-10 pr-4 py-2 bg-surface-container-low border border-outline-variant rounded-lg font-body-sm text-body-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all" placeholder="Search complaints, work orders..." type="text">
+</div>
+</div>
+<div class="flex items-center gap-lg">
+<div class="flex items-center gap-md">
+<button class="p-sm text-on-surface-variant hover:bg-surface-container-low rounded-full transition-transform active:scale-90">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="p-sm text-on-surface-variant hover:bg-surface-container-low rounded-full transition-transform active:scale-90">
+<span class="material-symbols-outlined">dark_mode</span>
+</button>
+</div>
+<div class="h-8 w-[1px] bg-outline-variant"></div>
+<div class="flex items-center gap-sm cursor-pointer group">
+<span class="font-title-md text-title-md text-primary font-bold">Profile</span>
+<span class="material-symbols-outlined text-on-surface-variant group-hover:translate-x-1 transition-transform">chevron_right</span>
+</div>
+</div>
+</header>
+<!-- Canvas Area -->
+<div class="mt-20 p-lg max-w-max-width mx-auto">
+<!-- Welcome Header -->
+<div class="mb-xl">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Department Overview</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Real-time governance performance and workload metrics.</p>
+</div>
+<!-- Bento Analytics Grid -->
+<div class="bento-grid mb-xl">
+<!-- Pending Complaints -->
+<div class="col-span-1 bg-white border border-outline-variant p-lg rounded-xl flex flex-col justify-between hover:shadow-md transition-shadow">
+<div class="flex justify-between items-start">
+<div class="p-sm bg-secondary-container rounded-lg">
+<span class="material-symbols-outlined text-on-secondary-container">pending_actions</span>
+</div>
+<span class="text-label-md font-label-md text-secondary">+12% vs last week</span>
+</div>
+<div class="mt-lg">
+<p class="font-label-md text-label-md text-on-surface-variant">Pending Complaints</p>
+<h3 class="font-display text-display text-primary">142</h3>
+</div>
+</div>
+<!-- Overdue -->
+<div class="col-span-1 bg-white border border-outline-variant p-lg rounded-xl flex flex-col justify-between hover:shadow-md transition-shadow">
+<div class="flex justify-between items-start">
+<div class="p-sm bg-error-container rounded-lg">
+<span class="material-symbols-outlined text-error">priority_high</span>
+</div>
+<span class="text-label-md font-label-md text-error">Critical Action</span>
+</div>
+<div class="mt-lg">
+<p class="font-label-md text-label-md text-on-surface-variant">Overdue (SLA)</p>
+<h3 class="font-display text-display text-error">28</h3>
+</div>
+</div>
+<!-- MTTR -->
+<div class="col-span-1 bg-white border border-outline-variant p-lg rounded-xl flex flex-col justify-between hover:shadow-md transition-shadow">
+<div class="flex justify-between items-start">
+<div class="p-sm bg-surface-container rounded-lg">
+<span class="material-symbols-outlined text-primary">timer</span>
+</div>
+<span class="text-label-md font-label-md text-primary">-4h improvement</span>
+</div>
+<div class="mt-lg">
+<p class="font-label-md text-label-md text-on-surface-variant">Avg. Resolution (MTTR)</p>
+<h3 class="font-display text-display text-on-surface">3.2<span class="text-title-md font-title-md"> days</span></h3>
+</div>
+</div>
+<!-- Department Workload -->
+<div class="col-span-1 bg-white border border-outline-variant p-lg rounded-xl flex flex-col justify-between hover:shadow-md transition-shadow">
+<div class="flex justify-between items-start">
+<div class="p-sm bg-tertiary-fixed rounded-lg">
+<span class="material-symbols-outlined text-tertiary">groups</span>
+</div>
+<span class="text-label-md font-label-md text-on-surface-variant">87% Capacity</span>
+</div>
+<div class="mt-lg">
+<p class="font-label-md text-label-md text-on-surface-variant">Dept. Workload</p>
+<div class="flex items-center gap-md mt-sm">
+<div class="flex-1 h-3 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-primary" style="width: 87%"></div>
+</div>
+<span class="font-title-md text-title-md font-bold">87%</span>
+</div>
+</div>
+</div>
+</div>
+<div class="grid grid-cols-12 gap-lg">
+<!-- Chart Section: Daily Volume -->
+<div class="col-span-12 lg:col-span-8 bg-white border border-outline-variant p-lg rounded-xl">
+<div class="flex justify-between items-center mb-xl">
+<div>
+<h4 class="font-title-md text-title-md text-on-surface">Daily Complaint Volume</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Last 14 days activity</p>
+</div>
+<div class="flex gap-sm">
+<button class="px-md py-xs bg-surface-container-low border border-outline-variant rounded-lg text-label-md font-label-md hover:bg-surface-container transition-colors">Download PDF</button>
+<button class="px-md py-xs bg-primary text-on-primary rounded-lg text-label-md font-label-md hover:opacity-90 transition-opacity">Full Report</button>
+</div>
+</div>
+<div class="h-64 flex items-end gap-3 px-md">
+<!-- Chart Bars Simulated -->
+<div class="flex-1 flex flex-col items-center gap-sm">
+<div class="w-full bg-primary-fixed rounded-t-lg chart-bar" style="height: 45%;"></div>
+<span class="text-[10px] text-on-surface-variant font-label-md">Mon</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-sm">
+<div class="w-full bg-primary-fixed rounded-t-lg chart-bar" style="height: 60%;"></div>
+<span class="text-[10px] text-on-surface-variant font-label-md">Tue</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-sm">
+<div class="w-full bg-primary rounded-t-lg chart-bar" style="height: 85%;"></div>
+<span class="text-[10px] text-on-surface-variant font-label-md font-bold">Wed</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-sm">
+<div class="w-full bg-primary-fixed rounded-t-lg chart-bar" style="height: 55%;"></div>
+<span class="text-[10px] text-on-surface-variant font-label-md">Thu</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-sm">
+<div class="w-full bg-primary-fixed rounded-t-lg chart-bar" style="height: 40%;"></div>
+<span class="text-[10px] text-on-surface-variant font-label-md">Fri</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-sm">
+<div class="w-full bg-surface-container-highest rounded-t-lg chart-bar" style="height: 20%;"></div>
+<span class="text-[10px] text-on-surface-variant font-label-md">Sat</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-sm">
+<div class="w-full bg-surface-container-highest rounded-t-lg chart-bar" style="height: 15%;"></div>
+<span class="text-[10px] text-on-surface-variant font-label-md">Sun</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-sm">
+<div class="w-full bg-primary-fixed rounded-t-lg chart-bar" style="height: 50%;"></div>
+<span class="text-[10px] text-on-surface-variant font-label-md">Mon</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-sm">
+<div class="w-full bg-primary-fixed rounded-t-lg chart-bar" style="height: 70%;"></div>
+<span class="text-[10px] text-on-surface-variant font-label-md">Tue</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-sm">
+<div class="w-full bg-primary rounded-t-lg chart-bar" style="height: 95%;"></div>
+<span class="text-[10px] text-on-surface-variant font-label-md">Wed</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-sm">
+<div class="w-full bg-primary-fixed rounded-t-lg chart-bar" style="height: 65%;"></div>
+<span class="text-[10px] text-on-surface-variant font-label-md">Thu</span>
+</div>
+<div class="flex-1 flex flex-col items-center gap-sm">
+<div class="w-full bg-primary-fixed rounded-t-lg chart-bar" style="height: 50%;"></div>
+<span class="text-[10px] text-on-surface-variant font-label-md">Fri</span>
+</div>
+</div>
+</div>
+<!-- High Priority List -->
+<div class="col-span-12 lg:col-span-4 bg-white border border-outline-variant rounded-xl overflow-hidden flex flex-col">
+<div class="p-lg border-b border-outline-variant bg-surface-container-low flex justify-between items-center">
+<h4 class="font-title-md text-title-md text-on-surface">High Priority</h4>
+<span class="bg-error text-on-primary px-sm py-[2px] rounded-full text-[10px] font-bold uppercase tracking-widest">Action Needed</span>
+</div>
+<div class="flex-1 overflow-y-auto max-h-[400px] hide-scrollbar">
+<!-- Item 1 -->
+<div class="p-md border-b border-outline-variant hover:bg-surface-container-low transition-colors cursor-pointer group">
+<div class="flex justify-between mb-xs">
+<span class="font-label-md text-label-md text-error flex items-center gap-xs">
+<span class="w-2 h-2 rounded-full bg-error"></span> Critical
+                                </span>
+<span class="text-[11px] text-on-surface-variant font-medium">#COMP-4291</span>
+</div>
+<h5 class="font-body-md text-body-md font-bold text-on-surface group-hover:text-primary transition-colors">Sewage Leak: Sector 42 Market</h5>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-1">Major leakage reported near main entrance...</p>
+<div class="mt-md flex justify-between items-center">
+<div class="flex -space-x-2">
+<img class="w-7 h-7 rounded-full border-2 border-white" data-alt="A portrait of a male field supervisor in a high-visibility vest and hard hat, set against an outdoor urban construction site during daylight. The lighting is crisp and the tone is professional, emphasizing civic maintenance and infrastructure." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCrGBe1aMimjbd38DFNsZnc3ju6E9EpXmVjfEPGi8prXWkJIEt7jEQelawF6x8Wa9KAl4m6TgyDxN378RHDYG0-f7k6RgEvMnQT__m_1DRh9E0pWholmOMIZlV77Zu-fc4XveTBielFC1TcdmqhT50HyNjvPesA8QXwtfs86zEwIUQ-j4uVhzqfjuR9-9wzo9eQDxTfqK8wYoA0gys0Sas0phEDtVXtnLoSaV-zbWosqc8z4evPNvEf5UqgXj4pjW5wemnv3k9rApXU">
+<div class="w-7 h-7 rounded-full bg-surface-container-highest border-2 border-white flex items-center justify-center text-[10px] font-bold">+3</div>
+</div>
+<button class="text-primary font-label-md text-label-md hover:underline">Assign Now</button>
+</div>
+</div>
+<!-- Item 2 -->
+<div class="p-md border-b border-outline-variant hover:bg-surface-container-low transition-colors cursor-pointer group">
+<div class="flex justify-between mb-xs">
+<span class="font-label-md text-label-md text-tertiary flex items-center gap-xs">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span> High
+                                </span>
+<span class="text-[11px] text-on-surface-variant font-medium">#COMP-3820</span>
+</div>
+<h5 class="font-body-md text-body-md font-bold text-on-surface group-hover:text-primary transition-colors">Street Light Outage: 12th Cross</h5>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-1">Dark zone reported by residents association...</p>
+<div class="mt-md flex justify-between items-center">
+<div class="flex -space-x-2">
+<div class="w-7 h-7 rounded-full bg-outline-variant border-2 border-white flex items-center justify-center">
+<span class="material-symbols-outlined text-[14px]">person</span>
+</div>
+</div>
+<button class="text-primary font-label-md text-label-md hover:underline">Assign Now</button>
+</div>
+</div>
+<!-- Item 3 -->
+<div class="p-md hover:bg-surface-container-low transition-colors cursor-pointer group">
+<div class="flex justify-between mb-xs">
+<span class="font-label-md text-label-md text-tertiary flex items-center gap-xs">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span> High
+                                </span>
+<span class="text-[11px] text-on-surface-variant font-medium">#COMP-4102</span>
+</div>
+<h5 class="font-body-md text-body-md font-bold text-on-surface group-hover:text-primary transition-colors">Illegal Dumping: Green Park</h5>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-1">Industrial waste found at park periphery...</p>
+<div class="mt-md flex justify-between items-center">
+<div class="flex -space-x-2">
+<img class="w-7 h-7 rounded-full border-2 border-white" data-alt="A portrait of a female environmental officer wearing a professional corporate shirt with a civic department badge. She has a focused, reliable expression. The background is a clean, modern office environment with soft window light." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBCUDILIk7MO_I468Ll_qOdBCH9gABQCEXkP2ufzrtaaD16ims0jmQA7RS9vKESQX_lx8W-uwTe7JG_kO48p5guKmNCqBVIz3a5PVQsC2OFjuisaE2dOQt32cXY-9kg5MM-m-yjaCpJ11kN-gxrIDT3MptBdyi_oEs1sNhwKejhrTEoepSTNqkQthyuucgCtSxk5q3w_TE3gACyObiSLc94CJpHVH6Xb6b1byyVrK7AYqeVuxkeYJKh45M8x4s6Od4qIi5I1Y3_qaHP">
+</div>
+<button class="text-primary font-label-md text-label-md hover:underline">Assign Now</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Quick Navigation Shortcuts -->
+<div class="mt-xl grid grid-cols-1 md:grid-cols-3 gap-lg">
+<a class="group relative overflow-hidden bg-primary p-lg rounded-xl text-on-primary flex flex-col justify-between h-40 transition-transform active:scale-[0.98]" href="#">
+<div class="flex justify-between">
+<span class="material-symbols-outlined text-4xl opacity-50">fact_check</span>
+<span class="material-symbols-outlined group-hover:translate-x-2 transition-transform">arrow_forward</span>
+</div>
+<div>
+<h4 class="font-title-md text-title-md font-bold">Complaint Review</h4>
+<p class="text-sm opacity-80">Process new submissions and triage urgency levels.</p>
+</div>
+</a>
+<a class="group relative overflow-hidden bg-white border border-outline-variant p-lg rounded-xl flex flex-col justify-between h-40 transition-transform active:scale-[0.98] hover:bg-surface-container-low" href="#">
+<div class="flex justify-between">
+<span class="material-symbols-outlined text-4xl text-primary opacity-30">engineering</span>
+<span class="material-symbols-outlined text-primary group-hover:translate-x-2 transition-transform">arrow_forward</span>
+</div>
+<div>
+<h4 class="font-title-md text-title-md font-bold text-on-surface">Field Management</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Manage field agents, tools, and schedule dispatch orders.</p>
+</div>
+</a>
+<a class="group relative overflow-hidden bg-white border border-outline-variant p-lg rounded-xl flex flex-col justify-between h-40 transition-transform active:scale-[0.98] hover:bg-surface-container-low" href="#">
+<div class="flex justify-between">
+<span class="material-symbols-outlined text-4xl text-tertiary opacity-30">verified_user</span>
+<span class="material-symbols-outlined text-tertiary group-hover:translate-x-2 transition-transform">arrow_forward</span>
+</div>
+<div>
+<h4 class="font-title-md text-title-md font-bold text-on-surface">Quality Verification</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Review citizen feedback and verify task completions.</p>
+</div>
+</a>
+</div>
+</div>
+<!-- Footer / Feedback Bar -->
+<footer class="p-lg mt-xl bg-surface-container-lowest border-t border-outline-variant flex flex-col md:flex-row justify-between items-center gap-md">
+<p class="font-body-sm text-body-sm text-on-surface-variant">© 2024 CivicSaathi City Governance Platform. All systems operational.</p>
+<div class="flex gap-lg">
+<a class="font-label-md text-label-md text-primary hover:underline" href="#">Help Center</a>
+<a class="font-label-md text-label-md text-primary hover:underline" href="#">Compliance Standards</a>
+<a class="font-label-md text-label-md text-primary hover:underline" href="#">Privacy Policy</a>
+</div>
+</footer>
+</main>
+<!-- Micro-interaction Script -->
+<script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Animate chart bars on load
+            const bars = document.querySelectorAll('.chart-bar');
+            bars.forEach((bar, index) => {
+                const finalHeight = bar.style.height;
+                bar.style.height = '0%';
+                setTimeout(() => {
+                    bar.style.height = finalHeight;
+                }, 100 * index);
+            });
+
+            // Active Tab Switching (Simulated)
+            const navLinks = document.querySelectorAll('nav a');
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    navLinks.forEach(l => {
+                        l.classList.remove('text-primary', 'font-bold', 'border-r-4', 'border-primary');
+                        l.classList.add('text-on-surface-variant', 'hover:bg-surface-container');
+                    });
+                    link.classList.add('text-primary', 'font-bold', 'border-r-4', 'border-primary');
+                    link.classList.remove('text-on-surface-variant', 'hover:bg-surface-container');
+                });
+            });
+        });
+    </script>
+</body></html>
