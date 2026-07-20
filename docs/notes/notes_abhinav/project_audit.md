@@ -519,3 +519,117 @@ and `03_Class_Diagram/04_LLD_and_Class_Diagram/*.md`.
    conflation.**
 6. **8.5 — note the unenforced cross-table integrity rules** for the future DDL/migration pass.
 7. **8.9 — cosmetic** column-naming fix.
+
+---
+
+## Follow-up Audit — 20 July 2026
+
+This follow-up was performed in the requested delivery order (Milestone 1 user stories →
+component design → class diagram/ERD → API catalogue → implementation assets). It does not
+repeat items which are now fixed in the current sources.
+
+### Confirmed resolved / not findings
+
+**F.1 — UserSession multiplicity is already correct.**
+`CivicSaathi_class_diagram.md` models `User "1" --> "0..*" UserSession : owns`, and the ERD has a
+separate `user_sessions` row per `session_id`, linked by `user_id`. This supports one user having
+multiple concurrent or successive sessions; session creation must insert a new row, while logout
+or password reset invalidates the applicable row(s). No class-diagram change is needed.
+
+**F.2 — A complaint can currently be registered without media.**
+The UML relationship is `Complaint "1" *-- "0..*" Media`, and `POST /complaints` explicitly says
+media is optional and may be attached later. This is consistent with Story 1.2's wording (the
+citizen *wants* to upload photos, not that every complaint must have them). Keep it optional so
+non-visual issues can be reported. If the team wants evidence for selected categories, add an
+explicit, category-level policy rather than changing the global cardinality to `1..*`.
+
+### Remaining findings
+
+**F.3 — Tender/Project is wrongly marked `OUT-OF-CORE-FLOW`, and its authority is assigned to the
+wrong role.**
+Milestone 1 Stories 5.6–5.9 explicitly require recurring-issue tendering, tender preparation and
+publication, contractor assignment, and project-progress monitoring. Nevertheless, the ERD,
+API README, and Escalation API label `Tender`/`Project` as "not backed by any Milestone 1 user
+story" and speculative. The same API gives a `GOVERNMENT_ANALYST` authority to create, publish,
+and award tenders, while the class diagram gives `GovernmentAnalyst.createTender()`.
+
+- **Why this matters:** it makes an assessed requirement look optional and grants procurement
+  actions to a reporting/analysis persona. It is also the unresolved clarification raised in the
+  review comment.
+- **Decision and fix:** define the terms once: a **Tender** is the procurement invitation/scope;
+  an awarded tender creates one or more **Projects**, each being the execution-and-monitoring
+  record. Make `DEPARTMENT_OFFICER` (or an explicitly named `NODAL_OFFICER` sub-role) create the
+  tender, prepare/publish it, award it, and supervise the resulting project. Keep
+  `GOVERNMENT_ANALYST` read-only for reports, recommendations, and cross-department monitoring.
+  Remove the `OUT-OF-CORE-FLOW` labels and update the LLD methods, ERD `tenders.created_by`, and
+  the tender/project API authorization consistently. If real procurement approval is deliberately
+  outside the system, add an `approval_reference`/`approved_by` field and say the officer records
+  the approved outcome rather than approving it in CivicSaathi.
+
+**F.4 — The Contractor/Execution Team fix is only partial: a legal contractor organisation is
+still being treated as a user/team.**
+The current documents say `ExecutionTeam` covers in-house crews and contractor crews via
+`ExecutionType`, but the tender award endpoint selects `executionTeamId`. This conflates the
+external vendor that wins a tender with the field workforce that performs a work order. It cannot
+cleanly model one contractor with several crews/users, contractor contact/compliance details, or
+an awarded contractor later deploying a different crew.
+
+- **Recommended durable model:** use `ExecutionProvider` (or `ContractorOrganization`) as the
+  assignment target. It has `providerType {IN_HOUSE, CONTRACTOR}`, organisation/contact details,
+  and, for contractors, tender-award details. Model individual field users/crews separately and
+  link them to the provider. Then `Project -> ExecutionProvider`, while `WorkOrder ->
+  ExecutionTeam/Crew` (optionally through the provider). The logged-in field role remains
+  `EXECUTION_TEAM`; "Contractor" is not a fifth application role.
+- **Minimum Milestone-3 version:** retain the current table/class name but document that one
+  `ExecutionTeam` row represents the provider organisation, add an organisation/contact field,
+  and state that all its workers use accounts scoped to that organisation. Use the terms
+  "contracted execution provider" everywhere; do not alternate between Contractor and Execution
+  Team without this definition.
+
+**F.5 — The Tender data model cannot yet produce the tender document required by Story 5.7.**
+`tenders` contains only title, status, dates, and workload estimate. It has no link to the
+recurring complaint(s), location/ward, category, complaint history, scope, milestones, or award
+record; `projects` has no project timeline/milestones despite Story 5.9 requiring milestone
+reports.
+
+- **Fix:** add a `tender_complaints` junction table (or a documented source-complaint query),
+  a tender scope/location/category snapshot, and `project_milestones` with due date, status,
+  progress, evidence, and reporter. The Tender/Project APIs should expose those fields before
+  this path is claimed to satisfy Stories 5.7–5.9.
+
+**F.6 — API contracts name persisted fields that the ERD does not contain.**
+`POST /assignments/{assignmentId}/work-orders` accepts and returns `instructions`, but
+`work_orders` has no `instructions` column. `POST/PATCH /departments` accepts `description`, but
+`departments` has no `description` column. An implementation following the published APIs will
+either lose those values or need undocumented schema changes.
+
+- **Fix:** add these columns to the ERD (and LLD attributes where appropriate), or remove them
+  from the API contracts. Then make the ERD/LLD/API catalogue a single reviewed change set.
+
+**F.7 — There is no backend implementation despite the API catalogue declaring a concrete stack.**
+The repository has an empty `backend/` directory; `pyproject.toml` declares no dependencies; and
+the frontend consists of standalone HTML prototypes. This is acceptable only if the repository is
+explicitly documentation/prototype-only. It is not currently sufficient to support the declared
+FastAPI + SQLAlchemy + PostgreSQL API surface.
+
+- **Fix:** add a short root README status statement immediately. For implementation, establish a
+  backend application, migrations, authentication/session persistence, object-storage adapter,
+  and a minimal vertical slice (`register/login -> submit complaint -> upload optional media ->
+  officer assignment -> work-order update`). This is the highest implementation risk for the next
+  milestone.
+
+### Resolution record — 20 July 2026
+
+- **F.1:** confirmed resolved; no change required.
+- **F.2:** confirmed as intentional; complaint media remains optional (`0..*`).
+- **F.3/F.5:** Tender and Project remain explicitly `OUT-OF-CORE-FLOW`. Their documents now state
+  that this is an intentional implementation deferral, not a claim that Milestone 1 never
+  mentioned tendering.
+- **F.4:** resolved by standardising the core actor/entity as `ExecutionProvider` and the role as
+  `EXECUTION_PROVIDER`. It means one accountable in-house municipal unit in core flow; contracted
+  providers are reserved for the deferred Tender/Project flow. "Execution Team" and "Contractor"
+  are no longer canonical terms.
+- **F.6:** resolved by adding `work_orders.instructions` and `departments.description` to the ERD,
+  matching the published API and LLD contracts.
+- **F.7:** resolved at documentation level by the root `README.md`, which defines scope,
+  vocabulary, implementation order, contract-change rules, and the first end-to-end smoke test.

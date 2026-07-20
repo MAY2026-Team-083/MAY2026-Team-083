@@ -27,7 +27,7 @@ Authenticate users and authorize access based on their roles.
 
 - Citizen
 - Department Officer
-- Execution Team
+- Execution Provider
 - Government Analyst
 
 ### Input
@@ -64,12 +64,13 @@ Manage user accounts and profile information.
 
 - Citizen
 - Department Officer
-- Execution Team
+- Execution Provider
 - Government Analyst
 
-Note: Execution Team covers both in-house municipal crews and tender-engaged contractor crews
-(distinguished by the `ExecutionType` field — `IN_HOUSE` / `CONTRACTED` — on the `ExecutionTeam`
-class), not a separate "Contractor" role. See `03_Class_Diagram/04_LLD_and_Class_Diagram/00-enums.md`.
+Note: an `ExecutionProvider` is the accountable municipal unit or external organisation that
+receives a work order. The core flow supports `IN_HOUSE` providers. `CONTRACTED` providers are
+reserved for the explicitly out-of-core Tender/Project flow. There is no separate Contractor
+login role or ambiguous legacy field actor.
 
 ### Input
 
@@ -105,7 +106,7 @@ Manage the complete lifecycle of civic complaints.
 
 - Citizen — create, edit (pre-assignment), view own, track
 - Department Officer — view, view history
-- Execution Team — view (read-only, via assigned Work Order)
+- Execution Provider — view (read-only, via assigned Work Order)
 
 Note: routing/priority/severity edits happen in the Complaint Assignment component, not here —
 Complaint Management owns the citizen-submitted record itself, which should stay accountable to
@@ -148,7 +149,7 @@ Manage geographic information associated with complaints.
 ### Users
 
 - Citizen — capture/select location at submission
-- Execution Team — view location (read-only, for site visit)
+- Execution Provider — view location (read-only, for site visit)
 
 ### Input
 
@@ -186,7 +187,7 @@ Manage complaint-related media.
 
 - Citizen — upload (at submission)
 - Department Officer — retrieve (during complaint review)
-- Execution Team — upload (completion proof), retrieve
+- Execution Provider — upload (completion proof), retrieve
 
 ### Input
 
@@ -206,7 +207,7 @@ Authentication & Authorization
 
 ### Purpose
 
-Assign complaints to the appropriate department and execution team.
+Assign complaints to the appropriate department and execution provider.
 
 ### Responsibilities
 
@@ -285,23 +286,23 @@ Manage field execution of assigned complaints.
 ### Responsibilities
 
 - Create work orders
-- Assign execution teams
+- Assign execution providers
 - View assigned work
 - Update work progress
 - Manage deadlines
 - Track overdue work orders
-- Monitor execution team workload
+- Monitor execution provider workload
 - Batch nearby work orders for efficient field visits (`WorkOrderBatch`)
 
 ### Users
 
 - Department Officer — create, assign, manage deadlines, monitor workload, batch
-- Execution Team — view assigned work, update progress
+- Execution Provider — view assigned work, update progress
 
 ### Input
 
 - Complaint assignment
-- Execution team
+- Execution Provider
 - Deadline
 
 ### Output
@@ -332,10 +333,10 @@ Verify completed work before officially closing complaints.
 ### Users
 
 - Department Officer — reviews, approves/rejects, closes
-- Execution Team — read-only visibility into verification outcome; receives "return for
+- Execution Provider — read-only visibility into verification outcome; receives "return for
   correction" notices and re-submits proof
 
-Note: Execution Team is listed here because "Return work for correction" is only a meaningful
+Note: Execution Provider is listed here because "Return work for correction" is only a meaningful
 responsibility if the field team that receives that feedback is a recognized user of this
 component.
 
@@ -377,7 +378,7 @@ Notify stakeholders throughout the complaint lifecycle.
 
 - Citizen
 - Department Officer
-- Execution Team
+- Execution Provider
 - Government Analyst
 
 ### Input
@@ -494,7 +495,7 @@ Users
 │
 ├── Citizen
 ├── Department Officer
-├── Execution Team
+├── Execution Provider
 └── Government Analyst
 │
 ▼
@@ -549,11 +550,11 @@ Work Order Management ──────┤
 1. **Removed the circular dependency** between Work Order Management (§8) and Escalation & Policy
    Management (§12) — the relationship is one-directional (Escalation → Work Order Management),
    matching every flow diagram in the project.
-2. **Resolved the undefined "Contractor" role** — merged into `ExecutionTeam`
-   (`ExecutionType: IN_HOUSE | CONTRACTED`) everywhere it previously appeared as a separate,
+2. **Resolved the undefined "Contractor" role** — merged into `ExecutionProvider`
+   (`ExecutionProviderType: IN_HOUSE | CONTRACTED`) everywhere it previously appeared as a separate,
    unmodeled user (§2, §3).
 3. **Fixed authority-boundary gaps** in the Users lists: added Department Officer to Media
-   Management (§5, needed for complaint review), added Execution Team to Verification & Closure
+   Management (§5, needed for complaint review), added Execution Provider to Verification & Closure
    (§9, needed since "return work for correction" targets them), scoped "manage department
    officers" to Government Analyst instead of an undefined officer sub-role (§7), and clarified
    that Citizen/Officer/Execution-Team each have different levels of access to Complaint

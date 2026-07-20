@@ -28,8 +28,8 @@ so there is no standalone `POST /locations`.
 
 ## GET /complaints/{complaintId}/location
 
-**Auth:** submitting `CITIZEN`; `DEPARTMENT_OFFICER`; `EXECUTION_TEAM` with an active `WorkOrder`
-on the complaint (needed for site-visit navigation, Component Design §4 "Execution Team — view
+**Auth:** submitting `CITIZEN`; `DEPARTMENT_OFFICER`; `EXECUTION_PROVIDER` with an active `WorkOrder`
+on the complaint (needed for site-visit navigation, Component Design §4 "Execution Provider — view
 location (read-only)")
 
 **Response — 200:**

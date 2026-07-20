@@ -38,8 +38,8 @@ SUBMITTED → ACKNOWLEDGED → UNDER_REVIEW → CONFIRMED → ASSIGNED → IN_PR
 - `UNDER_REVIEW` — officer is reviewing before routing.
 - `CONFIRMED` — officer has validated the complaint is legitimate and in-scope.
 - `ASSIGNED` — officer has routed it to a Department (Assignment created).
-- `IN_PROGRESS` — a WorkOrder exists and the Execution Team has started work.
-- `RESOLVED` — Execution Team has uploaded completion proof, awaiting officer verification.
+- `IN_PROGRESS` — a WorkOrder exists and the Execution Provider has started work.
+- `RESOLVED` — Execution Provider has uploaded completion proof, awaiting officer verification.
 - `VERIFIED` — officer has approved the completion proof.
 - `CLOSED` — terminal state after verification.
 - `REJECTED` — officer rejected the complaint itself as invalid/duplicate/out-of-scope during
@@ -84,7 +84,7 @@ Exactly one `Assignment` per `Complaint` must be `OWNER`.
 
 ## UserRole
 
-`CITIZEN`, `DEPARTMENT_OFFICER`, `EXECUTION_TEAM`, `GOVERNMENT_ANALYST` — mirrors the four
+`CITIZEN`, `DEPARTMENT_OFFICER`, `EXECUTION_PROVIDER`, `GOVERNMENT_ANALYST` — mirrors the four
 `User` subclasses; stored redundantly on `User` for fast authorization checks without a join.
 
 ## AccountStatus
@@ -132,24 +132,22 @@ DB-level definition.
 
 `NOT_STARTED → IN_PROGRESS → COMPLETED`
 
-## ExecutionType
+## ExecutionProviderType
 
-`IN_HOUSE`, `CONTRACTED` — see the note in `01-user-domain.md`: CivicSaathi has one field-work
-role, `ExecutionTeam`; `ExecutionType` is how that same class distinguishes an in-house municipal
-crew from an external contractor engaged via a `Tender`/`Project`, instead of modeling
-"Contractor" as a separate, undefined actor.
+`IN_HOUSE`, `CONTRACTED` — CivicSaathi has one field-work role, `EXECUTION_PROVIDER`. An
+`ExecutionProvider` is the accountable organisation or municipal unit that receives work orders,
+not an individual field-worker record. The core flow uses `IN_HOUSE`; `CONTRACTED` is reserved for
+the explicitly deferred Tender/Project flow.
 
 
 #01-user-domain.md
 
 # User Domain Class Diagram
 
-Note: Milestone 1 names the tertiary-tier field role "Ground-level Worker / Field Staff" and
-separately mentions contractors in the context of tendering (EPIC 3 title, Story 5.8). CivicSaathi
-models both as the same `ExecutionTeam` class — an in-house crew and a tender-engaged contractor
-crew both receive `WorkOrder`s and report progress the same way. The `ExecutionType` enum
-(`IN_HOUSE` / `CONTRACTED`) on `ExecutionTeam` is what distinguishes them; there is deliberately no
-separate `Contractor` class or login role.
+Note: the core field-work actor/entity is `ExecutionProvider`: one accountable organisation or
+municipal unit that receives `WorkOrder`s and reports progress. It uses the
+`EXECUTION_PROVIDER` role. `CONTRACTED` providers belong only to the deferred Tender/Project flow;
+there is no separate Contractor class or login role in the core model.
 
 ```mermaid
 classDiagram
@@ -194,10 +192,11 @@ class DepartmentOfficer{
     +closeComplaint()
 }
 
-class ExecutionTeam{
+class ExecutionProvider{
 
-    +String teamID
-    +ExecutionType teamType
+    +String providerID
+    +ExecutionProviderType providerType
+    +String organizationName
     +String specialization
     +int currentWorkload
 
@@ -230,7 +229,7 @@ class UserSession{
 
 User <|-- Citizen
 User <|-- DepartmentOfficer
-User <|-- ExecutionTeam
+User <|-- ExecutionProvider
 User <|-- GovernmentAnalyst
 
 User "1" --> "0..*" UserSession : owns
@@ -390,7 +389,7 @@ WorkOrder --> Notification : triggers
 
 Media --> User : uploaded by
 
-WorkOrder --> ExecutionTeam : assigned to
+WorkOrder --> ExecutionProvider : assigned to
 
 Assignment --> DepartmentOfficer : assigned by
 
@@ -548,13 +547,14 @@ SLAPolicy --> Complaint : flags overdue / chronic
 
 SLAPolicy --> Notification : triggers
 
+%% OUT-OF-CORE-FLOW: Tender/Project are retained as reference only.
 GovernmentAnalyst "1" --> "0..*" Tender : creates
 
 SLAPolicy --> Tender : recommends
 
 Tender "1" --> "1..*" Project : creates
 
-Project --> ExecutionTeam : executed by
+Project --> ExecutionProvider : executed by
 
 Project --> Department : supervised by
 
@@ -615,9 +615,10 @@ class DepartmentOfficer{
     +closeComplaint()
 }
 
-class ExecutionTeam{
-    +String teamID
-    +ExecutionType teamType
+class ExecutionProvider{
+    +String providerID
+    +ExecutionProviderType providerType
+    +String organizationName
     +String specialization
     +int currentWorkload
 
@@ -644,7 +645,7 @@ class UserSession{
 
 User <|-- Citizen
 User <|-- DepartmentOfficer
-User <|-- ExecutionTeam
+User <|-- ExecutionProvider
 User <|-- GovernmentAnalyst
 
 User "1" --> "0..*" UserSession : owns
@@ -834,7 +835,7 @@ Assignment "1" --> "0..*" WorkOrder : creates
 
 WorkOrder "0..*" --> "0..1" WorkOrderBatch : grouped in
 
-WorkOrder --> ExecutionTeam : assigned to
+WorkOrder --> ExecutionProvider : assigned to
 
 Complaint "1" --> "0..*" ComplaintStatusHistory : generates
 
@@ -872,7 +873,7 @@ GovernmentAnalyst --> Tender : creates
 
 Tender "1" --> "1..*" Project : creates
 
-Project --> ExecutionTeam : executed by
+Project --> ExecutionProvider : executed by
 
 Project --> Department : supervised by
 ```
@@ -883,9 +884,9 @@ truth):
 - Restored `DepartmentOfficer.closeComplaint()` and `GovernmentAnalyst.monitorProjects()` — both
   were present in the domain diagrams and in the Component Design responsibilities list, but had
   been dropped here during merging.
-- Renamed `ExecutionTeam.viewAssignments()` back to `viewWorkOrders()` — the relationships in this
-  same diagram say `WorkOrder --> ExecutionTeam : assigned to` and
-  `Assignment --> DepartmentOfficer : assigned by`, i.e. Execution Team works with WorkOrders, not
+- Renamed `ExecutionProvider.viewAssignments()` back to `viewWorkOrders()` — the relationships in this
+  same diagram say `WorkOrder --> ExecutionProvider : assigned to` and
+  `Assignment --> DepartmentOfficer : assigned by`, i.e. Execution Provider works with WorkOrders, not
   Assignments (Assignment is the officer's routing record).
 - `ComplaintStatusHistory`'s generator changed from `WorkOrder` to `Complaint`, matching
   `02-complaint-domain.md` (its `oldStatus`/`newStatus` fields are typed `ComplaintStatus`, which
@@ -921,7 +922,7 @@ Arrange the classes into **five horizontal layers**.
  User
  ├── Citizen
  ├── DepartmentOfficer
- ├── ExecutionTeam
+ ├── ExecutionProvider
  └── GovernmentAnalyst
 
                     UserSession
@@ -979,7 +980,7 @@ Severity
 AssignmentRole
 ComplaintStatus
 WorkStatus
-ExecutionType
+ExecutionProviderType
 NotificationType
 ReportType
 TenderStatus
@@ -1005,7 +1006,7 @@ Citizen
 
 DepartmentOfficer
 
-ExecutionTeam
+ExecutionProvider
 
 GovernmentAnalyst
 ```
@@ -1161,7 +1162,7 @@ Use normal association arrows.
 ```
 Assignment -------- Department
 
-WorkOrder -------- ExecutionTeam
+WorkOrder -------- ExecutionProvider
 
 Notification -------- User
 ```
@@ -1179,7 +1180,7 @@ Citizen
 DepartmentOfficer
       ▲
 
-ExecutionTeam
+ExecutionProvider
       ▲
 
 GovernmentAnalyst
@@ -1270,7 +1271,7 @@ A3 Landscape
 
 Do NOT use A4.
 
-Your diagram contains 21 classes (User, Citizen, DepartmentOfficer, ExecutionTeam,
+Your diagram contains 21 classes (User, Citizen, DepartmentOfficer, ExecutionProvider,
 GovernmentAnalyst, UserSession, Complaint, ComplaintCategory, ComplaintLocation, Media,
 Assignment, WorkOrder, WorkOrderBatch, ComplaintStatusHistory, Notification, Department, Report,
 ReportSchedule, SLAPolicy, Tender, Project) and roughly 30 relationships.
@@ -1286,7 +1287,7 @@ An A4 page will appear crowded and difficult to read.
                    ▲
  ┌──────┬──────────┼──────────┬──────────┐
  │      │          │          │          │
-Citizen Officer ExecutionTeam Analyst
+Citizen Officer ExecutionProvider Analyst
           │
      UserSession
 
@@ -1371,7 +1372,7 @@ Manage user accounts and profile information.
 - User
 - Citizen
 - DepartmentOfficer
-- ExecutionTeam
+- ExecutionProvider
 - GovernmentAnalyst
 
 ### Major Responsibilities
@@ -1493,7 +1494,7 @@ Manage field execution.
 ### Major Responsibilities
 
 - Create Work Order
-- Assign Execution Team
+- Assign Execution Provider
 - Monitor Work
 - Track Deadlines
 - Monitor Workload
@@ -1590,7 +1591,7 @@ Support long-term civic planning.
 | Component | Classes |
 |-----------|----------|
 | Authentication & Authorization | User, UserSession |
-| User Management | User, Citizen, DepartmentOfficer, ExecutionTeam, GovernmentAnalyst |
+| User Management | User, Citizen, DepartmentOfficer, ExecutionProvider, GovernmentAnalyst |
 | Complaint Management | Complaint, ComplaintCategory |
 | Location Management | ComplaintLocation |
 | Media Management | Media |

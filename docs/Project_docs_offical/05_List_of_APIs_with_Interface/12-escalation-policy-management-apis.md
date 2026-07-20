@@ -4,9 +4,9 @@ See `00-README.md` for conventions.
 
 Component purpose (§12): configurable SLA thresholds, overdue/chronic-issue detection, and
 long-term infrastructure planning via tendering. `SLAPolicy` is in core flow (backs Stories 5.2,
-5.5, 5.6). `Tender`/`Project` are **`OUT-OF-CORE-FLOW`** — kept for fidelity to the original UML/
-ERD source but not backed by any Milestone 1 user story (`04_ERD/civicsaath_erd.dbml` header note);
-their endpoints below are marked accordingly and should be treated as lower-priority.
+5.5, 5.6). `Tender`/`Project` are **`OUT-OF-CORE-FLOW`**: although Milestone 1 introduces the
+tendering idea, this project intentionally defers procurement and project execution from the
+core complaint workflow. Their endpoints below are retained as non-implementation reference only.
 
 Work Order Management is **not** a dependency of this component; the relationship is
 one-directional (this component → Work Order Management, via `Tender → Project → WorkOrder`) —
@@ -175,7 +175,7 @@ Draft a tender for external contractor-executed work.
 **Request body:**
 | Field | Type | Required |
 |-------|------|----------|
-| executionTeamId | int | yes |
+| executionProviderId | int | yes |
 | departmentId | int | yes |
 | projectName | string | yes |
 
@@ -213,7 +213,7 @@ Draft a tender for external contractor-executed work.
 
 Update execution progress (`Project.updateProgress()`, `Project.completeProject()`).
 
-**Auth:** assigned `EXECUTION_TEAM`
+**Auth:** assigned `EXECUTION_PROVIDER`
 
 **Request body:**
 | Field | Type | Required | Notes |

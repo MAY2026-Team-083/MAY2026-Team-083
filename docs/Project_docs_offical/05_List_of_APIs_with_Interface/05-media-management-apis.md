@@ -20,7 +20,7 @@ component's workflow, even though they live in the same table.
 Upload an image/video (multipart). Actual bytes go to S3-compatible object storage
 (`03_HLD_Civic_Saathi.md` External Services); this endpoint stores the resulting URL.
 
-**Auth:** submitting `CITIZEN` (at submission, `evidence_role = SUBMISSION`) · `EXECUTION_TEAM`
+**Auth:** submitting `CITIZEN` (at submission, `evidence_role = SUBMISSION`) · `EXECUTION_PROVIDER`
 with an active `WorkOrder` on the complaint (completion proof, `evidence_role = PROGRESS_PROOF`)
 
 **Request body:** `multipart/form-data`
@@ -52,7 +52,7 @@ with an active `WorkOrder` on the complaint (completion proof, `evidence_role = 
 List all image/video media for a complaint.
 
 **Auth:** submitting `CITIZEN`; `DEPARTMENT_OFFICER` (§5 "retrieve, during complaint review");
-`EXECUTION_TEAM` with an active `WorkOrder` on the complaint
+`EXECUTION_PROVIDER` with an active `WorkOrder` on the complaint
 
 **Response — 200:** `data`: array of the `POST` response shape
 

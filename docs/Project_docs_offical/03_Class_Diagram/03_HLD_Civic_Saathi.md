@@ -8,7 +8,7 @@
 │                      PRESENTATION LAYER                              │
 ├──────────────────────────────────────────────────────────────────────┤
 │                                                                      │
-│  Citizen     Department Officer     Execution Team     Analyst        │
+│  Citizen     Department Officer     Execution Provider     Analyst        │
 │                                                                      │
 │          React Web Application / Responsive UI                       │
 │                                                                      │
@@ -151,7 +151,7 @@ Verification
 Escalation & Policy
         │
         ▼
-Tender → Project → Execution Team Work Order
+Tender → Project → Execution Provider Work Order
         │
         ▼
 Work Order Management

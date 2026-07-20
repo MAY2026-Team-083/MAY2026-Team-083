@@ -69,7 +69,7 @@ summary of what was fixed and why.
 <ul>
 <li>Citizen</li>
 <li>Department Officer</li>
-<li>Execution Team</li>
+<li>Execution Provider</li>
 <li>Government Analyst</li>
 </ul>
 <h3>Input</h3>
@@ -100,12 +100,10 @@ summary of what was fixed and why.
 <ul>
 <li>Citizen</li>
 <li>Department Officer</li>
-<li>Execution Team</li>
+<li>Execution Provider</li>
 <li>Government Analyst</li>
 </ul>
-<p>Note: Execution Team covers both in-house municipal crews and tender-engaged contractor crews
-(distinguished by the <code>ExecutionType</code> field — <code>IN_HOUSE</code> / <code>CONTRACTED</code> — on the <code>ExecutionTeam</code>
-class), not a separate &quot;Contractor&quot; role. See <code>03_Class_Diagram/04_LLD_and_Class_Diagram/00-enums.md</code>.</p>
+<p>Note: an <code>ExecutionProvider</code> is the accountable municipal unit or external organisation that receives a work order. The core flow supports <code>IN_HOUSE</code> providers. <code>CONTRACTED</code> providers are reserved for the explicitly out-of-core Tender/Project flow. There is no separate Contractor login role or ambiguous legacy field actor.</p>
 <h3>Input</h3>
 <ul>
 <li>User information</li>
@@ -134,7 +132,7 @@ class), not a separate &quot;Contractor&quot; role. See <code>03_Class_Diagram/0
 <ul>
 <li>Citizen — create, edit (pre-assignment), view own, track</li>
 <li>Department Officer — view, view history</li>
-<li>Execution Team — view (read-only, via assigned Work Order)</li>
+<li>Execution Provider — view (read-only, via assigned Work Order)</li>
 </ul>
 <p>Note: routing/priority/severity edits happen in the Complaint Assignment component, not here —
 Complaint Management owns the citizen-submitted record itself, which should stay accountable to
@@ -172,7 +170,7 @@ the citizen and not be directly editable by the officer or field team.</p>
 <h3>Users</h3>
 <ul>
 <li>Citizen — capture/select location at submission</li>
-<li>Execution Team — view location (read-only, for site visit)</li>
+<li>Execution Provider — view location (read-only, for site visit)</li>
 </ul>
 <h3>Input</h3>
 <ul>
@@ -204,7 +202,7 @@ the citizen and not be directly editable by the officer or field team.</p>
 <ul>
 <li>Citizen — upload (at submission)</li>
 <li>Department Officer — retrieve (during complaint review)</li>
-<li>Execution Team — upload (completion proof), retrieve</li>
+<li>Execution Provider — upload (completion proof), retrieve</li>
 </ul>
 <h3>Input</h3>
 <ul>
@@ -219,7 +217,7 @@ the citizen and not be directly editable by the officer or field team.</p>
 <hr />
 <h2>6. Complaint Assignment Component</h2>
 <h3>Purpose</h3>
-<p>Assign complaints to the appropriate department and execution team.</p>
+<p>Assign complaints to the appropriate department and execution provider.</p>
 <h3>Responsibilities</h3>
 <ul>
 <li>Suggest department (auto-suggested from <code>ComplaintCategory</code> → default-department mapping;
@@ -287,23 +285,23 @@ configuration (admin-level actions)</li>
 <h3>Responsibilities</h3>
 <ul>
 <li>Create work orders</li>
-<li>Assign execution teams</li>
+<li>Assign execution providers</li>
 <li>View assigned work</li>
 <li>Update work progress</li>
 <li>Manage deadlines</li>
 <li>Track overdue work orders</li>
-<li>Monitor execution team workload</li>
+<li>Monitor execution provider workload</li>
 <li>Batch nearby work orders for efficient field visits (<code>WorkOrderBatch</code>)</li>
 </ul>
 <h3>Users</h3>
 <ul>
 <li>Department Officer — create, assign, manage deadlines, monitor workload, batch</li>
-<li>Execution Team — view assigned work, update progress</li>
+<li>Execution Provider — view assigned work, update progress</li>
 </ul>
 <h3>Input</h3>
 <ul>
 <li>Complaint assignment</li>
-<li>Execution team</li>
+<li>Execution Provider</li>
 <li>Deadline</li>
 </ul>
 <h3>Output</h3>
@@ -330,10 +328,10 @@ configuration (admin-level actions)</li>
 <h3>Users</h3>
 <ul>
 <li>Department Officer — reviews, approves/rejects, closes</li>
-<li>Execution Team — read-only visibility into verification outcome; receives &quot;return for
+<li>Execution Provider — read-only visibility into verification outcome; receives &quot;return for
 correction&quot; notices and re-submits proof</li>
 </ul>
-<p>Note: Execution Team is listed here because &quot;Return work for correction&quot; is only a meaningful
+<p>Note: Execution Provider is listed here because &quot;Return work for correction&quot; is only a meaningful
 responsibility if the field team that receives that feedback is a recognized user of this
 component.</p>
 <h3>Input</h3>
@@ -370,7 +368,7 @@ component.</p>
 <ul>
 <li>Citizen</li>
 <li>Department Officer</li>
-<li>Execution Team</li>
+<li>Execution Provider</li>
 <li>Government Analyst</li>
 </ul>
 <h3>Input</h3>
@@ -470,7 +468,7 @@ dependency — see the corrected §8 above and <code>03_Class_Diagram/02_Compone
 │
 ├── Citizen
 ├── Department Officer
-├── Execution Team
+├── Execution Provider
 └── Government Analyst
 │
 ▼
@@ -523,11 +521,11 @@ Work Order Management ──────┤
 <li><strong>Removed the circular dependency</strong> between Work Order Management (§8) and Escalation &amp; Policy
 Management (§12) — the relationship is one-directional (Escalation → Work Order Management),
 matching every flow diagram in the project.</li>
-<li><strong>Resolved the undefined &quot;Contractor&quot; role</strong> — merged into <code>ExecutionTeam</code>
-(<code>ExecutionType: IN_HOUSE | CONTRACTED</code>) everywhere it previously appeared as a separate,
+<li><strong>Resolved the undefined &quot;Contractor&quot; role</strong> — merged into <code>ExecutionProvider</code>
+(<code>ExecutionProviderType: IN_HOUSE | CONTRACTED</code>) everywhere it previously appeared as a separate,
 unmodeled user (§2, §3).</li>
 <li><strong>Fixed authority-boundary gaps</strong> in the Users lists: added Department Officer to Media
-Management (§5, needed for complaint review), added Execution Team to Verification &amp; Closure
+Management (§5, needed for complaint review), added Execution Provider to Verification &amp; Closure
 (§9, needed since &quot;return work for correction&quot; targets them), scoped &quot;manage department
 officers&quot; to Government Analyst instead of an undefined officer sub-role (§7), and clarified
 that Citizen/Officer/Execution-Team each have different levels of access to Complaint

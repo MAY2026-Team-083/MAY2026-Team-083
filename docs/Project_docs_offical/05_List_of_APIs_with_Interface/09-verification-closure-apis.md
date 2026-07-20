@@ -17,10 +17,10 @@ before/after-evidence + human-decision record (the AI columns on it are `OUT-OF-
 
 ## POST /work-orders/{workOrderId}/completion-proof
 
-Execution team uploads before/after evidence and marks the work order `COMPLETED`. Moves the
+Execution Provider uploads before/after evidence and marks the work order `COMPLETED`. Moves the
 parent complaint's status `IN_PROGRESS → RESOLVED`.
 
-**Auth:** assigned `EXECUTION_TEAM`
+**Auth:** assigned `EXECUTION_PROVIDER`
 
 **Request body:** `multipart/form-data`
 | Field | Type | Required | Notes |
@@ -40,7 +40,7 @@ parent complaint's status `IN_PROGRESS → RESOLVED`.
 ```
 (`work_orders.work_status` → `COMPLETED`, `complaints.status` → `RESOLVED`)
 
-**Traces to:** LLD `WorkOrder.completeWork()`, `ExecutionTeam.uploadCompletionProof()` · ERD
+**Traces to:** LLD `WorkOrder.completeWork()`, `ExecutionProvider.uploadCompletionProof()` · ERD
 `work_orders`, `resolution_verification`, `evidence` (`evidence_role = AFTER_RESOLUTION`)
 
 ---
@@ -49,7 +49,7 @@ parent complaint's status `IN_PROGRESS → RESOLVED`.
 
 Fetch the verification record (review queue item for the officer).
 
-**Auth:** `DEPARTMENT_OFFICER`; assigned `EXECUTION_TEAM` (read-only outcome visibility, §9 note)
+**Auth:** `DEPARTMENT_OFFICER`; assigned `EXECUTION_PROVIDER` (read-only outcome visibility, §9 note)
 
 **Response — 200:** same shape as the `POST completion-proof` response, plus `decidedBy`,
 `decidedAt`
@@ -67,7 +67,7 @@ Officer approves the completion proof. Moves complaint `RESOLVED → VERIFIED`.
 **Request body:** `remarks` (string, optional)
 
 **Response — 200:** verification record with `finalDecision = APPROVED`, `decidedBy`, `decidedAt`
-set; triggers `event_type = COMPLAINT_VERIFIED` notification to the citizen and execution team
+set; triggers `event_type = COMPLAINT_VERIFIED` notification to the citizen and execution provider
 
 **Errors:** `409` parent work order `work_status != COMPLETED`
 
@@ -86,10 +86,10 @@ Officer rejects the completion proof and sends it back for correction (Story 3.6
 **Request body:**
 | Field | Type | Required | Notes |
 |-------|------|----------|-------|
-| remarks | string | yes | reason for return — shown to the execution team |
+| remarks | string | yes | reason for return — shown to the execution provider |
 
 **Response — 200:** verification record with `finalDecision = REWORK_REQUIRED`; work order
-`workStatus = RETURNED`; triggers a notification to the execution team
+`workStatus = RETURNED`; triggers a notification to the execution provider
 
 **Errors:** `409` parent work order `work_status != COMPLETED`
 

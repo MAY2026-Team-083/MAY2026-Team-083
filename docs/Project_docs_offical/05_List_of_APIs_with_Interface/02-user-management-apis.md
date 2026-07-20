@@ -6,11 +6,11 @@ Component purpose (§2): manage user accounts and profile information for all fo
 self-registration is the only *self-service* account creation; `DEPARTMENT_OFFICER` accounts are
 created by a `GOVERNMENT_ANALYST` via
 [07-department-management-apis.md](07-department-management-apis.md) (Component Design §7 —
-"manage department officers"), and `EXECUTION_TEAM`/`GOVERNMENT_ANALYST` accounts are provisioned
+"manage department officers"), and `EXECUTION_PROVIDER`/`GOVERNMENT_ANALYST` accounts are provisioned
 the same admin way (out of scope for citizen-facing APIs).
 
-**Traces to (component-level):** LLD `User`, `Citizen`, `DepartmentOfficer`, `ExecutionTeam`,
-`GovernmentAnalyst` · ERD `users`, `citizens`, `department_officers`, `execution_teams`,
+**Traces to (component-level):** LLD `User`, `Citizen`, `DepartmentOfficer`, `ExecutionProvider`,
+`GovernmentAnalyst` · ERD `users`, `citizens`, `department_officers`, `execution_providers`,
 `government_analysts`
 
 ---
