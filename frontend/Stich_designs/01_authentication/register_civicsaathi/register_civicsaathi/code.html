@@ -1,0 +1,280 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Register | CivicSaathi</title>
+<!-- Google Fonts: Inter -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "tertiary": "#943700",
+                    "surface-tint": "#0053db",
+                    "error": "#ba1a1a",
+                    "secondary": "#505f76",
+                    "tertiary-fixed-dim": "#ffb596",
+                    "surface-container": "#ededf9",
+                    "on-secondary": "#ffffff",
+                    "primary-container": "#2563eb",
+                    "surface-container-lowest": "#ffffff",
+                    "on-surface": "#191b23",
+                    "secondary-fixed": "#d3e4fe",
+                    "tertiary-fixed": "#ffdbcd",
+                    "primary-fixed": "#dbe1ff",
+                    "surface-container-highest": "#e1e2ed",
+                    "primary": "#004ac6",
+                    "on-primary": "#ffffff",
+                    "on-secondary-fixed": "#0b1c30",
+                    "outline-variant": "#c3c6d7",
+                    "on-primary-container": "#eeefff",
+                    "primary-fixed-dim": "#b4c5ff",
+                    "surface-variant": "#e1e2ed",
+                    "error-container": "#ffdad6",
+                    "on-background": "#191b23",
+                    "on-tertiary-fixed-variant": "#7d2d00",
+                    "on-secondary-fixed-variant": "#38485d",
+                    "on-tertiary-fixed": "#360f00",
+                    "surface-container-high": "#e7e7f3",
+                    "surface-bright": "#faf8ff",
+                    "secondary-container": "#d0e1fb",
+                    "inverse-surface": "#2e3039",
+                    "on-surface-variant": "#434655",
+                    "outline": "#737686",
+                    "surface-container-low": "#f3f3fe",
+                    "on-tertiary": "#ffffff",
+                    "on-error": "#ffffff",
+                    "on-error-container": "#93000a",
+                    "inverse-primary": "#b4c5ff",
+                    "background": "#faf8ff",
+                    "inverse-on-surface": "#f0f0fb",
+                    "surface": "#faf8ff",
+                    "on-tertiary-container": "#ffede6",
+                    "secondary-fixed-dim": "#b7c8e1",
+                    "tertiary-container": "#bc4800",
+                    "on-primary-fixed-variant": "#003ea8",
+                    "on-secondary-container": "#54647a",
+                    "surface-dim": "#d9d9e5",
+                    "on-primary-fixed": "#00174b"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "max-width": "1280px",
+                    "sm": "8px",
+                    "lg": "24px",
+                    "margin-desktop": "48px",
+                    "gutter": "16px",
+                    "margin-mobile": "16px",
+                    "xs": "4px",
+                    "md": "16px",
+                    "xl": "32px",
+                    "unit": "8px"
+            },
+            "fontFamily": {
+                    "headline-lg-mobile": ["Inter"],
+                    "display": ["Inter"],
+                    "label-md": ["Inter"],
+                    "body-md": ["Inter"],
+                    "body-sm": ["Inter"],
+                    "title-md": ["Inter"],
+                    "headline-lg": ["Inter"]
+            },
+            "fontSize": {
+                    "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "display": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "title-md": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+                    "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .hero-pattern {
+            background-color: #faf8ff;
+            background-image: radial-gradient(#dbe1ff 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body-md min-h-screen flex flex-col items-center justify-center overflow-x-hidden">
+<!-- Background Decoration -->
+<div class="fixed inset-0 z-0 pointer-events-none hero-pattern opacity-50"></div>
+<div class="fixed -top-24 -right-24 w-96 h-96 bg-primary/5 rounded-full blur-3xl"></div>
+<div class="fixed -bottom-24 -left-24 w-96 h-96 bg-tertiary/5 rounded-full blur-3xl"></div>
+<main class="relative z-10 w-full max-w-[1280px] px-margin-mobile md:px-margin-desktop py-xl flex flex-col items-center justify-center min-h-screen">
+<!-- Registration Card Container -->
+<div class="w-full max-w-5xl flex flex-col md:flex-row bg-white dark:bg-inverse-surface rounded-xl overflow-hidden shadow-xl border border-outline-variant/30">
+<!-- Left Panel: Visual/Atmospheric -->
+<div class="hidden md:flex md:w-5/12 bg-primary relative p-xl flex-col justify-between text-on-primary">
+<div class="absolute inset-0 opacity-20">
+<div class="absolute inset-0" data-alt="A sophisticated digital pattern of a stylized city map with interconnected nodes and glowing pathways, representing a smart governance network. The style is clean, corporate, and minimalist with a deep royal blue base and bright electric blue highlights. High contrast and premium quality." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBxjiKu64oZTVa9pXEcvugs8jwxQ4Oq5SkwZRn_DrOTjl1SIDl0_ZZEJlTApEUIOWMsUd4-BMu2-wtDnRZ72VHCX0W4hp_M5ade5EFEny-qqptXX6F64-4PhP2fOo_ydZXKQUvWRMwqhIVf43G0-bUs-xu8p63DEzY1lNnXn7OYvvqOsXsBdtmATmztIpZku-rrvuOPCFOcjq0bNbvEhDE8DpH8JjVHiHAcrQKV_BNXkMvxQ19tNAYm8PPC0ugrzMAev_XW9EdBKvh9')"></div>
+</div>
+<div class="relative z-10">
+<h1 class="font-headline-lg text-headline-lg font-black tracking-tight mb-xs">CivicSaathi</h1>
+<p class="font-body-sm text-body-sm opacity-90 uppercase tracking-widest font-bold">City Governance</p>
+</div>
+<div class="relative z-10">
+<div class="mb-lg">
+<span class="material-symbols-outlined text-[48px] mb-md block">how_to_reg</span>
+<h2 class="font-display text-display leading-tight mb-md">Join the movement for a smarter city.</h2>
+<p class="font-body-md text-body-md opacity-80">Empowering citizens to report, resolve, and reshape their local environment through transparent governance.</p>
+</div>
+<div class="flex items-center gap-md pt-lg border-t border-white/20">
+<div class="flex -space-x-2">
+<div class="w-8 h-8 rounded-full border-2 border-primary bg-on-primary-container"></div>
+<div class="w-8 h-8 rounded-full border-2 border-primary bg-secondary-container"></div>
+<div class="w-8 h-8 rounded-full border-2 border-primary bg-tertiary-fixed"></div>
+</div>
+<span class="font-label-md text-label-md">Join 12,000+ active citizens</span>
+</div>
+</div>
+</div>
+<!-- Right Panel: The Form -->
+<div class="w-full md:w-7/12 p-lg md:p-xl flex flex-col">
+<div class="mb-lg md:hidden">
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile font-black text-primary">CivicSaathi</h1>
+</div>
+<div class="mb-xl">
+<h2 class="font-headline-lg text-headline-lg text-on-surface mb-xs">Create Account</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Please fill in your details to get started with your civic journey.</p>
+</div>
+<form class="grid grid-cols-1 md:grid-cols-2 gap-md" onsubmit="return false;">
+<!-- Full Name -->
+<div class="md:col-span-2">
+<label class="block font-label-md text-label-md text-on-surface-variant mb-xs" for="full_name">Full Name</label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-md top-1/2 -translate-y-1/2 text-outline">person</span>
+<input class="w-full pl-[48px] pr-md py-sm bg-surface border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all font-body-md outline-none" id="full_name" placeholder="Johnathan Doe" type="text">
+</div>
+</div>
+<!-- Email Address -->
+<div class="md:col-span-1">
+<label class="block font-label-md text-label-md text-on-surface-variant mb-xs" for="email">Email Address</label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-md top-1/2 -translate-y-1/2 text-outline">mail</span>
+<input class="w-full pl-[48px] pr-md py-sm bg-surface border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all font-body-md outline-none" id="email" placeholder="john@example.com" type="email">
+</div>
+</div>
+<!-- Phone Number -->
+<div class="md:col-span-1">
+<label class="block font-label-md text-label-md text-on-surface-variant mb-xs" for="phone">Phone Number</label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-md top-1/2 -translate-y-1/2 text-outline">call</span>
+<input class="w-full pl-[48px] pr-md py-sm bg-surface border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all font-body-md outline-none" id="phone" placeholder="+1 (555) 000-0000" type="tel">
+</div>
+</div>
+<!-- Ward Selection -->
+<div class="md:col-span-2">
+<label class="block font-label-md text-label-md text-on-surface-variant mb-xs" for="ward">Ward Selection</label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-md top-1/2 -translate-y-1/2 text-outline">location_city</span>
+<select class="w-full pl-[48px] pr-md py-sm bg-surface border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all font-body-md outline-none appearance-none" id="ward">
+<option disabled="" selected="" value="">Select your ward</option>
+<option value="1">Ward 01 - North District</option>
+<option value="2">Ward 02 - Central Hub</option>
+<option value="3">Ward 03 - East Side</option>
+<option value="4">Ward 04 - Waterfront</option>
+<option value="5">Ward 05 - Green Valley</option>
+</select>
+<span class="material-symbols-outlined absolute right-md top-1/2 -translate-y-1/2 text-outline pointer-events-none">expand_more</span>
+</div>
+</div>
+<!-- Password -->
+<div class="md:col-span-2">
+<label class="block font-label-md text-label-md text-on-surface-variant mb-xs" for="password">Password</label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-md top-1/2 -translate-y-1/2 text-outline">lock</span>
+<input class="w-full pl-[48px] pr-md py-sm bg-surface border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all font-body-md outline-none" id="password" placeholder="••••••••••••" type="password">
+<button class="absolute right-md top-1/2 -translate-y-1/2 text-outline hover:text-primary transition-colors" type="button">
+<span class="material-symbols-outlined">visibility</span>
+</button>
+</div>
+</div>
+<!-- Terms and Conditions -->
+<div class="md:col-span-2 flex items-start gap-sm mt-xs">
+<input class="mt-xs w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary cursor-pointer" id="terms" type="checkbox">
+<label class="font-body-sm text-body-sm text-on-surface-variant leading-tight cursor-pointer" for="terms">
+                            I agree to the <a class="text-primary font-bold hover:underline" href="#">Terms and Conditions</a> and the <a class="text-primary font-bold hover:underline" href="#">Privacy Policy</a> of CivicSaathi.
+                        </label>
+</div>
+<!-- Submit Button -->
+<div class="md:col-span-2 mt-md">
+<button class="w-full bg-primary text-on-primary py-md rounded-lg font-title-md text-title-md hover:bg-on-primary-fixed-variant active:scale-[0.98] transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-sm">
+                            Register
+                            <span class="material-symbols-outlined">arrow_forward</span>
+</button>
+</div>
+</form>
+<div class="mt-xl pt-lg border-t border-outline-variant/30 text-center">
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                        Already have an account? 
+                        <a class="text-primary font-bold hover:underline ml-xs" href="#">Log in here</a>
+</p>
+</div>
+</div>
+</div>
+<!-- Support Info -->
+<div class="mt-xl flex flex-wrap justify-center gap-xl opacity-60">
+<div class="flex items-center gap-xs">
+<span class="material-symbols-outlined text-[18px]">verified_user</span>
+<span class="font-label-md text-label-md">Secure Encryption</span>
+</div>
+<div class="flex items-center gap-xs">
+<span class="material-symbols-outlined text-[18px]">gavel</span>
+<span class="font-label-md text-label-md">GDPR Compliant</span>
+</div>
+<div class="flex items-center gap-xs">
+<span class="material-symbols-outlined text-[18px]">support_agent</span>
+<span class="font-label-md text-label-md">24/7 Helpline</span>
+</div>
+</div>
+</main>
+<script>
+        // Simple micro-interaction for password visibility toggle
+        document.querySelector('button[type="button"]')?.addEventListener('click', function() {
+            const input = document.getElementById('password');
+            const icon = this.querySelector('.material-symbols-outlined');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.textContent = 'visibility_off';
+            } else {
+                input.type = 'password';
+                icon.textContent = 'visibility';
+            }
+        });
+
+        // Add focus effect for better UX
+        const inputs = document.querySelectorAll('input, select');
+        inputs.forEach(input => {
+            input.addEventListener('focus', () => {
+                input.parentElement.querySelector('.material-symbols-outlined').style.color = '#004ac6';
+            });
+            input.addEventListener('blur', () => {
+                input.parentElement.querySelector('.material-symbols-outlined').style.color = '#737686';
+            });
+        });
+    </script>
+</body></html>

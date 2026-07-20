@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CivicSaathi | Complaint #CS-2026-000501</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        @keyframes pulse-blue {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(37, 99, 235, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+        }
+        .animate-pulse-custom {
+            animation: pulse-blue 2s infinite;
+            border-radius: 50%;
+        }
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "secondary-fixed": "#d3e4fe",
+                    "on-tertiary-fixed": "#360f00",
+                    "surface-container-low": "#f3f3fe",
+                    "inverse-primary": "#b4c5ff",
+                    "surface-tint": "#0053db",
+                    "primary-container": "#2563eb",
+                    "on-tertiary-fixed-variant": "#7d2d00",
+                    "surface-container-high": "#e7e7f3",
+                    "surface": "#faf8ff",
+                    "background": "#faf8ff",
+                    "on-background": "#191b23",
+                    "primary-fixed-dim": "#b4c5ff",
+                    "outline-variant": "#c3c6d7",
+                    "on-primary-container": "#eeefff",
+                    "on-secondary-container": "#54647a",
+                    "surface-container-highest": "#e1e2ed",
+                    "secondary-container": "#d0e1fb",
+                    "error": "#ba1a1a",
+                    "on-surface-variant": "#434655",
+                    "on-error-container": "#93000a",
+                    "surface-container-lowest": "#ffffff",
+                    "on-primary-fixed-variant": "#003ea8",
+                    "surface-variant": "#e1e2ed",
+                    "secondary-fixed-dim": "#b7c8e1",
+                    "tertiary-container": "#bc4800",
+                    "on-secondary-fixed-variant": "#38485d",
+                    "surface-bright": "#faf8ff",
+                    "tertiary-fixed": "#ffdbcd",
+                    "surface-dim": "#d9d9e5",
+                    "on-secondary": "#ffffff",
+                    "surface-container": "#ededf9",
+                    "error-container": "#ffdad6",
+                    "on-surface": "#191b23",
+                    "primary": "#004ac6",
+                    "secondary": "#505f76",
+                    "on-secondary-fixed": "#0b1c30",
+                    "tertiary-fixed-dim": "#ffb596",
+                    "tertiary": "#943700",
+                    "on-primary": "#ffffff",
+                    "on-primary-fixed": "#00174b",
+                    "on-tertiary-container": "#ffede6",
+                    "on-tertiary": "#ffffff",
+                    "on-error": "#ffffff",
+                    "inverse-on-surface": "#f0f0fb",
+                    "primary-fixed": "#dbe1ff",
+                    "inverse-surface": "#2e3039",
+                    "outline": "#737686"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "margin-desktop": "48px",
+                    "gutter": "16px",
+                    "md": "16px",
+                    "xs": "4px",
+                    "sm": "8px",
+                    "margin-mobile": "16px",
+                    "lg": "24px",
+                    "max-width": "1280px",
+                    "xl": "32px",
+                    "unit": "8px"
+            },
+            "fontFamily": {
+                    "label-md": ["Inter"],
+                    "body-md": ["Inter"],
+                    "headline-lg": ["Inter"],
+                    "title-md": ["Inter"],
+                    "body-sm": ["Inter"],
+                    "display": ["Inter"],
+                    "headline-lg-mobile": ["Inter"]
+            },
+            "fontSize": {
+                    "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "title-md": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+                    "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "display": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}]
+            }
+          },
+        },
+      }
+    </script>
+</head>
+<body class="bg-surface text-on-surface selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- SideNavBar -->
+<aside class="fixed left-0 top-0 h-full flex flex-col w-64 border-r border-outline-variant bg-surface dark:bg-inverse-surface z-50">
+<div class="px-lg py-xl">
+<h1 class="font-headline-lg text-headline-lg font-bold text-primary dark:text-inverse-primary tracking-tight">CivicSaathi</h1>
+<p class="font-label-md text-label-md text-on-surface-variant opacity-70">City Governance</p>
+</div>
+<nav class="flex-1 px-sm space-y-xs">
+<!-- Navigation Items Mapping -->
+<a class="flex items-center gap-md px-md py-sm rounded-lg transition-colors duration-200 ease-in-out text-on-surface-variant hover:bg-surface-container-low" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-md text-label-md">Dashboard</span>
+</a>
+<!-- Active State: Complaints -->
+<a class="flex items-center gap-md px-md py-sm rounded-r-none border-r-4 border-primary bg-primary/5 text-primary font-bold transition-colors duration-200 ease-in-out" href="#">
+<span class="material-symbols-outlined">description</span>
+<span class="font-label-md text-label-md">Complaints</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg transition-colors duration-200 ease-in-out text-on-surface-variant hover:bg-surface-container-low" href="#">
+<span class="material-symbols-outlined">assignment</span>
+<span class="font-label-md text-label-md">Assignments</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg transition-colors duration-200 ease-in-out text-on-surface-variant hover:bg-surface-container-low" href="#">
+<span class="material-symbols-outlined">engineering</span>
+<span class="font-label-md text-label-md">Work Orders</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg transition-colors duration-200 ease-in-out text-on-surface-variant hover:bg-surface-container-low" href="#">
+<span class="material-symbols-outlined">analytics</span>
+<span class="font-label-md text-label-md">Analytics</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg transition-colors duration-200 ease-in-out text-on-surface-variant hover:bg-surface-container-low" href="#">
+<span class="material-symbols-outlined">assessment</span>
+<span class="font-label-md text-label-md">Reports</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg transition-colors duration-200 ease-in-out text-on-surface-variant hover:bg-surface-container-low" href="#">
+<span class="material-symbols-outlined">notifications</span>
+<span class="font-label-md text-label-md">Notifications</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg transition-colors duration-200 ease-in-out text-on-surface-variant hover:bg-surface-container-low" href="#">
+<span class="material-symbols-outlined">person</span>
+<span class="font-label-md text-label-md">Profile</span>
+</a>
+</nav>
+<div class="p-md mt-auto border-t border-outline-variant">
+<div class="flex items-center gap-sm">
+<div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center text-on-primary-fixed font-bold text-xs">JD</div>
+<div class="flex flex-col">
+<span class="font-label-md text-xs">John Doe</span>
+<span class="text-[10px] text-on-surface-variant">Citizen ID: 99201</span>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="ml-64 min-h-screen">
+<!-- TopNavBar -->
+<header class="h-16 flex items-center justify-between px-xl bg-white border-b border-outline-variant sticky top-0 z-40">
+<div class="flex items-center bg-surface-container-low rounded-full px-md py-xs w-96 border border-outline-variant">
+<span class="material-symbols-outlined text-outline text-sm">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-body-sm w-full placeholder:text-outline" placeholder="Search complaints, IDs..." type="text"/>
+</div>
+<div class="flex items-center gap-lg">
+<button class="text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="text-on-surface-variant hover:text-primary transition-colors">
+<span class="material-symbols-outlined">dark_mode</span>
+</button>
+<div class="h-8 w-[1px] bg-outline-variant"></div>
+<div class="flex items-center gap-sm cursor-pointer hover:opacity-80 transition-opacity">
+<span class="font-label-md text-label-md">Profile</span>
+<div class="w-8 h-8 rounded-lg overflow-hidden bg-secondary-container">
+<img class="w-full h-full object-cover" data-alt="A clean, professional headshot of a middle-aged male citizen in a bright, modern setting. The lighting is soft and neutral, typical of a high-end service application profile. The style is minimalist and corporate, with a slight blur in the background to focus on the person, fitting the CivicSaathi brand's reliability." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCPB99IZ7bpOOwCfXNApuPKGp0ND5AbkXQ6hScAhJkG9DOvLSPtxfMMG2m_rwBpp5LRzk82Bx94AUvmr6dpmgSukC7e57YbD5STN8Yn0S5EMhabnmb5V_NDWcNKeGA5XBeVYJFrjBulj3OMek7q8e6mBTgIigatXJQRLqz9hijU477AwPkCb2n8S9nyU4TQ21o8SsnzwxjM9YS_dPU_WJcRhnIpNUhwORZJtwYZEdVm7EG8ZvrtV1_ZFvaZ5IO8bxTFK07iOQ9wHHBY"/>
+</div>
+</div>
+</div>
+</header>
+<div class="p-xl max-w-7xl mx-auto">
+<!-- Header Section -->
+<div class="flex items-center justify-between mb-xl">
+<div>
+<nav class="flex items-center gap-xs text-on-surface-variant mb-xs">
+<span class="font-label-md text-label-md hover:text-primary cursor-pointer">Complaints</span>
+<span class="material-symbols-outlined text-sm">chevron_right</span>
+<span class="font-label-md text-label-md">Detail</span>
+</nav>
+<div class="flex items-center gap-md">
+<h2 class="font-headline-lg text-headline-lg text-on-background">Complaint #CS-2026-000501</h2>
+<span class="px-md py-1 rounded-full bg-primary/10 text-primary font-bold text-xs flex items-center gap-xs">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse-custom"></span>
+                            IN_PROGRESS
+                        </span>
+</div>
+</div>
+<div class="flex gap-md">
+<button class="flex items-center gap-sm px-lg py-sm border border-outline-variant rounded-xl font-label-md text-on-surface-variant hover:bg-surface-container transition-all">
+<span class="material-symbols-outlined text-sm">share</span>
+                        Share Update
+                    </button>
+<button class="flex items-center gap-sm px-lg py-sm bg-primary text-on-primary rounded-xl font-label-md hover:bg-primary-container transition-all">
+<span class="material-symbols-outlined text-sm">download</span>
+                        Export PDF
+                    </button>
+</div>
+</div>
+<!-- Two-Column Grid -->
+<div class="flex flex-row gap-lg">
+<!-- LEFT COLUMN -->
+<div class="flex-[2] space-y-lg">
+<!-- Header Info Card -->
+<div class="bg-white border border-outline-variant rounded-xl p-lg grid grid-cols-4 gap-md">
+<div class="flex flex-col">
+<span class="font-label-md text-xs text-on-surface-variant uppercase tracking-wider mb-xs">Docket Number</span>
+<span class="font-title-md text-body-md font-bold">#CS-2026-000501</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-xs text-on-surface-variant uppercase tracking-wider mb-xs">Category</span>
+<span class="font-title-md text-body-md font-bold">Roads &amp; Potholes</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-xs text-on-surface-variant uppercase tracking-wider mb-xs">Submission Date</span>
+<span class="font-title-md text-body-md font-bold">Jul 10, 2026</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-xs text-on-surface-variant uppercase tracking-wider mb-xs">Last Updated</span>
+<span class="font-title-md text-body-md font-bold text-primary">2 hours ago</span>
+</div>
+</div>
+<!-- Description Card -->
+<div class="bg-white border border-outline-variant rounded-xl p-lg">
+<h3 class="font-title-md text-title-md mb-md text-on-surface">Complaint Description</h3>
+<p class="text-body-md text-on-surface-variant leading-relaxed">
+                            Large pothole on main road near bus stop causing accidents. It's difficult for two-wheelers to navigate at night. Multiple residents have reported near-misses during rainfall.
+                        </p>
+</div>
+<!-- Location Card -->
+<div class="bg-white border border-outline-variant rounded-xl overflow-hidden">
+<div class="p-lg flex items-center justify-between">
+<h3 class="font-title-md text-title-md text-on-surface">Incident Location</h3>
+<div class="flex items-center gap-xs text-primary cursor-pointer hover:underline">
+<span class="material-symbols-outlined text-sm">open_in_new</span>
+<span class="font-label-md text-label-md">Open in Maps</span>
+</div>
+</div>
+<div class="h-64 bg-surface-container-high relative" data-location="Bengaluru" style="">
+<!-- In a real app, this would be a dynamic map -->
+<div class="absolute inset-0 bg-cover bg-center" data-alt="A detailed map view of a typical suburban road in HSR Layout, Bengaluru. The map shows clean lines, labeled streets like 'Main Road', and a prominent red location pin placed accurately on a road intersection. The aesthetic is modern and professional, using a light theme with soft grays and blues, consistent with government infrastructure platforms." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBJbqmDPad7caAzGMt7Ki_HheWCvc_L41Prt2kecZ3YDxPUKdWYDsgSJP0MUO9wiVuR47BogGPMjxvc_qLDq_kYEf_ApGuZ1JEV7AvoXy_I8jDl_Q8WVZGRWcf0FBVpi3YE-RwQBgE9MNplbXbSnIwG-Pc_WsORTHZHOzhv2lAKxfdj-OemRWa9ay2I021bFe-7J3q1nG-DhHZiAhEimnMTbSQNwONPG4845espvT7SyfIOqv5HbTCVn8HNYQkC-D6n1AVp03M6GLVB')"></div>
+<!-- Static Red Pin Overlay Simulation -->
+<div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+<span class="material-symbols-outlined text-error text-4xl" style="font-variation-settings: 'FILL' 1;">location_on</span>
+</div>
+</div>
+<div class="p-lg flex items-center gap-sm">
+<span class="material-symbols-outlined text-on-surface-variant">home_pin</span>
+<span class="text-body-md text-on-surface-variant">Main Road, Sector 4, HSR Layout, Bengaluru, Karnataka 560102</span>
+</div>
+</div>
+<!-- Evidence Card -->
+<div class="bg-white border border-outline-variant rounded-xl p-lg">
+<h3 class="font-title-md text-title-md mb-md text-on-surface">Uploaded Photos</h3>
+<div class="grid grid-cols-3 gap-md">
+<div class="aspect-square rounded-lg overflow-hidden border border-outline-variant group cursor-zoom-in">
+<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="A close-up photograph of a deep pothole on an asphalt road in a suburban setting. The lighting is natural daylight, showing the jagged edges of the road and loose gravel within the hole. The image is clear and evidentiary, documenting a road hazard for a civic governance platform, maintaining a realistic and objective photographic style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBaarYKu2oNbF5DnhTJLMtGOn3BX4S6IpX0t_nvvMM6kQ0HuNpt-hpFsaJFw9meaQmryyagYbjC7TjBShscGHm5sFXA-CKl2q0MYdkVEQdSdnAeUF0TjZA8uSOpVcQY7GK-35g5Fwilv59ioplSQkfn_EcANYJmaTbzWGblOrp2L3ioB1nbyzuD9pNZKS0Xuisa4z63J3q4KAiYxEBDcXwp4OjpMGq1ZyQ2fiIrAlu9mJYJxi1rJW9xX_BBQWghS_54twR5_eHkof8q"/>
+</div>
+<div class="aspect-square rounded-lg overflow-hidden border border-outline-variant group cursor-zoom-in">
+<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="A wide-angle view of a road segment featuring a large pothole near a public bus stop. A yellow bus is partially visible in the blurred background. The scene is shot from a pedestrian's eye level under bright afternoon sunlight, emphasizing the hazard to local traffic. The visual style is crisp, documentary-style photography." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBdr9ZF322oipWHMbdTLsr6Fb1YyjIJkT7hiuMYu7O7zozOeDVzyZkre2y9e9D2WpMzWVOchzhepA39WsfjJ-2CTALcCcFzZdRkO9kAH95T4QhmSPATyucrzL_lRRpj-0Pix2ZJ4Q-Ark6FcrgWw_pRmI-Ag_69hXaiX2C5c5jnRkNySm6okH0PueqWVHKImjXhwE6CGNWf4IfXrKzXi4D5Kb6pB4psHRquUPU9vXHrwb5p7BK2aHX4S1rXt-tnn6vawWH-hNqkczCQ"/>
+</div>
+<div class="aspect-square rounded-lg overflow-hidden border border-outline-variant relative group cursor-pointer">
+<img class="w-full h-full object-cover opacity-40" data-alt="A photograph showing multiple smaller cracks and potholes forming around a major road damage site. The image captures the context of the street with typical urban elements. The lighting is soft morning light. The visual style remains objective and clear, focusing on technical documentation of infrastructure failure." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD0E9B49DaZ7CMNd1eaNFzW0u7tHQHrTShWSKUUAuo139IZKmEG_Lwng5uduedaZuOSHslQueEdi9UvP8263iHfdJeMeCxcQVMcEtinMbrdFKoKndxnN3i4JpPgOJ9UKfyw5SocDWgeJv1eg8FN8l4RoONrHYTHaotSMkCSxQH78A7V9tSc06OFR9B0PbzaSZUUeP9aknaHIQO_ldo9Tr_Pjqjv-awvpvXkdFvhFpv68_v_2SIJ2C4yBc5n9L5XdTNfYvk6elOFf58U"/>
+<div class="absolute inset-0 flex items-center justify-center bg-inverse-surface/40 backdrop-blur-[2px]">
+<span class="text-white font-headline-lg">+1 more</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Status History Card -->
+<div class="bg-white border border-outline-variant rounded-xl p-lg">
+<h3 class="font-title-md text-title-md mb-lg text-on-surface">Status History</h3>
+<div class="relative pl-8 space-y-lg before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-[2px] before:bg-outline-variant">
+<!-- Step 1: Submitted -->
+<div class="relative flex items-start">
+<span class="absolute -left-[29px] w-6 h-6 rounded-full bg-white flex items-center justify-center z-10">
+<span class="material-symbols-outlined text-green-600" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</span>
+<div>
+<h4 class="font-label-md text-body-md font-bold">Submitted</h4>
+<p class="text-xs text-on-surface-variant">Jul 10, 2026 • 10:30 AM</p>
+<p class="text-sm text-on-surface-variant mt-1">Complaint registered via Mobile App by John Doe.</p>
+</div>
+</div>
+<!-- Step 2: Acknowledged -->
+<div class="relative flex items-start">
+<span class="absolute -left-[29px] w-6 h-6 rounded-full bg-white flex items-center justify-center z-10">
+<span class="material-symbols-outlined text-green-600" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</span>
+<div>
+<h4 class="font-label-md text-body-md font-bold">Acknowledged</h4>
+<p class="text-xs text-on-surface-variant">Jul 11, 2026 • 09:15 AM</p>
+<p class="text-sm text-on-surface-variant mt-1">System automated verification completed.</p>
+</div>
+</div>
+<!-- Step 3: Assigned -->
+<div class="relative flex items-start">
+<span class="absolute -left-[29px] w-6 h-6 rounded-full bg-white flex items-center justify-center z-10">
+<span class="material-symbols-outlined text-green-600" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</span>
+<div>
+<h4 class="font-label-md text-body-md font-bold">Assigned to BBMP Roads</h4>
+<p class="text-xs text-on-surface-variant">Jul 12, 2026 • 02:45 PM</p>
+<p class="text-sm text-on-surface-variant mt-1">Forwarded to the Assistant Engineer, Ward 174.</p>
+</div>
+</div>
+<!-- Step 4: In Progress (Current) -->
+<div class="relative flex items-start">
+<span class="absolute -left-[29px] w-6 h-6 rounded-full bg-white flex items-center justify-center z-10">
+<span class="material-symbols-outlined text-primary animate-pulse-custom">radio_button_checked</span>
+</span>
+<div>
+<h4 class="font-label-md text-body-md font-bold text-primary">In Progress</h4>
+<p class="text-xs text-on-surface-variant">Jul 14, 2026 • 11:00 AM</p>
+<p class="text-sm text-on-surface-variant mt-1">Inspection team dispatched to site for survey.</p>
+</div>
+</div>
+<!-- Step 5: Resolved (Pending) -->
+<div class="relative flex items-start opacity-50">
+<span class="absolute -left-[29px] w-6 h-6 rounded-full bg-white border-2 border-outline-variant flex items-center justify-center z-10">
+</span>
+<div>
+<h4 class="font-label-md text-body-md">Resolved</h4>
+<p class="text-xs text-on-surface-variant">Pending</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- RIGHT COLUMN -->
+<div class="flex-[1] space-y-lg">
+<!-- Assignment Card -->
+<div class="bg-white border border-outline-variant rounded-xl p-lg">
+<h3 class="font-title-md text-title-md mb-lg text-on-surface">Assignment Details</h3>
+<div class="space-y-md">
+<div class="flex justify-between items-start">
+<span class="text-xs text-on-surface-variant font-label-md uppercase">Department</span>
+<span class="text-sm font-bold text-right">BBMP Roads</span>
+</div>
+<div class="flex justify-between items-start">
+<span class="text-xs text-on-surface-variant font-label-md uppercase">Handling Officer</span>
+<span class="text-sm font-bold text-right">Priya Menon</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-xs text-on-surface-variant font-label-md uppercase">Priority</span>
+<div class="flex items-center gap-xs">
+<span class="w-2 h-2 rounded-full bg-orange-500"></span>
+<span class="text-sm font-bold text-orange-600">HIGH</span>
+</div>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-xs text-on-surface-variant font-label-md uppercase">Severity</span>
+<span class="text-sm font-bold">MODERATE</span>
+</div>
+</div>
+<div class="mt-lg pt-lg border-t border-outline-variant">
+<button class="w-full flex items-center justify-center gap-sm py-sm text-primary font-label-md border border-primary/20 rounded-lg hover:bg-primary/5 transition-all">
+<span class="material-symbols-outlined text-sm">chat</span>
+                                Contact Department
+                            </button>
+</div>
+</div>
+<!-- SLA Card -->
+<div class="bg-white border border-outline-variant rounded-xl p-lg">
+<h3 class="font-title-md text-title-md mb-md text-on-surface">SLA &amp; Timeline</h3>
+<p class="text-body-sm text-on-surface-variant mb-lg">Expected resolution by <span class="font-bold text-on-surface">Jul 25, 2026</span></p>
+<div class="relative h-2 w-full bg-surface-container rounded-full mb-xs">
+<div class="absolute left-0 top-0 h-full bg-primary rounded-full transition-all duration-1000" style="width: 60%"></div>
+</div>
+<div class="flex justify-between items-center mb-md">
+<span class="text-[10px] text-on-surface-variant font-label-md">60% Elapsed</span>
+<span class="text-xs font-bold text-primary">11 days remaining</span>
+</div>
+<div class="p-sm bg-surface-container-low rounded-lg border border-outline-variant/30 flex gap-sm items-start">
+<span class="material-symbols-outlined text-primary text-sm">info</span>
+<p class="text-[11px] text-on-surface-variant">SLA is currently within healthy limits. Resolution expected on schedule.</p>
+</div>
+</div>
+<!-- Action Section -->
+<div class="bg-surface-container-highest/30 border border-outline-variant/50 rounded-xl p-lg space-y-md">
+<div class="group relative">
+<button class="w-full py-md bg-secondary/10 text-secondary/50 rounded-xl font-bold text-label-md flex items-center justify-center gap-sm cursor-not-allowed border border-secondary/20" disabled="">
+<span class="material-symbols-outlined text-sm">edit</span>
+                                Edit Complaint
+                            </button>
+<div class="absolute -top-10 left-1/2 -translate-x-1/2 px-sm py-xs bg-inverse-surface text-inverse-on-surface text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
+                                Cannot edit after assignment
+                            </div>
+</div>
+<button class="w-full flex items-center justify-center gap-sm py-sm text-error font-label-md hover:bg-error-container/20 rounded-xl transition-all">
+<span class="material-symbols-outlined text-sm">report</span>
+                            Report Inaccurate Update
+                        </button>
+</div>
+<!-- Citizen Feedback Prompt (Contextual) -->
+<div class="p-lg bg-primary-fixed-dim/20 rounded-xl border border-primary/20">
+<h4 class="font-label-md text-on-primary-fixed text-sm mb-xs">Help us improve?</h4>
+<p class="text-xs text-on-primary-fixed opacity-80 mb-md">Are the updates helpful so far?</p>
+<div class="flex gap-sm">
+<button class="flex-1 py-xs bg-white rounded-lg text-xs font-bold text-primary hover:shadow-sm">Yes</button>
+<button class="flex-1 py-xs bg-white rounded-lg text-xs font-bold text-primary hover:shadow-sm">No</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- FAB (Suppressed on Details Screen as per guidance) -->
+<script>
+        // Micro-interaction for map hover
+        const mapContainer = document.querySelector('[data-location]');
+        if (mapContainer) {
+            mapContainer.addEventListener('mouseenter', () => {
+                mapContainer.querySelector('.material-symbols-outlined').style.transform = 'scale(1.2) translateY(-4px)';
+                mapContainer.querySelector('.material-symbols-outlined').style.transition = 'transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)';
+            });
+            mapContainer.addEventListener('mouseleave', () => {
+                mapContainer.querySelector('.material-symbols-outlined').style.transform = 'scale(1) translateY(0)';
+            });
+        }
+    </script>
+</body></html>

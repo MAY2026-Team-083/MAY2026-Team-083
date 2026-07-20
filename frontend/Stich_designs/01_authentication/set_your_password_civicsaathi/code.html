@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CivicSaathi | Security Setup</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "primary-fixed": "#dbe1ff",
+                        "tertiary-fixed-dim": "#ffb596",
+                        "on-tertiary-fixed": "#360f00",
+                        "on-secondary-fixed": "#0b1c30",
+                        "error": "#ba1a1a",
+                        "on-tertiary-fixed-variant": "#7d2d00",
+                        "primary": "#004ac6",
+                        "surface-bright": "#faf8ff",
+                        "on-tertiary": "#ffffff",
+                        "on-secondary": "#ffffff",
+                        "on-tertiary-container": "#ffede6",
+                        "secondary-fixed": "#d3e4fe",
+                        "primary-container": "#2563eb",
+                        "tertiary-container": "#bc4800",
+                        "on-background": "#191b23",
+                        "secondary": "#505f76",
+                        "error-container": "#ffdad6",
+                        "surface-container": "#ededf9",
+                        "on-secondary-container": "#54647a",
+                        "inverse-surface": "#2e3039",
+                        "surface-dim": "#d9d9e5",
+                        "surface-container-low": "#f3f3fe",
+                        "surface": "#faf8ff",
+                        "tertiary": "#943700",
+                        "surface-tint": "#0053db",
+                        "secondary-fixed-dim": "#b7c8e1",
+                        "on-primary-fixed": "#00174b",
+                        "on-primary": "#ffffff",
+                        "outline-variant": "#c3c6d7",
+                        "on-primary-fixed-variant": "#003ea8",
+                        "on-error-container": "#93000a",
+                        "on-surface": "#191b23",
+                        "on-secondary-fixed-variant": "#38485d",
+                        "surface-container-high": "#e7e7f3",
+                        "secondary-container": "#d0e1fb",
+                        "surface-container-highest": "#e1e2ed",
+                        "tertiary-fixed": "#ffdbcd",
+                        "inverse-primary": "#b4c5ff",
+                        "surface-container-lowest": "#ffffff",
+                        "outline": "#737686",
+                        "background": "#faf8ff",
+                        "primary-fixed-dim": "#b4c5ff",
+                        "on-surface-variant": "#434655",
+                        "inverse-on-surface": "#f0f0fb",
+                        "on-primary-container": "#eeefff",
+                        "surface-variant": "#e1e2ed",
+                        "on-error": "#ffffff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "xs": "4px",
+                        "unit": "8px",
+                        "margin-mobile": "16px",
+                        "lg": "24px",
+                        "margin-desktop": "48px",
+                        "md": "16px",
+                        "sm": "8px",
+                        "gutter": "16px",
+                        "xl": "32px",
+                        "max-width": "1280px"
+                    },
+                    "fontFamily": {
+                        "title-md": ["Inter"],
+                        "display": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "label-md": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "body-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "title-md": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+                        "display": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                        "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                        "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+        }
+        .password-strength-bar {
+            height: 4px;
+            border-radius: 2px;
+            transition: all 0.3s ease;
+        }
+        .strength-weak { width: 25%; background-color: #ef4444; }
+        .strength-fair { width: 50%; background-color: #f59e0b; }
+        .strength-good { width: 75%; background-color: #3b82f6; }
+        .strength-strong { width: 100%; background-color: #10b981; }
+    </style>
+</head>
+<body class="bg-surface flex items-center justify-center min-h-screen p-md overflow-hidden relative">
+<!-- Atmospheric Background Animation -->
+
+<main class="relative z-10 w-full max-w-[440px]">
+<!-- Card Container -->
+<div class="bg-white border border-outline-variant rounded-xl shadow-sm overflow-hidden flex flex-col">
+<!-- Logo Section -->
+<div class="p-lg flex flex-col items-center justify-center border-b border-outline-variant bg-surface-container-low">
+<h1 class="font-headline-lg text-headline-lg font-black text-primary flex items-center gap-2">
+<span class="material-symbols-outlined text-[32px]">location_city</span>
+                    CivicSaathi
+                </h1>
+<p class="font-label-md text-label-md text-on-surface-variant tracking-wider mt-1 uppercase">City Governance Portal</p>
+</div>
+<!-- Security Warning Banner -->
+<div class="bg-amber-50 border-b border-amber-200 px-lg py-sm flex items-start gap-3">
+<span class="material-symbols-outlined text-amber-600 mt-0.5">security</span>
+<div class="flex flex-col">
+<p class="font-title-md text-sm font-bold text-amber-900">First-time login detected</p>
+<p class="font-body-sm text-[13px] text-amber-800 leading-tight">For your security, you must replace the temporary password provided by your administrator.</p>
+</div>
+</div>
+<!-- Form Content -->
+<div class="p-lg space-y-md">
+<form class="space-y-lg" id="passwordForm" onsubmit="return false;">
+<!-- Temporary Password -->
+<div class="space-y-xs">
+<label class="font-label-md text-label-md text-on-surface-variant flex justify-between items-center">
+                            Temporary Password
+                        </label>
+<div class="relative">
+<input class="w-full px-md py-sm rounded-lg border border-outline focus:ring-2 focus:ring-primary focus:border-primary font-body-md text-body-md bg-white transition-all outline-none pr-12" id="temp_password" placeholder="Enter temporary code" type="password"/>
+<button class="absolute right-3 top-1/2 -translate-y-1/2 text-outline hover:text-primary transition-colors" onclick="togglePassword('temp_password', 'eye_temp')" type="button">
+<span class="material-symbols-outlined" id="eye_temp">visibility</span>
+</button>
+</div>
+</div>
+<!-- New Password -->
+<div class="space-y-xs">
+<label class="font-label-md text-label-md text-on-surface-variant">
+                            New Password
+                        </label>
+<div class="relative">
+<input class="w-full px-md py-sm rounded-lg border border-outline focus:ring-2 focus:ring-primary focus:border-primary font-body-md text-body-md bg-white transition-all outline-none pr-12" id="new_password" oninput="updateStrength()" placeholder="Create secure password" type="password"/>
+<button class="absolute right-3 top-1/2 -translate-y-1/2 text-outline hover:text-primary transition-colors" onclick="togglePassword('new_password', 'eye_new')" type="button">
+<span class="material-symbols-outlined" id="eye_new">visibility</span>
+</button>
+</div>
+<!-- Strength Meter -->
+<div class="mt-2 space-y-1">
+<div class="flex gap-1 h-1">
+<div class="password-strength-bar flex-1 bg-surface-variant" id="meter-1"></div>
+<div class="password-strength-bar flex-1 bg-surface-variant" id="meter-2"></div>
+<div class="password-strength-bar flex-1 bg-surface-variant" id="meter-3"></div>
+<div class="password-strength-bar flex-1 bg-surface-variant" id="meter-4"></div>
+</div>
+<p class="text-[11px] font-label-md text-on-surface-variant" id="strength-text">Enter a password</p>
+</div>
+</div>
+<!-- Confirm Password -->
+<div class="space-y-xs">
+<label class="font-label-md text-label-md text-on-surface-variant">
+                            Confirm New Password
+                        </label>
+<div class="relative">
+<input class="w-full px-md py-sm rounded-lg border border-outline focus:ring-2 focus:ring-primary focus:border-primary font-body-md text-body-md bg-white transition-all outline-none pr-12" id="confirm_password" placeholder="Repeat new password" type="password"/>
+<button class="absolute right-3 top-1/2 -translate-y-1/2 text-outline hover:text-primary transition-colors" onclick="togglePassword('confirm_password', 'eye_confirm')" type="button">
+<span class="material-symbols-outlined" id="eye_confirm">visibility</span>
+</button>
+</div>
+</div>
+<!-- Password Requirements -->
+<div class="bg-surface-container-low p-md rounded-lg border border-outline-variant">
+<p class="font-label-md text-[11px] text-on-surface-variant uppercase mb-2">Requirements</p>
+<ul class="space-y-1">
+<li class="flex items-center gap-2 text-on-surface-variant text-[13px]">
+<span class="material-symbols-outlined text-[16px] text-green-600">check_circle</span>
+                                Minimum 12 characters
+                            </li>
+<li class="flex items-center gap-2 text-on-surface-variant text-[13px]">
+<span class="material-symbols-outlined text-[16px]">circle</span>
+                                Numbers &amp; special characters
+                            </li>
+<li class="flex items-center gap-2 text-on-surface-variant text-[13px]">
+<span class="material-symbols-outlined text-[16px]">circle</span>
+                                Avoid common phrases
+                            </li>
+</ul>
+</div>
+<!-- Primary Action -->
+<button class="w-full bg-primary text-white font-title-md text-title-md py-sm rounded-lg hover:bg-primary-container active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-sm" type="submit">
+                        Set Password &amp; Continue
+                        <span class="material-symbols-outlined">arrow_forward</span>
+</button>
+</form>
+</div>
+<!-- Footer / Help -->
+<div class="px-lg py-md bg-surface-container-highest border-t border-outline-variant flex justify-center">
+<a class="font-label-md text-label-md text-primary flex items-center gap-1 hover:underline" href="#">
+<span class="material-symbols-outlined text-sm">contact_support</span>
+                    Contact IT Support
+                </a>
+</div>
+</div>
+<!-- Legal / Branding Anchor -->
+<p class="text-center mt-md font-label-md text-[11px] text-on-surface-variant">
+            Official Municipal Gateway • Auth System v4.2
+        </p>
+</main>
+<script>
+        function togglePassword(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            if (input.type === "password") {
+                input.type = "text";
+                icon.innerText = "visibility_off";
+            } else {
+                input.type = "password";
+                icon.innerText = "visibility";
+            }
+        }
+
+        function updateStrength() {
+            const pass = document.getElementById('new_password').value;
+            const text = document.getElementById('strength-text');
+            const meters = [
+                document.getElementById('meter-1'),
+                document.getElementById('meter-2'),
+                document.getElementById('meter-3'),
+                document.getElementById('meter-4')
+            ];
+
+            // Reset
+            meters.forEach(m => m.className = 'password-strength-bar flex-1 bg-surface-variant');
+            
+            if (!pass) {
+                text.innerText = "Enter a password";
+                return;
+            }
+
+            let score = 0;
+            if (pass.length > 6) score++;
+            if (pass.length > 10) score++;
+            if (/[A-Z]/.test(pass) && /[0-9]/.test(pass)) score++;
+            if (/[^A-Za-z0-9]/.test(pass)) score++;
+
+            const states = [
+                { text: "Weak", color: "bg-error" },
+                { text: "Fair", color: "bg-amber-500" },
+                { text: "Good", color: "bg-primary" },
+                { text: "Strong", color: "bg-green-600" }
+            ];
+
+            if (score > 0) {
+                const current = states[score - 1];
+                text.innerText = current.text;
+                text.className = `text-[11px] font-label-md ${current.color.replace('bg-', 'text-')}`;
+                for (let i = 0; i < score; i++) {
+                    meters[i].classList.remove('bg-surface-variant');
+                    meters[i].classList.add(current.color);
+                }
+            }
+        }
+    </script>
+</body></html>

@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CivicSaathi | Profile &amp; Settings</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-tertiary-container": "#ffede6",
+                    "inverse-primary": "#b4c5ff",
+                    "surface-tint": "#0053db",
+                    "on-primary": "#ffffff",
+                    "surface-bright": "#faf8ff",
+                    "outline-variant": "#c3c6d7",
+                    "on-secondary-container": "#54647a",
+                    "secondary-fixed": "#d3e4fe",
+                    "primary": "#004ac6",
+                    "primary-fixed-dim": "#b4c5ff",
+                    "on-primary-fixed-variant": "#003ea8",
+                    "surface-dim": "#d9d9e5",
+                    "on-surface-variant": "#434655",
+                    "tertiary-fixed": "#ffdbcd",
+                    "surface-container": "#ededf9",
+                    "on-tertiary-fixed": "#360f00",
+                    "tertiary": "#943700",
+                    "on-background": "#191b23",
+                    "secondary-fixed-dim": "#b7c8e1",
+                    "inverse-surface": "#2e3039",
+                    "primary-container": "#2563eb",
+                    "on-primary-fixed": "#00174b",
+                    "on-primary-container": "#eeefff",
+                    "surface-container-high": "#e7e7f3",
+                    "surface-container-low": "#f3f3fe",
+                    "background": "#faf8ff",
+                    "on-secondary": "#ffffff",
+                    "on-error-container": "#93000a",
+                    "on-error": "#ffffff",
+                    "surface-variant": "#e1e2ed",
+                    "surface": "#faf8ff",
+                    "secondary": "#505f76",
+                    "primary-fixed": "#dbe1ff",
+                    "on-tertiary": "#ffffff",
+                    "surface-container-lowest": "#ffffff",
+                    "error": "#ba1a1a",
+                    "tertiary-fixed-dim": "#ffb596",
+                    "surface-container-highest": "#e1e2ed",
+                    "on-secondary-fixed-variant": "#38485d",
+                    "on-secondary-fixed": "#0b1c30",
+                    "on-tertiary-fixed-variant": "#7d2d00",
+                    "on-surface": "#191b23",
+                    "outline": "#737686",
+                    "tertiary-container": "#bc4800",
+                    "secondary-container": "#d0e1fb",
+                    "error-container": "#ffdad6",
+                    "inverse-on-surface": "#f0f0fb"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "unit": "8px",
+                    "sm": "8px",
+                    "lg": "24px",
+                    "gutter": "16px",
+                    "max-width": "1280px",
+                    "xs": "4px",
+                    "margin-desktop": "48px",
+                    "xl": "32px",
+                    "md": "16px",
+                    "margin-mobile": "16px"
+            },
+            "fontFamily": {
+                    "headline-lg": ["Inter"],
+                    "body-md": ["Inter"],
+                    "title-md": ["Inter"],
+                    "label-md": ["Inter"],
+                    "headline-lg-mobile": ["Inter"],
+                    "display": ["Inter"],
+                    "body-sm": ["Inter"]
+            },
+            "fontSize": {
+                    "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "title-md": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+                    "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                    "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "display": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body { font-family: 'Inter', sans-serif; }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid #E2E8F0;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface">
+<!-- Toast Notification -->
+<div class="fixed top-8 right-8 z-[100] flex items-center gap-3 bg-green-50 border border-green-200 px-6 py-4 rounded-xl shadow-lg transition-all duration-500 translate-y-0 opacity-100" id="toast">
+<span class="material-symbols-outlined text-green-600">check_circle</span>
+<p class="font-title-md text-title-md text-green-800">Profile updated successfully</p>
+</div>
+<!-- Side Navigation Shell -->
+<aside class="fixed left-0 top-0 h-full w-64 bg-surface border-r border-outline-variant flex flex-col z-50">
+<div class="px-lg py-xl">
+<h1 class="font-headline-lg text-headline-lg font-bold text-primary">CivicSaathi</h1>
+<p class="font-label-md text-label-md text-on-surface-variant uppercase tracking-widest mt-1">City Governance</p>
+</div>
+<nav class="flex-1 px-md flex flex-col gap-1 overflow-y-auto custom-scrollbar">
+<!-- Navigation Items Mapping from JSON -->
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg transition-colors duration-200 text-on-surface-variant hover:bg-surface-container hover:text-on-surface" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-md text-label-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg transition-colors duration-200 text-on-surface-variant hover:bg-surface-container hover:text-on-surface" href="#">
+<span class="material-symbols-outlined">description</span>
+<span class="font-label-md text-label-md">Complaints</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg transition-colors duration-200 text-on-surface-variant hover:bg-surface-container hover:text-on-surface" href="#">
+<span class="material-symbols-outlined">assignment</span>
+<span class="font-label-md text-label-md">Assignments</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg transition-colors duration-200 text-on-surface-variant hover:bg-surface-container hover:text-on-surface" href="#">
+<span class="material-symbols-outlined">engineering</span>
+<span class="font-label-md text-label-md">Work Orders</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg transition-colors duration-200 text-on-surface-variant hover:bg-surface-container hover:text-on-surface" href="#">
+<span class="material-symbols-outlined">analytics</span>
+<span class="font-label-md text-label-md">Analytics</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg transition-colors duration-200 text-on-surface-variant hover:bg-surface-container hover:text-on-surface" href="#">
+<span class="material-symbols-outlined">assessment</span>
+<span class="font-label-md text-label-md">Reports</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg transition-colors duration-200 text-on-surface-variant hover:bg-surface-container hover:text-on-surface" href="#">
+<span class="material-symbols-outlined">notifications</span>
+<span class="font-label-md text-label-md">Notifications</span>
+</a>
+<!-- Active Tab: Profile -->
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-primary font-bold border-r-4 border-primary bg-surface-container-low" href="#">
+<span class="material-symbols-outlined">person</span>
+<span class="font-label-md text-label-md">Profile</span>
+</a>
+</nav>
+<div class="p-lg border-t border-outline-variant mt-auto">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary-container text-white flex items-center justify-center font-bold">RS</div>
+<div>
+<p class="font-label-md text-label-md font-bold">Rahul Singh</p>
+<p class="text-[10px] text-on-surface-variant">Citizen ID: 00123</p>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="ml-64 min-h-screen flex flex-col">
+<!-- Top Navigation Bar -->
+<header class="h-16 border-b border-outline-variant bg-white dark:bg-surface-container-highest px-lg flex items-center justify-between sticky top-0 z-40">
+<div class="flex items-center gap-4 flex-1">
+<div class="relative max-w-md w-full">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
+<input class="w-full bg-surface-container-low border border-outline-variant rounded-full pl-10 pr-4 py-2 text-body-sm font-body-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none" placeholder="Search settings, actions, or data..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-6">
+<button class="text-on-surface-variant hover:bg-surface-container-low p-2 rounded-full transition-transform active:scale-90">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="text-on-surface-variant hover:bg-surface-container-low p-2 rounded-full transition-transform active:scale-90">
+<span class="material-symbols-outlined">dark_mode</span>
+</button>
+<div class="h-8 w-px bg-outline-variant"></div>
+<div class="flex items-center gap-3 cursor-pointer hover:bg-surface-container-low p-1 pr-3 rounded-full transition-colors">
+<div class="w-8 h-8 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center font-bold text-xs">RS</div>
+<span class="font-title-md text-title-md text-primary">Profile</span>
+</div>
+</div>
+</header>
+<!-- Profile Canvas -->
+<div class="p-lg max-w-[1280px] mx-auto w-full flex flex-col lg:flex-row gap-lg">
+<!-- Left Column: Profile Summary -->
+<section class="w-full lg:w-[320px] shrink-0">
+<div class="bg-white rounded-xl border border-outline-variant p-lg sticky top-[88px]">
+<div class="flex flex-col items-center text-center">
+<div class="relative group">
+<div class="w-32 h-32 rounded-full bg-primary-fixed flex items-center justify-center text-primary-fixed-dim text-4xl font-black mb-4 border-4 border-white shadow-sm overflow-hidden">
+<span class="text-primary">RS</span>
+<div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer">
+<span class="material-symbols-outlined text-white">edit</span>
+</div>
+</div>
+</div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Rahul Singh</h2>
+<div class="mt-2 inline-flex items-center px-3 py-1 bg-primary-container text-on-primary-container rounded-full text-[12px] font-bold">
+                            Citizen
+                        </div>
+<div class="mt-lg w-full space-y-4 text-left">
+<div>
+<p class="text-[10px] text-outline font-bold uppercase tracking-wider">Customer ID</p>
+<p class="font-body-sm text-body-sm text-on-surface mt-1">CUST-000123</p>
+</div>
+<div class="h-px bg-outline-variant"></div>
+<div>
+<p class="text-[10px] text-outline font-bold uppercase tracking-wider">Email Address</p>
+<div class="flex items-center gap-2 mt-1">
+<span class="material-symbols-outlined text-sm text-outline">mail</span>
+<p class="font-body-sm text-body-sm text-on-surface">rahul.singh@gmail.com</p>
+</div>
+</div>
+<div>
+<p class="text-[10px] text-outline font-bold uppercase tracking-wider">Phone Number</p>
+<div class="flex items-center gap-2 mt-1">
+<span class="material-symbols-outlined text-sm text-outline">call</span>
+<p class="font-body-sm text-body-sm text-on-surface">+91 98765 43210</p>
+</div>
+</div>
+<div class="h-px bg-outline-variant"></div>
+<div class="flex items-center justify-between">
+<p class="text-[10px] text-outline font-bold uppercase tracking-wider">Account Status</p>
+<span class="flex items-center gap-1 text-[12px] font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded">
+<span class="w-1.5 h-1.5 rounded-full bg-green-600"></span> Active
+                                </span>
+</div>
+</div>
+<button class="mt-lg w-full py-2.5 rounded-lg border border-outline-variant text-on-surface font-title-md text-title-md hover:bg-surface-container transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-[18px]">photo_camera</span>
+                            Edit Photo
+                        </button>
+</div>
+</div>
+</section>
+<!-- Right Column: Settings Sections -->
+<section class="flex-1 space-y-lg pb-xl">
+<!-- Personal Information -->
+<div class="bg-white rounded-xl border border-outline-variant overflow-hidden">
+<div class="p-lg border-b border-outline-variant bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary">person</span>
+<h3 class="font-title-md text-title-md">Personal Information</h3>
+</div>
+</div>
+<div class="p-lg">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+<div class="space-y-2">
+<label class="font-label-md text-label-md text-on-surface-variant">Full Name</label>
+<input class="w-full border border-outline-variant rounded-lg p-3 text-body-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none" type="text" value="Rahul Singh"/>
+</div>
+<div class="space-y-2">
+<label class="font-label-md text-label-md text-on-surface-variant">Phone Number</label>
+<input class="w-full border border-outline-variant rounded-lg p-3 text-body-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none" type="text" value="+91 98765 43210"/>
+</div>
+<div class="md:col-span-2 space-y-2">
+<label class="font-label-md text-label-md text-on-surface-variant">Residential Address</label>
+<textarea class="w-full border border-outline-variant rounded-lg p-3 text-body-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none resize-none" rows="3">123, 4th Cross, Koramangala, Bengaluru</textarea>
+</div>
+<div class="space-y-2">
+<label class="font-label-md text-label-md text-on-surface-variant">Administrative Ward</label>
+<select class="w-full border border-outline-variant rounded-lg p-3 text-body-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none appearance-none bg-no-repeat bg-[right_1rem_center] bg-[length:1em_1em]">
+<option>Ward 14 - Koramangala</option>
+<option>Ward 15 - HSR Layout</option>
+<option>Ward 16 - Indiranagar</option>
+</select>
+</div>
+</div>
+<div class="mt-xl flex items-center gap-4">
+<button class="bg-primary text-on-primary px-8 py-3 rounded-lg font-title-md text-title-md shadow-sm hover:opacity-90 transition-opacity active:scale-95">Save Changes</button>
+<button class="bg-transparent border border-outline-variant text-on-surface-variant px-8 py-3 rounded-lg font-title-md text-title-md hover:bg-surface-container transition-colors">Cancel</button>
+</div>
+</div>
+</div>
+<!-- Security -->
+<div class="bg-white rounded-xl border border-outline-variant overflow-hidden">
+<div class="p-lg border-b border-outline-variant bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary">security</span>
+<h3 class="font-title-md text-title-md">Security</h3>
+</div>
+</div>
+<div class="p-lg">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+<div class="space-y-2 relative">
+<label class="font-label-md text-label-md text-on-surface-variant">New Password</label>
+<div class="relative">
+<input class="w-full border border-outline-variant rounded-lg p-3 text-body-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none pr-12" placeholder="••••••••" type="password"/>
+<button class="absolute right-3 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface">
+<span class="material-symbols-outlined">visibility</span>
+</button>
+</div>
+</div>
+<div class="space-y-2 relative">
+<label class="font-label-md text-label-md text-on-surface-variant">Confirm Password</label>
+<div class="relative">
+<input class="w-full border border-outline-variant rounded-lg p-3 text-body-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none pr-12" placeholder="••••••••" type="password"/>
+<button class="absolute right-3 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface">
+<span class="material-symbols-outlined">visibility</span>
+</button>
+</div>
+</div>
+<div class="md:col-span-2">
+<div class="flex items-center justify-between mb-2">
+<span class="text-[12px] font-bold text-on-surface-variant">Password Strength: <span class="text-primary">Medium</span></span>
+<span class="text-[10px] text-outline">Must be 8+ characters</span>
+</div>
+<div class="h-2 w-full bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-primary w-[65%] rounded-full"></div>
+</div>
+</div>
+</div>
+<button class="mt-xl bg-primary text-on-primary px-8 py-3 rounded-lg font-title-md text-title-md shadow-sm hover:opacity-90 transition-opacity active:scale-95">Update Password</button>
+</div>
+</div>
+<!-- Notification Preferences -->
+<div class="bg-white rounded-xl border border-outline-variant overflow-hidden">
+<div class="p-lg border-b border-outline-variant bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary">notifications_active</span>
+<h3 class="font-title-md text-title-md">Notification Preferences</h3>
+</div>
+</div>
+<div class="p-lg space-y-6">
+<div class="flex items-center justify-between p-4 bg-surface-container-low rounded-xl">
+<div>
+<h4 class="font-title-md text-title-md text-on-surface">Email Notifications</h4>
+<p class="text-body-sm text-on-surface-variant">Receive updates on your reported complaints and city news via email.</p>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-12 h-6 bg-outline-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+</label>
+</div>
+<div class="flex items-center justify-between p-4 bg-surface-container-low rounded-xl">
+<div>
+<h4 class="font-title-md text-title-md text-on-surface">In-app Notifications</h4>
+<p class="text-body-sm text-on-surface-variant">Get real-time push notifications about your assignments and civic tasks.</p>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-12 h-6 bg-outline-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+</label>
+</div>
+</div>
+</div>
+</section>
+</div>
+</main>
+<script>
+        // Micro-interaction for the toast
+        window.addEventListener('load', () => {
+            const toast = document.getElementById('toast');
+            setTimeout(() => {
+                toast.classList.add('translate-y-[-120%]', 'opacity-0');
+            }, 5000);
+        });
+
+        // Simple tab/hover effect logic
+        const buttons = document.querySelectorAll('button');
+        buttons.forEach(btn => {
+            btn.addEventListener('mousedown', () => btn.classList.add('scale-95'));
+            btn.addEventListener('mouseup', () => btn.classList.remove('scale-95'));
+            btn.addEventListener('mouseleave', () => btn.classList.remove('scale-95'));
+        });
+    </script>
+</body></html>

@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Departments | CivicSaathi Analyst Portal</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container-lowest": "#ffffff",
+                        "inverse-on-surface": "#f0f0fb",
+                        "outline": "#737686",
+                        "on-tertiary": "#ffffff",
+                        "tertiary-container": "#bc4800",
+                        "on-secondary-fixed-variant": "#38485d",
+                        "surface-container-high": "#e7e7f3",
+                        "on-secondary-fixed": "#0b1c30",
+                        "on-background": "#191b23",
+                        "on-primary-fixed": "#00174b",
+                        "secondary-fixed-dim": "#b7c8e1",
+                        "on-surface-variant": "#434655",
+                        "surface-container-low": "#f3f3fe",
+                        "on-tertiary-fixed-variant": "#7d2d00",
+                        "error-container": "#ffdad6",
+                        "surface-bright": "#faf8ff",
+                        "surface-tint": "#0053db",
+                        "outline-variant": "#c3c6d7",
+                        "surface-container": "#ededf9",
+                        "primary": "#004ac6",
+                        "on-primary-container": "#eeefff",
+                        "secondary-container": "#d0e1fb",
+                        "on-tertiary-fixed": "#360f00",
+                        "on-tertiary-container": "#ffede6",
+                        "surface-container-highest": "#e1e2ed",
+                        "surface-variant": "#e1e2ed",
+                        "error": "#ba1a1a",
+                        "primary-container": "#2563eb",
+                        "background": "#faf8ff",
+                        "on-secondary-container": "#54647a",
+                        "on-secondary": "#ffffff",
+                        "tertiary-fixed": "#ffdbcd",
+                        "secondary": "#505f76",
+                        "tertiary-fixed-dim": "#ffb596",
+                        "primary-fixed-dim": "#b4c5ff",
+                        "inverse-surface": "#2e3039",
+                        "secondary-fixed": "#d3e4fe",
+                        "inverse-primary": "#b4c5ff",
+                        "on-primary-fixed-variant": "#003ea8",
+                        "on-primary": "#ffffff",
+                        "on-error-container": "#93000a",
+                        "on-surface": "#191b23"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "12px",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "md": "16px",
+                        "max-width": "1280px",
+                        "lg": "24px",
+                        "xs": "4px",
+                        "margin-mobile": "16px",
+                        "gutter": "16px",
+                        "margin-desktop": "48px",
+                        "unit": "8px",
+                        "xl": "32px",
+                        "sm": "8px"
+                    },
+                    "fontFamily": {
+                        "display": ["Inter"],
+                        "title-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "label-md": ["Inter"],
+                        "body-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "display": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "title-md": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+                        "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                        "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #faf8ff;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #c3c6d7;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface">
+<!-- Side Navigation Shell -->
+<aside class="h-screen w-64 fixed left-0 top-0 bg-surface-container border-r border-outline-variant flex flex-col py-md z-50">
+<div class="px-lg mb-xl">
+<h1 class="font-display text-display text-primary">CivicSaathi</h1>
+<p class="font-body-md text-body-md text-on-surface-variant opacity-70">Analyst Portal</p>
+</div>
+<nav class="flex-1 px-sm space-y-1 custom-scrollbar overflow-y-auto">
+<!-- Nav Item: Dashboard -->
+<a class="flex items-center px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-md">dashboard</span>
+<span class="font-body-md text-body-md">Dashboard</span>
+</a>
+<!-- Nav Item: Complaints -->
+<a class="flex items-center px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-md">assignment_late</span>
+<span class="font-body-md text-body-md">Complaints</span>
+</a>
+<!-- Nav Item: Departments (ACTIVE) -->
+<a class="flex items-center px-md py-sm rounded-lg bg-secondary-container text-on-secondary-container font-semibold transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-md">account_balance</span>
+<span class="font-body-md text-body-md">Departments</span>
+</a>
+<!-- Nav Item: Reports -->
+<a class="flex items-center px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-md">analytics</span>
+<span class="font-body-md text-body-md">Reports</span>
+</a>
+<!-- Nav Item: Escalations -->
+<a class="flex items-center px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-md">priority_high</span>
+<span class="font-body-md text-body-md">Escalations</span>
+</a>
+<!-- Nav Item: Profile -->
+<a class="flex items-center px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors duration-150 ease-in-out" href="#">
+<span class="material-symbols-outlined mr-md">person</span>
+<span class="font-body-md text-body-md">Profile</span>
+</a>
+</nav>
+<div class="px-lg py-md border-t border-outline-variant mt-auto">
+<div class="flex items-center gap-md">
+<img class="w-10 h-10 rounded-full border border-outline-variant" data-alt="A clean, professional headshot of a government analyst wearing a smart casual blazer, set against a blurred modern office background with soft neutral lighting. The style is minimalist and corporate, reflecting the CivicSaathi brand identity." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAOYu-p105uzCFdIbNUiiUG9YCHD5zkG9J4xmDVe9E1hzZQwEcFFHcpyp_2PXe6mDZ55VMR7n0H4JLa-gOIE_69dEzPOr_sw4JAEsBSAa8_lbx_uS029ZsCpouuWbJqwNL7uXhEtAd8nEv1fojjZGXdyN-isNlSRegwSwcQ9ROhV_t0EecS0_T5ah2OV1DCgRaGnYTtd0zJEGGpS4jChKI44XFIumf8D6mDn4x72-d4SPG3tftawwWWNXGwhk7Gc9C49R8MFq15LoJ3"/>
+<div>
+<p class="font-label-md text-label-md text-on-surface font-bold">Ravi Kumar</p>
+<p class="text-[10px] text-on-surface-variant uppercase tracking-wider">Sr. Analyst</p>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="ml-64 min-h-screen">
+<!-- Top Navigation Bar -->
+<header class="flex justify-between items-center px-lg h-16 sticky top-0 z-40 bg-surface-container-lowest border-b border-outline-variant">
+<div class="flex items-center bg-surface-container-low px-md py-xs rounded-full border border-outline-variant focus-within:ring-2 focus-within:ring-primary transition-all w-96">
+<span class="material-symbols-outlined text-outline mr-sm">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-body-md w-full placeholder:text-outline-variant" placeholder="Search departments or officers..." type="text"/>
+</div>
+<div class="flex items-center gap-lg">
+<button class="text-on-surface-variant hover:bg-surface-container-low p-sm rounded-full transition-colors relative">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 bg-error rounded-full border-2 border-surface-container-lowest"></span>
+</button>
+<button class="text-on-surface-variant hover:bg-surface-container-low p-sm rounded-full transition-colors">
+<span class="material-symbols-outlined">settings</span>
+</button>
+</div>
+</header>
+<!-- Page Header & Controls -->
+<section class="px-lg py-xl max-w-screen-xl mx-auto">
+<div class="flex flex-col md:flex-row md:items-end justify-between mb-xl gap-md">
+<div>
+<nav class="flex items-center gap-xs text-on-surface-variant mb-xs">
+<span class="font-label-md text-label-md">ADMIN</span>
+<span class="material-symbols-outlined text-xs">chevron_right</span>
+<span class="font-label-md text-label-md text-primary">DEPARTMENTS</span>
+</nav>
+<div class="flex items-baseline gap-md">
+<h2 class="font-headline-lg text-headline-lg">Departments</h2>
+<span class="bg-surface-container-high px-md py-1 rounded-full font-label-md text-label-md text-on-surface-variant">12 TOTAL</span>
+</div>
+</div>
+<div class="flex items-center gap-md">
+<!-- Status Toggle -->
+<div class="flex bg-surface-container-high p-1 rounded-lg border border-outline-variant">
+<button class="px-md py-1.5 rounded-md bg-surface-container-lowest text-primary shadow-sm font-label-md text-label-md transition-all">ACTIVE</button>
+<button class="px-md py-1.5 rounded-md text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-all">INACTIVE</button>
+</div>
+<button class="flex items-center gap-sm bg-primary text-on-primary px-lg py-2.5 rounded-lg font-title-md text-title-md hover:bg-primary-container transition-all active:scale-95">
+<span class="material-symbols-outlined">add</span>
+<span>Add Department</span>
+</button>
+</div>
+</div>
+<!-- Department Grid (3 Columns) -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-lg">
+<!-- Card 1: BBMP Roads -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg hover:shadow-md transition-shadow group">
+<div class="flex justify-between items-start mb-md">
+<div class="p-sm bg-primary-fixed rounded-lg text-on-primary-fixed-variant">
+<span class="material-symbols-outlined text-3xl">construction</span>
+</div>
+<span class="px-sm py-1 rounded bg-[rgba(34,197,94,0.1)] text-[#166534] font-label-md text-label-md flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-green-600"></span> Active
+                        </span>
+</div>
+<h3 class="font-title-md text-title-md mb-xs text-on-surface group-hover:text-primary transition-colors">BBMP Roads &amp; Infrastructure</h3>
+<p class="text-body-sm text-on-surface-variant mb-lg">Civic maintenance and heavy infrastructure development.</p>
+<div class="space-y-sm mb-xl">
+<div class="flex justify-between items-center text-body-sm">
+<span class="text-on-surface-variant">Officers Assigned</span>
+<span class="font-semibold text-on-surface">8</span>
+</div>
+<div class="flex justify-between items-center text-body-sm">
+<span class="text-on-surface-variant">Open Complaints</span>
+<span class="font-semibold text-on-surface text-error">23</span>
+</div>
+<div class="flex justify-between items-center text-body-sm">
+<span class="text-on-surface-variant">Avg. Resolution</span>
+<span class="font-semibold text-on-surface">4.2 days</span>
+</div>
+</div>
+<a class="flex items-center gap-xs font-label-md text-label-md text-primary font-bold group-hover:gap-md transition-all" href="#">
+                        VIEW DETAILS <span class="material-symbols-outlined text-sm">arrow_forward</span>
+</a>
+</div>
+<!-- Card 2: BWSSB Water -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg hover:shadow-md transition-shadow group">
+<div class="flex justify-between items-start mb-md">
+<div class="p-sm bg-blue-100 rounded-lg text-blue-800">
+<span class="material-symbols-outlined text-3xl">water_drop</span>
+</div>
+<span class="px-sm py-1 rounded bg-[rgba(34,197,94,0.1)] text-[#166534] font-label-md text-label-md flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-green-600"></span> Active
+                        </span>
+</div>
+<h3 class="font-title-md text-title-md mb-xs text-on-surface group-hover:text-primary transition-colors">BWSSB Water Supply</h3>
+<p class="text-body-sm text-on-surface-variant mb-lg">Potable water distribution and reservoir management.</p>
+<div class="space-y-sm mb-xl">
+<div class="flex justify-between items-center text-body-sm">
+<span class="text-on-surface-variant">Officers Assigned</span>
+<span class="font-semibold text-on-surface">12</span>
+</div>
+<div class="flex justify-between items-center text-body-sm">
+<span class="text-on-surface-variant">Open Complaints</span>
+<span class="font-semibold text-on-surface">15</span>
+</div>
+<div class="flex justify-between items-center text-body-sm">
+<span class="text-on-surface-variant">Avg. Resolution</span>
+<span class="font-semibold text-on-surface">2.8 days</span>
+</div>
+</div>
+<a class="flex items-center gap-xs font-label-md text-label-md text-primary font-bold group-hover:gap-md transition-all" href="#">
+                        VIEW DETAILS <span class="material-symbols-outlined text-sm">arrow_forward</span>
+</a>
+</div>
+<!-- Card 3: BESCOM Electricity -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg hover:shadow-md transition-shadow group">
+<div class="flex justify-between items-start mb-md">
+<div class="p-sm bg-amber-100 rounded-lg text-amber-800">
+<span class="material-symbols-outlined text-3xl">bolt</span>
+</div>
+<span class="px-sm py-1 rounded bg-[rgba(34,197,94,0.1)] text-[#166534] font-label-md text-label-md flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-green-600"></span> Active
+                        </span>
+</div>
+<h3 class="font-title-md text-title-md mb-xs text-on-surface group-hover:text-primary transition-colors">BESCOM Electricity</h3>
+<p class="text-body-sm text-on-surface-variant mb-lg">Power grid maintenance and billing services.</p>
+<div class="space-y-sm mb-xl">
+<div class="flex justify-between items-center text-body-sm">
+<span class="text-on-surface-variant">Officers Assigned</span>
+<span class="font-semibold text-on-surface">24</span>
+</div>
+<div class="flex justify-between items-center text-body-sm">
+<span class="text-on-surface-variant">Open Complaints</span>
+<span class="font-semibold text-on-surface">42</span>
+</div>
+<div class="flex justify-between items-center text-body-sm">
+<span class="text-on-surface-variant">Avg. Resolution</span>
+<span class="font-semibold text-on-surface">1.5 days</span>
+</div>
+</div>
+<a class="flex items-center gap-xs font-label-md text-label-md text-primary font-bold group-hover:gap-md transition-all" href="#">
+                        VIEW DETAILS <span class="material-symbols-outlined text-sm">arrow_forward</span>
+</a>
+</div>
+<!-- Card 4: BBMP Sanitation -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg hover:shadow-md transition-shadow group">
+<div class="flex justify-between items-start mb-md">
+<div class="p-sm bg-teal-100 rounded-lg text-teal-800">
+<span class="material-symbols-outlined text-3xl">delete</span>
+</div>
+<span class="px-sm py-1 rounded bg-[rgba(34,197,94,0.1)] text-[#166534] font-label-md text-label-md flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-green-600"></span> Active
+                        </span>
+</div>
+<h3 class="font-title-md text-title-md mb-xs text-on-surface group-hover:text-primary transition-colors">BBMP Sanitation</h3>
+<p class="text-body-sm text-on-surface-variant mb-lg">Waste collection and public cleanliness management.</p>
+<div class="space-y-sm mb-xl">
+<div class="flex justify-between items-center text-body-sm">
+<span class="text-on-surface-variant">Officers Assigned</span>
+<span class="font-semibold text-on-surface">18</span>
+</div>
+<div class="flex justify-between items-center text-body-sm">
+<span class="text-on-surface-variant">Open Complaints</span>
+<span class="font-semibold text-on-surface text-error">56</span>
+</div>
+<div class="flex justify-between items-center text-body-sm">
+<span class="text-on-surface-variant">Avg. Resolution</span>
+<span class="font-semibold text-on-surface">3.1 days</span>
+</div>
+</div>
+<a class="flex items-center gap-xs font-label-md text-label-md text-primary font-bold group-hover:gap-md transition-all" href="#">
+                        VIEW DETAILS <span class="material-symbols-outlined text-sm">arrow_forward</span>
+</a>
+</div>
+<!-- Card 5: BWSSB Sewerage -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg hover:shadow-md transition-shadow group">
+<div class="flex justify-between items-start mb-md">
+<div class="p-sm bg-stone-100 rounded-lg text-stone-800">
+<span class="material-symbols-outlined text-3xl">plumbing</span>
+</div>
+<span class="px-sm py-1 rounded bg-surface-container-high text-on-surface-variant font-label-md text-label-md flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-outline"></span> Inactive
+                        </span>
+</div>
+<h3 class="font-title-md text-title-md mb-xs text-on-surface group-hover:text-primary transition-colors">BWSSB Sewerage</h3>
+<p class="text-body-sm text-on-surface-variant mb-lg">Sewage treatment plants and underground drainage.</p>
+<div class="space-y-sm mb-xl opacity-60">
+<div class="flex justify-between items-center text-body-sm">
+<span class="text-on-surface-variant">Officers Assigned</span>
+<span class="font-semibold text-on-surface">0</span>
+</div>
+<div class="flex justify-between items-center text-body-sm">
+<span class="text-on-surface-variant">Open Complaints</span>
+<span class="font-semibold text-on-surface">0</span>
+</div>
+<div class="flex justify-between items-center text-body-sm">
+<span class="text-on-surface-variant">Avg. Resolution</span>
+<span class="font-semibold text-on-surface">N/A</span>
+</div>
+</div>
+<a class="flex items-center gap-xs font-label-md text-label-md text-primary font-bold group-hover:gap-md transition-all" href="#">
+                        VIEW DETAILS <span class="material-symbols-outlined text-sm">arrow_forward</span>
+</a>
+</div>
+<!-- Card 6: BMTC Transport -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-lg hover:shadow-md transition-shadow group">
+<div class="flex justify-between items-start mb-md">
+<div class="p-sm bg-purple-100 rounded-lg text-purple-800">
+<span class="material-symbols-outlined text-3xl">directions_bus</span>
+</div>
+<span class="px-sm py-1 rounded bg-[rgba(34,197,94,0.1)] text-[#166534] font-label-md text-label-md flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-green-600"></span> Active
+                        </span>
+</div>
+<h3 class="font-title-md text-title-md mb-xs text-on-surface group-hover:text-primary transition-colors">BMTC Transport</h3>
+<p class="text-body-sm text-on-surface-variant mb-lg">Public bus network and station facilities.</p>
+<div class="space-y-sm mb-xl">
+<div class="flex justify-between items-center text-body-sm">
+<span class="text-on-surface-variant">Officers Assigned</span>
+<span class="font-semibold text-on-surface">6</span>
+</div>
+<div class="flex justify-between items-center text-body-sm">
+<span class="text-on-surface-variant">Open Complaints</span>
+<span class="font-semibold text-on-surface">8</span>
+</div>
+<div class="flex justify-between items-center text-body-sm">
+<span class="text-on-surface-variant">Avg. Resolution</span>
+<span class="font-semibold text-on-surface">5.0 days</span>
+</div>
+</div>
+<a class="flex items-center gap-xs font-label-md text-label-md text-primary font-bold group-hover:gap-md transition-all" href="#">
+                        VIEW DETAILS <span class="material-symbols-outlined text-sm">arrow_forward</span>
+</a>
+</div>
+</div>
+<!-- Pagination / Load More -->
+<div class="mt-xl flex justify-center">
+<button class="px-xl py-md border border-outline-variant rounded-lg text-on-surface-variant font-body-md text-body-md hover:bg-surface-container transition-colors">
+                    Load More Departments
+                </button>
+</div>
+</section>
+<!-- Footer -->
+<footer class="px-lg py-lg bg-surface-container border-t border-outline-variant text-on-surface-variant text-body-sm mt-xl">
+<div class="max-w-screen-xl mx-auto flex flex-col md:flex-row justify-between items-center gap-md">
+<p>© 2024 CivicSaathi Government Governance Portal. All rights reserved.</p>
+<div class="flex gap-lg">
+<a class="hover:text-primary" href="#">System Status</a>
+<a class="hover:text-primary" href="#">Documentation</a>
+<a class="hover:text-primary" href="#">Support</a>
+</div>
+</div>
+</footer>
+</main>
+<script>
+        // Simple search interactivity
+        const searchInput = document.querySelector('input[type="text"]');
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase();
+            const cards = document.querySelectorAll('.grid > div');
+            
+            cards.forEach(card => {
+                const title = card.querySelector('h3').textContent.toLowerCase();
+                if (title.includes(query)) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        });
+
+        // Toggle buttons logic
+        const toggleButtons = document.querySelectorAll('.bg-surface-container-high button');
+        toggleButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                toggleButtons.forEach(b => {
+                    b.classList.remove('bg-surface-container-lowest', 'text-primary', 'shadow-sm');
+                    b.classList.add('text-on-surface-variant');
+                });
+                btn.classList.add('bg-surface-container-lowest', 'text-primary', 'shadow-sm');
+                btn.classList.remove('text-on-surface-variant');
+            });
+        });
+    </script>
+</body></html>

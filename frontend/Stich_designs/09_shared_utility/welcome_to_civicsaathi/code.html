@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CivicSaathi | Your City. Your Voice. Resolved.</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "primary-fixed": "#dbe1ff",
+                    "tertiary-fixed-dim": "#ffb596",
+                    "on-tertiary-fixed": "#360f00",
+                    "on-secondary-fixed": "#0b1c30",
+                    "error": "#ba1a1a",
+                    "on-tertiary-fixed-variant": "#7d2d00",
+                    "primary": "#004ac6",
+                    "surface-bright": "#faf8ff",
+                    "on-tertiary": "#ffffff",
+                    "on-secondary": "#ffffff",
+                    "on-tertiary-container": "#ffede6",
+                    "secondary-fixed": "#d3e4fe",
+                    "primary-container": "#2563eb",
+                    "tertiary-container": "#bc4800",
+                    "on-background": "#191b23",
+                    "secondary": "#505f76",
+                    "error-container": "#ffdad6",
+                    "surface-container": "#ededf9",
+                    "on-secondary-container": "#54647a",
+                    "inverse-surface": "#2e3039",
+                    "surface-dim": "#d9d9e5",
+                    "surface-container-low": "#f3f3fe",
+                    "surface": "#faf8ff",
+                    "tertiary": "#943700",
+                    "surface-tint": "#0053db",
+                    "secondary-fixed-dim": "#b7c8e1",
+                    "on-primary-fixed": "#00174b",
+                    "on-primary": "#ffffff",
+                    "outline-variant": "#c3c6d7",
+                    "on-primary-fixed-variant": "#003ea8",
+                    "on-error-container": "#93000a",
+                    "on-surface": "#191b23",
+                    "on-secondary-fixed-variant": "#38485d",
+                    "surface-container-high": "#e7e7f3",
+                    "secondary-container": "#d0e1fb",
+                    "surface-container-highest": "#e1e2ed",
+                    "tertiary-fixed": "#ffdbcd",
+                    "inverse-primary": "#b4c5ff",
+                    "surface-container-lowest": "#ffffff",
+                    "outline": "#737686",
+                    "background": "#faf8ff",
+                    "primary-fixed-dim": "#b4c5ff",
+                    "on-surface-variant": "#434655",
+                    "inverse-on-surface": "#f0f0fb",
+                    "on-primary-container": "#eeefff",
+                    "surface-variant": "#e1e2ed",
+                    "on-error": "#ffffff"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "xs": "4px",
+                    "unit": "8px",
+                    "margin-mobile": "16px",
+                    "lg": "24px",
+                    "margin-desktop": "48px",
+                    "md": "16px",
+                    "sm": "8px",
+                    "gutter": "16px",
+                    "xl": "32px",
+                    "max-width": "1280px"
+            },
+            "fontFamily": {
+                    "title-md": ["Inter"],
+                    "display": ["Inter"],
+                    "body-sm": ["Inter"],
+                    "label-md": ["Inter"],
+                    "headline-lg-mobile": ["Inter"],
+                    "headline-lg": ["Inter"],
+                    "body-md": ["Inter"]
+            },
+            "fontSize": {
+                    "title-md": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+                    "display": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                    "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body { font-family: 'Inter', sans-serif; }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background antialiased">
+<!-- Top Navigation (Based on TopNavBar Shared Component but tailored for Landing) -->
+<header class="bg-white/80 backdrop-blur-md sticky top-0 z-50 border-b border-outline-variant">
+<div class="max-w-[1280px] mx-auto flex justify-between items-center px-lg py-sm">
+<div class="flex items-center gap-sm">
+<span class="font-headline-lg text-headline-lg font-black text-primary">CivicSaathi</span>
+</div>
+<nav class="hidden md:flex items-center gap-lg">
+<a class="text-primary font-bold border-b-2 border-primary pb-1 font-title-md text-title-md" href="#">Home</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors font-title-md text-title-md" href="#">Transparency</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors font-title-md text-title-md" href="#">Stats</a>
+<button class="bg-primary text-on-primary px-lg py-sm rounded-lg font-title-md text-title-md hover:opacity-90 transition-all scale-100 active:scale-95">
+                    Launch App
+                </button>
+</nav>
+<div class="md:hidden">
+<span class="material-symbols-outlined text-on-surface">menu</span>
+</div>
+</div>
+</header>
+<!-- Hero Section -->
+<section class="relative min-h-[819px] flex items-center overflow-hidden bg-surface-container-lowest">
+<div class="absolute inset-0 z-0">
+<div class="w-full h-full bg-cover bg-center opacity-10" data-alt="A cinematic, wide-angle bird's eye view of a modern, clean, and vibrant smart city at sunrise. The architecture is a mix of sustainable green buildings and sleek glass skyscrapers. Sunlight glimmers off a central river and paved plazas. The aesthetic is bright, high-contrast, and professional, using a palette of soft blues, whites, and deep corporate blues. The mood is optimistic and orderly." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuA0I1wrZEL8YwJGtCWB1VdeY74ETHvj90RSfyJzKP6U_1WgTCNiXp8r15Ub_ccyHzTH8ZOkgHDlcIm5AHCRxgs5A7ZCiCA17eHEKpD-SG-YPqEKdZhjheBlR-W9oMjIoVzUCtUdh3zkUcRGDxjLJCDA5kisomQxJDNs4XfMAZ_JExkSaxR_pX8xgVJs8jeSa3i_BQdgy1snKmQnI8XSSiHOp6vCEDnyxDDHtYWJkgiaC1pDsQsd3b70M8-YdKqdttxENaR8p2gKgN9r')"></div>
+</div>
+<div class="max-w-[1280px] mx-auto px-lg relative z-10 grid md:grid-cols-2 gap-xl items-center">
+<div>
+<h1 class="font-display text-[56px] leading-[64px] font-black text-on-background mb-md">
+                    Your City. <br/>
+<span class="text-primary">Your Voice.</span> <br/>
+                    Resolved.
+                </h1>
+<p class="font-body-md text-body-md text-on-surface-variant mb-xl max-w-md">
+                    The bridge between citizens and city administration. Report issues in seconds, track resolutions in real-time, and build a better neighborhood together.
+                </p>
+<div class="flex flex-wrap gap-md">
+<button class="bg-primary text-on-primary px-xl py-md rounded-lg font-title-md text-title-md shadow-lg shadow-primary/20 hover:translate-y-[-2px] transition-transform">
+                        Report a Problem
+                    </button>
+<button class="border border-outline text-primary px-xl py-md rounded-lg font-title-md text-title-md hover:bg-surface-container transition-colors">
+                        Explore Open Issues
+                    </button>
+</div>
+</div>
+<div class="relative">
+<div class="aspect-square rounded-full bg-primary/5 absolute -top-12 -right-12 w-96 h-96 blur-3xl"></div>
+<div class="relative glass-card p-sm rounded-xl overflow-hidden shadow-2xl">
+<img class="rounded-lg w-full h-auto" data-alt="A clean, high-fidelity user interface mockup of the CivicSaathi mobile application showing a dashboard with issue markers on a map. The interface uses a clean white background with primary blue accents. Icons for waste management, streetlights, and potholes are clearly visible. The lighting is bright and modern, emphasizing ease of use and transparency." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCkFFTRa8BA0mou5TnI1ue1jDi898WZulGihDZY4GZYE_u9jJWk634dEgDpk9GYpt7ktNfKUasdlldCje0FGwzWnk_iyJvt2DWicq64fXxBZ2B8TmOaDdjnoI4jedkykw3Tf4h7sn4fBhgLSboBXgtOE7ymRMIYblwJl8FgCvE-JnpZcJeLweMA9jzDyRtpC4R1zMMxYJsMJ-XylNXoVYgKt8ul2Aw6JfRXFy_mRhRZxkKlW0hC1fBdgayapjIUoqQijc61sVoD86QO"/>
+</div>
+</div>
+</div>
+</section>
+<!-- Stats Row -->
+<section class="bg-primary py-xl">
+<div class="max-w-[1280px] mx-auto px-lg grid grid-cols-2 md:grid-cols-4 gap-lg text-center">
+<div class="flex flex-col">
+<span class="font-display text-white text-[40px]">42,890</span>
+<span class="font-label-md text-primary-fixed uppercase tracking-widest">Issues Resolved</span>
+</div>
+<div class="flex flex-col">
+<span class="font-display text-white text-[40px]">14.2h</span>
+<span class="font-label-md text-primary-fixed uppercase tracking-widest">Avg. Response Time</span>
+</div>
+<div class="flex flex-col">
+<span class="font-display text-white text-[40px]">125k+</span>
+<span class="font-label-md text-primary-fixed uppercase tracking-widest">Active Citizens</span>
+</div>
+<div class="flex flex-col">
+<span class="font-display text-white text-[40px]">98%</span>
+<span class="font-label-md text-primary-fixed uppercase tracking-widest">Satisfaction Rate</span>
+</div>
+</div>
+</section>
+<!-- How it Works -->
+<section class="py-[80px] bg-white">
+<div class="max-w-[1280px] mx-auto px-lg">
+<div class="text-center mb-xl">
+<h2 class="font-headline-lg text-[36px] font-bold text-on-background">3 Steps to a Better City</h2>
+<div class="h-1 w-24 bg-primary mx-auto mt-sm"></div>
+</div>
+<div class="grid md:grid-cols-3 gap-xl">
+<!-- Step 1 -->
+<div class="flex flex-col items-center text-center p-lg rounded-xl hover:bg-surface-container-lowest transition-colors group">
+<div class="w-16 h-16 rounded-full bg-primary-container flex items-center justify-center mb-md group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-white text-[32px]">photo_camera</span>
+</div>
+<h3 class="font-title-md text-title-md mb-sm">1. Capture &amp; Tag</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Snap a photo of the issue. Our AI automatically tags the category and logs the exact GPS location.</p>
+</div>
+<!-- Step 2 -->
+<div class="flex flex-col items-center text-center p-lg rounded-xl hover:bg-surface-container-lowest transition-colors group">
+<div class="w-16 h-16 rounded-full bg-primary-container flex items-center justify-center mb-md group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-white text-[32px]">assignment_turned_in</span>
+</div>
+<h3 class="font-title-md text-title-md mb-sm">2. Smart Routing</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">The complaint is instantly routed to the nearest available municipal officer or field team.</p>
+</div>
+<!-- Step 3 -->
+<div class="flex flex-col items-center text-center p-lg rounded-xl hover:bg-surface-container-lowest transition-colors group">
+<div class="w-16 h-16 rounded-full bg-primary-container flex items-center justify-center mb-md group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-white text-[32px]">verified</span>
+</div>
+<h3 class="font-title-md text-title-md mb-sm">3. Verified Resolution</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Once fixed, you receive a 'before &amp; after' photo confirmation. Transparency at every step.</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Role-Specific Bento Grid -->
+<section class="py-[80px] bg-surface-container-low">
+<div class="max-w-[1280px] mx-auto px-lg">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+<!-- Citizens -->
+<div class="bg-white p-xl rounded-xl border border-outline-variant flex flex-col justify-between hover:shadow-xl transition-shadow group">
+<div>
+<div class="flex items-center gap-sm mb-md">
+<span class="material-symbols-outlined text-primary">groups</span>
+<span class="font-label-md text-primary font-bold uppercase tracking-widest">For Citizens</span>
+</div>
+<h3 class="font-headline-lg text-headline-lg mb-sm">Empower Your Voice</h3>
+<p class="font-body-md text-body-md text-on-surface-variant">Real-time status tracking, community voting on priority issues, and direct communication with ward representatives.</p>
+</div>
+<div class="mt-xl">
+<div class="h-48 rounded-lg bg-surface-variant overflow-hidden">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-700" data-alt="A diverse group of community members standing in a clean neighborhood park, smiling and looking at a smartphone screen together. The scene is bright and heartwarming, shot in soft natural daylight. The background shows well-maintained public amenities. The overall feel is one of collective achievement and civic pride, using a clean and modern visual style." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuACnIvfayKOnMTD6lRif9zbZ0IkS2_Ta7Z8IAsdEAfVVWczVx6cHqSG9Roef99ZEQPQTwMQEm1XUzLpdB9yfBgfip-Ggq2kQYwgFKRVAfTfeaCTCD-qiM4Lk_jz84uYf53EXBTR6PMT591ZtX7DONXtEXkmaPnu2CwezkvTv4D0XNBPS4JxQ_UKau0hDpHtOlmfd5ZkYjnxP_WKjbkwLrYkdp_3zfeIQP6E_Dm3TZhlkGLqPQuTAe8iXhkj7FhQObg8LQWUKa_2vxam')"></div>
+</div>
+</div>
+</div>
+<!-- Officers -->
+<div class="bg-white p-xl rounded-xl border border-outline-variant flex flex-col justify-between hover:shadow-xl transition-shadow group">
+<div>
+<div class="flex items-center gap-sm mb-md">
+<span class="material-symbols-outlined text-secondary">engineering</span>
+<span class="font-label-md text-secondary font-bold uppercase tracking-widest">For Officers</span>
+</div>
+<h3 class="font-headline-lg text-headline-lg mb-sm">Optimized Workflows</h3>
+<p class="font-body-md text-body-md text-on-surface-variant">Mobile-first task management, automated dispatching, and digital evidence collection for faster resolution times.</p>
+</div>
+<div class="mt-xl">
+<div class="h-48 rounded-lg bg-surface-variant overflow-hidden">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-700" data-alt="A municipal field officer wearing a high-visibility vest and a hard hat, professionally using a tablet device to log work at a repair site. The lighting is bright and technical. The focus is on the efficiency and digitalization of government service. The color palette incorporates safety oranges and technical blues against a clean urban backdrop." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDWygCXVGOFnSGJM5pStkQoNWVYZPPw37zbjfNl_dRVuuGR1mxz85VJGDYci2mBDzDB8lGmAhjh3kiwdrN_iIH907u29b3u3_umhpqiUbQS9teNB87ZoLShuw7P0opE-V5LV1YZABHkIGi8u3aSAk9r54xNw1AMoHtHtZDksiBsoqaU4tAE3AJ-RbyuEGC1WHVtHmKWHhtCuiV9syQftbv9PVVkNbGLiXpxUfeoaWmWQP7gsh8uaPOdKiOmdpSoZb_enqfdEdk5q0hR')"></div>
+</div>
+</div>
+</div>
+<!-- Execution -->
+<div class="bg-white p-xl rounded-xl border border-outline-variant flex flex-col justify-between hover:shadow-xl transition-shadow group">
+<div>
+<div class="flex items-center gap-sm mb-md">
+<span class="material-symbols-outlined text-tertiary">speed</span>
+<span class="font-label-md text-tertiary font-bold uppercase tracking-widest">For Execution</span>
+</div>
+<h3 class="font-headline-lg text-headline-lg mb-sm">Operational Excellence</h3>
+<p class="font-body-md text-body-md text-on-surface-variant">Seamless vendor management, asset health tracking, and SLA monitoring to ensure high-quality public service delivery.</p>
+</div>
+<div class="mt-xl">
+<div class="h-48 rounded-lg bg-surface-variant overflow-hidden">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-700" data-alt="An abstract visualization of a high-tech control room or logistics hub. Multiple screens display glowing network diagrams and real-time maps. The lighting is cool-toned with neon blue and cyan accents. The mood is highly professional, fast-paced, and efficient, representing the invisible engine of city management." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuA7c3JAy3fkleOZ6RVE0fBoz-aLTjU3DtsmUV4UO33ODvn2AywPRoXVxRobhLK2i0a40s5ky3kVyerGI0aX7EPxQT1OrVjPpF2pUVB9A1SC7UNIt2ak6Ff6ixjXcW93aka6-QYRzBD2dLc_l_MoNxszgXVVA4j_2adrzWwmUQkpKImZ3OQkeyogH4zqDJgFn4SZwAb8U57bRvyt9lNqyxYj_tSIJO9C84Uc3tjn9BUtpmjEVCxE0-LUNCU2fA9Rg4eVeeAbMae-xMhk')"></div>
+</div>
+</div>
+</div>
+<!-- Analysts -->
+<div class="bg-white p-xl rounded-xl border border-outline-variant flex flex-col justify-between hover:shadow-xl transition-shadow group">
+<div>
+<div class="flex items-center gap-sm mb-md">
+<span class="material-symbols-outlined text-primary">analytics</span>
+<span class="font-label-md text-primary font-bold uppercase tracking-widest">For Analysts</span>
+</div>
+<h3 class="font-headline-lg text-headline-lg mb-sm">Data-Driven Insights</h3>
+<p class="font-body-md text-body-md text-on-surface-variant">Heatmaps of recurring issues, trend analysis, and budget optimization tools for long-term urban planning.</p>
+</div>
+<div class="mt-xl">
+<div class="h-48 rounded-lg bg-surface-variant overflow-hidden">
+<div class="w-full h-full bg-cover bg-center group-hover:scale-105 transition-transform duration-700" data-alt="A sophisticated data visualization dashboard showing a colorful heatmap overlaid on a city map. Intricate line graphs and bar charts float in the foreground. The design is sleek, dark-themed with vibrant glowing data points. It represents intelligence, foresight, and advanced analytics in urban governance. The overall style is futuristic and crisp." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCXk3z4Orh9e7dWF8nzbVubLVudkcAf_Yxtp0-gKl-rZF2MG-PX46K-p6AfGtgCEvRcWLyDjEFCBN-6Bv2G53vaimJPtiGDoJk8eNs0CNAcy3JueLHjoGzWQrdngw9HhaZu4N5gcl_Fnx8MjFSsmDFhis0qHPvV1VhHtSBcygXIY3G3v3xUWZ_fs0yy9TGYGPylR8fQsDysXsQ0Fb25W3AafB-my1VY6u5JtGdAOFnFhu0qp5WI8C1mRQU9B7FGEXsW_libOwNWqDuq')"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Footer -->
+<footer class="bg-inverse-surface text-surface py-[64px]">
+<div class="max-w-[1280px] mx-auto px-lg">
+<div class="grid grid-cols-1 md:grid-cols-4 gap-xl mb-xl">
+<div class="col-span-1 md:col-span-2">
+<span class="font-headline-lg text-headline-lg font-black text-primary-fixed mb-md block">CivicSaathi</span>
+<p class="font-body-sm text-body-sm text-surface-variant max-w-sm mb-lg">
+                        Transforming the relationship between citizens and local government through technology, transparency, and timely action.
+                    </p>
+<div class="flex gap-md">
+<a class="w-10 h-10 rounded-full bg-surface-variant/10 flex items-center justify-center hover:bg-primary-fixed hover:text-on-primary-fixed transition-colors" href="#">
+<span class="material-symbols-outlined">public</span>
+</a>
+<a class="w-10 h-10 rounded-full bg-surface-variant/10 flex items-center justify-center hover:bg-primary-fixed hover:text-on-primary-fixed transition-colors" href="#">
+<span class="material-symbols-outlined">alternate_email</span>
+</a>
+<a class="w-10 h-10 rounded-full bg-surface-variant/10 flex items-center justify-center hover:bg-primary-fixed hover:text-on-primary-fixed transition-colors" href="#">
+<span class="material-symbols-outlined">chat</span>
+</a>
+</div>
+</div>
+<div>
+<h4 class="font-title-md text-title-md text-white mb-md">Quick Links</h4>
+<ul class="space-y-sm font-body-sm text-body-sm text-surface-variant">
+<li><a class="hover:text-primary-fixed transition-colors" href="#">About Us</a></li>
+<li><a class="hover:text-primary-fixed transition-colors" href="#">Public Dashboard</a></li>
+<li><a class="hover:text-primary-fixed transition-colors" href="#">Open Data Portal</a></li>
+<li><a class="hover:text-primary-fixed transition-colors" href="#">Privacy Policy</a></li>
+</ul>
+</div>
+<div>
+<h4 class="font-title-md text-title-md text-white mb-md">Contact</h4>
+<ul class="space-y-sm font-body-sm text-body-sm text-surface-variant">
+<li>Support: help@civicsaathi.gov</li>
+<li>Media: press@civicsaathi.gov</li>
+<li>Phone: 1800-CITY-HELP</li>
+</ul>
+</div>
+</div>
+<div class="pt-lg border-t border-surface-variant/10 flex flex-col md:flex-row justify-between items-center gap-md">
+<p class="font-label-md text-label-md text-surface-variant">
+                    © 2024 CivicSaathi. All rights reserved.
+                </p>
+<div class="flex items-center gap-sm">
+<span class="font-label-md text-label-md text-surface-variant">Powered by</span>
+<span class="font-title-md text-title-md text-white font-bold tracking-tight">Municipal Corporation of Excellence</span>
+</div>
+</div>
+</div>
+</footer>
+<script>
+        // Micro-interaction for number counting
+        document.addEventListener('DOMContentLoaded', () => {
+            const stats = document.querySelectorAll('.font-display');
+            
+            const animateValue = (obj, start, end, duration) => {
+                let startTimestamp = null;
+                const step = (timestamp) => {
+                    if (!startTimestamp) startTimestamp = timestamp;
+                    const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                    const current = progress * (end - start) + start;
+                    
+                    if (obj.innerHTML.includes('k')) {
+                        obj.innerHTML = Math.floor(current) + 'k+';
+                    } else if (obj.innerHTML.includes('h')) {
+                        obj.innerHTML = current.toFixed(1) + 'h';
+                    } else if (obj.innerHTML.includes('%')) {
+                        obj.innerHTML = Math.floor(current) + '%';
+                    } else {
+                        obj.innerHTML = Math.floor(current).toLocaleString();
+                    }
+
+                    if (progress < 1) {
+                        window.requestAnimationFrame(step);
+                    }
+                };
+                window.requestAnimationFrame(step);
+            };
+
+            // Trigger animation on load
+            animateValue(stats[0], 0, 42890, 2000);
+            animateValue(stats[1], 0, 14.2, 2000);
+            animateValue(stats[2], 0, 125, 2000);
+            animateValue(stats[3], 0, 98, 2000);
+        });
+    </script>
+</body></html>

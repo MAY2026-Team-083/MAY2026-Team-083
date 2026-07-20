@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CivicSaathi Analyst Portal | Escalation Monitor</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "outline-variant": "#c3c6d7",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-container-low": "#f3f3fe",
+                        "tertiary-container": "#bc4800",
+                        "on-surface-variant": "#434655",
+                        "on-tertiary-fixed-variant": "#7d2d00",
+                        "surface": "#faf8ff",
+                        "on-error": "#ffffff",
+                        "error-container": "#ffdad6",
+                        "on-primary-fixed-variant": "#003ea8",
+                        "on-error-container": "#93000a",
+                        "on-tertiary": "#ffffff",
+                        "background": "#faf8ff",
+                        "surface-bright": "#faf8ff",
+                        "on-secondary-container": "#54647a",
+                        "on-primary-container": "#eeefff",
+                        "surface-container-high": "#e7e7f3",
+                        "on-background": "#191b23",
+                        "on-secondary": "#ffffff",
+                        "tertiary-fixed": "#ffdbcd",
+                        "secondary-fixed": "#d3e4fe",
+                        "error": "#ba1a1a",
+                        "secondary-fixed-dim": "#b7c8e1",
+                        "primary-fixed-dim": "#b4c5ff",
+                        "on-secondary-fixed": "#0b1c30",
+                        "surface-variant": "#e1e2ed",
+                        "inverse-surface": "#2e3039",
+                        "tertiary": "#943700",
+                        "surface-dim": "#d9d9e5",
+                        "primary-fixed": "#dbe1ff",
+                        "surface-tint": "#0053db",
+                        "on-surface": "#191b23",
+                        "primary-container": "#2563eb",
+                        "on-primary": "#ffffff",
+                        "tertiary-fixed-dim": "#ffb596",
+                        "on-tertiary-container": "#ffede6",
+                        "surface-container-highest": "#e1e2ed",
+                        "surface-container": "#ededf9",
+                        "secondary-container": "#d0e1fb",
+                        "on-tertiary-fixed": "#360f00",
+                        "on-secondary-fixed-variant": "#38485d",
+                        "on-primary-fixed": "#00174b",
+                        "primary": "#004ac6",
+                        "outline": "#737686",
+                        "inverse-on-surface": "#f0f0fb",
+                        "secondary": "#505f76",
+                        "inverse-primary": "#b4c5ff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "xs": "4px",
+                        "margin-desktop": "48px",
+                        "md": "16px",
+                        "gutter": "16px",
+                        "xl": "32px",
+                        "lg": "24px",
+                        "max-width": "1280px",
+                        "sm": "8px",
+                        "unit": "8px",
+                        "margin-mobile": "16px"
+                    },
+                    "fontFamily": {
+                        "title-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "body-md": ["Inter"],
+                        "display": ["Inter"],
+                        "label-md": ["Inter"],
+                        "headline-lg-mobile": ["Inter"]
+                    },
+                    "fontSize": {
+                        "title-md": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+                        "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "display": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                        "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; background-color: #faf8ff; }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .active-tab { border-bottom: 2px solid #004ac6; color: #004ac6; }
+        .custom-scroll::-webkit-scrollbar { width: 4px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #e1e2ed; border-radius: 10px; }
+        .glass-panel { backdrop-filter: blur(8px); background-color: rgba(255, 255, 255, 0.8); }
+    </style>
+</head>
+<body class="text-on-background">
+<!-- Layout Container -->
+<div class="flex min-h-screen">
+<!-- Sidebar Navigation -->
+<aside class="h-screen w-64 fixed left-0 top-0 bg-surface-container-low border-r border-outline-variant flex flex-col p-md gap-sm z-50">
+<div class="flex items-center gap-sm px-sm mb-lg">
+<div class="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
+<span class="material-symbols-outlined text-on-primary" style="font-variation-settings: 'FILL' 1;">assured_workload</span>
+</div>
+<div>
+<h1 class="font-headline-lg text-headline-lg font-bold text-primary leading-tight">CivicSaathi</h1>
+<p class="text-label-md font-label-md text-on-surface-variant opacity-70">Analyst Portal</p>
+</div>
+</div>
+<nav class="flex-grow flex flex-col gap-xs">
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-all duration-200" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-md text-label-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-all duration-200" href="#">
+<span class="material-symbols-outlined">assignment_late</span>
+<span class="font-label-md text-label-md">Complaints</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-all duration-200" href="#">
+<span class="material-symbols-outlined">domain</span>
+<span class="font-label-md text-label-md">Departments</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-all duration-200" href="#">
+<span class="material-symbols-outlined">assessment</span>
+<span class="font-label-md text-label-md">Reports</span>
+</a>
+<!-- ACTIVE ITEM: Escalations -->
+<a class="flex items-center gap-md px-md py-sm bg-secondary-container text-on-secondary-container font-bold rounded-lg transition-all duration-200" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">priority_high</span>
+<span class="font-label-md text-label-md">Escalations</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:bg-surface-container-high rounded-lg transition-all duration-200" href="#">
+<span class="material-symbols-outlined">account_circle</span>
+<span class="font-label-md text-label-md">Profile</span>
+</a>
+</nav>
+<button class="mt-auto w-full py-sm px-md bg-surface-container-highest text-primary font-bold rounded-lg hover:bg-primary-container hover:text-on-primary-container transition-all flex items-center justify-center gap-sm">
+<span class="material-symbols-outlined">download</span>
+<span class="font-label-md text-label-md">Export Data</span>
+</button>
+</aside>
+<!-- Main Canvas -->
+<main class="flex-grow ml-64 p-xl max-w-max-width mx-auto">
+<!-- Top App Bar -->
+<header class="flex justify-between items-center mb-xl sticky top-0 bg-surface/80 backdrop-blur-md z-40 py-sm">
+<div>
+<h2 class="font-display text-display text-primary leading-tight">Escalation Monitor</h2>
+<p class="text-body-sm font-body-sm text-on-surface-variant">Last checked: Jul 20, 2026 at 6:00 PM</p>
+</div>
+<div class="flex items-center gap-md">
+<div class="flex items-center gap-sm bg-surface-container px-md py-sm rounded-full border border-outline-variant">
+<span class="material-symbols-outlined text-primary">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-body-sm font-body-sm w-48" placeholder="Search escalations..." type="text"/>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-colors">notifications</span>
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-colors">help</span>
+<div class="w-10 h-10 rounded-full border border-primary p-0.5 overflow-hidden">
+<img class="w-full h-full object-cover rounded-full" data-alt="A professional portrait of a government analyst in a bright, modern office setting. The person is dressed in business casual attire, looking focused and approachable. High-key lighting, soft shadows, and a clean, minimalist blue and white aesthetic consistent with a high-utility civic dashboard portal." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC0D1CnySQIfQwF0Dnv0P3dMofYRCgkBMUYzi5nm4c9oSNJ05c2aCyn0FXQVBUZbDn2TuyjrAtu16E36z_9YPhEu32rrerNsQpBaLPa6jP7dGIVIiGYQ-PZW7HizqHeuyGEuA7_wtGRJU276iqCqn9cIDD9MTx3ez5Go914cYmNgKEvMMct8QdtbkXbM2c5LCb-MzpDmtHID57DO9Z23fv2bdnPjsOEnr8h77tEW5mLaT8D2UYtz5XymVsA4521NZ4nuaDTQP38xBSW"/>
+</div>
+</div>
+</header>
+<!-- KPI Summary Grid -->
+<section class="grid grid-cols-1 md:grid-cols-2 gap-gutter mb-xl">
+<!-- Overdue Card -->
+<div class="bg-surface-container-lowest border border-error/20 p-lg rounded-xl flex items-center gap-lg hover:shadow-md transition-shadow">
+<div class="w-16 h-16 bg-error/10 text-error rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-4xl" style="font-variation-settings: 'FILL' 1;">notification_important</span>
+</div>
+<div>
+<p class="text-display font-display text-error">34</p>
+<p class="text-title-md font-title-md text-on-surface">Overdue Complaints</p>
+<p class="text-body-sm font-body-sm text-error/80">Breached SLA deadline • Action required</p>
+</div>
+</div>
+<!-- Chronic Card -->
+<div class="bg-surface-container-lowest border border-tertiary/20 p-lg rounded-xl flex items-center gap-lg hover:shadow-md transition-shadow">
+<div class="w-16 h-16 bg-tertiary/10 text-tertiary rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-4xl" style="font-variation-settings: 'FILL' 1;">location_on</span>
+</div>
+<div>
+<p class="text-display font-display text-tertiary">7</p>
+<p class="text-title-md font-title-md text-on-surface">Chronic Issues</p>
+<p class="text-body-sm font-body-sm text-tertiary-fixed-variant">Recurring hotspot locations • Potential Infrastructure</p>
+</div>
+</div>
+</section>
+<!-- Tab Container -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden">
+<div class="flex border-b border-outline-variant px-lg">
+<button class="px-xl py-md font-title-md text-title-md active-tab transition-all" id="tab-btn-overdue" onclick="switchTab('overdue')">Overdue Complaints</button>
+<button class="px-xl py-md font-title-md text-title-md text-on-surface-variant hover:text-primary transition-all" id="tab-btn-chronic" onclick="switchTab('chronic')">Chronic Issues</button>
+</div>
+<!-- Content Area -->
+<div class="p-lg">
+<!-- Tab 1: Overdue Complaints -->
+<div class="block" id="tab-overdue">
+<div class="flex flex-wrap gap-md mb-lg">
+<div class="flex flex-col gap-xs min-w-[180px]">
+<label class="text-label-md font-label-md text-on-surface-variant px-1">SLA Policy</label>
+<select class="rounded-lg border-outline-variant text-body-sm font-body-sm bg-surface py-sm focus:ring-primary focus:border-primary">
+<option>All Policies</option>
+<option>Standard (7 Days)</option>
+<option>Priority (3 Days)</option>
+<option>Critical (24 Hours)</option>
+</select>
+</div>
+<div class="flex flex-col gap-xs min-w-[180px]">
+<label class="text-label-md font-label-md text-on-surface-variant px-1">Department</label>
+<select class="rounded-lg border-outline-variant text-body-sm font-body-sm bg-surface py-sm focus:ring-primary focus:border-primary">
+<option>All Departments</option>
+<option>BBMP Roads</option>
+<option>BWSSB Water</option>
+<option>Sanitation</option>
+</select>
+</div>
+<div class="ml-auto flex flex-col gap-xs">
+<label class="text-label-md font-label-md text-on-surface-variant px-1">Sort by</label>
+<div class="flex items-center bg-surface-container-high rounded-lg px-sm">
+<span class="text-body-sm font-body-sm px-sm">Days Open (desc)</span>
+<span class="material-symbols-outlined text-sm">arrow_downward</span>
+</div>
+</div>
+</div>
+<!-- Data Table -->
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low text-label-md font-label-md text-on-surface-variant border-b border-outline-variant">
+<th class="p-md">Complaint ID</th>
+<th class="p-md">Category</th>
+<th class="p-md">Days Open</th>
+<th class="p-md">Threshold</th>
+<th class="p-md">Days Breached</th>
+<th class="p-md">Department</th>
+<th class="p-md text-right">Action</th>
+</tr>
+</thead>
+<tbody class="text-body-md font-body-md">
+<tr class="border-b border-outline-variant hover:bg-surface-container-low transition-colors">
+<td class="p-md font-mono text-primary font-semibold">CS-2026-000410</td>
+<td class="p-md">Roads</td>
+<td class="p-md">22 days</td>
+<td class="p-md text-on-surface-variant">15 days</td>
+<td class="p-md">
+<span class="px-sm py-xs bg-error/10 text-error rounded-full text-label-md font-label-md flex items-center gap-xs w-fit">
+<span class="material-symbols-outlined text-sm">warning</span> 7 days over
+                                            </span>
+</td>
+<td class="p-md text-on-surface-variant">BBMP Roads</td>
+<td class="p-md text-right">
+<button class="text-primary font-bold hover:underline">View</button>
+</td>
+</tr>
+<tr class="border-b border-outline-variant hover:bg-surface-container-low transition-colors">
+<td class="p-md font-mono text-primary font-semibold">CS-2026-000398</td>
+<td class="p-md">Water</td>
+<td class="p-md">12 days</td>
+<td class="p-md text-on-surface-variant">7 days</td>
+<td class="p-md">
+<span class="px-sm py-xs bg-tertiary/10 text-tertiary rounded-full text-label-md font-label-md flex items-center gap-xs w-fit">
+<span class="material-symbols-outlined text-sm">warning</span> 5 days over
+                                            </span>
+</td>
+<td class="p-md text-on-surface-variant">BWSSB</td>
+<td class="p-md text-right">
+<button class="text-primary font-bold hover:underline">View</button>
+</td>
+</tr>
+<tr class="border-b border-outline-variant hover:bg-surface-container-low transition-colors">
+<td class="p-md font-mono text-primary font-semibold">CS-2026-000385</td>
+<td class="p-md">Sanitation</td>
+<td class="p-md">18 days</td>
+<td class="p-md text-on-surface-variant">10 days</td>
+<td class="p-md">
+<span class="px-sm py-xs bg-error/10 text-error rounded-full text-label-md font-label-md flex items-center gap-xs w-fit">
+<span class="material-symbols-outlined text-sm">warning</span> 8 days over
+                                            </span>
+</td>
+<td class="p-md text-on-surface-variant">BBMP Sanitation</td>
+<td class="p-md text-right">
+<button class="text-primary font-bold hover:underline">View</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Tab 2: Chronic Issues -->
+<div class="hidden" id="tab-chronic">
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter">
+<!-- Chronic Card 1 -->
+<div class="bg-surface-container-low border border-outline-variant p-lg rounded-xl flex flex-col gap-md">
+<div class="flex justify-between items-start">
+<div>
+<h3 class="font-title-md text-title-md text-on-surface">Roads — Ward 14 Koramangala</h3>
+<p class="text-body-sm font-body-sm text-tertiary font-medium">4 recurring complaints in 180 days (threshold: 3)</p>
+</div>
+<span class="bg-error/10 text-error text-[10px] uppercase font-bold px-2 py-1 rounded">High Priority</span>
+</div>
+<div class="bg-surface-container-highest p-md rounded-lg border border-outline-variant/30">
+<p class="text-label-md font-label-md text-on-surface-variant uppercase mb-xs">Root Complaint</p>
+<p class="font-mono text-body-md text-primary font-bold">CS-2026-000210</p>
+<p class="text-body-sm font-body-sm mt-sm italic text-on-secondary-fixed-variant">"Possible infrastructure issue — Consider tender recommendation"</p>
+</div>
+<div class="flex gap-md mt-sm">
+<button class="flex-1 py-sm bg-white border border-outline text-on-surface-variant text-label-md font-label-md rounded hover:bg-surface-container-high transition-colors">View Complaint Chain</button>
+<button class="flex-1 py-sm bg-primary text-on-primary text-label-md font-label-md rounded hover:bg-primary/90 transition-all" onclick="openModal()">Flag for Tender</button>
+</div>
+</div>
+<!-- Chronic Card 2 -->
+<div class="bg-surface-container-low border border-outline-variant p-lg rounded-xl flex flex-col gap-md">
+<div class="flex justify-between items-start">
+<div>
+<h3 class="font-title-md text-title-md text-on-surface">Water Leaks — Indiranagar 100ft</h3>
+<p class="text-body-sm font-body-sm text-tertiary font-medium">5 recurring complaints in 90 days (threshold: 2)</p>
+</div>
+<span class="bg-tertiary/10 text-tertiary text-[10px] uppercase font-bold px-2 py-1 rounded">Under Audit</span>
+</div>
+<div class="bg-surface-container-highest p-md rounded-lg border border-outline-variant/30">
+<p class="text-label-md font-label-md text-on-surface-variant uppercase mb-xs">Root Complaint</p>
+<p class="font-mono text-body-md text-primary font-bold">CS-2026-000512</p>
+<p class="text-body-sm font-body-sm mt-sm italic text-on-secondary-fixed-variant">"Pipelaying error suspected. Requires cross-departmental site visit."</p>
+</div>
+<div class="flex gap-md mt-sm">
+<button class="flex-1 py-sm bg-white border border-outline text-on-surface-variant text-label-md font-label-md rounded hover:bg-surface-container-high transition-colors">View Complaint Chain</button>
+<button class="flex-1 py-sm bg-primary text-on-primary text-label-md font-label-md rounded hover:bg-primary/90 transition-all" onclick="openModal()">Flag for Tender</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+</div>
+<!-- Confirmation Dialog -->
+<div class="fixed inset-0 z-[100] hidden flex items-center justify-center p-md" id="tender-modal">
+<div class="absolute inset-0 bg-on-background/40 backdrop-blur-sm" onclick="closeModal()"></div>
+<div class="relative bg-surface p-xl rounded-xl shadow-2xl max-w-md w-full border border-outline-variant">
+<div class="flex items-center gap-md mb-lg text-primary">
+<div class="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-2xl">gavel</span>
+</div>
+<h4 class="font-headline-lg text-headline-lg-mobile text-on-surface">Confirm Tender Flag</h4>
+</div>
+<p class="text-body-md font-body-md text-on-surface-variant mb-xl">
+                You are recommending a formal tender process for this chronic infrastructure issue. This will notify the Department Head and initiate a technical feasibility audit.
+            </p>
+<div class="flex flex-col gap-md">
+<div class="bg-surface-container p-md rounded-lg border border-outline-variant">
+<p class="text-label-md font-label-md text-on-surface-variant uppercase mb-xs">Case Ref</p>
+<p class="font-mono font-bold text-on-surface">CLUSTER-INFRA-2026-014</p>
+</div>
+<div class="flex gap-md mt-md">
+<button class="flex-1 py-md border border-outline-variant text-on-surface font-bold rounded-lg hover:bg-surface-container transition-colors" onclick="closeModal()">Cancel</button>
+<button class="flex-1 py-md bg-primary text-on-primary font-bold rounded-lg hover:shadow-lg active:scale-95 transition-all" onclick="confirmFlag()">Yes, Flag Issue</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Success Toast -->
+<div class="fixed bottom-xl right-xl z-[110] bg-inverse-surface text-inverse-on-surface px-xl py-md rounded-lg shadow-xl translate-y-24 opacity-0 transition-all duration-300 flex items-center gap-md" id="success-toast">
+<span class="material-symbols-outlined text-green-400">check_circle</span>
+<span class="font-body-md">Issue flagged for tender successfully.</span>
+</div>
+<script>
+        function switchTab(tab) {
+            const overdue = document.getElementById('tab-overdue');
+            const chronic = document.getElementById('tab-chronic');
+            const btnOverdue = document.getElementById('tab-btn-overdue');
+            const btnChronic = document.getElementById('tab-btn-chronic');
+
+            if (tab === 'overdue') {
+                overdue.classList.remove('hidden');
+                overdue.classList.add('block');
+                chronic.classList.add('hidden');
+                btnOverdue.classList.add('active-tab');
+                btnOverdue.classList.remove('text-on-surface-variant');
+                btnChronic.classList.remove('active-tab');
+                btnChronic.classList.add('text-on-surface-variant');
+            } else {
+                chronic.classList.remove('hidden');
+                chronic.classList.add('block');
+                overdue.classList.add('hidden');
+                btnChronic.classList.add('active-tab');
+                btnChronic.classList.remove('text-on-surface-variant');
+                btnOverdue.classList.remove('active-tab');
+                btnOverdue.classList.add('text-on-surface-variant');
+            }
+        }
+
+        function openModal() {
+            const modal = document.getElementById('tender-modal');
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('tender-modal');
+            modal.classList.add('hidden');
+            document.body.style.overflow = 'auto';
+        }
+
+        function confirmFlag() {
+            closeModal();
+            const toast = document.getElementById('success-toast');
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3000);
+        }
+    </script>
+</body></html>

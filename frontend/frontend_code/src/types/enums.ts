@@ -1,0 +1,87 @@
+﻿// Mirrors 04_LLD_and_Class_Diagram/CivicSaathi_class_diagram.md 00-enums.md
+// These are the canonical enum values used across the entire frontend.
+
+export enum UserRole {
+  CITIZEN             = "CITIZEN",
+  DEPARTMENT_OFFICER  = "DEPARTMENT_OFFICER",
+  EXECUTION_PROVIDER  = "EXECUTION_PROVIDER",
+  GOVERNMENT_ANALYST  = "GOVERNMENT_ANALYST",
+}
+
+export enum AccountStatus {
+  ACTIVE      = "ACTIVE",
+  SUSPENDED   = "SUSPENDED",
+  DEACTIVATED = "DEACTIVATED",
+}
+
+export enum ComplaintStatus {
+  SUBMITTED    = "SUBMITTED",
+  ACKNOWLEDGED = "ACKNOWLEDGED",
+  CONFIRMED    = "CONFIRMED",
+  ASSIGNED     = "ASSIGNED",
+  IN_PROGRESS  = "IN_PROGRESS",
+  RESOLVED     = "RESOLVED",
+  VERIFIED     = "VERIFIED",
+  CLOSED       = "CLOSED",
+  REJECTED     = "REJECTED",
+  REOPENED     = "REOPENED",
+}
+
+export enum Priority {
+  LOW      = "LOW",
+  MEDIUM   = "MEDIUM",
+  HIGH     = "HIGH",
+  CRITICAL = "CRITICAL",
+}
+
+export enum Severity {
+  MINOR    = "MINOR",
+  MODERATE = "MODERATE",
+  MAJOR    = "MAJOR",
+  CRITICAL = "CRITICAL",
+}
+
+export enum WorkStatus {
+  PENDING     = "PENDING",
+  SCHEDULED   = "SCHEDULED",
+  IN_PROGRESS = "IN_PROGRESS",
+  COMPLETED   = "COMPLETED",
+  RETURNED    = "RETURNED",
+  CANCELLED   = "CANCELLED",
+}
+
+export enum AssignmentRole {
+  OWNER       = "OWNER",
+  CONTRIBUTOR = "CONTRIBUTOR",
+}
+
+export enum NotificationType {
+  COMPLAINT_SUBMITTED = "COMPLAINT_SUBMITTED",
+  COMPLAINT_ASSIGNED  = "COMPLAINT_ASSIGNED",
+  WORK_ORDER_CREATED  = "WORK_ORDER_CREATED",
+  PROGRESS_UPDATED    = "PROGRESS_UPDATED",
+  COMPLAINT_VERIFIED  = "COMPLAINT_VERIFIED",
+  COMPLAINT_CLOSED    = "COMPLAINT_CLOSED",
+  ESCALATION_GENERATED= "ESCALATION_GENERATED",
+}
+
+export enum ReportType {
+  DEPARTMENT_PERFORMANCE  = "DEPARTMENT_PERFORMANCE",
+  COMPLAINT_VOLUME        = "COMPLAINT_VOLUME",
+  SLA_COMPLIANCE          = "SLA_COMPLIANCE",
+  CATEGORY_BREAKDOWN      = "CATEGORY_BREAKDOWN",
+  WARD_ANALYSIS           = "WARD_ANALYSIS",
+  OFFICER_WORKLOAD        = "OFFICER_WORKLOAD",
+  RESOLUTION_TIME_TRENDS  = "RESOLUTION_TIME_TRENDS",
+  OVERDUE_SUMMARY         = "OVERDUE_SUMMARY",
+}
+
+export enum ExportFormat {
+  PDF   = "PDF",
+  EXCEL = "EXCEL",
+}
+
+export enum Frequency {
+  WEEKLY  = "WEEKLY",
+  MONTHLY = "MONTHLY",
+}

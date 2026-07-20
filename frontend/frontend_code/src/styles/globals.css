@@ -1,0 +1,20 @@
+﻿@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Inter", system-ui, sans-serif;
+    background-color: theme("colors.background");
+    color: theme("colors.on-surface");
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+@layer components {
+  /* Material Symbol icon sizing utility */
+  .icon-sm { font-size: 18px; }
+  .icon-md { font-size: 20px; }
+  .icon-lg { font-size: 24px; }
+}

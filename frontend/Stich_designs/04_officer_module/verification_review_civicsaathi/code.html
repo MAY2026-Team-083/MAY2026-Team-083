@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CivicSaathi | Verify Completion</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            display: inline-block;
+            line-height: 1;
+            text-transform: none;
+            letter-spacing: normal;
+            word-wrap: normal;
+            white-space: nowrap;
+            direction: ltr;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #faf8ff;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(8px);
+            border: 1px solid #E2E8F0;
+        }
+        .modal-overlay {
+            background: rgba(25, 27, 35, 0.4);
+            backdrop-filter: blur(4px);
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "secondary-fixed-dim": "#b7c8e1",
+                        "tertiary-fixed-dim": "#ffb596",
+                        "on-tertiary-fixed-variant": "#7d2d00",
+                        "primary": "#004ac6",
+                        "on-primary-container": "#eeefff",
+                        "on-primary": "#ffffff",
+                        "inverse-surface": "#2e3039",
+                        "surface": "#faf8ff",
+                        "surface-container-highest": "#e1e2ed",
+                        "error": "#ba1a1a",
+                        "outline-variant": "#c3c6d7",
+                        "tertiary-fixed": "#ffdbcd",
+                        "on-surface-variant": "#434655",
+                        "on-surface": "#191b23",
+                        "on-primary-fixed": "#00174b",
+                        "inverse-primary": "#b4c5ff",
+                        "secondary-container": "#d0e1fb",
+                        "on-error": "#ffffff",
+                        "tertiary-container": "#bc4800",
+                        "primary-fixed": "#dbe1ff",
+                        "surface-container": "#ededf9",
+                        "background": "#faf8ff",
+                        "surface-bright": "#faf8ff",
+                        "primary-container": "#2563eb",
+                        "on-primary-fixed-variant": "#003ea8",
+                        "on-secondary": "#ffffff",
+                        "surface-container-lowest": "#ffffff",
+                        "tertiary": "#943700",
+                        "on-secondary-fixed-variant": "#38485d",
+                        "primary-fixed-dim": "#b4c5ff",
+                        "secondary-fixed": "#d3e4fe",
+                        "on-tertiary-fixed": "#360f00",
+                        "inverse-on-surface": "#f0f0fb",
+                        "on-background": "#191b23",
+                        "secondary": "#505f76",
+                        "on-tertiary-container": "#ffede6",
+                        "on-secondary-fixed": "#0b1c30",
+                        "surface-variant": "#e1e2ed",
+                        "surface-container-high": "#e7e7f3",
+                        "error-container": "#ffdad6",
+                        "on-tertiary": "#ffffff",
+                        "surface-tint": "#0053db",
+                        "outline": "#737686",
+                        "on-error-container": "#93000a",
+                        "surface-container-low": "#f3f3fe",
+                        "on-secondary-container": "#54647a",
+                        "surface-dim": "#d9d9e5"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "md": "16px",
+                        "margin-desktop": "48px",
+                        "lg": "24px",
+                        "sm": "8px",
+                        "xs": "4px",
+                        "max-width": "1280px",
+                        "xl": "32px",
+                        "margin-mobile": "16px",
+                        "gutter": "16px",
+                        "unit": "8px"
+                    },
+                    "fontFamily": {
+                        "title-md": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "display": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "body-md": ["Inter"],
+                        "label-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "title-md": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                        "display": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}]
+                    }
+                },
+            },
+        }
+    </script>
+</head>
+<body class="bg-surface text-on-surface">
+<!-- Sidebar Navigation -->
+<aside class="fixed left-0 top-0 h-full w-[240px] bg-surface border-r border-outline-variant flex flex-col p-md z-40">
+<div class="mb-xl px-sm">
+<h1 class="font-title-md text-title-md font-bold text-primary">CivicSaathi</h1>
+<p class="text-label-md text-outline uppercase tracking-widest mt-xs">Admin Portal</p>
+</div>
+<nav class="flex-1 space-y-1">
+<!-- Nav Items -->
+<a class="flex items-center gap-md p-md rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-body-md text-body-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-md p-md rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">forum</span>
+<span class="font-body-md text-body-md">Complaints</span>
+</a>
+<a class="flex items-center gap-md p-md rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">assignment</span>
+<span class="font-body-md text-body-md">Assignments</span>
+</a>
+<!-- Active Navigation -->
+<a class="flex items-center gap-md p-md rounded-lg bg-secondary-container text-on-secondary-container font-semibold transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">engineering</span>
+<span class="font-body-md text-body-md">Work Orders</span>
+</a>
+<a class="flex items-center gap-md p-md rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">monitoring</span>
+<span class="font-body-md text-body-md">Analytics</span>
+</a>
+<a class="flex items-center gap-md p-md rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">description</span>
+<span class="font-body-md text-body-md">Reports</span>
+</a>
+<a class="flex items-center gap-md p-md rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">notifications</span>
+<span class="font-body-md text-body-md">Notifications</span>
+</a>
+</nav>
+<div class="mt-auto p-md border-t border-outline-variant flex items-center gap-md">
+<div class="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined">person</span>
+</div>
+<div class="overflow-hidden">
+<p class="font-body-md text-body-md font-semibold truncate">Dept. Officer</p>
+<p class="text-label-md text-outline truncate">Officer Avatar</p>
+</div>
+</div>
+</aside>
+<!-- Top Navigation -->
+<header class="fixed top-0 right-0 left-[240px] h-16 bg-surface border-b border-outline-variant flex justify-between items-center px-margin-desktop z-30">
+<div class="flex items-center gap-lg w-1/2">
+<div class="relative w-full max-w-md">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
+<input class="w-full bg-surface-container-low border border-outline-variant rounded-full py-2 pl-10 pr-4 text-body-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="Search work orders..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-md">
+<button class="p-2 text-on-surface-variant hover:text-primary transition-colors scale-95 active:scale-90">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<div class="h-8 w-[1px] bg-outline-variant mx-2"></div>
+<div class="flex items-center gap-sm">
+<span class="font-label-md text-label-md">Profile</span>
+<span class="material-symbols-outlined text-outline">expand_more</span>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="ml-[240px] pt-24 pb-12 px-margin-desktop max-w-max-width mx-auto">
+<!-- Breadcrumb / Header -->
+<header class="mb-lg flex flex-col gap-xs">
+<div class="flex items-center gap-sm text-outline text-label-md uppercase tracking-wider">
+<span>Work Orders</span>
+<span class="material-symbols-outlined text-[14px]">chevron_right</span>
+<span class="text-primary font-bold">Verification Review</span>
+</div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Verify Completion — WO-2026-000801</h2>
+</header>
+<!-- Three Column Layout -->
+<div class="grid grid-cols-12 gap-gutter">
+<!-- Left Panel: Summary (3 cols) -->
+<section class="col-span-3 space-y-md">
+<div class="glass-panel p-lg rounded-xl">
+<h3 class="font-title-md text-title-md mb-md border-b border-outline-variant pb-sm">Complaint Info</h3>
+<div class="space-y-md">
+<div>
+<label class="text-label-md text-outline uppercase">Reference ID</label>
+<p class="font-body-md text-body-md font-bold text-primary">CS-2026-000501</p>
+</div>
+<div>
+<label class="text-label-md text-outline uppercase">Category</label>
+<div class="flex items-center gap-sm mt-1">
+<span class="material-symbols-outlined text-primary">add_road</span>
+<p class="font-body-md text-body-md">Roads</p>
+</div>
+</div>
+<div>
+<label class="text-label-md text-outline uppercase">Location</label>
+<p class="font-body-md text-body-md">Sector 4, Main Intersection</p>
+<div class="mt-2 rounded-lg overflow-hidden h-24 bg-surface-variant">
+<img class="w-full h-full object-cover" data-location="Sector 4, New Delhi" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAZHieKb8u29765RMHis5Z_UYvPOrERcs4SqSKd40GeKfujyrzvzAETWZWB2MCSdeY3oVNpV3GllY9QT98WL0J6suXJyMBU7aZ3AiFnAKkQSoj6mm8xREDEZZYm1V64WBS27XTo0ajForRt6Q56ufwFVhqP27qM5d6DHVY6Y84wKbXMWPbWY_Gn10Gc-SIzRN_vVkEe3z66SedgPe0QyVjDY0wAU_04yAw_jlZEZuFKK4VLZpCzmqgIcgaFEC3W_LK1__wa_uPBN94Q"/>
+</div>
+</div>
+<div>
+<label class="text-label-md text-outline uppercase">Description</label>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2 italic">"Large pothole creating hazard at the turn..."</p>
+</div>
+<div class="pt-sm border-t border-outline-variant">
+<label class="text-label-md text-outline uppercase">Provider</label>
+<p class="font-body-md text-body-md font-semibold">Team Beta (Public Works)</p>
+</div>
+<div>
+<label class="text-label-md text-outline uppercase">Completion Date</label>
+<p class="font-body-md text-body-md">Jul 18, 2026</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Center Panel: Proof Review (6 cols) -->
+<section class="col-span-6 space-y-md">
+<div class="glass-panel p-lg rounded-xl flex flex-col h-full">
+<h3 class="font-title-md text-title-md mb-md">Proof Review</h3>
+<div class="grid grid-cols-2 gap-md flex-1">
+<!-- Before Repair -->
+<div class="flex flex-col gap-sm">
+<span class="text-label-md font-bold text-outline uppercase px-1">Before Repair</span>
+<div class="relative aspect-square rounded-lg overflow-hidden border border-outline-variant bg-surface-container-highest group">
+<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="A close-up shot of a deep, jagged pothole in the middle of a city street during the day. The lighting is natural and bright, highlighting the rough edges of the broken asphalt and the dark shadows within the hole. The surrounding road is weathered and grey, creating a sense of urban neglect and urgency for repair." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDg2BFFgWlDpHJ37Ez_GqjmL55ZlO_NwuzLTsUcbrkLiDwztmcGveXyKeEpTn_PvGEEh_g4dEOB1f1LXZKaKF9s8lmmRzbIvaVovB8TEmTk9xqyV2ycvoyD1PkGWmXiPFiUm0QJJ4vpyOufGdT45DBqtQEfnr9wC_KhquRYZQ90oN7pQ2-C-HqkjItnyiNzTs0XM9ee0T0ElJGGGoP3g3talFk5MLHOzLOFSRVxEXCq8mNe-mneBLsjMHBP1MewcgZO7sjdf9Xn3B4A"/>
+<div class="absolute inset-0 bg-gradient-to-t from-on-surface/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+</div>
+</div>
+<!-- After Repair -->
+<div class="flex flex-col gap-sm">
+<div class="flex justify-between items-center px-1">
+<span class="text-label-md font-bold text-outline uppercase">After Repair</span>
+<span class="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+                                    UPLOADED JUL 18
+                                </span>
+</div>
+<div class="relative aspect-square rounded-lg overflow-hidden border border-primary/20 bg-surface-container-highest group shadow-lg">
+<img class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="A top-down view of a freshly repaired section of an asphalt road, showing a smooth, dark black patch where a pothole used to be. The lighting is crisp and clear, casting soft shadows and emphasizing the clean texture of the new pavement against the older, lighter grey asphalt around it. The scene conveys a sense of professional completion and civic efficiency." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCywRx4-7jniCWBzv88LCAA0wP_uiLmXd0cykmmRZMhwOqhbRegBTAD_t8a9IUdaeN2_v2TBd24bKuN4EJtbTnHQ8PUPJTL4kGahyj7R8qtk89cWe8n8XYrnWketJKEFhqQvAAF3m2tN_AkxTJMkm6PyBCm2P4CCuwIylv4-cBuyIOPTfdcXp_N0GARPsYs_zrC3HKu2N5q7BUEOqkPVYTZRpF4cHWDuW98C_ryR_LlPUqhVk8538KgolmbqEtcF9O8dDAZvLkulfdH"/>
+<div class="absolute inset-0 bg-gradient-to-t from-primary/20 to-transparent"></div>
+</div>
+</div>
+</div>
+<div class="mt-lg">
+<label class="text-label-md font-bold text-outline uppercase block mb-sm">Verification Remarks</label>
+<textarea class="w-full rounded-lg border border-outline-variant bg-surface-container-lowest p-md text-body-md focus:ring-2 focus:ring-primary focus:border-transparent h-32" placeholder="Enter inspection notes here..."></textarea>
+</div>
+</div>
+</section>
+<!-- Right Panel: Decision (3 cols) -->
+<section class="col-span-3 space-y-md">
+<div class="glass-panel p-lg rounded-xl border-l-4 border-l-amber-500">
+<h3 class="font-title-md text-title-md mb-xs">Status</h3>
+<p class="text-amber-700 font-bold text-label-md mb-lg">AWAITING OFFICER DECISION</p>
+<div class="space-y-sm">
+<button class="w-full py-md px-lg bg-[#16a34a] hover:bg-green-700 text-white rounded-lg font-bold flex items-center justify-center gap-md transition-all active:scale-95 shadow-md">
+<span class="material-symbols-outlined">verified</span>
+                            Approve &amp; Close
+                        </button>
+<button class="w-full py-md px-lg bg-amber-50 border border-amber-300 text-amber-700 hover:bg-amber-100 rounded-lg font-bold flex items-center justify-center gap-md transition-all active:scale-95">
+<span class="material-symbols-outlined">assignment_return</span>
+                            Return for Correction
+                        </button>
+<button class="w-full py-md px-lg border border-error text-error hover:bg-error/5 rounded-lg font-bold flex items-center justify-center gap-md transition-all active:scale-95">
+<span class="material-symbols-outlined">cancel</span>
+                            Reject
+                        </button>
+</div>
+</div>
+<!-- Info Card -->
+<div class="bg-primary-fixed p-lg rounded-xl border border-primary/10">
+<div class="flex items-start gap-md">
+<span class="material-symbols-outlined text-on-primary-fixed-variant">info</span>
+<div>
+<h4 class="font-body-md font-bold text-on-primary-fixed">Policy Note</h4>
+<p class="text-body-sm text-on-primary-fixed-variant mt-1">Completion proofs must clearly show the surrounding context of the original location for verification.</p>
+</div>
+</div>
+</div>
+</section>
+</div>
+</main>
+<!-- Modal Overlay: Confirm Approval -->
+<div class="fixed inset-0 z-50 flex items-center justify-center modal-overlay">
+<div class="bg-surface rounded-xl shadow-2xl w-full max-w-md p-lg border border-outline-variant transform scale-100 animate-in fade-in zoom-in duration-300">
+<div class="flex items-center gap-md mb-lg">
+<div class="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center text-green-600">
+<span class="material-symbols-outlined text-display" style="font-variation-settings: 'opsz' 48;">task_alt</span>
+</div>
+<div>
+<h3 class="font-headline-lg text-headline-lg">Confirm Approval</h3>
+<p class="text-on-surface-variant text-body-sm">Work Order: WO-2026-000801</p>
+</div>
+</div>
+<div class="bg-surface-container rounded-lg p-md mb-lg border border-outline-variant">
+<p class="text-body-md text-on-surface">This will mark the complaint as <span class="font-bold text-green-600">VERIFIED</span> and notify the citizen.</p>
+</div>
+<div class="flex gap-md justify-end">
+<button class="px-lg py-md rounded-lg font-bold text-on-surface-variant hover:bg-surface-container-high transition-colors">Cancel</button>
+<button class="px-xl py-md bg-primary text-on-primary rounded-lg font-bold shadow-lg hover:bg-primary-container transition-all active:scale-95">Confirm &amp; Notify</button>
+</div>
+</div>
+</div>
+<!-- Micro-interactions Script -->
+<script>
+        // Simple logic for toggle or state visualization (demo only)
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const modal = document.querySelector('.modal-overlay');
+                if (modal) modal.style.display = 'none';
+            }
+        });
+    </script>
+</body></html>
