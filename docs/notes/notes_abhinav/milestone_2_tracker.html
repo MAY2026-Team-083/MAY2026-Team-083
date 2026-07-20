@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Milestone 2 Deliverables Tracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --glass-bg: rgba(25, 33, 50, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-primary: #8b5cf6;
+            --accent-secondary: #ec4899;
+            --success: #10b981;
+            --pending: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(139, 92, 246, 0.15), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(236, 72, 153, 0.15), transparent 25%);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 3rem 1rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 850px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 3rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .header-area {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 3rem;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 2rem;
+        }
+
+        .title-group h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #f8fafc, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .title-group p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        /* Circular Progress */
+        .progress-circle-container {
+            position: relative;
+            width: 120px;
+            height: 120px;
+        }
+
+        .progress-circle {
+            transform: rotate(-90deg);
+            width: 120px;
+            height: 120px;
+        }
+
+        .progress-circle circle {
+            fill: none;
+            stroke-width: 8;
+            stroke-linecap: round;
+        }
+
+        .progress-circle .bg {
+            stroke: rgba(255, 255, 255, 0.05);
+        }
+
+        .progress-circle .fill {
+            stroke: url(#gradient);
+            stroke-dasharray: 314;
+            stroke-dashoffset: 314;
+            transition: stroke-dashoffset 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        /* Task Groups */
+        .task-group {
+            margin-bottom: 2.5rem;
+        }
+
+        .task-group-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: #cbd5e1;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .task-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        /* Task Items */
+        .task-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(15, 23, 42, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            border-radius: 16px;
+            padding: 1.25rem 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .task-item:hover {
+            background: rgba(255, 255, 255, 0.03);
+            transform: translateY(-2px);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .task-left {
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+        }
+
+        .task-text {
+            font-size: 1.1rem;
+            transition: color 0.3s ease;
+        }
+
+        .status-badge {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            transition: all 0.3s ease;
+        }
+
+        .status-pending {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--pending);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+
+        .status-done {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        /* Animated SVG Checkbox */
+        .cbx {
+            -webkit-user-select: none;
+            user-select: none;
+            cursor: pointer;
+            padding: 2px;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            display: inline-block;
+        }
+        
+        .cbx span {
+            float: left;
+            vertical-align: middle;
+            transform: translate3d(0, 0, 0);
+        }
+
+        .cbx span:first-child {
+            position: relative;
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            transform: scale(1);
+            border: 2px solid var(--text-muted);
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .cbx span:first-child svg {
+            position: absolute;
+            top: 4px;
+            left: 3px;
+            fill: none;
+            stroke: white;
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-dasharray: 16px;
+            stroke-dashoffset: 16px;
+            transition: all 0.3s ease;
+            transition-delay: 0.1s;
+            transform: translate3d(0, 0, 0);
+        }
+
+        .cbx input[type="checkbox"] {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .cbx input[type="checkbox"]:checked + span:first-child {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border-color: transparent;
+            animation: wave 0.4s ease;
+        }
+
+        .cbx input[type="checkbox"]:checked + span:first-child svg {
+            stroke-dashoffset: 0;
+        }
+
+        .task-item.completed .task-text {
+            color: var(--text-muted);
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+
+        @keyframes wave {
+            50% { transform: scale(0.9); }
+        }
+
+        /* Responsive */
+        @media (max-width: 640px) {
+            .header-area {
+                flex-direction: column;
+                gap: 2rem;
+                text-align: center;
+            }
+            .task-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+            .status-badge {
+                align-self: flex-start;
+                margin-left: 38px; /* Align with text */
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header-area">
+            <div class="title-group">
+                <h1>CivicSaathi</h1>
+                <p>Advanced Milestone 2 Tracker</p>
+            </div>
+            
+            <div class="progress-circle-container">
+                <svg class="progress-circle" viewBox="0 0 120 120">
+                    <defs>
+                        <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#8b5cf6" />
+                            <stop offset="100%" stop-color="#ec4899" />
+                        </linearGradient>
+                    </defs>
+                    <circle class="bg" cx="60" cy="60" r="50"></circle>
+                    <circle class="fill" id="circle-fill" cx="60" cy="60" r="50"></circle>
+                </svg>
+                <div class="progress-text" id="percentage">0%</div>
+            </div>
+        </div>
+
+        <div id="task-container">
+            <!-- Groups injected via JS -->
+        </div>
+    </div>
+
+    <script>
+        // Define tasks grouped by categories, explicitly marking already completed items
+        const taskGroups = [
+            {
+                group: "Architecture & Design",
+                icon: "📐",
+                tasks: [
+                    { id: "t1", text: "Design of Components (Component Flow)", isDone: true }, // Already in repo
+                    { id: "t2", text: "Class Diagrams (LLD & Relationships)", isDone: true },   // Already in repo
+                    { id: "t3", text: "Database Design Diagram (Schema)", isDone: false }
+                ]
+            },
+            {
+                group: "Agile & Scheduling",
+                icon: "🗓️",
+                tasks: [
+                    { id: "t4", text: "Sprint Schedule", isDone: false },
+                    { id: "t5", text: "Scrum Meetings Schedule and Minutes", isDone: false },
+                    { id: "t6", text: "Screenshot of Gantt Chart", isDone: false },
+                    { id: "t7", text: "Screenshot of Kanban Board", isDone: false }
+                ]
+            },
+            {
+                group: "Frontend Implementation",
+                icon: "💻",
+                tasks: [
+                    { id: "t8", text: "Screenshots of Frontend pages developed", isDone: true },
+                    { id: "t9", text: "Zip frontend code with README & run instructions", isDone: false }
+                ]
+            },
+            {
+                group: "Final Submission",
+                icon: "📄",
+                tasks: [
+                    { id: "t10", text: "Consolidated Milestone 2 PDF Report", isDone: false }
+                ]
+            }
+        ];
+
+        // Total number of tasks
+        const totalTasks = taskGroups.reduce((acc, group) => acc + group.tasks.length, 0);
+
+        // Load saved state or default to the pre-analyzed state
+        let savedState = JSON.parse(localStorage.getItem('advanced_tracker_state_v2'));
+        
+        if (!savedState) {
+            // First time load: create a map of id -> isDone
+            savedState = {};
+            taskGroups.forEach(g => g.tasks.forEach(t => {
+                savedState[t.id] = t.isDone;
+            }));
+            localStorage.setItem('advanced_tracker_state_v2', JSON.stringify(savedState));
+        }
+
+        const containerEl = document.getElementById('task-container');
+        const circleFillEl = document.getElementById('circle-fill');
+        const percentageEl = document.getElementById('percentage');
+        
+        // The circumference of the circle (2 * Math.PI * r = 2 * 3.14 * 50 = ~314)
+        const circumference = 314;
+
+        function updateProgress() {
+            let completedCount = 0;
+            for (let id in savedState) {
+                if (savedState[id]) completedCount++;
+            }
+
+            const percentage = Math.round((completedCount / totalTasks) * 100);
+            const offset = circumference - (percentage / 100) * circumference;
+            
+            circleFillEl.style.strokeDashoffset = offset;
+            percentageEl.textContent = `${percentage}%`;
+
+            localStorage.setItem('advanced_tracker_state_v2', JSON.stringify(savedState));
+        }
+
+        function toggleTask(id) {
+            savedState[id] = !savedState[id];
+            
+            const li = document.getElementById(`item-${id}`);
+            const checkbox = document.getElementById(`check-${id}`);
+            const badge = document.getElementById(`badge-${id}`);
+            
+            checkbox.checked = savedState[id];
+            
+            if (savedState[id]) {
+                li.classList.add('completed');
+                badge.className = 'status-badge status-done';
+                badge.textContent = 'Done';
+            } else {
+                li.classList.remove('completed');
+                badge.className = 'status-badge status-pending';
+                badge.textContent = 'Pending';
+            }
+            
+            updateProgress();
+        }
+
+        // Render UI
+        taskGroups.forEach(group => {
+            const groupDiv = document.createElement('div');
+            groupDiv.className = 'task-group';
+            
+            const title = document.createElement('div');
+            title.className = 'task-group-title';
+            title.innerHTML = `<span>${group.icon}</span> ${group.group}`;
+            
+            const taskList = document.createElement('div');
+            taskList.className = 'task-list';
+
+            group.tasks.forEach(task => {
+                const isChecked = savedState[task.id];
+                
+                const itemDiv = document.createElement('div');
+                itemDiv.className = `task-item ${isChecked ? 'completed' : ''}`;
+                itemDiv.id = `item-${task.id}`;
+                
+                itemDiv.onclick = (e) => {
+                    // Prevent double firing if clicking the label/checkbox directly
+                    if (e.target.tagName !== 'INPUT' && !e.target.closest('.cbx')) {
+                        toggleTask(task.id);
+                    }
+                };
+
+                itemDiv.innerHTML = `
+                    <div class="task-left">
+                        <label class="cbx">
+                            <input type="checkbox" id="check-${task.id}" ${isChecked ? 'checked' : ''} onchange="toggleTask('${task.id}')">
+                            <span>
+                                <svg width="12px" height="10px" viewBox="0 0 12 10">
+                                    <polyline points="1.5 6 4.5 9 10.5 1"></polyline>
+                                </svg>
+                            </span>
+                        </label>
+                        <span class="task-text">${task.text}</span>
+                    </div>
+                    <div id="badge-${task.id}" class="status-badge ${isChecked ? 'status-done' : 'status-pending'}">
+                        ${isChecked ? 'Done' : 'Pending'}
+                    </div>
+                `;
+                
+                taskList.appendChild(itemDiv);
+            });
+
+            groupDiv.appendChild(title);
+            groupDiv.appendChild(taskList);
+            containerEl.appendChild(groupDiv);
+        });
+
+        // Initial render update
+        updateProgress();
+    </script>
+</body>
+</html>

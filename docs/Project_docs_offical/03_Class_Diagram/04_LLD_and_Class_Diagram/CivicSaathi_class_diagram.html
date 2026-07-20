@@ -1,0 +1,1490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>CivicSaathi — Class Diagram (LLD)</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2rem 2.5rem 6rem;
+    color: #1a1a1a;
+    background: #ffffff;
+  }
+  h1, h2, h3, h4 { line-height: 1.25; margin-top: 2rem; }
+  h1 { border-bottom: 2px solid #ddd; padding-bottom: .3rem; }
+  h2 { border-bottom: 1px solid #eee; padding-bottom: .25rem; margin-top: 3rem; }
+  code { background: #f4f4f6; padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.9em; }
+  pre { background: #f6f8fa; padding: 1rem; border-radius: 6px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  pre.mermaid { background: #fff; border: 1px solid #e2e2e2; text-align: center; overflow-x: auto; }
+  table { border-collapse: collapse; margin: 1rem 0; width: 100%; }
+  th, td { border: 1px solid #ddd; padding: 6px 10px; text-align: left; }
+  th { background: #f4f4f6; }
+  blockquote { border-left: 4px solid #ccc; margin: 1rem 0; padding: 0.2rem 1rem; color: #555; }
+  hr { border: none; border-top: 1px solid #e0e0e0; margin: 2.5rem 0; }
+  a { color: #0969da; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0d1117; color: #e6edf3; }
+    code { background: #161b22; }
+    pre { background: #161b22; }
+    pre.mermaid { background: #0d1117; border-color: #30363d; }
+    th, td { border-color: #30363d; }
+    th { background: #161b22; }
+    h1 { border-color: #30363d; }
+    h2 { border-color: #21262d; }
+    a { color: #58a6ff; }
+  }
+</style>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, theme: "neutral" });
+</script>
+</head>
+<body>
+<p>Class Diagram/</p>
+<p>├── 00-enums.md
+├── 01-user-domain.md
+├── 02-complaint-domain.md
+├── 03-analytics-domain.md
+├── 04-complete-class-diagram.md
+├── 05-drawio-layout-guide.md
+└── 06-component-to-class-mapping.md</p>
+<p>#00-enums.md</p>
+<h1>Enumerations</h1>
+<p>Every enum referenced as a field type across the class diagrams is defined here. This is the
+authoritative source for valid values and legal transitions — no other document should redefine
+these.</p>
+<h2>ComplaintStatus</h2>
+<p>Governs <code>Complaint.status</code>. Reconciled with <code>04_ERD/civicsaath_erd.dbml</code> (Stage 8, fix 8.4) — this
+is now the richer, closer-to-implementation version; the ERD is the authoritative source and this
+section mirrors it.</p>
+<pre><code>SUBMITTED → ACKNOWLEDGED → UNDER_REVIEW → CONFIRMED → ASSIGNED → IN_PROGRESS
+   → RESOLVED → VERIFIED → CLOSED
+                                         │
+   ACKNOWLEDGED / UNDER_REVIEW / CONFIRMED ──→ REJECTED (invalid, duplicate, or out-of-scope)
+                                         │
+                            CLOSED ──→ REOPENED → ASSIGNED (recurring issue; linked via
+                                                   Complaint.parentTicketNumber)
+</code></pre>
+<ul>
+<li><code>SUBMITTED</code> — citizen has created the complaint.</li>
+<li><code>ACKNOWLEDGED</code> — system/officer has confirmed receipt (auto or manual).</li>
+<li><code>UNDER_REVIEW</code> — officer is reviewing before routing.</li>
+<li><code>CONFIRMED</code> — officer has validated the complaint is legitimate and in-scope.</li>
+<li><code>ASSIGNED</code> — officer has routed it to a Department (Assignment created).</li>
+<li><code>IN_PROGRESS</code> — a WorkOrder exists and the Execution Team has started work.</li>
+<li><code>RESOLVED</code> — Execution Team has uploaded completion proof, awaiting officer verification.</li>
+<li><code>VERIFIED</code> — officer has approved the completion proof.</li>
+<li><code>CLOSED</code> — terminal state after verification.</li>
+<li><code>REJECTED</code> — officer rejected the complaint itself as invalid/duplicate/out-of-scope during
+review (distinct from a <em>WorkOrder</em> being returned for correction, see <code>WorkStatus.RETURNED</code>
+below).</li>
+<li><code>REOPENED</code> — citizen or officer reopens a closed complaint because the issue recurred; becomes
+the parent of a new complaint via <code>parentTicketNumber</code> and transitions back to <code>ASSIGNED</code>.</li>
+</ul>
+<h2>WorkStatus</h2>
+<p>Governs <code>WorkOrder.workStatus</code>. Independent of <code>ComplaintStatus</code> but drives it: a <code>WorkOrder</code>
+reaching <code>COMPLETED</code> is what allows the parent <code>Complaint</code> to move to <code>RESOLVED</code>. Reconciled with
+the ERD (fix 8.4) — <code>SCHEDULED</code> and <code>CANCELLED</code> added.</p>
+<pre><code>PENDING → SCHEDULED → IN_PROGRESS → COMPLETED
+                           │
+                           └──→ RETURNED (officer sent it back for correction, Story 3.6) → IN_PROGRESS
+   any non-terminal state ──→ CANCELLED
+</code></pre>
+<h2>Priority</h2>
+<p><code>LOW</code>, <code>MEDIUM</code>, <code>HIGH</code>, <code>CRITICAL</code> — set on <code>Assignment</code> by the Department Officer
+(Story 2.3).</p>
+<h2>Severity</h2>
+<p><code>MINOR</code>, <code>MODERATE</code>, <code>SEVERE</code>, <code>HAZARDOUS</code> — set on <code>Assignment</code>, independent of <code>Priority</code>
+(severity describes impact; priority describes queue order — an officer can prioritize a
+low-severity-but-high-visibility complaint).</p>
+<h2>AssignmentRole</h2>
+<p>Governs <code>Assignment.role</code> — resolves Story 2.2 (&quot;assigned to one or more additional departments
+... without transferring ownership&quot;).</p>
+<ul>
+<li><code>OWNER</code> — the department accountable for closing the complaint.</li>
+<li><code>CONTRIBUTOR</code> — a department doing supporting work; does not gain closure authority.</li>
+</ul>
+<p>Exactly one <code>Assignment</code> per <code>Complaint</code> must be <code>OWNER</code>.</p>
+<h2>UserRole</h2>
+<p><code>CITIZEN</code>, <code>DEPARTMENT_OFFICER</code>, <code>EXECUTION_TEAM</code>, <code>GOVERNMENT_ANALYST</code> — mirrors the four
+<code>User</code> subclasses; stored redundantly on <code>User</code> for fast authorization checks without a join.</p>
+<h2>AccountStatus</h2>
+<p><code>ACTIVE</code>, <code>SUSPENDED</code>, <code>DEACTIVATED</code>.</p>
+<h2>MediaType</h2>
+<p><code>IMAGE</code>, <code>VIDEO</code>.</p>
+<h2>NotificationType</h2>
+<p><code>COMPLAINT_SUBMITTED</code>, <code>COMPLAINT_ASSIGNED</code>, <code>WORK_ORDER_CREATED</code>, <code>PROGRESS_UPDATED</code>,
+<code>COMPLAINT_VERIFIED</code>, <code>COMPLAINT_CLOSED</code>, <code>ESCALATION_GENERATED</code> — one-to-one with the seven
+notification events listed in <code>03_HLD_Civic_Saathi.md</code>.</p>
+<h2>ReportType</h2>
+<p><code>KPI_DASHBOARD</code>, <code>COMPLAINT_SUMMARY</code>, <code>DEPARTMENT_PERFORMANCE</code>, <code>WARD_ANALYSIS</code>, <code>TREND_REPORT</code>,
+<code>SLA_COMPLIANCE</code>, <code>ACCOUNTABILITY_REPORT</code>, <code>CHRONIC_ISSUE_REPORT</code> — covers every report-producing
+story in EPIC 4 and EPIC 5. Reconciled with the ERD (fix 8.4); <code>SLA_COMPLIANCE</code> is backed by the
+new <code>SLAPolicy</code> class/<code>sla_policies</code> table.</p>
+<h2>NotificationChannel <em>(DB-level only — not modeled as a UML enum)</em></h2>
+<p>The ERD splits delivery channel from event type: <code>EMAIL</code>, <code>SMS</code>, <code>PUSH</code>, <code>IN_APP</code> is
+<code>notification_channel</code> in <code>04_ERD/civicsaath_erd.dbml</code>, orthogonal to <code>NotificationType</code> above
+(which is the event — what happened, not how it was delivered). Not elevated to a class-diagram
+enum since UML class diagrams model domain concepts, not delivery mechanics; see the ERD for the
+DB-level definition.</p>
+<h2>ExportFormat</h2>
+<p><code>PDF</code>, <code>EXCEL</code>.</p>
+<h2>Frequency</h2>
+<p><code>WEEKLY</code>, <code>MONTHLY</code> — matches Story 4.6 (&quot;schedule automated weekly and monthly KPI reports&quot;).</p>
+<h2>TenderStatus</h2>
+<p><code>DRAFT → PUBLISHED → AWARDED → CLOSED</code></p>
+<h2>ProjectStatus</h2>
+<p><code>NOT_STARTED → IN_PROGRESS → COMPLETED</code></p>
+<h2>ExecutionType</h2>
+<p><code>IN_HOUSE</code>, <code>CONTRACTED</code> — see the note in <code>01-user-domain.md</code>: CivicSaathi has one field-work
+role, <code>ExecutionTeam</code>; <code>ExecutionType</code> is how that same class distinguishes an in-house municipal
+crew from an external contractor engaged via a <code>Tender</code>/<code>Project</code>, instead of modeling
+&quot;Contractor&quot; as a separate, undefined actor.</p>
+<p>#01-user-domain.md</p>
+<h1>User Domain Class Diagram</h1>
+<p>Note: Milestone 1 names the tertiary-tier field role &quot;Ground-level Worker / Field Staff&quot; and
+separately mentions contractors in the context of tendering (EPIC 3 title, Story 5.8). CivicSaathi
+models both as the same <code>ExecutionTeam</code> class — an in-house crew and a tender-engaged contractor
+crew both receive <code>WorkOrder</code>s and report progress the same way. The <code>ExecutionType</code> enum
+(<code>IN_HOUSE</code> / <code>CONTRACTED</code>) on <code>ExecutionTeam</code> is what distinguishes them; there is deliberately no
+separate <code>Contractor</code> class or login role.</p>
+<pre class="mermaid">classDiagram
+
+%%==========================
+%% USER HIERARCHY
+%%==========================
+
+class User{
+    &lt;&lt;abstract&gt;&gt;
+
+    +int userID
+    +String fullName
+    +String email
+    +String phoneNumber
+    +String passwordHash
+    +UserRole role
+    +AccountStatus status
+    +DateTime createdAt
+
+    +login()
+    +logout()
+    +updateProfile()
+}
+
+class Citizen{
+    +String address
+    +String ward
+
+    +submitComplaint()
+    +trackComplaint()
+    +viewHistory()
+}
+
+class DepartmentOfficer{
+    +String employeeID
+    +String designation
+
+    +reviewComplaint()
+    +assignComplaint()
+    +verifyComplaint()
+    +closeComplaint()
+}
+
+class ExecutionTeam{
+
+    +String teamID
+    +ExecutionType teamType
+    +String specialization
+    +int currentWorkload
+
+    +viewWorkOrders()
+    +updateProgress()
+    +uploadCompletionProof()
+}
+
+class GovernmentAnalyst{
+
+    +String employeeID
+    +String designation
+    +String jurisdiction
+
+    +generateReport()
+    +createTender()
+    +monitorProjects()
+}
+
+class UserSession{
+
+    +String sessionID
+    +String token
+    +DateTime loginTime
+    +DateTime expiryTime
+
+    +validate()
+    +invalidate()
+}
+
+User &lt;|-- Citizen
+User &lt;|-- DepartmentOfficer
+User &lt;|-- ExecutionTeam
+User &lt;|-- GovernmentAnalyst
+
+User &quot;1&quot; --&gt; &quot;0..*&quot; UserSession : owns
+</pre>
+<p>Note: <code>gpsEnabled</code> was removed from <code>Citizen</code>. GPS availability is a property of a specific
+complaint submission, not a durable fact about the person — it now lives on <code>ComplaintLocation</code>
+as <code>isGpsCaptured</code> (see <code>02-complaint-domain.md</code>).</p>
+<p>#02-complaint-domain.md</p>
+<h1>Complaint Domain Class Diagram</h1>
+<pre class="mermaid">classDiagram
+
+%%==========================
+%% CORE COMPLAINT DOMAIN
+%%==========================
+
+class Complaint{
+
+    +int complaintID
+    +String title
+    +String description
+    +ComplaintStatus status
+    +DateTime submissionDate
+    +DateTime resolutionDate
+
+    +createComplaint()
+    +updateComplaint()
+    +trackStatus()
+    +closeComplaint()
+}
+
+class ComplaintCategory{
+
+    +int categoryID
+    +String categoryName
+    +String description
+}
+
+class ComplaintLocation{
+
+    +int locationID
+    +double latitude
+    +double longitude
+    +String address
+    +String ward
+    +String district
+    +String landmark
+    +Boolean isGpsCaptured
+}
+
+class Media{
+
+    +int mediaID
+    +String mediaURL
+    +MediaType mediaType
+    +DateTime uploadedAt
+    +String remarks
+
+    +upload()
+    +delete()
+    +compress()
+}
+
+class Assignment{
+
+    +int assignmentID
+    +AssignmentRole role
+    +Priority priority
+    +Severity severity
+    +DateTime assignedDate
+    +DateTime completionDeadline
+
+    +assignDepartment()
+    +reassign()
+    +setPriority()
+}
+
+class WorkOrder{
+
+    +int workOrderID
+    +WorkStatus workStatus
+    +DateTime scheduledDate
+    +DateTime completionDeadline
+    +String instructions
+
+    +updateProgress()
+    +completeWork()
+}
+
+class WorkOrderBatch{
+
+    +int batchID
+    +double centerLatitude
+    +double centerLongitude
+    +double radiusMeters
+    +DateTime plannedVisitDate
+
+    +addWorkOrder()
+    +removeWorkOrder()
+}
+
+class ComplaintStatusHistory{
+
+    +int historyID
+    +ComplaintStatus oldStatus
+    +ComplaintStatus newStatus
+    +String remarks
+    +DateTime updatedAt
+
+    +recordStatus()
+}
+
+class Notification{
+
+    +int notificationID
+    +NotificationType type
+    +String message
+    +Boolean isRead
+    +DateTime sentAt
+
+    +send()
+    +markAsRead()
+}
+
+%%==========================
+%% RELATIONSHIPS
+%%==========================
+
+Complaint &quot;1&quot; *-- &quot;1&quot; ComplaintLocation : contains
+
+Complaint &quot;1&quot; *-- &quot;0..*&quot; Media : contains
+
+Complaint &quot;1&quot; --&gt; &quot;1&quot; ComplaintCategory : belongs to
+
+Complaint &quot;1&quot; --&gt; &quot;0..*&quot; Assignment : assigned through
+
+Assignment &quot;1&quot; --&gt; &quot;0..*&quot; WorkOrder : creates
+
+WorkOrder &quot;0..*&quot; --&gt; &quot;0..1&quot; WorkOrderBatch : grouped in
+
+Complaint &quot;1&quot; --&gt; &quot;0..*&quot; ComplaintStatusHistory : generates
+
+ComplaintStatusHistory --&gt; User : updated by
+
+Notification --&gt; User : recipient
+
+Complaint --&gt; Notification : triggers
+
+Assignment --&gt; Notification : triggers
+
+WorkOrder --&gt; Notification : triggers
+
+Media --&gt; User : uploaded by
+
+WorkOrder --&gt; ExecutionTeam : assigned to
+
+Assignment --&gt; DepartmentOfficer : assigned by
+
+Assignment --&gt; Department : assigned to
+
+</pre>
+<p>Note on multiplicity fixes:</p>
+<ul>
+<li><code>Assignment &quot;1&quot; --&gt; &quot;0..*&quot; WorkOrder</code> (was <code>1..*</code>) — an Assignment can exist before any
+WorkOrder has been created (the gap between officer routing and field dispatch).</li>
+<li><code>Complaint &quot;1&quot; *-- &quot;0..*&quot; Media</code> (was <code>1..*</code>) — photo evidence is encouraged (Story 1.2) but not
+mandatory; some complaints (e.g. a water-outage report) have nothing meaningful to photograph.</li>
+<li><code>Assignment</code> gained a <code>role: AssignmentRole</code> field so multi-department assignment (Story 2.2)
+can distinguish the accountable department from contributing ones without transferring
+ownership.</li>
+<li>Added <code>Assignment --&gt; Notification</code> and <code>WorkOrder --&gt; Notification</code> edges so the seven
+notification events promised in the HLD (<code>Complaint Assigned</code>, <code>Work Order Created</code>,
+<code>Progress Updated</code>, ...) actually have a source relationship in the class model.</li>
+<li>Added <code>WorkOrderBatch</code> to back Story 3.11 (&quot;Batching Nearby Complaints&quot;) and Component
+Design §8's &quot;Batch nearby work orders for efficient field visits&quot; responsibility, which
+previously had no class support at all.</li>
+</ul>
+<p>#03-analytics-domain.md</p>
+<h1>Analytics &amp; Administration Domain Class Diagram</h1>
+<pre class="mermaid">classDiagram
+
+%%==========================================================
+%% DEPARTMENT
+%%==========================================================
+
+class Department{
+
+    +int departmentID
+    +String departmentName
+    +String description
+    +String email
+    +String contactNumber
+
+    +addOfficer()
+    +viewComplaints()
+    +assignComplaint()
+}
+
+%%==========================================================
+%% REPORT
+%%==========================================================
+
+class Report{
+
+    +int reportID
+    +ReportType reportType
+    +DateTime generatedAt
+    +String timePeriod
+    +ExportFormat exportFormat
+
+    +generate()
+    +exportPDF()
+    +exportExcel()
+}
+
+%%==========================================================
+%% REPORT SCHEDULE
+%%==========================================================
+
+class ReportSchedule{
+
+    +int scheduleID
+    +Frequency frequency
+    +DateTime nextRun
+    +Boolean enabled
+
+    +schedule()
+    +cancel()
+}
+
+%%==========================================================
+%% SLA / RECURRENCE POLICY
+%%==========================================================
+
+class SLAPolicy{
+
+    +int policyID
+    +int categoryID
+    +int thresholdDays
+    +int recurrenceCount
+    +int recurrenceWindowDays
+
+    +checkOverdue()
+    +checkRecurrence()
+}
+
+%%==========================================================
+%% TENDER
+%%==========================================================
+
+class Tender{
+
+    +int tenderID
+    +String title
+    +TenderStatus status
+    +DateTime publishDate
+    +DateTime closingDate
+    +String workloadEstimate
+
+    +publish()
+    +award()
+    +closeTender()
+}
+
+%%==========================================================
+%% PROJECT
+%%==========================================================
+
+class Project{
+
+    +int projectID
+    +String projectName
+    +ProjectStatus status
+    +DateTime startDate
+    +DateTime expectedEndDate
+    +int progressPercentage
+
+    +startProject()
+    +updateProgress()
+    +completeProject()
+}
+
+%%==========================================================
+%% RELATIONSHIPS
+%%==========================================================
+
+Department &quot;1&quot; --&gt; &quot;0..*&quot; DepartmentOfficer : manages
+
+Department &quot;1&quot; --&gt; &quot;0..*&quot; Assignment : receives
+
+GovernmentAnalyst &quot;1&quot; --&gt; &quot;0..*&quot; Report : generates
+
+Report &quot;1&quot; --&gt; &quot;0..*&quot; ReportSchedule : scheduled by
+
+Report --&gt; Complaint : analyses
+
+Report --&gt; Department : compares
+
+Report --&gt; WorkOrder : analyses
+
+GovernmentAnalyst &quot;1&quot; --&gt; &quot;0..*&quot; SLAPolicy : configures
+
+SLAPolicy &quot;1&quot; --&gt; &quot;0..*&quot; ComplaintCategory : applies to
+
+SLAPolicy --&gt; Complaint : flags overdue / chronic
+
+SLAPolicy --&gt; Notification : triggers
+
+GovernmentAnalyst &quot;1&quot; --&gt; &quot;0..*&quot; Tender : creates
+
+SLAPolicy --&gt; Tender : recommends
+
+Tender &quot;1&quot; --&gt; &quot;1..*&quot; Project : creates
+
+Project --&gt; ExecutionTeam : executed by
+
+Project --&gt; Department : supervised by
+
+</pre>
+<p>Note: <code>SLAPolicy</code> is new — it backs Component Design §12's &quot;Detect recurring complaints&quot;
+responsibility, which previously had no class or method anywhere implementing it, and resolves
+the contradiction between Story 4.4 (implying configurable, per-category SLA thresholds) and
+Stories 5.2/5.5 (which hardcoded &quot;15 days&quot; and &quot;3 times in 6 months&quot; with nowhere to store those
+numbers). <code>checkOverdue()</code> backs Story 5.2 (Long-Standing Issue Alert); <code>checkRecurrence()</code> backs
+Story 5.5 (Chronic Issue Detection) and Story 5.6 (Recurring Complaint Threshold Alert). Its
+<code>SLAPolicy --&gt; Notification</code> edge is also what &quot;Escalation Generated&quot; (see <code>00-enums.md</code>'s
+<code>NotificationType</code>) is triggered from.</p>
+<p>#04-complete-class-diagram.md</p>
+<h1>CivicSaathi - Complete UML Class Diagram</h1>
+<pre class="mermaid">classDiagram
+
+%%==========================================================
+%% USER HIERARCHY
+%%==========================================================
+
+class User{
+    &lt;&lt;abstract&gt;&gt;
+    +int userID
+    +String fullName
+    +String email
+    +String phoneNumber
+    +String passwordHash
+    +UserRole role
+    +AccountStatus status
+    +DateTime createdAt
+
+    +login()
+    +logout()
+    +updateProfile()
+}
+
+class Citizen{
+    +String address
+    +String ward
+
+    +submitComplaint()
+    +trackComplaint()
+}
+
+class DepartmentOfficer{
+    +String employeeID
+    +String designation
+
+    +reviewComplaint()
+    +assignComplaint()
+    +verifyComplaint()
+    +closeComplaint()
+}
+
+class ExecutionTeam{
+    +String teamID
+    +ExecutionType teamType
+    +String specialization
+    +int currentWorkload
+
+    +viewWorkOrders()
+    +updateProgress()
+    +uploadProof()
+}
+
+class GovernmentAnalyst{
+    +String employeeID
+    +String jurisdiction
+
+    +generateReports()
+    +publishTender()
+    +monitorProjects()
+}
+
+class UserSession{
+    +String sessionID
+    +String token
+    +DateTime loginTime
+    +DateTime expiryTime
+}
+
+User &lt;|-- Citizen
+User &lt;|-- DepartmentOfficer
+User &lt;|-- ExecutionTeam
+User &lt;|-- GovernmentAnalyst
+
+User &quot;1&quot; --&gt; &quot;0..*&quot; UserSession : owns
+
+%%==========================================================
+%% COMPLAINT DOMAIN
+%%==========================================================
+
+class Complaint{
+
+    +int complaintID
+    +String title
+    +String description
+    +ComplaintStatus status
+    +DateTime submissionDate
+    +DateTime resolutionDate
+
+    +create()
+    +update()
+    +close()
+}
+
+class ComplaintCategory{
+
+    +int categoryID
+    +String categoryName
+}
+
+class ComplaintLocation{
+
+    +int locationID
+    +double latitude
+    +double longitude
+    +String address
+    +String ward
+    +String district
+    +Boolean isGpsCaptured
+}
+
+class Media{
+
+    +int mediaID
+    +String mediaURL
+    +MediaType mediaType
+    +DateTime uploadedAt
+
+    +upload()
+    +delete()
+}
+
+class Assignment{
+
+    +int assignmentID
+    +AssignmentRole role
+    +Priority priority
+    +Severity severity
+    +DateTime assignedDate
+    +DateTime deadline
+
+    +assign()
+    +reassign()
+}
+
+class WorkOrder{
+
+    +int workOrderID
+    +WorkStatus workStatus
+    +DateTime scheduledDate
+    +DateTime completionDeadline
+
+    +start()
+    +update()
+    +complete()
+}
+
+class WorkOrderBatch{
+
+    +int batchID
+    +double centerLatitude
+    +double centerLongitude
+    +double radiusMeters
+}
+
+class ComplaintStatusHistory{
+
+    +int historyID
+    +ComplaintStatus oldStatus
+    +ComplaintStatus newStatus
+    +String remarks
+    +DateTime updatedAt
+}
+
+class Notification{
+
+    +int notificationID
+    +NotificationType type
+    +String message
+    +Boolean isRead
+    +DateTime sentAt
+
+    +send()
+}
+
+%%==========================================================
+%% ANALYTICS DOMAIN
+%%==========================================================
+
+class Department{
+
+    +int departmentID
+    +String departmentName
+    +String contactNumber
+    +String email
+}
+
+class Report{
+
+    +int reportID
+    +ReportType reportType
+    +String timePeriod
+    +ExportFormat exportFormat
+
+    +generate()
+    +export()
+}
+
+class ReportSchedule{
+
+    +int scheduleID
+    +Frequency frequency
+    +DateTime nextRun
+
+    +schedule()
+}
+
+class SLAPolicy{
+
+    +int policyID
+    +int categoryID
+    +int thresholdDays
+    +int recurrenceCount
+    +int recurrenceWindowDays
+
+    +checkOverdue()
+    +checkRecurrence()
+}
+
+class Tender{
+
+    +int tenderID
+    +String title
+    +TenderStatus status
+    +DateTime publishDate
+    +DateTime closingDate
+}
+
+class Project{
+
+    +int projectID
+    +String projectName
+    +ProjectStatus status
+    +int progressPercentage
+
+    +start()
+    +complete()
+}
+
+%%==========================================================
+%% RELATIONSHIPS
+%%==========================================================
+
+Citizen &quot;1&quot; --&gt; &quot;0..*&quot; Complaint : submits
+
+Complaint &quot;1&quot; --&gt; &quot;1&quot; ComplaintCategory : belongs to
+
+Complaint &quot;1&quot; *-- &quot;1&quot; ComplaintLocation : contains
+
+Complaint &quot;1&quot; *-- &quot;0..*&quot; Media : contains
+
+Complaint &quot;1&quot; --&gt; &quot;0..*&quot; Assignment : assigned through
+
+Assignment --&gt; Department : assigned to
+
+Assignment --&gt; DepartmentOfficer : assigned by
+
+Assignment &quot;1&quot; --&gt; &quot;0..*&quot; WorkOrder : creates
+
+WorkOrder &quot;0..*&quot; --&gt; &quot;0..1&quot; WorkOrderBatch : grouped in
+
+WorkOrder --&gt; ExecutionTeam : assigned to
+
+Complaint &quot;1&quot; --&gt; &quot;0..*&quot; ComplaintStatusHistory : generates
+
+ComplaintStatusHistory --&gt; User : updated by
+
+Complaint --&gt; Notification : triggers
+
+Assignment --&gt; Notification : triggers
+
+WorkOrder --&gt; Notification : triggers
+
+SLAPolicy --&gt; Notification : triggers
+
+Notification --&gt; User : sent to
+
+Department &quot;1&quot; --&gt; &quot;0..*&quot; DepartmentOfficer : manages
+
+GovernmentAnalyst --&gt; Report : generates
+
+Report --&gt; Complaint : analyses
+
+Report --&gt; Department : analyses
+
+Report --&gt; WorkOrder : analyses
+
+Report &quot;1&quot; --&gt; &quot;0..*&quot; ReportSchedule : scheduled by
+
+GovernmentAnalyst &quot;1&quot; --&gt; &quot;0..*&quot; SLAPolicy : configures
+
+SLAPolicy --&gt; Complaint : flags overdue / chronic
+
+SLAPolicy --&gt; Tender : recommends
+
+GovernmentAnalyst --&gt; Tender : creates
+
+Tender &quot;1&quot; --&gt; &quot;1..*&quot; Project : creates
+
+Project --&gt; ExecutionTeam : executed by
+
+Project --&gt; Department : supervised by
+</pre>
+<p>Changes vs. the previous version of this diagram (reconciling it with <code>01-user-domain.md</code>,
+<code>02-complaint-domain.md</code>, and <code>03-analytics-domain.md</code> above, which are the per-domain source of
+truth):</p>
+<ul>
+<li>Restored <code>DepartmentOfficer.closeComplaint()</code> and <code>GovernmentAnalyst.monitorProjects()</code> — both
+were present in the domain diagrams and in the Component Design responsibilities list, but had
+been dropped here during merging.</li>
+<li>Renamed <code>ExecutionTeam.viewAssignments()</code> back to <code>viewWorkOrders()</code> — the relationships in this
+same diagram say <code>WorkOrder --&gt; ExecutionTeam : assigned to</code> and
+<code>Assignment --&gt; DepartmentOfficer : assigned by</code>, i.e. Execution Team works with WorkOrders, not
+Assignments (Assignment is the officer's routing record).</li>
+<li><code>ComplaintStatusHistory</code>'s generator changed from <code>WorkOrder</code> to <code>Complaint</code>, matching
+<code>02-complaint-domain.md</code> (its <code>oldStatus</code>/<code>newStatus</code> fields are typed <code>ComplaintStatus</code>, which
+belongs to <code>Complaint</code>, not <code>WorkOrder.workStatus</code>).</li>
+<li>Multiplicity fixes: <code>Assignment → WorkOrder</code> is now <code>0..*</code> (was <code>1..*</code>), <code>Complaint *-- Media</code> is
+now <code>0..*</code> (was <code>1..*</code>) — see the note in <code>02-complaint-domain.md</code> for rationale.</li>
+<li>Removed <code>Citizen.gpsEnabled</code>; added <code>ComplaintLocation.isGpsCaptured</code> instead.</li>
+<li>Added <code>Assignment.role: AssignmentRole</code>, <code>WorkOrderBatch</code>, and <code>SLAPolicy</code> — all backing
+previously-unsupported user stories/responsibilities (see notes in the domain diagrams above).</li>
+<li>Added <code>Assignment --&gt; Notification</code>, <code>WorkOrder --&gt; Notification</code>, and
+<code>SLAPolicy --&gt; Notification</code> edges so all seven HLD notification events have a source.</li>
+</ul>
+<p>#05-drawio-layout-guide.md</p>
+<h1>CivicSaathi UML Class Diagram Layout Guide</h1>
+<p>This document describes the recommended layout for arranging the UML class diagram in Draw.io, Lucidchart, StarUML, or Visual Paradigm.</p>
+<p>The objective is to minimize crossing relationship lines while grouping related classes together.</p>
+<hr />
+<h1>Overall Layout</h1>
+<p>Arrange the classes into <strong>five horizontal layers</strong>.</p>
+<pre><code>+---------------------------------------------------------------+
+|                    USER / SECURITY LAYER                      |
++---------------------------------------------------------------+
+
+ User
+ ├── Citizen
+ ├── DepartmentOfficer
+ ├── ExecutionTeam
+ └── GovernmentAnalyst
+
+                    UserSession
+
+
++---------------------------------------------------------------+
+|                  CORE COMPLAINT DOMAIN                        |
++---------------------------------------------------------------+
+
+             Complaint
+                 |
+   +-------------+-------------+
+   |             |             |
+Category      Location      Media
+                 |
+                 |
+             Assignment
+
+
++---------------------------------------------------------------+
+|                 EXECUTION LAYER                               |
++---------------------------------------------------------------+
+
+ Department -------- Assignment
+      |                  |
+      |                  |
+      +------------ WorkOrder ------------ WorkOrderBatch
+                       |
+                       |
+                ComplaintStatusHistory
+
+Notification
+(place on the right side because many components interact with it)
+
+
++---------------------------------------------------------------+
+|              ANALYTICS &amp; ADMINISTRATION                       |
++---------------------------------------------------------------+
+
+GovernmentAnalyst
+
+Report ---- ReportSchedule
+
+SLAPolicy
+
+Tender ---- Project
+
+
++---------------------------------------------------------------+
+|                  ENUMS (Bottom Row)                           |
++---------------------------------------------------------------+
+
+Priority
+Severity
+AssignmentRole
+ComplaintStatus
+WorkStatus
+ExecutionType
+NotificationType
+ReportType
+TenderStatus
+ProjectStatus
+MediaType
+Frequency
+ExportFormat
+UserRole
+AccountStatus
+</code></pre>
+<p>See <code>00-enums.md</code> for the actual value list of every enum shown above — this section only covers
+placement, not values.</p>
+<hr />
+<h1>Positioning Recommendation</h1>
+<h2>Row 1</h2>
+<pre><code>Citizen
+
+DepartmentOfficer
+
+ExecutionTeam
+
+GovernmentAnalyst
+</code></pre>
+<p>Above them</p>
+<pre><code>User
+</code></pre>
+<p>Below User</p>
+<pre><code>UserSession
+</code></pre>
+<p>Inheritance arrows should all point upward to User.</p>
+<hr />
+<h2>Row 2</h2>
+<p>Place Complaint exactly in the center.</p>
+<pre><code>                 Complaint
+</code></pre>
+<p>Below Complaint</p>
+<pre><code>Category
+
+Location
+
+Media
+
+Assignment
+</code></pre>
+<p>Category left.</p>
+<p>Location middle.</p>
+<p>Media right.</p>
+<p>Assignment below.</p>
+<hr />
+<h2>Row 3</h2>
+<p>Place WorkOrder directly below Assignment.</p>
+<pre><code>Assignment
+
+↓
+
+WorkOrder
+</code></pre>
+<p>Left of WorkOrder</p>
+<pre><code>Department
+</code></pre>
+<p>Right of WorkOrder</p>
+<pre><code>Notification
+</code></pre>
+<p>Below WorkOrder</p>
+<pre><code>ComplaintStatusHistory      WorkOrderBatch
+</code></pre>
+<hr />
+<h2>Row 4</h2>
+<p>Government Analyst should sit above</p>
+<pre><code>Report
+
+SLAPolicy
+
+Tender
+</code></pre>
+<p>Then</p>
+<pre><code>ReportSchedule
+
+Project
+</code></pre>
+<hr />
+<h1>Relationship Routing</h1>
+<p>Keep vertical lines wherever possible.</p>
+<p>Good</p>
+<pre><code>Complaint
+
+↓
+
+Assignment
+
+↓
+
+WorkOrder
+</code></pre>
+<p>Avoid</p>
+<pre><code>Complaint ---------------------------- WorkOrder
+</code></pre>
+<p>Long horizontal arrows reduce readability.</p>
+<hr />
+<h1>Composition</h1>
+<p>Use filled diamonds.</p>
+<pre><code>Complaint
+
+◆──── ComplaintLocation
+
+◆──── Media
+</code></pre>
+<p>These objects should not exist without a Complaint.</p>
+<hr />
+<h1>Associations</h1>
+<p>Use normal association arrows.</p>
+<pre><code>Assignment -------- Department
+
+WorkOrder -------- ExecutionTeam
+
+Notification -------- User
+</code></pre>
+<hr />
+<h1>Generalization</h1>
+<p>Inheritance arrows should always point upward.</p>
+<pre><code>Citizen
+      ▲
+
+DepartmentOfficer
+      ▲
+
+ExecutionTeam
+      ▲
+
+GovernmentAnalyst
+      ▲
+
+User
+</code></pre>
+<hr />
+<h1>Multiplicity</h1>
+<p>Show multiplicity on every important association.</p>
+<p>Examples</p>
+<p>Citizen</p>
+<pre><code>1 ---------- 0..*
+
+Complaint
+</code></pre>
+<p>Complaint</p>
+<pre><code>1 ---------- 1
+
+Location
+</code></pre>
+<p>Assignment</p>
+<pre><code>1 ---------- 0..*
+
+WorkOrder
+</code></pre>
+<p>Department</p>
+<pre><code>1 ---------- 0..*
+
+DepartmentOfficer
+</code></pre>
+<p>Notification</p>
+<pre><code>0..* ---------- 1
+
+User
+</code></pre>
+<hr />
+<h1>Color Recommendation</h1>
+<p>User Layer</p>
+<p>Light Blue</p>
+<p>Core Complaint Domain</p>
+<p>Light Green</p>
+<p>Execution Layer</p>
+<p>Light Orange</p>
+<p>Analytics Layer</p>
+<p>Light Purple</p>
+<p>Enums</p>
+<p>Light Gray</p>
+<hr />
+<h1>Diagram Size</h1>
+<p>Recommended page</p>
+<p>A3 Landscape</p>
+<p>Do NOT use A4.</p>
+<p>Your diagram contains 21 classes (User, Citizen, DepartmentOfficer, ExecutionTeam,
+GovernmentAnalyst, UserSession, Complaint, ComplaintCategory, ComplaintLocation, Media,
+Assignment, WorkOrder, WorkOrderBatch, ComplaintStatusHistory, Notification, Department, Report,
+ReportSchedule, SLAPolicy, Tender, Project) and roughly 30 relationships.</p>
+<p>An A4 page will appear crowded and difficult to read.</p>
+<hr />
+<h1>Final Layout</h1>
+<pre><code>                 User
+                   ▲
+ ┌──────┬──────────┼──────────┬──────────┐
+ │      │          │          │          │
+Citizen Officer ExecutionTeam Analyst
+          │
+     UserSession
+
+
+                  Complaint
+        ┌────────┼──────────┐
+        │        │          │
+ Category   Location     Media
+                │
+                ▼
+           Assignment
+                │
+      ┌─────────┴────────┐
+      │                  │
+Department          WorkOrder ── WorkOrderBatch
+                         │
+      ┌──────────────────┴─────────────┐
+      │                                │
+StatusHistory                   Notification
+
+
+        GovernmentAnalyst
+              │
+      ┌───────┼─────────┬─────────┐
+      │       │         │         │
+    Report SLAPolicy  Tender      │
+      │                 │         │
+ReportSchedule      Project ──────┘
+</code></pre>
+<p>#06-component-to-class-mapping.md</p>
+<h1>CivicSaathi</h1>
+<h1>Component-to-Class Mapping</h1>
+<h2>Purpose</h2>
+<p>This document demonstrates the relationship between the system components identified during software architecture design and the classes used in the UML Class Diagram.</p>
+<p>This mapping ensures consistency between:</p>
+<ul>
+<li>User Stories</li>
+<li>Component Design</li>
+<li>High-Level Architecture</li>
+<li>UML Class Diagram</li>
+<li>Database Design</li>
+</ul>
+<p>Each component owns a well-defined set of classes following the Single Responsibility Principle (SRP).</p>
+<hr />
+<h1>1. Authentication &amp; Authorization Component</h1>
+<h2>Responsibility</h2>
+<p>Authenticate users and authorize access based on user roles.</p>
+<h3>Classes</h3>
+<ul>
+<li>User</li>
+<li>UserSession</li>
+</ul>
+<h3>Major Responsibilities</h3>
+<ul>
+<li>Login</li>
+<li>Logout</li>
+<li>Session Management</li>
+<li>Authentication</li>
+<li>Authorization</li>
+</ul>
+<hr />
+<h1>2. User Management Component</h1>
+<h2>Responsibility</h2>
+<p>Manage user accounts and profile information.</p>
+<h3>Classes</h3>
+<ul>
+<li>User</li>
+<li>Citizen</li>
+<li>DepartmentOfficer</li>
+<li>ExecutionTeam</li>
+<li>GovernmentAnalyst</li>
+</ul>
+<h3>Major Responsibilities</h3>
+<ul>
+<li>Register User</li>
+<li>Update Profile</li>
+<li>Manage Account</li>
+<li>View Profile</li>
+</ul>
+<hr />
+<h1>3. Complaint Management Component</h1>
+<h2>Responsibility</h2>
+<p>Manage the lifecycle of complaints.</p>
+<h3>Classes</h3>
+<ul>
+<li>Complaint</li>
+<li>ComplaintCategory</li>
+</ul>
+<h3>Major Responsibilities</h3>
+<ul>
+<li>Create Complaint</li>
+<li>Update Complaint</li>
+<li>View Complaint</li>
+<li>Close Complaint</li>
+<li>Track Complaint</li>
+</ul>
+<hr />
+<h1>4. Location Management Component</h1>
+<h2>Responsibility</h2>
+<p>Manage complaint location information.</p>
+<h3>Classes</h3>
+<ul>
+<li>ComplaintLocation</li>
+</ul>
+<h3>Major Responsibilities</h3>
+<ul>
+<li>GPS Capture</li>
+<li>Address Storage</li>
+<li>Reverse Geocoding</li>
+<li>Map Location</li>
+</ul>
+<hr />
+<h1>5. Media Management Component</h1>
+<h2>Responsibility</h2>
+<p>Manage complaint-related media.</p>
+<h3>Classes</h3>
+<ul>
+<li>Media</li>
+</ul>
+<h3>Major Responsibilities</h3>
+<ul>
+<li>Upload Images</li>
+<li>Retrieve Images</li>
+<li>Compress Images</li>
+<li>Delete Images</li>
+</ul>
+<hr />
+<h1>6. Complaint Assignment Component</h1>
+<h2>Responsibility</h2>
+<p>Assign complaints to departments.</p>
+<h3>Classes</h3>
+<ul>
+<li>Assignment</li>
+</ul>
+<h3>Major Responsibilities</h3>
+<ul>
+<li>Assign Department (owner or contributor — see <code>AssignmentRole</code> in <code>00-enums.md</code>)</li>
+<li>Set Priority</li>
+<li>Set Severity</li>
+<li>Reassign Complaint</li>
+</ul>
+<hr />
+<h1>7. Department Management Component</h1>
+<h2>Responsibility</h2>
+<p>Manage municipal departments.</p>
+<h3>Classes</h3>
+<ul>
+<li>Department</li>
+</ul>
+<h3>Major Responsibilities</h3>
+<ul>
+<li>Department Information</li>
+<li>Department Officers</li>
+<li>Complaint Routing</li>
+</ul>
+<hr />
+<h1>8. Work Order Management Component</h1>
+<h2>Responsibility</h2>
+<p>Manage field execution.</p>
+<h3>Classes</h3>
+<ul>
+<li>WorkOrder</li>
+<li>WorkOrderBatch</li>
+</ul>
+<h3>Major Responsibilities</h3>
+<ul>
+<li>Create Work Order</li>
+<li>Assign Execution Team</li>
+<li>Monitor Work</li>
+<li>Track Deadlines</li>
+<li>Monitor Workload</li>
+<li>Batch Nearby Work Orders</li>
+</ul>
+<hr />
+<h1>9. Verification &amp; Closure Component</h1>
+<h2>Responsibility</h2>
+<p>Verify complaint completion before closure.</p>
+<h3>Classes</h3>
+<ul>
+<li>WorkOrder</li>
+<li>Complaint</li>
+<li>ComplaintStatusHistory</li>
+</ul>
+<h3>Major Responsibilities</h3>
+<ul>
+<li>Review Completion</li>
+<li>Approve / Reject Completion</li>
+<li>Update Status</li>
+<li>Record History</li>
+<li>Close Complaint</li>
+</ul>
+<hr />
+<h1>10. Notification &amp; Communication Component</h1>
+<h2>Responsibility</h2>
+<p>Notify stakeholders throughout the complaint lifecycle.</p>
+<h3>Classes</h3>
+<ul>
+<li>Notification</li>
+</ul>
+<h3>Major Responsibilities</h3>
+<ul>
+<li>Send Notifications</li>
+<li>Status Updates</li>
+<li>Assignment Alerts</li>
+<li>Completion Alerts</li>
+<li>Escalation Alerts</li>
+</ul>
+<hr />
+<h1>11. Reporting &amp; Analytics Component</h1>
+<h2>Responsibility</h2>
+<p>Generate reports and dashboards.</p>
+<h3>Classes</h3>
+<ul>
+<li>Report</li>
+<li>ReportSchedule</li>
+</ul>
+<h3>Major Responsibilities</h3>
+<ul>
+<li>KPI Reports</li>
+<li>Trend Analysis</li>
+<li>Report Scheduling</li>
+<li>Report Export</li>
+</ul>
+<hr />
+<h1>12. Escalation &amp; Policy Management Component</h1>
+<h2>Responsibility</h2>
+<p>Support long-term civic planning.</p>
+<h3>Classes</h3>
+<ul>
+<li>SLAPolicy</li>
+<li>Tender</li>
+<li>Project</li>
+</ul>
+<h3>Major Responsibilities</h3>
+<ul>
+<li>Detect Recurring Issues (<code>SLAPolicy.checkRecurrence()</code>)</li>
+<li>Detect Overdue Issues (<code>SLAPolicy.checkOverdue()</code>)</li>
+<li>Tender Preparation</li>
+<li>Project Monitoring</li>
+<li>Infrastructure Planning</li>
+</ul>
+<hr />
+<h1>Component-Class Summary Table</h1>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Classes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Authentication &amp; Authorization</td>
+<td>User, UserSession</td>
+</tr>
+<tr>
+<td>User Management</td>
+<td>User, Citizen, DepartmentOfficer, ExecutionTeam, GovernmentAnalyst</td>
+</tr>
+<tr>
+<td>Complaint Management</td>
+<td>Complaint, ComplaintCategory</td>
+</tr>
+<tr>
+<td>Location Management</td>
+<td>ComplaintLocation</td>
+</tr>
+<tr>
+<td>Media Management</td>
+<td>Media</td>
+</tr>
+<tr>
+<td>Complaint Assignment</td>
+<td>Assignment</td>
+</tr>
+<tr>
+<td>Department Management</td>
+<td>Department</td>
+</tr>
+<tr>
+<td>Work Order Management</td>
+<td>WorkOrder, WorkOrderBatch</td>
+</tr>
+<tr>
+<td>Verification &amp; Closure</td>
+<td>WorkOrder, Complaint, ComplaintStatusHistory</td>
+</tr>
+<tr>
+<td>Notification &amp; Communication</td>
+<td>Notification</td>
+</tr>
+<tr>
+<td>Reporting &amp; Analytics</td>
+<td>Report, ReportSchedule</td>
+</tr>
+<tr>
+<td>Escalation &amp; Policy Management</td>
+<td>SLAPolicy, Tender, Project</td>
+</tr>
+</tbody>
+</table>
+<p>Note: <code>WorkOrder</code> now appears under both Work Order Management (creation/field-execution
+responsibilities: <code>start()</code>, <code>update()</code>) and Verification &amp; Closure (<code>complete()</code>, which gates
+closure) — the same class, two different sets of methods used by two different components. This
+mirrors how <code>Complaint</code> already had methods split across the class (e.g., <code>create()</code>/<code>update()</code> vs
+<code>close()</code>).</p>
+<hr />
+<h1>Overall Traceability</h1>
+<pre><code>User Stories
+        │
+        ▼
+Components
+        │
+        ▼
+Classes
+        │
+        ▼
+Database Tables
+        │
+        ▼
+Frontend Screens
+</code></pre>
+<p>This traceability ensures that every functional requirement identified during user research is represented by a software component, implemented through one or more UML classes, persisted in the database, and exposed through the user interface.</p>
+<hr />
+<h1>Design Principles Followed</h1>
+<p>The class design follows the following software engineering principles:</p>
+<ul>
+<li>Single Responsibility Principle (SRP)</li>
+<li>High Cohesion</li>
+<li>Low Coupling</li>
+<li>Separation of Concerns</li>
+<li>Object-Oriented Design</li>
+<li>Reusability</li>
+<li>Maintainability</li>
+<li>Extensibility</li>
+</ul>
+<p>These principles ensure that the proposed system architecture can be implemented, tested, maintained, and extended efficiently while remaining aligned with the project's functional requirements.</p>
+
+</body>
+</html>

@@ -1,0 +1,87 @@
+# 5. Media Management — APIs
+
+See `00-README.md` for conventions.
+
+Component purpose (§5): manage complaint-related media (submission photos, completion proof).
+LLD's `Media` class maps to the ERD's unified **`evidence`** table, which is intentionally broader
+than `Media` (it also stores text comments via `evidence_type = TEXT` and tags each row with an
+`evidence_role`: `SUBMISSION`, `BEFORE_RESOLUTION`, `AFTER_RESOLUTION`, `PROGRESS_PROOF`,
+`COMMENT`). This component's APIs cover `evidence_type IN (IMAGE, VIDEO)`; text-comment evidence
+and before/after resolution proof used in the verify flow are documented in
+[09-verification-closure-apis.md](09-verification-closure-apis.md) since they're driven by that
+component's workflow, even though they live in the same table.
+
+**Traces to (component-level):** LLD `Media` · ERD `evidence`
+
+---
+
+## POST /complaints/{complaintId}/media
+
+Upload an image/video (multipart). Actual bytes go to S3-compatible object storage
+(`03_HLD_Civic_Saathi.md` External Services); this endpoint stores the resulting URL.
+
+**Auth:** submitting `CITIZEN` (at submission, `evidence_role = SUBMISSION`) · `EXECUTION_TEAM`
+with an active `WorkOrder` on the complaint (completion proof, `evidence_role = PROGRESS_PROOF`)
+
+**Request body:** `multipart/form-data`
+| Field | Type | Required | Notes |
+|-------|------|----------|-------|
+| file | binary | yes | image or video; validated for type/size (§5 "Validate uploaded files") |
+| mediaType | MediaType | yes | `IMAGE` or `VIDEO` |
+| remarks | string | no | |
+
+**Response — 201:**
+```json
+{
+  "data": {
+    "mediaId": 901, "complaintId": 501, "mediaUrl": "https://...", "mediaType": "IMAGE",
+    "uploadedAt": "ISO-8601", "uploadedBy": 12
+  }
+}
+```
+
+**Errors:** `400` unsupported file type / file too large · `413` payload too large
+
+**Traces to:** LLD `Media.upload()` · ERD `evidence` (`evidence_type IN (IMAGE, VIDEO)`,
+`evidence_role = SUBMISSION` or `PROGRESS_PROOF`)
+
+---
+
+## GET /complaints/{complaintId}/media
+
+List all image/video media for a complaint.
+
+**Auth:** submitting `CITIZEN`; `DEPARTMENT_OFFICER` (§5 "retrieve, during complaint review");
+`EXECUTION_TEAM` with an active `WorkOrder` on the complaint
+
+**Response — 200:** `data`: array of the `POST` response shape
+
+**Traces to:** LLD `Media` · ERD `evidence`
+
+---
+
+## GET /media/{mediaId}
+
+Fetch a single media item's metadata (the `mediaUrl` is used directly to fetch the file from
+object storage).
+
+**Auth:** same rule as `GET /complaints/{complaintId}/media` on the parent complaint
+
+**Response — 200:** same shape as upload response
+
+**Traces to:** LLD `Media` · ERD `evidence`
+
+---
+
+## DELETE /media/{mediaId}
+
+Remove a media item.
+
+**Auth:** submitting `CITIZEN`, and only while the parent complaint's `status = SUBMITTED`
+(pre-assignment)
+
+**Response — 204:** no body
+
+**Errors:** `409` parent complaint already assigned
+
+**Traces to:** LLD `Media.delete()` · ERD `evidence`
