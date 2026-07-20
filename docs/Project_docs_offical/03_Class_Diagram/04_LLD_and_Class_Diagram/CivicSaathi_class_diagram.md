@@ -1,5 +1,6 @@
 Class Diagram/
 
+├── 00-enums.md
 ├── 01-user-domain.md
 ├── 02-complaint-domain.md
 ├── 03-analytics-domain.md
@@ -8,9 +9,147 @@ Class Diagram/
 └── 06-component-to-class-mapping.md
 
 
+#00-enums.md
+
+# Enumerations
+
+Every enum referenced as a field type across the class diagrams is defined here. This is the
+authoritative source for valid values and legal transitions — no other document should redefine
+these.
+
+## ComplaintStatus
+
+Governs `Complaint.status`. Reconciled with `04_ERD/civicsaath_erd.dbml` (Stage 8, fix 8.4) — this
+is now the richer, closer-to-implementation version; the ERD is the authoritative source and this
+section mirrors it.
+
+```
+SUBMITTED → ACKNOWLEDGED → UNDER_REVIEW → CONFIRMED → ASSIGNED → IN_PROGRESS
+   → RESOLVED → VERIFIED → CLOSED
+                                         │
+   ACKNOWLEDGED / UNDER_REVIEW / CONFIRMED ──→ REJECTED (invalid, duplicate, or out-of-scope)
+                                         │
+                            CLOSED ──→ REOPENED → ASSIGNED (recurring issue; linked via
+                                                   Complaint.parentTicketNumber)
+```
+
+- `SUBMITTED` — citizen has created the complaint.
+- `ACKNOWLEDGED` — system/officer has confirmed receipt (auto or manual).
+- `UNDER_REVIEW` — officer is reviewing before routing.
+- `CONFIRMED` — officer has validated the complaint is legitimate and in-scope.
+- `ASSIGNED` — officer has routed it to a Department (Assignment created).
+- `IN_PROGRESS` — a WorkOrder exists and the Execution Team has started work.
+- `RESOLVED` — Execution Team has uploaded completion proof, awaiting officer verification.
+- `VERIFIED` — officer has approved the completion proof.
+- `CLOSED` — terminal state after verification.
+- `REJECTED` — officer rejected the complaint itself as invalid/duplicate/out-of-scope during
+  review (distinct from a *WorkOrder* being returned for correction, see `WorkStatus.RETURNED`
+  below).
+- `REOPENED` — citizen or officer reopens a closed complaint because the issue recurred; becomes
+  the parent of a new complaint via `parentTicketNumber` and transitions back to `ASSIGNED`.
+
+## WorkStatus
+
+Governs `WorkOrder.workStatus`. Independent of `ComplaintStatus` but drives it: a `WorkOrder`
+reaching `COMPLETED` is what allows the parent `Complaint` to move to `RESOLVED`. Reconciled with
+the ERD (fix 8.4) — `SCHEDULED` and `CANCELLED` added.
+
+```
+PENDING → SCHEDULED → IN_PROGRESS → COMPLETED
+                           │
+                           └──→ RETURNED (officer sent it back for correction, Story 3.6) → IN_PROGRESS
+   any non-terminal state ──→ CANCELLED
+```
+
+## Priority
+
+`LOW`, `MEDIUM`, `HIGH`, `CRITICAL` — set on `Assignment` by the Department Officer
+(Story 2.3).
+
+## Severity
+
+`MINOR`, `MODERATE`, `SEVERE`, `HAZARDOUS` — set on `Assignment`, independent of `Priority`
+(severity describes impact; priority describes queue order — an officer can prioritize a
+low-severity-but-high-visibility complaint).
+
+## AssignmentRole
+
+Governs `Assignment.role` — resolves Story 2.2 ("assigned to one or more additional departments
+... without transferring ownership").
+
+- `OWNER` — the department accountable for closing the complaint.
+- `CONTRIBUTOR` — a department doing supporting work; does not gain closure authority.
+
+Exactly one `Assignment` per `Complaint` must be `OWNER`.
+
+## UserRole
+
+`CITIZEN`, `DEPARTMENT_OFFICER`, `EXECUTION_TEAM`, `GOVERNMENT_ANALYST` — mirrors the four
+`User` subclasses; stored redundantly on `User` for fast authorization checks without a join.
+
+## AccountStatus
+
+`ACTIVE`, `SUSPENDED`, `DEACTIVATED`.
+
+## MediaType
+
+`IMAGE`, `VIDEO`.
+
+## NotificationType
+
+`COMPLAINT_SUBMITTED`, `COMPLAINT_ASSIGNED`, `WORK_ORDER_CREATED`, `PROGRESS_UPDATED`,
+`COMPLAINT_VERIFIED`, `COMPLAINT_CLOSED`, `ESCALATION_GENERATED` — one-to-one with the seven
+notification events listed in `03_HLD_Civic_Saathi.md`.
+
+## ReportType
+
+`KPI_DASHBOARD`, `COMPLAINT_SUMMARY`, `DEPARTMENT_PERFORMANCE`, `WARD_ANALYSIS`, `TREND_REPORT`,
+`SLA_COMPLIANCE`, `ACCOUNTABILITY_REPORT`, `CHRONIC_ISSUE_REPORT` — covers every report-producing
+story in EPIC 4 and EPIC 5. Reconciled with the ERD (fix 8.4); `SLA_COMPLIANCE` is backed by the
+new `SLAPolicy` class/`sla_policies` table.
+
+## NotificationChannel *(DB-level only — not modeled as a UML enum)*
+
+The ERD splits delivery channel from event type: `EMAIL`, `SMS`, `PUSH`, `IN_APP` is
+`notification_channel` in `04_ERD/civicsaath_erd.dbml`, orthogonal to `NotificationType` above
+(which is the event — what happened, not how it was delivered). Not elevated to a class-diagram
+enum since UML class diagrams model domain concepts, not delivery mechanics; see the ERD for the
+DB-level definition.
+
+## ExportFormat
+
+`PDF`, `EXCEL`.
+
+## Frequency
+
+`WEEKLY`, `MONTHLY` — matches Story 4.6 ("schedule automated weekly and monthly KPI reports").
+
+## TenderStatus
+
+`DRAFT → PUBLISHED → AWARDED → CLOSED`
+
+## ProjectStatus
+
+`NOT_STARTED → IN_PROGRESS → COMPLETED`
+
+## ExecutionType
+
+`IN_HOUSE`, `CONTRACTED` — see the note in `01-user-domain.md`: CivicSaathi has one field-work
+role, `ExecutionTeam`; `ExecutionType` is how that same class distinguishes an in-house municipal
+crew from an external contractor engaged via a `Tender`/`Project`, instead of modeling
+"Contractor" as a separate, undefined actor.
+
+
 #01-user-domain.md
 
 # User Domain Class Diagram
+
+Note: Milestone 1 names the tertiary-tier field role "Ground-level Worker / Field Staff" and
+separately mentions contractors in the context of tendering (EPIC 3 title, Story 5.8). CivicSaathi
+models both as the same `ExecutionTeam` class — an in-house crew and a tender-engaged contractor
+crew both receive `WorkOrder`s and report progress the same way. The `ExecutionType` enum
+(`IN_HOUSE` / `CONTRACTED`) on `ExecutionTeam` is what distinguishes them; there is deliberately no
+separate `Contractor` class or login role.
 
 ```mermaid
 classDiagram
@@ -39,7 +178,6 @@ class User{
 class Citizen{
     +String address
     +String ward
-    +Boolean gpsEnabled
 
     +submitComplaint()
     +trackComplaint()
@@ -98,6 +236,10 @@ User <|-- GovernmentAnalyst
 User "1" --> "0..*" UserSession : owns
 ```
 
+Note: `gpsEnabled` was removed from `Citizen`. GPS availability is a property of a specific
+complaint submission, not a durable fact about the person — it now lives on `ComplaintLocation`
+as `isGpsCaptured` (see `02-complaint-domain.md`).
+
 
 #02-complaint-domain.md
 
@@ -141,6 +283,7 @@ class ComplaintLocation{
     +String ward
     +String district
     +String landmark
+    +Boolean isGpsCaptured
 }
 
 class Media{
@@ -159,6 +302,7 @@ class Media{
 class Assignment{
 
     +int assignmentID
+    +AssignmentRole role
     +Priority priority
     +Severity severity
     +DateTime assignedDate
@@ -179,6 +323,18 @@ class WorkOrder{
 
     +updateProgress()
     +completeWork()
+}
+
+class WorkOrderBatch{
+
+    +int batchID
+    +double centerLatitude
+    +double centerLongitude
+    +double radiusMeters
+    +DateTime plannedVisitDate
+
+    +addWorkOrder()
+    +removeWorkOrder()
 }
 
 class ComplaintStatusHistory{
@@ -210,13 +366,15 @@ class Notification{
 
 Complaint "1" *-- "1" ComplaintLocation : contains
 
-Complaint "1" *-- "1..*" Media : contains
+Complaint "1" *-- "0..*" Media : contains
 
 Complaint "1" --> "1" ComplaintCategory : belongs to
 
 Complaint "1" --> "0..*" Assignment : assigned through
 
-Assignment "1" --> "1..*" WorkOrder : creates
+Assignment "1" --> "0..*" WorkOrder : creates
+
+WorkOrder "0..*" --> "0..1" WorkOrderBatch : grouped in
 
 Complaint "1" --> "0..*" ComplaintStatusHistory : generates
 
@@ -225,6 +383,10 @@ ComplaintStatusHistory --> User : updated by
 Notification --> User : recipient
 
 Complaint --> Notification : triggers
+
+Assignment --> Notification : triggers
+
+WorkOrder --> Notification : triggers
 
 Media --> User : uploaded by
 
@@ -235,6 +397,21 @@ Assignment --> DepartmentOfficer : assigned by
 Assignment --> Department : assigned to
 
 ```
+
+Note on multiplicity fixes:
+- `Assignment "1" --> "0..*" WorkOrder` (was `1..*`) — an Assignment can exist before any
+  WorkOrder has been created (the gap between officer routing and field dispatch).
+- `Complaint "1" *-- "0..*" Media` (was `1..*`) — photo evidence is encouraged (Story 1.2) but not
+  mandatory; some complaints (e.g. a water-outage report) have nothing meaningful to photograph.
+- `Assignment` gained a `role: AssignmentRole` field so multi-department assignment (Story 2.2)
+  can distinguish the accountable department from contributing ones without transferring
+  ownership.
+- Added `Assignment --> Notification` and `WorkOrder --> Notification` edges so the seven
+  notification events promised in the HLD (`Complaint Assigned`, `Work Order Created`,
+  `Progress Updated`, ...) actually have a source relationship in the class model.
+- Added `WorkOrderBatch` to back Story 3.11 ("Batching Nearby Complaints") and Component
+  Design §8's "Batch nearby work orders for efficient field visits" responsibility, which
+  previously had no class support at all.
 
 
 #03-analytics-domain.md
@@ -294,6 +471,22 @@ class ReportSchedule{
 }
 
 %%==========================================================
+%% SLA / RECURRENCE POLICY
+%%==========================================================
+
+class SLAPolicy{
+
+    +int policyID
+    +int categoryID
+    +int thresholdDays
+    +int recurrenceCount
+    +int recurrenceWindowDays
+
+    +checkOverdue()
+    +checkRecurrence()
+}
+
+%%==========================================================
 %% TENDER
 %%==========================================================
 
@@ -347,7 +540,17 @@ Report --> Department : compares
 
 Report --> WorkOrder : analyses
 
+GovernmentAnalyst "1" --> "0..*" SLAPolicy : configures
+
+SLAPolicy "1" --> "0..*" ComplaintCategory : applies to
+
+SLAPolicy --> Complaint : flags overdue / chronic
+
+SLAPolicy --> Notification : triggers
+
 GovernmentAnalyst "1" --> "0..*" Tender : creates
+
+SLAPolicy --> Tender : recommends
 
 Tender "1" --> "1..*" Project : creates
 
@@ -356,6 +559,15 @@ Project --> ExecutionTeam : executed by
 Project --> Department : supervised by
 
 ```
+
+Note: `SLAPolicy` is new — it backs Component Design §12's "Detect recurring complaints"
+responsibility, which previously had no class or method anywhere implementing it, and resolves
+the contradiction between Story 4.4 (implying configurable, per-category SLA thresholds) and
+Stories 5.2/5.5 (which hardcoded "15 days" and "3 times in 6 months" with nowhere to store those
+numbers). `checkOverdue()` backs Story 5.2 (Long-Standing Issue Alert); `checkRecurrence()` backs
+Story 5.5 (Chronic Issue Detection) and Story 5.6 (Recurring Complaint Threshold Alert). Its
+`SLAPolicy --> Notification` edge is also what "Escalation Generated" (see `00-enums.md`'s
+`NotificationType`) is triggered from.
 
 
 #04-complete-class-diagram.md
@@ -388,7 +600,6 @@ class User{
 class Citizen{
     +String address
     +String ward
-    +Boolean gpsEnabled
 
     +submitComplaint()
     +trackComplaint()
@@ -401,6 +612,7 @@ class DepartmentOfficer{
     +reviewComplaint()
     +assignComplaint()
     +verifyComplaint()
+    +closeComplaint()
 }
 
 class ExecutionTeam{
@@ -409,7 +621,7 @@ class ExecutionTeam{
     +String specialization
     +int currentWorkload
 
-    +viewAssignments()
+    +viewWorkOrders()
     +updateProgress()
     +uploadProof()
 }
@@ -420,6 +632,7 @@ class GovernmentAnalyst{
 
     +generateReports()
     +publishTender()
+    +monitorProjects()
 }
 
 class UserSession{
@@ -468,6 +681,7 @@ class ComplaintLocation{
     +String address
     +String ward
     +String district
+    +Boolean isGpsCaptured
 }
 
 class Media{
@@ -484,6 +698,7 @@ class Media{
 class Assignment{
 
     +int assignmentID
+    +AssignmentRole role
     +Priority priority
     +Severity severity
     +DateTime assignedDate
@@ -503,6 +718,14 @@ class WorkOrder{
     +start()
     +update()
     +complete()
+}
+
+class WorkOrderBatch{
+
+    +int batchID
+    +double centerLatitude
+    +double centerLongitude
+    +double radiusMeters
 }
 
 class ComplaintStatusHistory{
@@ -557,6 +780,18 @@ class ReportSchedule{
     +schedule()
 }
 
+class SLAPolicy{
+
+    +int policyID
+    +int categoryID
+    +int thresholdDays
+    +int recurrenceCount
+    +int recurrenceWindowDays
+
+    +checkOverdue()
+    +checkRecurrence()
+}
+
 class Tender{
 
     +int tenderID
@@ -587,7 +822,7 @@ Complaint "1" --> "1" ComplaintCategory : belongs to
 
 Complaint "1" *-- "1" ComplaintLocation : contains
 
-Complaint "1" *-- "1..*" Media : contains
+Complaint "1" *-- "0..*" Media : contains
 
 Complaint "1" --> "0..*" Assignment : assigned through
 
@@ -595,15 +830,23 @@ Assignment --> Department : assigned to
 
 Assignment --> DepartmentOfficer : assigned by
 
-Assignment "1" --> "1..*" WorkOrder : creates
+Assignment "1" --> "0..*" WorkOrder : creates
+
+WorkOrder "0..*" --> "0..1" WorkOrderBatch : grouped in
 
 WorkOrder --> ExecutionTeam : assigned to
 
-WorkOrder --> ComplaintStatusHistory : generates
+Complaint "1" --> "0..*" ComplaintStatusHistory : generates
 
 ComplaintStatusHistory --> User : updated by
 
 Complaint --> Notification : triggers
+
+Assignment --> Notification : triggers
+
+WorkOrder --> Notification : triggers
+
+SLAPolicy --> Notification : triggers
 
 Notification --> User : sent to
 
@@ -619,6 +862,12 @@ Report --> WorkOrder : analyses
 
 Report "1" --> "0..*" ReportSchedule : scheduled by
 
+GovernmentAnalyst "1" --> "0..*" SLAPolicy : configures
+
+SLAPolicy --> Complaint : flags overdue / chronic
+
+SLAPolicy --> Tender : recommends
+
 GovernmentAnalyst --> Tender : creates
 
 Tender "1" --> "1..*" Project : creates
@@ -627,6 +876,27 @@ Project --> ExecutionTeam : executed by
 
 Project --> Department : supervised by
 ```
+
+Changes vs. the previous version of this diagram (reconciling it with `01-user-domain.md`,
+`02-complaint-domain.md`, and `03-analytics-domain.md` above, which are the per-domain source of
+truth):
+- Restored `DepartmentOfficer.closeComplaint()` and `GovernmentAnalyst.monitorProjects()` — both
+  were present in the domain diagrams and in the Component Design responsibilities list, but had
+  been dropped here during merging.
+- Renamed `ExecutionTeam.viewAssignments()` back to `viewWorkOrders()` — the relationships in this
+  same diagram say `WorkOrder --> ExecutionTeam : assigned to` and
+  `Assignment --> DepartmentOfficer : assigned by`, i.e. Execution Team works with WorkOrders, not
+  Assignments (Assignment is the officer's routing record).
+- `ComplaintStatusHistory`'s generator changed from `WorkOrder` to `Complaint`, matching
+  `02-complaint-domain.md` (its `oldStatus`/`newStatus` fields are typed `ComplaintStatus`, which
+  belongs to `Complaint`, not `WorkOrder.workStatus`).
+- Multiplicity fixes: `Assignment → WorkOrder` is now `0..*` (was `1..*`), `Complaint *-- Media` is
+  now `0..*` (was `1..*`) — see the note in `02-complaint-domain.md` for rationale.
+- Removed `Citizen.gpsEnabled`; added `ComplaintLocation.isGpsCaptured` instead.
+- Added `Assignment.role: AssignmentRole`, `WorkOrderBatch`, and `SLAPolicy` — all backing
+  previously-unsupported user stories/responsibilities (see notes in the domain diagrams above).
+- Added `Assignment --> Notification`, `WorkOrder --> Notification`, and
+  `SLAPolicy --> Notification` edges so all seven HLD notification events have a source.
 
 
 #05-drawio-layout-guide.md
@@ -678,7 +948,7 @@ Category      Location      Media
  Department -------- Assignment
       |                  |
       |                  |
-      +------------ WorkOrder
+      +------------ WorkOrder ------------ WorkOrderBatch
                        |
                        |
                 ComplaintStatusHistory
@@ -695,6 +965,8 @@ GovernmentAnalyst
 
 Report ---- ReportSchedule
 
+SLAPolicy
+
 Tender ---- Project
 
 
@@ -703,23 +975,24 @@ Tender ---- Project
 +---------------------------------------------------------------+
 
 Priority
-
 Severity
-
+AssignmentRole
 ComplaintStatus
-
+WorkStatus
 ExecutionType
-
 NotificationType
-
 ReportType
-
 TenderStatus
-
 ProjectStatus
-
 MediaType
+Frequency
+ExportFormat
+UserRole
+AccountStatus
 ```
+
+See `00-enums.md` for the actual value list of every enum shown above — this section only covers
+placement, not values.
 
 ---
 
@@ -810,7 +1083,7 @@ Notification
 Below WorkOrder
 
 ```
-ComplaintStatusHistory
+ComplaintStatusHistory      WorkOrderBatch
 ```
 
 ---
@@ -821,6 +1094,8 @@ Government Analyst should sit above
 
 ```
 Report
+
+SLAPolicy
 
 Tender
 ```
@@ -940,7 +1215,7 @@ Location
 Assignment
 
 ```
-1 ---------- 1..*
+1 ---------- 0..*
 
 WorkOrder
 ```
@@ -995,7 +1270,10 @@ A3 Landscape
 
 Do NOT use A4.
 
-Your diagram contains approximately 16 classes and around 25 relationships.
+Your diagram contains 21 classes (User, Citizen, DepartmentOfficer, ExecutionTeam,
+GovernmentAnalyst, UserSession, Complaint, ComplaintCategory, ComplaintLocation, Media,
+Assignment, WorkOrder, WorkOrderBatch, ComplaintStatusHistory, Notification, Department, Report,
+ReportSchedule, SLAPolicy, Tender, Project) and roughly 30 relationships.
 
 An A4 page will appear crowded and difficult to read.
 
@@ -1023,7 +1301,7 @@ Citizen Officer ExecutionTeam Analyst
                 │
       ┌─────────┴────────┐
       │                  │
-Department          WorkOrder
+Department          WorkOrder ── WorkOrderBatch
                          │
       ┌──────────────────┴─────────────┐
       │                                │
@@ -1032,11 +1310,11 @@ StatusHistory                   Notification
 
         GovernmentAnalyst
               │
-      ┌───────┴─────────┐
-      │                 │
-    Report           Tender
-      │                 │
-ReportSchedule      Project
+      ┌───────┼─────────┬─────────┐
+      │       │         │         │
+    Report SLAPolicy  Tender      │
+      │                 │         │
+ReportSchedule      Project ──────┘
 ```
 
 
@@ -1176,7 +1454,7 @@ Assign complaints to departments.
 
 ### Major Responsibilities
 
-- Assign Department
+- Assign Department (owner or contributor — see `AssignmentRole` in `00-enums.md`)
 - Set Priority
 - Set Severity
 - Reassign Complaint
@@ -1210,6 +1488,7 @@ Manage field execution.
 ### Classes
 
 - WorkOrder
+- WorkOrderBatch
 
 ### Major Responsibilities
 
@@ -1218,6 +1497,7 @@ Manage field execution.
 - Monitor Work
 - Track Deadlines
 - Monitor Workload
+- Batch Nearby Work Orders
 
 ---
 
@@ -1229,11 +1509,14 @@ Verify complaint completion before closure.
 
 ### Classes
 
+- WorkOrder
+- Complaint
 - ComplaintStatusHistory
 
 ### Major Responsibilities
 
 - Review Completion
+- Approve / Reject Completion
 - Update Status
 - Record History
 - Close Complaint
@@ -1256,6 +1539,7 @@ Notify stakeholders throughout the complaint lifecycle.
 - Status Updates
 - Assignment Alerts
 - Completion Alerts
+- Escalation Alerts
 
 ---
 
@@ -1287,12 +1571,14 @@ Support long-term civic planning.
 
 ### Classes
 
+- SLAPolicy
 - Tender
 - Project
 
 ### Major Responsibilities
 
-- Detect Recurring Issues
+- Detect Recurring Issues (`SLAPolicy.checkRecurrence()`)
+- Detect Overdue Issues (`SLAPolicy.checkOverdue()`)
 - Tender Preparation
 - Project Monitoring
 - Infrastructure Planning
@@ -1310,11 +1596,17 @@ Support long-term civic planning.
 | Media Management | Media |
 | Complaint Assignment | Assignment |
 | Department Management | Department |
-| Work Order Management | WorkOrder |
-| Verification & Closure | ComplaintStatusHistory |
+| Work Order Management | WorkOrder, WorkOrderBatch |
+| Verification & Closure | WorkOrder, Complaint, ComplaintStatusHistory |
 | Notification & Communication | Notification |
 | Reporting & Analytics | Report, ReportSchedule |
-| Escalation & Policy Management | Tender, Project |
+| Escalation & Policy Management | SLAPolicy, Tender, Project |
+
+Note: `WorkOrder` now appears under both Work Order Management (creation/field-execution
+responsibilities: `start()`, `update()`) and Verification & Closure (`complete()`, which gates
+closure) — the same class, two different sets of methods used by two different components. This
+mirrors how `Complaint` already had methods split across the class (e.g., `create()`/`update()` vs
+`close()`).
 
 ---
 

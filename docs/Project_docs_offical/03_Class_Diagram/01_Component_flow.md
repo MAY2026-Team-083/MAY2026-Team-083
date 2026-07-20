@@ -1,4 +1,4 @@
-# General Flow in Software enginerring 
+# General Flow in Software Engineering
 
 User Stories
       │
@@ -6,13 +6,16 @@ User Stories
 Component Map
       │
       ▼
-Component Wireframe  ← (what you're asking for)
+Component Design
       │
       ▼
 High-Level System Architecture
       │
       ▼
-Class Diagram (LLD )
+Class Diagram (LLD)
+      │
+      ▼
+Component-to-Class Mapping
       │
       ▼
 Database Design

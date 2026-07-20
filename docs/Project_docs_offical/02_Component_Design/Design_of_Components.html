@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>CivicSaathi — Component Design</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2rem 2.5rem 6rem;
+    color: #1a1a1a;
+    background: #ffffff;
+  }
+  h1, h2, h3, h4 { line-height: 1.25; margin-top: 2rem; }
+  h1 { border-bottom: 2px solid #ddd; padding-bottom: .3rem; }
+  h2 { border-bottom: 1px solid #eee; padding-bottom: .25rem; margin-top: 3rem; }
+  code { background: #f4f4f6; padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.9em; }
+  pre { background: #f6f8fa; padding: 1rem; border-radius: 6px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  pre.mermaid { background: #fff; border: 1px solid #e2e2e2; text-align: center; overflow-x: auto; }
+  table { border-collapse: collapse; margin: 1rem 0; width: 100%; }
+  th, td { border: 1px solid #ddd; padding: 6px 10px; text-align: left; }
+  th { background: #f4f4f6; }
+  blockquote { border-left: 4px solid #ccc; margin: 1rem 0; padding: 0.2rem 1rem; color: #555; }
+  hr { border: none; border-top: 1px solid #e0e0e0; margin: 2.5rem 0; }
+  a { color: #0969da; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0d1117; color: #e6edf3; }
+    code { background: #161b22; }
+    pre { background: #161b22; }
+    pre.mermaid { background: #0d1117; border-color: #30363d; }
+    th, td { border-color: #30363d; }
+    th { background: #161b22; }
+    h1 { border-color: #30363d; }
+    h2 { border-color: #21262d; }
+    a { color: #58a6ff; }
+  }
+</style>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, theme: "neutral" });
+</script>
+</head>
+<body>
+<p>&lt;!--
+This is the corrected source for Design_of_Components.pdf. The PDF is a binary export and can't
+be edited directly by tooling — regenerate the PDF from this file (e.g. Markdown → PDF export,
+or paste into the same doc tool used originally) and replace Design_of_Components.pdf with the
+new export once reviewed. See the &quot;Changes from the original PDF&quot; note at the bottom for a
+summary of what was fixed and why.
+--&gt;</p>
+<h1>CivicSaathi Components</h1>
+<h2>1. Authentication &amp; Authorization Component</h2>
+<h3>Purpose</h3>
+<p>Authenticate users and authorize access based on their roles.</p>
+<h3>Responsibilities</h3>
+<ul>
+<li>Login</li>
+<li>Logout</li>
+<li>Verify credentials</li>
+<li>Reset password</li>
+<li>Role-based authorization</li>
+<li>Session/token management</li>
+</ul>
+<h3>Users</h3>
+<ul>
+<li>Citizen</li>
+<li>Department Officer</li>
+<li>Execution Team</li>
+<li>Government Analyst</li>
+</ul>
+<h3>Input</h3>
+<ul>
+<li>Username/Email</li>
+<li>Password</li>
+</ul>
+<h3>Output</h3>
+<ul>
+<li>Authenticated session/token</li>
+<li>User permissions</li>
+</ul>
+<h3>Dependencies</h3>
+<p>None</p>
+<hr />
+<h2>2. User Management Component</h2>
+<h3>Purpose</h3>
+<p>Manage user accounts and profile information.</p>
+<h3>Responsibilities</h3>
+<ul>
+<li>Register users</li>
+<li>Update profile</li>
+<li>View profile</li>
+<li>Manage account details</li>
+<li>Change password</li>
+</ul>
+<h3>Users</h3>
+<ul>
+<li>Citizen</li>
+<li>Department Officer</li>
+<li>Execution Team</li>
+<li>Government Analyst</li>
+</ul>
+<p>Note: Execution Team covers both in-house municipal crews and tender-engaged contractor crews
+(distinguished by the <code>ExecutionType</code> field — <code>IN_HOUSE</code> / <code>CONTRACTED</code> — on the <code>ExecutionTeam</code>
+class), not a separate &quot;Contractor&quot; role. See <code>03_Class_Diagram/04_LLD_and_Class_Diagram/00-enums.md</code>.</p>
+<h3>Input</h3>
+<ul>
+<li>User information</li>
+<li>Updated profile details</li>
+</ul>
+<h3>Output</h3>
+<ul>
+<li>User account</li>
+<li>Updated profile</li>
+</ul>
+<h3>Dependencies</h3>
+<p>Authentication &amp; Authorization</p>
+<hr />
+<h2>3. Complaint Management Component</h2>
+<h3>Purpose</h3>
+<p>Manage the complete lifecycle of civic complaints.</p>
+<h3>Responsibilities</h3>
+<ul>
+<li>Create complaint</li>
+<li>Edit complaint (citizen, prior to assignment only)</li>
+<li>View complaint</li>
+<li>Maintain complaint history</li>
+<li>Track complaint lifecycle</li>
+</ul>
+<h3>Users</h3>
+<ul>
+<li>Citizen — create, edit (pre-assignment), view own, track</li>
+<li>Department Officer — view, view history</li>
+<li>Execution Team — view (read-only, via assigned Work Order)</li>
+</ul>
+<p>Note: routing/priority/severity edits happen in the Complaint Assignment component, not here —
+Complaint Management owns the citizen-submitted record itself, which should stay accountable to
+the citizen and not be directly editable by the officer or field team.</p>
+<h3>Input</h3>
+<ul>
+<li>Category</li>
+<li>Description</li>
+<li>Media ID</li>
+<li>Location ID</li>
+</ul>
+<h3>Output</h3>
+<ul>
+<li>Complaint ID</li>
+<li>Complaint record</li>
+</ul>
+<h3>Dependencies</h3>
+<ul>
+<li>Authentication &amp; Authorization</li>
+<li>Media Management</li>
+<li>Location Management</li>
+</ul>
+<hr />
+<h2>4. Location Management Component</h2>
+<h3>Purpose</h3>
+<p>Manage geographic information associated with complaints.</p>
+<h3>Responsibilities</h3>
+<ul>
+<li>Capture GPS coordinates</li>
+<li>Map selection</li>
+<li>Reverse geocoding</li>
+<li>Store coordinates</li>
+<li>Validate locations (must resolve to a supported municipal ward/district)</li>
+</ul>
+<h3>Users</h3>
+<ul>
+<li>Citizen — capture/select location at submission</li>
+<li>Execution Team — view location (read-only, for site visit)</li>
+</ul>
+<h3>Input</h3>
+<ul>
+<li>GPS coordinates</li>
+<li>Selected map location</li>
+</ul>
+<h3>Output</h3>
+<ul>
+<li>Location ID</li>
+<li>Address</li>
+<li>Coordinates</li>
+</ul>
+<h3>Dependencies</h3>
+<p>Authentication &amp; Authorization</p>
+<hr />
+<h2>5. Media Management Component</h2>
+<h3>Purpose</h3>
+<p>Manage complaint-related media.</p>
+<h3>Responsibilities</h3>
+<ul>
+<li>Upload images</li>
+<li>Store images</li>
+<li>Compress images</li>
+<li>Retrieve images</li>
+<li>Delete images</li>
+<li>Validate uploaded files</li>
+</ul>
+<h3>Users</h3>
+<ul>
+<li>Citizen — upload (at submission)</li>
+<li>Department Officer — retrieve (during complaint review)</li>
+<li>Execution Team — upload (completion proof), retrieve</li>
+</ul>
+<h3>Input</h3>
+<ul>
+<li>Images</li>
+</ul>
+<h3>Output</h3>
+<ul>
+<li>Media ID</li>
+</ul>
+<h3>Dependencies</h3>
+<p>Authentication &amp; Authorization</p>
+<hr />
+<h2>6. Complaint Assignment Component</h2>
+<h3>Purpose</h3>
+<p>Assign complaints to the appropriate department and execution team.</p>
+<h3>Responsibilities</h3>
+<ul>
+<li>Suggest department (auto-suggested from <code>ComplaintCategory</code> → default-department mapping;
+officer confirms or overrides)</li>
+<li>Manual complaint review</li>
+<li>Assign one or more departments, marking exactly one as the owning department and any others as
+contributors (see <code>AssignmentRole</code> — resolves multi-department routing without ambiguous
+ownership)</li>
+<li>Set and adjust complaint severity</li>
+<li>Set complaint priority</li>
+<li>Reassign complaints</li>
+</ul>
+<h3>Users</h3>
+<ul>
+<li>Department Officer</li>
+</ul>
+<h3>Input</h3>
+<ul>
+<li>Complaint</li>
+<li>Department</li>
+<li>AssignmentRole (Owner / Contributor)</li>
+<li>Severity</li>
+<li>Priority</li>
+</ul>
+<h3>Output</h3>
+<ul>
+<li>Assignment record(s)</li>
+</ul>
+<h3>Dependencies</h3>
+<ul>
+<li>Complaint Management</li>
+<li>Department Management</li>
+</ul>
+<hr />
+<h2>7. Department Management Component</h2>
+<h3>Purpose</h3>
+<p>Manage municipal departments and departmental users.</p>
+<h3>Responsibilities</h3>
+<ul>
+<li>Maintain department information</li>
+<li>Manage department officers (add/remove officer accounts)</li>
+<li>Department lookup</li>
+<li>Department configuration</li>
+</ul>
+<h3>Users</h3>
+<ul>
+<li>Government Analyst — maintains department records, manages officer accounts, department
+configuration (admin-level actions)</li>
+<li>Department Officer — department lookup, read-only view of own department's officer roster</li>
+</ul>
+<h3>Input</h3>
+<ul>
+<li>Department information</li>
+</ul>
+<h3>Output</h3>
+<ul>
+<li>Department records</li>
+</ul>
+<h3>Dependencies</h3>
+<p>Authentication &amp; Authorization</p>
+<hr />
+<h2>8. Work Order Management Component</h2>
+<h3>Purpose</h3>
+<p>Manage field execution of assigned complaints.</p>
+<h3>Responsibilities</h3>
+<ul>
+<li>Create work orders</li>
+<li>Assign execution teams</li>
+<li>View assigned work</li>
+<li>Update work progress</li>
+<li>Manage deadlines</li>
+<li>Track overdue work orders</li>
+<li>Monitor execution team workload</li>
+<li>Batch nearby work orders for efficient field visits (<code>WorkOrderBatch</code>)</li>
+</ul>
+<h3>Users</h3>
+<ul>
+<li>Department Officer — create, assign, manage deadlines, monitor workload, batch</li>
+<li>Execution Team — view assigned work, update progress</li>
+</ul>
+<h3>Input</h3>
+<ul>
+<li>Complaint assignment</li>
+<li>Execution team</li>
+<li>Deadline</li>
+</ul>
+<h3>Output</h3>
+<ul>
+<li>Work order</li>
+</ul>
+<h3>Dependencies</h3>
+<ul>
+<li>Complaint Assignment</li>
+<li>Complaint Management</li>
+</ul>
+<hr />
+<h2>9. Verification &amp; Closure Component</h2>
+<h3>Purpose</h3>
+<p>Verify completed work before officially closing complaints.</p>
+<h3>Responsibilities</h3>
+<ul>
+<li>Review completion proof</li>
+<li>Approve completion</li>
+<li>Reject completion</li>
+<li>Return work for correction</li>
+<li>Close complaint</li>
+</ul>
+<h3>Users</h3>
+<ul>
+<li>Department Officer — reviews, approves/rejects, closes</li>
+<li>Execution Team — read-only visibility into verification outcome; receives &quot;return for
+correction&quot; notices and re-submits proof</li>
+</ul>
+<p>Note: Execution Team is listed here because &quot;Return work for correction&quot; is only a meaningful
+responsibility if the field team that receives that feedback is a recognized user of this
+component.</p>
+<h3>Input</h3>
+<ul>
+<li>Completion report</li>
+<li>Resolution images</li>
+</ul>
+<h3>Output</h3>
+<ul>
+<li>Verified complaint</li>
+<li>Closed complaint</li>
+</ul>
+<h3>Dependencies</h3>
+<ul>
+<li>Work Order Management</li>
+<li>Media Management</li>
+</ul>
+<hr />
+<h2>10. Notification &amp; Communication Component</h2>
+<h3>Purpose</h3>
+<p>Notify stakeholders throughout the complaint lifecycle.</p>
+<h3>Responsibilities</h3>
+<ul>
+<li>Complaint submission notifications</li>
+<li>Assignment notifications</li>
+<li>Status updates</li>
+<li>Completion notifications</li>
+<li>Escalation notifications</li>
+<li>Email notifications</li>
+<li>Push notifications</li>
+<li>SMS support (future enhancement)</li>
+</ul>
+<h3>Users</h3>
+<ul>
+<li>Citizen</li>
+<li>Department Officer</li>
+<li>Execution Team</li>
+<li>Government Analyst</li>
+</ul>
+<h3>Input</h3>
+<ul>
+<li>Complaint lifecycle events</li>
+<li>Work order updates</li>
+<li>Verification results</li>
+<li>Escalation events (from Escalation &amp; Policy Management)</li>
+</ul>
+<h3>Output</h3>
+<ul>
+<li>Notifications</li>
+</ul>
+<h3>Dependencies</h3>
+<p>Receives notification-trigger events from Complaint Management, Complaint Assignment, Work Order
+Management, Verification &amp; Closure, and Escalation &amp; Policy Management. This is one-directional —
+Notification &amp; Communication is always downstream, never a dependency of any other component.</p>
+<p><strong>Implementation note:</strong> In the actual project, components can invoke the Notification component
+directly. A full event-driven messaging system is not required.</p>
+<hr />
+<h2>11. Reporting &amp; Analytics Component</h2>
+<h3>Purpose</h3>
+<p>Provide operational dashboards and analytical reports.</p>
+<h3>Responsibilities</h3>
+<ul>
+<li>KPI dashboards</li>
+<li>Performance metrics</li>
+<li>Department comparisons</li>
+<li>Trend analysis</li>
+<li>Export PDF reports</li>
+<li>Export Excel reports</li>
+<li>Scheduled report delivery (<code>ReportSchedule</code>)</li>
+</ul>
+<h3>Users</h3>
+<ul>
+<li>Government Analyst — full dashboard, comparisons, trend analysis, export, scheduling</li>
+<li>Department Officer — own-department performance metrics (read-only)</li>
+</ul>
+<h3>Input</h3>
+<ul>
+<li>Complaint data</li>
+<li>Department data</li>
+<li>Work order data</li>
+</ul>
+<h3>Output</h3>
+<ul>
+<li>Dashboards</li>
+<li>Reports</li>
+</ul>
+<h3>Dependencies</h3>
+<p>Reads data from Complaint Management, Department Management, and Work Order Management.</p>
+<hr />
+<h2>12. Escalation &amp; Policy Management Component</h2>
+<h3>Purpose</h3>
+<p>Identify overdue and recurring civic issues against configurable SLA thresholds, and support
+long-term infrastructure planning through tendering.</p>
+<h3>Responsibilities</h3>
+<ul>
+<li>Configure SLA thresholds per complaint category (<code>SLAPolicy</code>)</li>
+<li>Detect overdue complaints (<code>SLAPolicy.checkOverdue()</code>)</li>
+<li>Detect recurring/chronic complaints (<code>SLAPolicy.checkRecurrence()</code>)</li>
+<li>Generate chronic issue and escalation reports</li>
+<li>Prepare tender recommendations</li>
+<li>Support policy decisions</li>
+</ul>
+<h3>Users</h3>
+<ul>
+<li>Government Analyst</li>
+</ul>
+<h3>Input</h3>
+<ul>
+<li>Historical complaint data</li>
+<li>Performance metrics</li>
+<li>SLA threshold configuration</li>
+</ul>
+<h3>Output</h3>
+<ul>
+<li>Escalation reports</li>
+<li>Tender recommendations</li>
+<li>Policy reports</li>
+<li>Notification triggers (&quot;Escalation Generated&quot;)</li>
+<li>Work orders (indirectly, via Tender → Project → Work Order Management)</li>
+</ul>
+<h3>Dependencies</h3>
+<ul>
+<li>Reporting &amp; Analytics</li>
+<li>Complaint Management</li>
+</ul>
+<p>Note: Work Order Management is <strong>not</strong> a dependency of this component. The relationship is
+one-directional the other way — a published Tender creates Projects, which Work Order Management
+turns into work orders. (The original document listed Work Order Management as a dependency here
+<em>and</em> listed this component as a dependency of Work Order Management, an unintentional circular
+dependency — see the corrected §8 above and <code>03_Class_Diagram/02_Component_flow_CivicSaathi.md</code>.)</p>
+<hr />
+<h2>Final Component Interaction</h2>
+<pre><code>Users
+│
+├── Citizen
+├── Department Officer
+├── Execution Team
+└── Government Analyst
+│
+▼
+Authentication &amp; Authorization
+│
+▼
+User Management
+│
+▼
+Complaint Management
+┌────┴────┐
+│         │
+Location  Media
+│         │
+└────┬────┘
+     ▼
+Complaint Assignment
+     │
+     ▼
+Department Management
+     │
+     ▼
+Work Order Management
+     │
+     ▼
+Verification &amp; Closure
+     │
+     ▼
+Notification &amp; Communication
+
+
+Complaint Management ───────┐
+Department Management ──────┤
+Work Order Management ──────┤
+                             ▼
+                   Reporting &amp; Analytics
+                             │
+                             ▼
+                Escalation &amp; Policy Management
+                             │
+                 ┌───────────┴───────────┐
+                 ▼                       ▼
+        Work Order Management   Notification &amp; Communication
+        (new tender-based             (&quot;Escalation Generated&quot;)
+         work orders)
+</code></pre>
+<hr />
+<h2>Changes from the original PDF</h2>
+<ol>
+<li><strong>Removed the circular dependency</strong> between Work Order Management (§8) and Escalation &amp; Policy
+Management (§12) — the relationship is one-directional (Escalation → Work Order Management),
+matching every flow diagram in the project.</li>
+<li><strong>Resolved the undefined &quot;Contractor&quot; role</strong> — merged into <code>ExecutionTeam</code>
+(<code>ExecutionType: IN_HOUSE | CONTRACTED</code>) everywhere it previously appeared as a separate,
+unmodeled user (§2, §3).</li>
+<li><strong>Fixed authority-boundary gaps</strong> in the Users lists: added Department Officer to Media
+Management (§5, needed for complaint review), added Execution Team to Verification &amp; Closure
+(§9, needed since &quot;return work for correction&quot; targets them), scoped &quot;manage department
+officers&quot; to Government Analyst instead of an undefined officer sub-role (§7), and clarified
+that Citizen/Officer/Execution-Team each have different levels of access to Complaint
+Management rather than one flat &quot;Users&quot; list (§3).</li>
+<li><strong>Added <code>SLAPolicy</code></strong> as the class backing &quot;Detect recurring complaints&quot;/overdue detection (§12)
+— previously a responsibility with no supporting class or method anywhere in the project.</li>
+<li><strong>Added <code>WorkOrderBatch</code></strong> as the class backing &quot;Batch nearby work orders&quot; (§8) — previously
+promised by a user story (Milestone 1, Story 3.11) and this component's own responsibility list,
+but unsupported by any class.</li>
+<li><strong>Finalized the &quot;Final Component Interaction&quot; diagram</strong> — the original PDF titled this section
+<em>&quot;(Team Suggestion required!!)&quot;</em>, i.e. it was left as an open TODO by the original authors. It's
+resolved here with the corrected one-directional Escalation/Work-Order/Notification flow.</li>
+</ol>
+
+</body>
+</html>

@@ -27,15 +27,16 @@
 │ User Management                                                      │
 │                                                                      │
 │ Complaint Management                                                 │
-│     ├── Location Management                                          │
-│     ├── Media Management                                             │
-│     └── Complaint Assignment                                         │
-│               │                                                      │
-│      Department Management                                           │
-│               │                                                      │
-│      Work Order Management                                           │
-│               │                                                      │
-│      Verification & Closure                                          │
+│     ├── Location Management  (composition: owns ComplaintLocation)   │
+│     └── Media Management     (composition: owns Media)               │
+│                                                                      │
+│ Complaint Assignment                                                 │
+│                                                                      │
+│ Department Management                                                │
+│                                                                      │
+│ Work Order Management                                                │
+│                                                                      │
+│ Verification & Closure                                               │
 │                                                                      │
 │ ────────────────────────────────────────────────────────────────     │
 │ Cross-Cutting Services                                               │
@@ -52,8 +53,11 @@
 │                      DATA ACCESS LAYER                               │
 ├──────────────────────────────────────────────────────────────────────┤
 │                                                                      │
+│ Backend Framework: FastAPI (Python)                                  │
 │ Repository Layer                                                     │
-│ ORM (SQLAlchemy / Django ORM)                                        │
+│ ORM: SQLAlchemy                                                      │
+│ Scheduled Job Runner: Celery + Redis (executes ReportSchedule jobs,   │
+│   chronic-issue/SLA breach checks)                                   │
 │                                                                      │
 └───────────────────────────────┬──────────────────────────────────────┘
                                 │
@@ -63,16 +67,24 @@
 │                       DATABASE LAYER                                 │
 ├──────────────────────────────────────────────────────────────────────┤
 │                                                                      │
-│ PostgreSQL / MySQL                                                   │
+│ PostgreSQL                                                           │
 │                                                                      │
 │ Users                                                                │
+│ UserSessions                                                         │
 │ Complaints                                                           │
+│ ComplaintCategories                                                  │
+│ ComplaintStatusHistory                                               │
+│ Assignments                                                          │
 │ Departments                                                          │
-│ Work Orders                                                          │
+│ WorkOrders                                                           │
 │ Media                                                                │
 │ Locations                                                            │
 │ Notifications                                                        │
 │ Reports                                                              │
+│ ReportSchedules                                                      │
+│ SLAPolicies                                                          │
+│ Tenders                                                              │
+│ Projects                                                             │
 │                                                                      │
 └───────────────────────────────┬──────────────────────────────────────┘
                                 │
@@ -82,7 +94,8 @@
 │                    EXTERNAL SERVICES                                 │
 ├──────────────────────────────────────────────────────────────────────┤
 │                                                                      │
-│ Google Maps API                                                      │
+│ Google Maps API (location capture / reverse geocoding)               │
+│ Object Storage (S3-compatible) — complaint & completion-proof media  │
 │ Email Service                                                        │
 │ Push Notification Service                                            │
 │ SMS Gateway (Future)                                                 │
@@ -138,7 +151,7 @@ Verification
 Escalation & Policy
         │
         ▼
-Tender / Contractor Work Order
+Tender → Project → Execution Team Work Order
         │
         ▼
 Work Order Management
