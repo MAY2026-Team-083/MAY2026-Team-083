@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Department Details - CivicSaathi</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "surface-container-lowest": "#ffffff",
+                    "inverse-on-surface": "#f0f0fb",
+                    "outline": "#737686",
+                    "on-tertiary": "#ffffff",
+                    "tertiary-container": "#bc4800",
+                    "on-secondary-fixed-variant": "#38485d",
+                    "surface-container-high": "#e7e7f3",
+                    "on-secondary-fixed": "#0b1c30",
+                    "on-background": "#191b23",
+                    "on-primary-fixed": "#00174b",
+                    "secondary-fixed-dim": "#b7c8e1",
+                    "on-surface-variant": "#434655",
+                    "surface-dim": "#d9d9e5",
+                    "on-error": "#ffffff",
+                    "surface": "#faf8ff",
+                    "tertiary": "#943700",
+                    "primary-fixed": "#dbe1ff",
+                    "surface-container-low": "#f3f3fe",
+                    "on-tertiary-fixed-variant": "#7d2d00",
+                    "error-container": "#ffdad6",
+                    "surface-bright": "#faf8ff",
+                    "surface-tint": "#0053db",
+                    "outline-variant": "#c3c6d7",
+                    "surface-container": "#ededf9",
+                    "primary": "#004ac6",
+                    "on-primary-container": "#eeefff",
+                    "secondary-container": "#d0e1fb",
+                    "on-tertiary-fixed": "#360f00",
+                    "on-tertiary-container": "#ffede6",
+                    "surface-container-highest": "#e1e2ed",
+                    "surface-variant": "#e1e2ed",
+                    "error": "#ba1a1a",
+                    "primary-container": "#2563eb",
+                    "background": "#faf8ff",
+                    "on-secondary-container": "#54647a",
+                    "on-secondary": "#ffffff",
+                    "tertiary-fixed": "#ffdbcd",
+                    "secondary": "#505f76",
+                    "tertiary-fixed-dim": "#ffb596",
+                    "primary-fixed-dim": "#b4c5ff",
+                    "inverse-surface": "#2e3039",
+                    "secondary-fixed": "#d3e4fe",
+                    "inverse-primary": "#b4c5ff",
+                    "on-primary-fixed-variant": "#003ea8",
+                    "on-primary": "#ffffff",
+                    "on-error-container": "#93000a",
+                    "on-surface": "#191b23"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "md": "16px",
+                    "max-width": "1280px",
+                    "lg": "24px",
+                    "xs": "4px",
+                    "margin-mobile": "16px",
+                    "gutter": "16px",
+                    "margin-desktop": "48px",
+                    "unit": "8px",
+                    "xl": "32px",
+                    "sm": "8px"
+            },
+            "fontFamily": {
+                    "display": ["Inter"],
+                    "title-md": ["Inter"],
+                    "headline-lg": ["Inter"],
+                    "body-sm": ["Inter"],
+                    "headline-lg-mobile": ["Inter"],
+                    "label-md": ["Inter"],
+                    "body-md": ["Inter"]
+            },
+            "fontSize": {
+                    "display": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "title-md": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+                    "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+        }
+        .tab-active {
+            border-bottom: 2px solid #004ac6;
+            color: #004ac6;
+        }
+        .slide-over {
+            transition: transform 300s ease-in-out;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c3c6d7;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body-md min-h-screen">
+<!-- SideNavBar (Shared Component Execution) -->
+<aside class="h-screen w-64 fixed left-0 top-0 bg-surface-container dark:bg-surface-container-low border-r border-outline-variant dark:border-outline flex flex-col h-full py-md z-50">
+<div class="px-lg mb-xl">
+<h1 class="font-display text-display text-primary dark:text-primary-fixed">CivicSaathi</h1>
+<p class="font-label-md text-on-surface-variant opacity-70">Analyst Portal</p>
+</div>
+<nav class="flex-1 px-sm space-y-1">
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant dark:text-outline-variant hover:bg-surface-container-high transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="font-body-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant dark:text-outline-variant hover:bg-surface-container-high transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="assignment_late">assignment_late</span>
+<span class="font-body-md">Complaints</span>
+</a>
+<!-- Active State for Departments -->
+<a class="flex items-center gap-md px-md py-sm rounded-lg bg-secondary-container dark:bg-secondary text-on-secondary-container dark:text-on-secondary font-semibold transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="account_balance">account_balance</span>
+<span class="font-body-md">Departments</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant dark:text-outline-variant hover:bg-surface-container-high transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="analytics">analytics</span>
+<span class="font-body-md">Reports</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant dark:text-outline-variant hover:bg-surface-container-high transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="priority_high">priority_high</span>
+<span class="font-body-md">Escalations</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant dark:text-outline-variant hover:bg-surface-container-high transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="person">person</span>
+<span class="font-body-md">Profile</span>
+</a>
+</nav>
+<div class="px-md py-md border-t border-outline-variant">
+<div class="flex items-center gap-sm">
+<img class="w-10 h-10 rounded-full object-cover" data-alt="A professional headshot of a government data analyst in a clean corporate setting, neutral studio lighting, high resolution photography, blurred background of a modern office space." src="https://lh3.googleusercontent.com/aida-public/AB6AXuATVhkRGq43ysXBZEjnrK_Yn_vwKf_ELVbFOqYoEbzC2b2hUi_LRcIIcUMzDMQ6gMiTbtvm18EdvFFt0CYDZh6jsRYRXmZIVHUpEbuYNl9LpSQLqqgEXe1-UIcqlQD3RQN_0sFXDvkowG8vZPTlugMNVWjCWSr4-scf6OcO2S7KPvStSRLYkt0eZTvI6Kot5PbbE_WWByEphJc6kBbF36oi5J7A-6jG_z4KUSl4GIZTDCTRWV9zMmX0C9LBPHIggXFKn7mKlTJFfgbJ"/>
+<div>
+<p class="font-label-md text-on-surface">Analyst Profile</p>
+<p class="text-[10px] text-on-surface-variant">System Admin</p>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="ml-64 min-h-screen">
+<!-- TopNavBar (Shared Component Execution) -->
+<header class="flex justify-between items-center px-lg sticky top-0 z-40 bg-surface-container-lowest dark:bg-surface-dim border-b border-outline-variant dark:border-outline h-16">
+<div class="flex items-center gap-md">
+<div class="relative">
+<span class="absolute left-3 top-1/2 -translate-y-1/2 text-outline material-symbols-outlined text-[20px]">search</span>
+<input class="pl-10 pr-4 py-1.5 bg-surface-container-low border-none rounded-full text-body-sm w-80 focus:ring-2 focus:ring-primary" placeholder="Search departments or files..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-lg">
+<button class="p-2 hover:bg-surface-container-low rounded-full transition-colors">
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="notifications">notifications</span>
+</button>
+<button class="p-2 hover:bg-surface-container-low rounded-full transition-colors">
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="settings">settings</span>
+</button>
+</div>
+</header>
+<!-- Page Content -->
+<div class="p-lg max-w-max-width mx-auto">
+<!-- Breadcrumbs -->
+<nav class="flex items-center gap-sm text-label-md text-on-surface-variant mb-md">
+<a class="hover:text-primary" href="#">Departments</a>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<span class="text-on-surface font-bold">BBMP Roads &amp; Infrastructure</span>
+</nav>
+<!-- Department Header Card -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-lg mb-xl">
+<div class="flex items-center gap-lg">
+<div class="w-16 h-16 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[40px]" data-icon="construction">construction</span>
+</div>
+<div>
+<div class="flex items-center gap-md">
+<h2 class="font-headline-lg text-on-surface">BBMP Roads &amp; Infrastructure</h2>
+<span class="px-2 py-0.5 rounded bg-green-100 text-green-700 text-label-md font-bold uppercase tracking-wider">Active</span>
+</div>
+<div class="flex gap-lg mt-1 text-on-surface-variant text-body-sm">
+<span class="flex items-center gap-xs">
+<span class="material-symbols-outlined text-[18px]">mail</span> roads.infra@bbmp.gov.in
+                            </span>
+<span class="flex items-center gap-xs">
+<span class="material-symbols-outlined text-[18px]">phone</span> +91 80 2266 0000
+                            </span>
+</div>
+</div>
+</div>
+<button class="flex items-center gap-sm px-lg py-sm bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-semibold rounded-lg transition-all">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+                    Edit Department
+                </button>
+</div>
+<!-- Tabs Navigation -->
+<div class="flex gap-xl border-b border-outline-variant mb-lg">
+<button class="tab-active py-md font-label-md uppercase tracking-widest transition-all" id="tab-overview" onclick="switchTab('overview')">Overview</button>
+<button class="text-on-surface-variant py-md font-label-md uppercase tracking-widest transition-all hover:text-primary" id="tab-roster" onclick="switchTab('roster')">Officer Roster</button>
+<button class="text-on-surface-variant py-md font-label-md uppercase tracking-widest transition-all hover:text-primary" id="tab-performance" onclick="switchTab('performance')">Performance</button>
+</div>
+<!-- Tab: Overview Content -->
+<div class="space-y-lg animate-in fade-in duration-500" id="content-overview">
+<!-- KPI Grid -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-lg">
+<div class="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant">
+<p class="text-label-md text-on-surface-variant mb-xs">OPEN COMPLAINTS</p>
+<div class="flex items-end gap-sm">
+<h3 class="text-display font-display text-primary">23</h3>
+<span class="text-green-600 text-label-md flex items-center mb-2">
+<span class="material-symbols-outlined text-[16px]">arrow_downward</span> 12%
+                            </span>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant">
+<p class="text-label-md text-on-surface-variant mb-xs">AVG. RESOLUTION</p>
+<div class="flex items-end gap-sm">
+<h3 class="text-display font-display text-on-surface">4.2 <span class="text-body-md font-normal text-on-surface-variant">days</span></h3>
+<span class="text-red-600 text-label-md flex items-center mb-2">
+<span class="material-symbols-outlined text-[16px]">arrow_upward</span> 0.5
+                            </span>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant">
+<p class="text-label-md text-on-surface-variant mb-xs">OVERDUE COUNT</p>
+<div class="flex items-end gap-sm">
+<h3 class="text-display font-display text-error">2</h3>
+<span class="text-on-surface-variant text-label-md mb-2">Critical</span>
+</div>
+</div>
+</div>
+<!-- Description & Details -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-lg">
+<div class="md:col-span-2 bg-surface-container-lowest p-lg rounded-xl border border-outline-variant">
+<h4 class="font-title-md text-on-surface mb-md">About Department</h4>
+<p class="text-body-md text-on-surface-variant leading-relaxed">
+                            The BBMP Roads &amp; Infrastructure department is responsible for the systematic maintenance, expansion, and rehabilitation of the city's vast transportation network. This includes asphalt management, pothole remediation, streetlight installation, and large-scale corridor improvements. Our primary objective is to ensure commuter safety and urban connectivity through data-driven planning and rapid response to citizen grievances.
+                        </p>
+<div class="mt-xl grid grid-cols-2 gap-lg">
+<div>
+<p class="text-label-md text-outline mb-1">HEAD OFFICE</p>
+<p class="text-body-md text-on-surface">BBMP Annex Building 3, Hudson Circle, Bengaluru - 560001</p>
+</div>
+<div>
+<p class="text-label-md text-outline mb-1">WORKING HOURS</p>
+<p class="text-body-md text-on-surface">Mon - Sat | 09:00 AM - 06:00 PM</p>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden">
+<div class="h-48 relative">
+<div class="absolute inset-0 bg-cover bg-center" data-alt="A clean, minimalist 3D map rendering showing urban street grids with stylized markers, using a soft blue and grey color palette consistent with a modern administrative dashboard." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDViBysBVRNP7XJM3jQ8HiW9uRLQ9aFwEFbHRC6QCWLVyB2_JY0KKoX09kjDN1VR9_cnqqgBJE0IBV40zwream0E_BQ0LLzBuf9L1gRQz0cECEuPQArG-Pbl-k74AoM-Tznc9K_rzOxctrLfikYjWzlSRgq_zucrIH-MuNal_E6HDKEPSEIBYNDGofPwMr5HHYvBQZBkDeSc-A5nHF1vXN-TBardMppntXU74gQaKHyYw7jSVycAQPbZbcRnoXsS3HNlVoKanRW4hSs')"></div>
+</div>
+<div class="p-lg">
+<h4 class="font-title-md text-on-surface mb-sm">Jurisdiction</h4>
+<p class="text-body-sm text-on-surface-variant">Central Business District (Zones A-F) and Arterial Ring Roads.</p>
+<button class="mt-md text-primary font-semibold text-body-sm flex items-center gap-xs">
+                                View Full Map <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Tab: Officer Roster Content -->
+<div class="hidden space-y-lg animate-in slide-in-from-bottom-4 duration-500" id="content-roster">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+<div class="px-lg py-md border-b border-outline-variant flex justify-between items-center bg-surface-container-low/30">
+<h4 class="font-title-md text-on-surface">Officer Roster</h4>
+<button class="bg-primary text-on-primary px-lg py-sm rounded-lg font-semibold flex items-center gap-sm hover:bg-primary-container transition-colors" onclick="toggleSlideOver()">
+<span class="material-symbols-outlined">person_add</span>
+                            Add Officer
+                        </button>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low/50 text-label-md text-outline uppercase tracking-wider">
+<th class="px-lg py-md font-semibold">Employee ID</th>
+<th class="px-lg py-md font-semibold">Name</th>
+<th class="px-lg py-md font-semibold">Designation</th>
+<th class="px-lg py-md font-semibold">Status</th>
+<th class="px-lg py-md font-semibold">Joined</th>
+<th class="px-lg py-md font-semibold text-right">Action</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low/20 transition-colors">
+<td class="px-lg py-md text-body-sm font-medium text-on-surface">EMP-001</td>
+<td class="px-lg py-md text-body-sm font-semibold text-on-surface">Priya Menon</td>
+<td class="px-lg py-md text-body-sm text-on-surface-variant">Senior Officer</td>
+<td class="px-lg py-md">
+<span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 text-[11px] font-bold">ACTIVE</span>
+</td>
+<td class="px-lg py-md text-body-sm text-on-surface-variant">Jan 2025</td>
+<td class="px-lg py-md text-right">
+<button class="text-error font-semibold text-label-md hover:underline">Deactivate</button>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low/20 transition-colors">
+<td class="px-lg py-md text-body-sm font-medium text-on-surface">EMP-002</td>
+<td class="px-lg py-md text-body-sm font-semibold text-on-surface">Arjun Reddy</td>
+<td class="px-lg py-md text-body-sm text-on-surface-variant">Executive Engineer</td>
+<td class="px-lg py-md">
+<span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 text-[11px] font-bold">ACTIVE</span>
+</td>
+<td class="px-lg py-md text-body-sm text-on-surface-variant">Nov 2023</td>
+<td class="px-lg py-md text-right">
+<button class="text-error font-semibold text-label-md hover:underline">Deactivate</button>
+</td>
+</tr>
+<!-- Row 3 (Deactivated) -->
+<tr class="bg-surface-container-low/10 opacity-70">
+<td class="px-lg py-md text-body-sm font-medium text-on-surface-variant">EMP-003</td>
+<td class="px-lg py-md text-body-sm font-semibold text-on-surface-variant">Sarah Khan</td>
+<td class="px-lg py-md text-body-sm text-on-surface-variant">Site Inspector</td>
+<td class="px-lg py-md">
+<span class="px-2 py-0.5 rounded-full bg-surface-container-highest text-on-surface-variant text-[11px] font-bold">DEACTIVATED</span>
+</td>
+<td class="px-lg py-md text-body-sm text-on-surface-variant">Feb 2024</td>
+<td class="px-lg py-md text-right">
+<button class="text-primary font-semibold text-label-md hover:underline">Reactivate</button>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-low/20 transition-colors">
+<td class="px-lg py-md text-body-sm font-medium text-on-surface">EMP-004</td>
+<td class="px-lg py-md text-body-sm font-semibold text-on-surface">Vikram Singh</td>
+<td class="px-lg py-md text-body-sm text-on-surface-variant">Maintenance Lead</td>
+<td class="px-lg py-md">
+<span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 text-[11px] font-bold">ACTIVE</span>
+</td>
+<td class="px-lg py-md text-body-sm text-on-surface-variant">May 2024</td>
+<td class="px-lg py-md text-right">
+<button class="text-error font-semibold text-label-md hover:underline">Deactivate</button>
+</td>
+</tr>
+<!-- Row 5 -->
+<tr class="hover:bg-surface-container-low/20 transition-colors">
+<td class="px-lg py-md text-body-sm font-medium text-on-surface">EMP-005</td>
+<td class="px-lg py-md text-body-sm font-semibold text-on-surface">Anita Desai</td>
+<td class="px-lg py-md text-body-sm text-on-surface-variant">Project Coordinator</td>
+<td class="px-lg py-md">
+<span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 text-[11px] font-bold">ACTIVE</span>
+</td>
+<td class="px-lg py-md text-body-sm text-on-surface-variant">Oct 2024</td>
+<td class="px-lg py-md text-right">
+<button class="text-error font-semibold text-label-md hover:underline">Deactivate</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<!-- Tab: Performance Content -->
+<div class="hidden space-y-lg animate-in zoom-in-95 duration-500" id="content-performance">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+<!-- Resolution Chart -->
+<div class="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant">
+<div class="flex justify-between items-center mb-lg">
+<h4 class="font-title-md text-on-surface">Monthly Resolution Trend</h4>
+<span class="text-label-md text-outline">Last 6 Months</span>
+</div>
+<div class="h-48 flex items-end justify-between gap-sm px-md">
+<div class="w-full flex flex-col items-center gap-sm">
+<div class="w-full bg-primary-container/20 rounded-t-sm h-[60%]"></div>
+<span class="text-[10px] text-outline">JUL</span>
+</div>
+<div class="w-full flex flex-col items-center gap-sm">
+<div class="w-full bg-primary-container/40 rounded-t-sm h-[75%]"></div>
+<span class="text-[10px] text-outline">AUG</span>
+</div>
+<div class="w-full flex flex-col items-center gap-sm">
+<div class="w-full bg-primary-container/30 rounded-t-sm h-[65%]"></div>
+<span class="text-[10px] text-outline">SEP</span>
+</div>
+<div class="w-full flex flex-col items-center gap-sm">
+<div class="w-full bg-primary-container/60 rounded-t-sm h-[85%]"></div>
+<span class="text-[10px] text-outline">OCT</span>
+</div>
+<div class="w-full flex flex-col items-center gap-sm">
+<div class="w-full bg-primary-container/50 rounded-t-sm h-[70%]"></div>
+<span class="text-[10px] text-outline">NOV</span>
+</div>
+<div class="w-full flex flex-col items-center gap-sm">
+<div class="w-full bg-primary rounded-t-sm h-[95%]"></div>
+<span class="text-[10px] text-on-surface font-bold">DEC</span>
+</div>
+</div>
+</div>
+<!-- SLA Compliance Circle -->
+<div class="bg-surface-container-lowest p-lg rounded-xl border border-outline-variant flex items-center justify-between">
+<div>
+<h4 class="font-title-md text-on-surface mb-xs">SLA Compliance</h4>
+<p class="text-body-sm text-on-surface-variant max-w-[200px]">Percentage of complaints resolved within mandated timeframe.</p>
+<div class="mt-lg">
+<span class="text-headline-lg font-display text-primary">87%</span>
+<p class="text-label-md text-green-600 font-bold">+2.4% from last month</p>
+</div>
+</div>
+<div class="relative w-32 h-32 flex items-center justify-center">
+<svg class="w-full h-full -rotate-90">
+<circle class="text-surface-container-high" cx="64" cy="64" fill="none" r="56" stroke="currentColor" stroke-width="12"></circle>
+<circle class="text-primary" cx="64" cy="64" fill="none" r="56" stroke="currentColor" stroke-dasharray="351.85" stroke-dashoffset="45.7" stroke-linecap="round" stroke-width="12"></circle>
+</svg>
+<span class="absolute text-on-surface font-bold text-title-md">87</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- Slide-in Panel: Add Officer -->
+<div class="fixed inset-0 z-[60] pointer-events-none overflow-hidden" id="add-officer-panel">
+<div class="absolute inset-0 bg-black/20 opacity-0 transition-opacity duration-300 pointer-events-none" id="panel-backdrop"></div>
+<div class="absolute right-0 top-0 h-full w-full max-w-md bg-surface-container-lowest shadow-2xl border-l border-outline-variant transform translate-x-full transition-transform duration-300 ease-out pointer-events-auto flex flex-col" id="panel-content">
+<div class="p-lg border-b border-outline-variant flex justify-between items-center bg-surface-container">
+<h3 class="font-headline-lg text-on-surface">Add New Officer</h3>
+<button class="p-2 hover:bg-surface-variant rounded-full" onclick="toggleSlideOver()">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<div class="flex-1 overflow-y-auto p-lg space-y-lg">
+<div class="space-y-sm">
+<label class="text-label-md font-bold text-outline uppercase tracking-wider">Full Name</label>
+<input class="w-full border-outline-variant rounded-lg p-md focus:ring-primary focus:border-primary" placeholder="e.g. Rahul Sharma" type="text"/>
+</div>
+<div class="space-y-sm">
+<label class="text-label-md font-bold text-outline uppercase tracking-wider">Employee ID</label>
+<input class="w-full border-outline-variant rounded-lg p-md focus:ring-primary focus:border-primary" placeholder="EMP-XXX" type="text"/>
+</div>
+<div class="space-y-sm">
+<label class="text-label-md font-bold text-outline uppercase tracking-wider">Designation</label>
+<select class="w-full border-outline-variant rounded-lg p-md focus:ring-primary focus:border-primary bg-white">
+<option>Senior Officer</option>
+<option>Executive Engineer</option>
+<option>Site Inspector</option>
+<option>Maintenance Lead</option>
+</select>
+</div>
+<div class="space-y-sm">
+<label class="text-label-md font-bold text-outline uppercase tracking-wider">Email Address</label>
+<input class="w-full border-outline-variant rounded-lg p-md focus:ring-primary focus:border-primary" placeholder="officer@bbmp.gov.in" type="email"/>
+</div>
+<div class="p-lg bg-surface-container-low rounded-xl border border-dashed border-outline-variant text-center">
+<span class="material-symbols-outlined text-outline text-[32px] mb-sm" data-icon="cloud_upload">cloud_upload</span>
+<p class="text-body-sm text-on-surface-variant">Upload Official ID Proof</p>
+<p class="text-[10px] text-outline mt-xs">PDF or JPG (Max 5MB)</p>
+</div>
+</div>
+<div class="p-lg border-t border-outline-variant bg-surface-container-low flex gap-md">
+<button class="flex-1 py-md border border-outline text-on-surface font-semibold rounded-lg hover:bg-surface-container transition-colors" onclick="toggleSlideOver()">Cancel</button>
+<button class="flex-1 py-md bg-primary text-on-primary font-semibold rounded-lg hover:bg-primary-container shadow-md shadow-primary/20 transition-all">Assign to Dept</button>
+</div>
+</div>
+</div>
+<script>
+        function switchTab(tabName) {
+            // Update Tab UI
+            const tabs = ['overview', 'roster', 'performance'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                const content = document.getElementById(`content-${t}`);
+                if (t === tabName) {
+                    btn.classList.add('tab-active');
+                    btn.classList.remove('text-on-surface-variant');
+                    content.classList.remove('hidden');
+                } else {
+                    btn.classList.remove('tab-active');
+                    btn.classList.add('text-on-surface-variant');
+                    content.classList.add('hidden');
+                }
+            });
+        }
+
+        let panelOpen = false;
+        function toggleSlideOver() {
+            const panel = document.getElementById('panel-content');
+            const backdrop = document.getElementById('panel-backdrop');
+            const container = document.getElementById('add-officer-panel');
+            
+            if (!panelOpen) {
+                container.classList.remove('pointer-events-none');
+                backdrop.classList.add('opacity-100', 'pointer-events-auto');
+                panel.classList.remove('translate-x-full');
+                panelOpen = true;
+            } else {
+                backdrop.classList.remove('opacity-100', 'pointer-events-auto');
+                panel.classList.add('translate-x-full');
+                setTimeout(() => {
+                    container.classList.add('pointer-events-none');
+                }, 300);
+                panelOpen = false;
+            }
+        }
+
+        // Initialize state: Auto-show Roster Tab if needed or stay on overview
+        // For this demo, starting on Overview
+    </script>
+</body></html>

@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Report Schedules | CivicSaathi</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-secondary-fixed-variant": "#38485d",
+                    "tertiary-container": "#bc4800",
+                    "surface-container-high": "#e7e7f3",
+                    "on-secondary-fixed": "#0b1c30",
+                    "on-background": "#191b23",
+                    "surface-container-lowest": "#ffffff",
+                    "outline": "#737686",
+                    "on-tertiary": "#ffffff",
+                    "inverse-on-surface": "#f0f0fb",
+                    "surface-dim": "#d9d9e5",
+                    "secondary-fixed-dim": "#b7c8e1",
+                    "on-primary-fixed": "#00174b",
+                    "on-surface-variant": "#434655",
+                    "tertiary": "#943700",
+                    "primary-fixed": "#dbe1ff",
+                    "surface": "#faf8ff",
+                    "on-error": "#ffffff",
+                    "surface-bright": "#faf8ff",
+                    "on-tertiary-fixed-variant": "#7d2d00",
+                    "error-container": "#ffdad6",
+                    "surface-tint": "#0053db",
+                    "outline-variant": "#c3c6d7",
+                    "surface-container-low": "#f3f3fe",
+                    "on-primary-container": "#eeefff",
+                    "surface-container": "#ededf9",
+                    "primary": "#004ac6",
+                    "surface-variant": "#e1e2ed",
+                    "secondary-container": "#d0e1fb",
+                    "surface-container-highest": "#e1e2ed",
+                    "on-tertiary-fixed": "#360f00",
+                    "on-tertiary-container": "#ffede6",
+                    "tertiary-fixed": "#ffdbcd",
+                    "secondary": "#505f76",
+                    "primary-fixed-dim": "#b4c5ff",
+                    "tertiary-fixed-dim": "#ffb596",
+                    "error": "#ba1a1a",
+                    "on-secondary-container": "#54647a",
+                    "on-secondary": "#ffffff",
+                    "primary-container": "#2563eb",
+                    "background": "#faf8ff",
+                    "on-surface": "#191b23",
+                    "secondary-fixed": "#d3e4fe",
+                    "inverse-primary": "#b4c5ff",
+                    "inverse-surface": "#2e3039",
+                    "on-primary": "#ffffff",
+                    "on-error-container": "#93000a",
+                    "on-primary-fixed-variant": "#003ea8"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "xl": "32px",
+                    "sm": "8px",
+                    "margin-desktop": "48px",
+                    "unit": "8px",
+                    "gutter": "16px",
+                    "xs": "4px",
+                    "margin-mobile": "16px",
+                    "md": "16px",
+                    "max-width": "1280px",
+                    "lg": "24px"
+            },
+            "fontFamily": {
+                    "headline-lg": ["Inter"],
+                    "label-md": ["Inter"],
+                    "body-md": ["Inter"],
+                    "display": ["Inter"],
+                    "title-md": ["Inter"],
+                    "body-sm": ["Inter"]
+            },
+            "fontSize": {
+                    "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "display": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "title-md": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+                    "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .toggle-switch {
+            appearance: none;
+            width: 40px;
+            height: 20px;
+            background: #cbd5e1;
+            border-radius: 20px;
+            position: relative;
+            cursor: pointer;
+            outline: none;
+            transition: background 0.2s;
+        }
+        .toggle-switch:checked { background: #004ac6; }
+        .toggle-switch::before {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.2s;
+        }
+        .toggle-switch:checked::before { transform: translateX(20px); }
+        .drawer-overlay {
+            background: rgba(0, 0, 0, 0.4);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .drawer-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .drawer-panel {
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+        }
+        .drawer-panel.active {
+            transform: translateX(0);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background min-h-screen">
+<!-- SideNavBar -->
+<aside class="h-screen w-64 fixed left-0 top-0 flex flex-col py-lg px-md bg-surface border-r border-outline-variant z-50">
+<div class="mb-xl px-sm">
+<h1 class="font-headline-lg text-headline-lg font-black text-primary">CivicSaathi</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Municipal Portal</p>
+</div>
+<nav class="flex-1 space-y-1">
+<a class="flex items-center gap-3 px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer active:scale-95 transition-transform" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="font-body-md text-body-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer active:scale-95 transition-transform" href="#">
+<span class="material-symbols-outlined" data-icon="assignment_late">assignment_late</span>
+<span class="font-body-md text-body-md">Complaints</span>
+</a>
+<a class="flex items-center gap-3 px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer active:scale-95 transition-transform" href="#">
+<span class="material-symbols-outlined" data-icon="account_balance">account_balance</span>
+<span class="font-body-md text-body-md">Departments</span>
+</a>
+<a class="flex items-center gap-3 px-md py-sm rounded-lg bg-secondary-container text-on-secondary-container font-bold cursor-pointer active:scale-95 transition-transform" href="#">
+<span class="material-symbols-outlined" data-icon="analytics" style="font-variation-settings: 'FILL' 1;">analytics</span>
+<span class="font-body-md text-body-md">Reports</span>
+</a>
+<a class="flex items-center gap-3 px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer active:scale-95 transition-transform" href="#">
+<span class="material-symbols-outlined" data-icon="priority_high">priority_high</span>
+<span class="font-body-md text-body-md">Escalations</span>
+</a>
+</nav>
+<div class="mt-auto border-t border-outline-variant pt-lg space-y-1">
+<button class="w-full bg-primary text-on-primary font-title-md text-title-md py-md rounded-xl mb-lg hover:brightness-110 active:scale-95 transition-all">New Report</button>
+<a class="flex items-center gap-3 px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors" href="#">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+<span class="font-body-md text-body-md">Settings</span>
+</a>
+<a class="flex items-center gap-3 px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors" href="#">
+<span class="material-symbols-outlined" data-icon="help">help</span>
+<span class="font-body-md text-body-md">Support</span>
+</a>
+</div>
+</aside>
+<!-- TopAppBar -->
+<header class="fixed top-0 right-0 h-16 w-[calc(100%-16rem)] bg-surface flex items-center justify-between px-lg border-b border-outline-variant z-40">
+<div class="flex items-center gap-4 bg-surface-container-low px-md py-xs rounded-full w-96 border border-outline-variant focus-within:ring-2 focus-within:ring-primary transition-all">
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="search">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-body-md w-full" placeholder="Search reports..." type="text"/>
+</div>
+<div class="flex items-center gap-lg">
+<button class="text-on-surface-variant hover:bg-surface-container-low p-sm rounded-full transition-colors relative">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+<span class="absolute top-1 right-1 w-2 h-2 bg-error rounded-full"></span>
+</button>
+<button class="text-on-surface-variant hover:bg-surface-container-low p-sm rounded-full transition-colors">
+<span class="material-symbols-outlined" data-icon="help_outline">help_outline</span>
+</button>
+<div class="flex items-center gap-md ml-md cursor-pointer hover:bg-surface-container-low p-xs rounded-lg transition-colors">
+<img class="w-8 h-8 rounded-full border border-outline-variant object-cover" data-alt="A professional portrait of a government analyst in a bright, modern office setting, wearing corporate attire. The lighting is soft and natural, emphasizing a high-utility civic professional atmosphere. The aesthetic is clean and minimalist, reflecting the reliability and efficiency of the CivicSaathi portal." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC9wY1TioSgyXaCfEUUefhkHFQMbXF2EO5Wv43fC9saERylheNVv5VQUkZYIx6cr55mZ0ZxB0wQtzXgriH9wPoUtO14B195QMzWMIbdoWwWJPCPTSX1aFZq7r7y6he13UugxsdlSOXc2zfLFsL1yEC5gir-Coa0CT7-1pMYG3jwUTCK1gxKAUI3DE3CCcvrBlN2sy3gyxQyPu7RQ2cfrKXKhK5u2PmD7QcMVeiZ5dHGT-ag4Ng2-68jGySjmEe_kKy4klMkn3_Awc1z"/>
+<div class="hidden lg:block text-left">
+<p class="font-label-md text-label-md text-on-surface leading-tight">Analyst Profile</p>
+<p class="text-[10px] text-on-surface-variant uppercase tracking-wider">Government Analyst</p>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="ml-64 pt-24 px-xl pb-xl">
+<!-- Header -->
+<div class="flex items-center justify-between mb-xl">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Report Schedules</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Manage automated municipal data distribution</p>
+</div>
+<button class="bg-primary text-on-primary font-title-md text-title-md px-lg py-md rounded-xl flex items-center gap-2 hover:brightness-110 active:scale-95 transition-all shadow-sm" onclick="toggleDrawer(true)">
+<span class="material-symbols-outlined" data-icon="add">add</span>
+                New Schedule
+            </button>
+</div>
+<!-- Schedule Cards List -->
+<div class="space-y-md">
+<!-- Card 1 -->
+<div class="bg-surface border border-outline-variant rounded-xl p-lg flex items-center justify-between hover:shadow-md transition-shadow">
+<div class="flex items-center gap-lg">
+<div class="w-12 h-12 rounded-lg bg-primary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-3xl" data-icon="picture_as_pdf">picture_as_pdf</span>
+</div>
+<div>
+<div class="flex items-center gap-md mb-1">
+<h3 class="font-title-md text-title-md text-on-surface">Weekly Department Performance</h3>
+<span class="px-md py-0.5 rounded-full bg-blue-100 text-blue-700 font-label-md text-label-md">Weekly</span>
+</div>
+<div class="flex items-center gap-xl text-on-surface-variant">
+<div class="flex items-center gap-1 font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-sm" data-icon="calendar_today">calendar_today</span>
+                                Next Run: Jul 27, 2026 at 08:00 AM
+                            </div>
+<div class="flex items-center gap-1 font-body-sm text-body-sm text-green-600">
+<span class="w-2 h-2 rounded-full bg-green-600"></span>
+                                Active
+                            </div>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-xl">
+<div class="flex flex-col items-center gap-1">
+<input checked="" class="toggle-switch" type="checkbox"/>
+<span class="font-label-md text-[10px] text-on-surface-variant uppercase">Enabled</span>
+</div>
+<div class="flex items-center gap-md border-l border-outline-variant pl-xl">
+<button class="p-sm rounded-lg hover:bg-surface-container-low text-on-surface-variant transition-colors">
+<span class="material-symbols-outlined" data-icon="edit">edit</span>
+</button>
+<button class="p-sm rounded-lg hover:bg-surface-container-low text-error transition-colors">
+<span class="material-symbols-outlined" data-icon="delete">delete</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="bg-surface border border-outline-variant rounded-xl p-lg flex items-center justify-between hover:shadow-md transition-shadow">
+<div class="flex items-center gap-lg">
+<div class="w-12 h-12 rounded-lg bg-tertiary-container flex items-center justify-center text-on-tertiary">
+<span class="material-symbols-outlined text-3xl" data-icon="description">description</span>
+</div>
+<div>
+<div class="flex items-center gap-md mb-1">
+<h3 class="font-title-md text-title-md text-on-surface">Monthly Complaint Volume</h3>
+<span class="px-md py-0.5 rounded-full bg-purple-100 text-purple-700 font-label-md text-label-md">Monthly</span>
+</div>
+<div class="flex items-center gap-xl text-on-surface-variant">
+<div class="flex items-center gap-1 font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-sm" data-icon="calendar_today">calendar_today</span>
+                                Next Run: Aug 1, 2026 at 09:00 AM
+                            </div>
+<div class="flex items-center gap-1 font-body-sm text-body-sm text-green-600">
+<span class="w-2 h-2 rounded-full bg-green-600"></span>
+                                Active
+                            </div>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-xl">
+<div class="flex flex-col items-center gap-1">
+<input checked="" class="toggle-switch" type="checkbox"/>
+<span class="font-label-md text-[10px] text-on-surface-variant uppercase">Enabled</span>
+</div>
+<div class="flex items-center gap-md border-l border-outline-variant pl-xl">
+<button class="p-sm rounded-lg hover:bg-surface-container-low text-on-surface-variant transition-colors">
+<span class="material-symbols-outlined" data-icon="edit">edit</span>
+</button>
+<button class="p-sm rounded-lg hover:bg-surface-container-low text-error transition-colors">
+<span class="material-symbols-outlined" data-icon="delete">delete</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="bg-surface border border-outline-variant rounded-xl p-lg flex items-center justify-between hover:shadow-md transition-shadow opacity-75 grayscale-[0.5]">
+<div class="flex items-center gap-lg">
+<div class="w-12 h-12 rounded-lg bg-surface-variant flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-3xl" data-icon="picture_as_pdf">picture_as_pdf</span>
+</div>
+<div>
+<div class="flex items-center gap-md mb-1">
+<h3 class="font-title-md text-title-md text-on-surface">Quarterly SLA Compliance</h3>
+<span class="px-md py-0.5 rounded-full bg-gray-200 text-gray-700 font-label-md text-label-md">Quarterly</span>
+</div>
+<div class="flex items-center gap-xl text-on-surface-variant">
+<div class="flex items-center gap-1 font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-sm" data-icon="block">block</span>
+                                Status: Paused
+                            </div>
+<div class="flex items-center gap-1 font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-sm" data-icon="calendar_today">calendar_today</span>
+                                Next Run: N/A
+                            </div>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-xl">
+<div class="flex flex-col items-center gap-1">
+<input class="toggle-switch" type="checkbox"/>
+<span class="font-label-md text-[10px] text-on-surface-variant uppercase">Disabled</span>
+</div>
+<div class="flex items-center gap-md border-l border-outline-variant pl-xl">
+<button class="p-sm rounded-lg hover:bg-surface-container-low text-on-surface-variant transition-colors">
+<span class="material-symbols-outlined" data-icon="edit">edit</span>
+</button>
+<button class="p-sm rounded-lg hover:bg-surface-container-low text-error transition-colors">
+<span class="material-symbols-outlined" data-icon="delete">delete</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Visual Context Card -->
+<div class="mt-xl grid grid-cols-1 md:grid-cols-3 gap-lg">
+<div class="md:col-span-2 relative h-48 rounded-xl overflow-hidden border border-outline-variant">
+<div class="absolute inset-0 bg-gradient-to-r from-primary/20 to-transparent z-10 pointer-events-none"></div>
+<img class="w-full h-full object-cover" data-alt="A sophisticated data visualization dashboard showing multiple animated line graphs and heat maps of urban activity. The UI is clean, using a palette of blues, grays, and whites. The overall tone is technological and efficient, representing the analytics engine behind CivicSaathi's report scheduling system." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAvINDlGb3PIGVMdld_W-NdbtEs5srMIL0c3pHS4PVX2e2LP0MOAQRpRV2JG_DDUU2FjSHomUl-IuXKMqdlaolXO7FseyqCVlq8L2hDE-js7uePdN_YqHDpDkg2Zdrt1K1EDlbDN1C0OgEfzegNoZ9oUtboLYWhm4lCrEBG_RtnE8DEY8l-i3d7RlGQi0jxgFJxUn6woQAWRqAw6OnCaPqPTS76pXOkqR5nXK0t9ioVMA5Df6umzek8ScAelwiFIlMCvYOQcQvikg7a"/>
+<div class="absolute bottom-4 left-6 z-20">
+<h4 class="font-title-md text-title-md text-on-surface bg-white/80 backdrop-blur px-md py-xs rounded-lg border border-outline-variant shadow-sm inline-block">System Analytics Integrated</h4>
+</div>
+</div>
+<div class="bg-secondary-container p-lg rounded-xl flex flex-col justify-center">
+<span class="material-symbols-outlined text-4xl text-on-secondary-container mb-md" data-icon="auto_awesome" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+<p class="font-body-md text-body-md text-on-secondary-container font-semibold">Scheduled reports are sent automatically to designated department heads every Monday morning.</p>
+</div>
+</div>
+</main>
+<!-- Create Schedule Panel (Slide-in) -->
+<div class="drawer-overlay fixed inset-0 z-[60]" id="drawerOverlay" onclick="toggleDrawer(false)"></div>
+<div class="drawer-panel fixed top-0 right-0 h-screen w-[480px] bg-surface shadow-2xl z-[70] flex flex-col p-xl border-l border-outline-variant" id="drawerPanel">
+<div class="flex items-center justify-between mb-xl">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">New Report Schedule</h2>
+<button class="p-sm rounded-full hover:bg-surface-container-low transition-colors" onclick="toggleDrawer(false)">
+<span class="material-symbols-outlined" data-icon="close">close</span>
+</button>
+</div>
+<form class="flex-1 flex flex-col gap-lg">
+<div class="space-y-sm">
+<label class="font-label-md text-label-md text-on-surface-variant uppercase">Report Type</label>
+<div class="relative">
+<select class="w-full appearance-none bg-surface-container-low border border-outline-variant rounded-xl px-md py-md font-body-md text-body-md focus:ring-2 focus:ring-primary outline-none">
+<option>Department Performance Audit</option>
+<option>Citizen Satisfaction Survey</option>
+<option>Infrastructure Spend Report</option>
+<option>Grievance Redressal SLA</option>
+</select>
+<span class="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" data-icon="expand_more">expand_more</span>
+</div>
+</div>
+<div class="space-y-sm">
+<label class="font-label-md text-label-md text-on-surface-variant uppercase">Frequency</label>
+<div class="flex p-1 bg-surface-container-low rounded-xl border border-outline-variant">
+<button class="flex-1 py-md font-body-md text-body-md rounded-lg bg-white shadow-sm text-primary font-bold" type="button">Weekly</button>
+<button class="flex-1 py-md font-body-md text-body-md rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors" type="button">Monthly</button>
+</div>
+</div>
+<div class="space-y-sm">
+<label class="font-label-md text-label-md text-on-surface-variant uppercase">Distribution List</label>
+<div class="bg-surface-container-low border border-outline-variant rounded-xl p-md flex flex-wrap gap-2">
+<span class="bg-white border border-outline-variant px-md py-1 rounded-full text-body-sm flex items-center gap-2">
+                        m.sharma@city.gov
+                        <span class="material-symbols-outlined text-sm cursor-pointer" data-icon="cancel">cancel</span>
+</span>
+<span class="bg-white border border-outline-variant px-md py-1 rounded-full text-body-sm flex items-center gap-2">
+                        admin.ops@city.gov
+                        <span class="material-symbols-outlined text-sm cursor-pointer" data-icon="cancel">cancel</span>
+</span>
+<input class="bg-transparent border-none focus:ring-0 text-body-sm flex-1 min-w-[120px]" placeholder="Add email..." type="text"/>
+</div>
+</div>
+<div class="flex items-center justify-between p-lg bg-surface-container-low rounded-xl border border-outline-variant">
+<div>
+<p class="font-title-md text-title-md text-on-surface">Enable Schedule</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Start running automatically after save</p>
+</div>
+<input checked="" class="toggle-switch" type="checkbox"/>
+</div>
+<div class="mt-auto pt-xl flex gap-md">
+<button class="flex-1 py-md font-title-md text-title-md border border-outline-variant text-on-surface-variant rounded-xl hover:bg-surface-container-low transition-colors" onclick="toggleDrawer(false)" type="button">Cancel</button>
+<button class="flex-1 py-md font-title-md text-title-md bg-primary text-on-primary rounded-xl hover:brightness-110 active:scale-95 transition-all" type="button">Save Schedule</button>
+</div>
+</form>
+</div>
+<script>
+        function toggleDrawer(show) {
+            const overlay = document.getElementById('drawerOverlay');
+            const panel = document.getElementById('drawerPanel');
+            if (show) {
+                overlay.classList.add('active');
+                panel.classList.add('active');
+            } else {
+                overlay.classList.remove('active');
+                panel.classList.remove('active');
+            }
+        }
+
+        // Initialize tooltips or other micro-interactions if needed
+        document.querySelectorAll('.active\\:scale-95').forEach(el => {
+            el.addEventListener('mousedown', () => el.style.transform = 'scale(0.95)');
+            el.addEventListener('mouseup', () => el.style.transform = 'scale(1)');
+            el.addEventListener('mouseleave', () => el.style.transform = 'scale(1)');
+        });
+    </script>
+</body></html>

@@ -53,7 +53,7 @@ Server sets `status = SUBMITTED`, generates `docket_number`, sets `citizen_id` f
 
 Fetch a single complaint.
 
-**Auth:** the submitting `CITIZEN`; any `DEPARTMENT_OFFICER`; `EXECUTION_TEAM` only if they hold an
+**Auth:** the submitting `CITIZEN`; any `DEPARTMENT_OFFICER`; `EXECUTION_PROVIDER` only if they hold an
 active `WorkOrder` against it (read-only, per Component Design §3)
 
 **Response — 200:**
@@ -68,7 +68,7 @@ active `WorkOrder` against it (read-only, per Component Design §3)
 }
 ```
 
-**Errors:** `403` citizen requesting another citizen's complaint, or execution team with no
+**Errors:** `403` citizen requesting another citizen's complaint, or execution provider with no
 assignment on it
 
 **Traces to:** LLD `Complaint` · ERD `complaints`

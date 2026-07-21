@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CivicSaathi | Work Orders</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "secondary-fixed-dim": "#b7c8e1",
+                    "tertiary-fixed-dim": "#ffb596",
+                    "on-tertiary-fixed-variant": "#7d2d00",
+                    "primary": "#004ac6",
+                    "on-primary-container": "#eeefff",
+                    "on-primary": "#ffffff",
+                    "inverse-surface": "#2e3039",
+                    "surface": "#faf8ff",
+                    "surface-container-highest": "#e1e2ed",
+                    "error": "#ba1a1a",
+                    "outline-variant": "#c3c6d7",
+                    "tertiary-fixed": "#ffdbcd",
+                    "on-surface-variant": "#434655",
+                    "on-surface": "#191b23",
+                    "on-primary-fixed": "#00174b",
+                    "inverse-primary": "#b4c5ff",
+                    "secondary-container": "#d0e1fb",
+                    "on-error": "#ffffff",
+                    "tertiary-container": "#bc4800",
+                    "primary-fixed": "#dbe1ff",
+                    "surface-container": "#ededf9",
+                    "background": "#faf8ff",
+                    "surface-bright": "#faf8ff",
+                    "primary-container": "#2563eb",
+                    "on-primary-fixed-variant": "#003ea8",
+                    "on-secondary": "#ffffff",
+                    "surface-container-lowest": "#ffffff",
+                    "tertiary": "#943700",
+                    "on-secondary-fixed-variant": "#38485d",
+                    "primary-fixed-dim": "#b4c5ff",
+                    "secondary-fixed": "#d3e4fe",
+                    "on-tertiary-fixed": "#360f00",
+                    "inverse-on-surface": "#f0f0fb",
+                    "on-background": "#191b23",
+                    "secondary": "#505f76",
+                    "on-tertiary-container": "#ffede6",
+                    "on-secondary-fixed": "#0b1c30",
+                    "surface-variant": "#e1e2ed",
+                    "surface-container-high": "#e7e7f3",
+                    "error-container": "#ffdad6",
+                    "on-tertiary": "#ffffff",
+                    "surface-tint": "#0053db",
+                    "outline": "#737686",
+                    "on-error-container": "#93000a",
+                    "surface-container-low": "#f3f3fe",
+                    "on-secondary-container": "#54647a",
+                    "surface-dim": "#d9d9e5"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "md": "16px",
+                    "margin-desktop": "48px",
+                    "lg": "24px",
+                    "sm": "8px",
+                    "xs": "4px",
+                    "max-width": "1280px",
+                    "xl": "32px",
+                    "margin-mobile": "16px",
+                    "gutter": "16px",
+                    "unit": "8px"
+            },
+            "fontFamily": {
+                    "title-md": ["Inter"],
+                    "body-sm": ["Inter"],
+                    "headline-lg-mobile": ["Inter"],
+                    "display": ["Inter"],
+                    "headline-lg": ["Inter"],
+                    "body-md": ["Inter"],
+                    "label-md": ["Inter"]
+            },
+            "fontSize": {
+                    "title-md": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+                    "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "display": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body { font-family: 'Inter', sans-serif; }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-surface text-on-surface">
+<!-- Sidebar Navigation -->
+<aside class="fixed left-0 top-0 h-full w-[240px] bg-surface dark:bg-on-surface border-r border-outline-variant dark:border-outline flex flex-col h-full p-md z-50">
+<div class="mb-xl px-sm">
+<h1 class="font-title-md text-title-md font-bold text-primary dark:text-primary-fixed">CivicSaathi</h1>
+<p class="text-on-surface-variant font-label-md">Admin Portal</p>
+</div>
+<nav class="flex-1 space-y-xs overflow-y-auto custom-scrollbar">
+<a class="flex items-center gap-md px-sm py-sm rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-surface-variant transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-body-md text-body-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-md px-sm py-sm rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-surface-variant transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">forum</span>
+<span class="font-body-md text-body-md">Complaints</span>
+</a>
+<a class="flex items-center gap-md px-sm py-sm rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-surface-variant transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">assignment</span>
+<span class="font-body-md text-body-md">Assignments</span>
+</a>
+<a class="flex items-center gap-md px-sm py-sm rounded-lg bg-secondary-container text-on-secondary-container dark:bg-on-secondary-container dark:text-secondary-container font-semibold transition-colors duration-200" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">engineering</span>
+<span class="font-body-md text-body-md">Work Orders</span>
+</a>
+<a class="flex items-center gap-md px-sm py-sm rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-surface-variant transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">monitoring</span>
+<span class="font-body-md text-body-md">Analytics</span>
+</a>
+<a class="flex items-center gap-md px-sm py-sm rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-surface-variant transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">description</span>
+<span class="font-body-md text-body-md">Reports</span>
+</a>
+<a class="flex items-center gap-md px-sm py-sm rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-surface-variant transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">notifications</span>
+<span class="font-body-md text-body-md">Notifications</span>
+</a>
+<a class="flex items-center gap-md px-sm py-sm rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-surface-variant transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">person</span>
+<span class="font-body-md text-body-md">Profile</span>
+</a>
+</nav>
+<div class="mt-auto pt-md border-t border-outline-variant flex items-center gap-md px-sm">
+<img class="w-10 h-10 rounded-full border border-outline-variant" data-alt="A formal professional headshot of a government department officer in their early 40s, wearing a clean crisp blue shirt, with a background showing a blurred modern government office. The lighting is soft and neutral, creating a trustworthy and efficient corporate atmosphere." src="https://lh3.googleusercontent.com/aida-public/AB6AXuARjwjxgZV2xUMCdbS8yD0h8v9oPprQ4IMcyKosLJPm2s3GGWA51aCNJoiZ2B_4S1E4jOjyDyCwDzDHCJJGCH4MkEYl1DwlZ7URGwREkQprzR5EyJ87-TACwbIPqhf27ICmBqWXyKbESg1S6CrJMgNNPPqLbqvL2NFhDBbqcayprDjjazQDsLTKGZDZJYxBX3FxBHtS148T3-gX3sx3m8ZskBfgN76_38R7BPZGKpUXvRa0kbz7jgaZxa6vaaFvTjXCbKpLes7GSAtK"/>
+<div>
+<p class="font-label-md text-on-surface font-bold">Officer Rahul</p>
+<p class="text-[10px] text-on-surface-variant">Maintenance Head</p>
+</div>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="ml-[240px] min-h-screen flex flex-col relative">
+<!-- Top Navigation -->
+<header class="fixed top-0 right-0 left-[240px] h-16 bg-surface dark:bg-on-surface border-b border-outline-variant dark:border-outline z-40">
+<div class="flex justify-between items-center px-margin-desktop max-w-max-width mx-auto w-full h-full">
+<div class="flex items-center gap-lg w-full max-w-lg">
+<div class="relative w-full">
+<span class="material-symbols-outlined absolute left-md top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
+<input class="w-full bg-surface-container-low border border-outline-variant rounded-full py-sm pl-[44px] pr-md text-body-sm focus:ring-2 focus:ring-primary focus:border-primary transition-all outline-none" placeholder="Search Work Orders..." type="text"/>
+</div>
+</div>
+<div class="flex items-center gap-lg">
+<button class="relative p-sm rounded-full hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-1 right-1 w-2 h-2 bg-error rounded-full"></span>
+</button>
+<div class="flex items-center gap-sm">
+<img class="w-8 h-8 rounded-full border border-outline-variant" data-alt="A small, circular profile thumbnail showing a smiling male government employee in a formal setting, professional lighting, corporate aesthetics." src="https://lh3.googleusercontent.com/aida-public/AB6AXuARm5plLDpm5T0G_YXof0F2Z1VLvV_Vf93_7ILWWEMDKmShM3elvJvFHX6Qd8pk5y5hZ9cmVNWe5Iki_7SPalDGZRwV_lpvhCudIMmaYeVCvZcwtnNB_O737EXI0s_52CeL1I9PCAniUiDOk45TlVB7_pSTUidKZcFVwNRaVrgGhXvYuqI1T_qW_-0H7AwzfC_VCXTHZxSdNlXs7zRacf92NxMgGd9ebZWt6fdeqxi6LrOdX7PI2C49w1aPkXgdAP7N7z_c8V6rzWca"/>
+<span class="font-label-md text-on-surface-variant">Profile</span>
+</div>
+</div>
+</div>
+</header>
+<!-- Page Content -->
+<div class="mt-16 p-margin-desktop space-y-lg max-w-max-width mx-auto w-full">
+<!-- Header Section -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-md">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Work Orders</h2>
+<p class="text-on-surface-variant font-body-md"><span class="font-bold text-primary">84 active</span> tasks currently being managed.</p>
+</div>
+<button class="flex items-center gap-sm bg-primary text-on-primary px-lg py-sm rounded-full font-label-md hover:shadow-lg transition-all active:scale-95">
+<span class="material-symbols-outlined">add</span>
+                    Create Work Order
+                </button>
+</div>
+<!-- KPI Row (Bento Style) -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-md">
+<div class="glass-card p-lg rounded-xl flex items-center gap-lg">
+<div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">list_alt</span>
+</div>
+<div>
+<p class="font-label-md text-on-surface-variant uppercase tracking-wider">Total Active</p>
+<p class="font-display text-display text-on-surface">84</p>
+</div>
+</div>
+<div class="glass-card p-lg rounded-xl flex items-center gap-lg">
+<div class="w-12 h-12 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary-container">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">event_busy</span>
+</div>
+<div>
+<p class="font-label-md text-on-surface-variant uppercase tracking-wider">Due Today</p>
+<p class="font-display text-display text-on-surface">12</p>
+</div>
+</div>
+<div class="glass-card p-lg rounded-xl flex items-center gap-lg border-error/20">
+<div class="w-12 h-12 rounded-full bg-error/10 flex items-center justify-center text-error">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">warning</span>
+</div>
+<div>
+<p class="font-label-md text-on-surface-variant uppercase tracking-wider">Overdue</p>
+<p class="font-display text-display text-error">5</p>
+</div>
+</div>
+<div class="glass-card p-lg rounded-xl flex items-center gap-lg">
+<div class="w-12 h-12 rounded-full bg-tertiary-fixed flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<div>
+<p class="font-label-md text-on-surface-variant uppercase tracking-wider">Month Completed</p>
+<p class="font-display text-display text-on-surface">142</p>
+</div>
+</div>
+</div>
+<!-- Filter Bar -->
+<div class="flex flex-wrap items-center gap-md p-md bg-surface-container-low rounded-xl border border-outline-variant">
+<div class="flex items-center gap-sm">
+<span class="font-label-md text-on-surface-variant">Status:</span>
+<select class="bg-surface border border-outline-variant rounded-lg text-body-sm px-md py-xs focus:ring-primary">
+<option>All</option>
+<option>Pending</option>
+<option>In Progress</option>
+<option>Completed</option>
+</select>
+</div>
+<div class="flex items-center gap-sm">
+<span class="font-label-md text-on-surface-variant">Provider:</span>
+<select class="bg-surface border border-outline-variant rounded-lg text-body-sm px-md py-xs focus:ring-primary">
+<option>All Providers</option>
+<option>Team Alpha</option>
+<option>Team Beta</option>
+<option>Maintenance Squad</option>
+</select>
+</div>
+<div class="h-6 w-[1px] bg-outline-variant mx-sm"></div>
+<button class="flex items-center gap-sm px-md py-xs rounded-full border border-error/30 text-error bg-error/5 hover:bg-error/10 transition-colors font-label-md">
+<span class="material-symbols-outlined text-[18px]">error</span>
+                    Overdue Only
+                </button>
+<div class="flex items-center gap-sm ml-auto">
+<span class="font-label-md text-on-surface-variant">Date Range:</span>
+<div class="bg-surface border border-outline-variant rounded-lg flex items-center px-sm gap-xs">
+<input class="border-none bg-transparent text-body-sm py-xs focus:ring-0" type="date"/>
+<span class="text-outline-variant">-</span>
+<input class="border-none bg-transparent text-body-sm py-xs focus:ring-0" type="date"/>
+</div>
+</div>
+</div>
+<!-- Data Table Container -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead class="bg-surface-container text-on-surface-variant font-label-md uppercase tracking-wider">
+<tr>
+<th class="px-lg py-md border-b border-outline-variant">WO ID</th>
+<th class="px-lg py-md border-b border-outline-variant">Complaint ID</th>
+<th class="px-lg py-md border-b border-outline-variant">Provider</th>
+<th class="px-lg py-md border-b border-outline-variant">Status</th>
+<th class="px-lg py-md border-b border-outline-variant">Scheduled</th>
+<th class="px-lg py-md border-b border-outline-variant">Deadline</th>
+<th class="px-lg py-md border-b border-outline-variant text-right">Action</th>
+</tr>
+</thead>
+<tbody class="text-body-sm divide-y divide-outline-variant">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-lg py-md font-semibold text-primary">WO-2026-000801</td>
+<td class="px-lg py-md text-on-surface-variant">CS-2026-000501</td>
+<td class="px-lg py-md">
+<div class="flex items-center gap-sm">
+<div class="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center text-[10px] text-blue-700 font-bold">B</div>
+                                        Team Beta
+                                    </div>
+</td>
+<td class="px-lg py-md">
+<span class="px-sm py-1 rounded-full bg-primary/10 text-primary text-[11px] font-bold uppercase">IN_PROGRESS</span>
+</td>
+<td class="px-lg py-md">Jul 15</td>
+<td class="px-lg py-md font-semibold">Jul 18</td>
+<td class="px-lg py-md text-right">
+<button class="text-primary font-bold hover:underline">View</button>
+</td>
+</tr>
+<!-- Row 2 (Overdue) -->
+<tr class="bg-error/5 hover:bg-error/10 transition-colors group">
+<td class="px-lg py-md font-semibold text-primary">WO-2026-000795</td>
+<td class="px-lg py-md text-on-surface-variant">CS-2026-000492</td>
+<td class="px-lg py-md">
+<div class="flex items-center gap-sm">
+<div class="w-6 h-6 rounded-full bg-amber-100 flex items-center justify-center text-[10px] text-amber-700 font-bold">A</div>
+                                        Team Alpha
+                                    </div>
+</td>
+<td class="px-lg py-md">
+<div class="flex flex-col gap-1">
+<span class="w-fit px-sm py-1 rounded-full bg-orange-500/10 text-orange-600 text-[11px] font-bold uppercase">PENDING</span>
+<span class="w-fit px-sm py-[2px] rounded bg-error text-on-error text-[10px] font-bold">3 DAYS OVERDUE</span>
+</div>
+</td>
+<td class="px-lg py-md">Jul 12</td>
+<td class="px-lg py-md font-semibold text-error">Jul 14</td>
+<td class="px-lg py-md text-right">
+<button class="text-primary font-bold hover:underline">View</button>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-lg py-md font-semibold text-primary">WO-2026-000788</td>
+<td class="px-lg py-md text-on-surface-variant">CS-2026-000488</td>
+<td class="px-lg py-md">
+<div class="flex items-center gap-sm">
+<div class="w-6 h-6 rounded-full bg-green-100 flex items-center justify-center text-[10px] text-green-700 font-bold">M</div>
+                                        Maintenance Squad
+                                    </div>
+</td>
+<td class="px-lg py-md">
+<span class="px-sm py-1 rounded-full bg-green-500/10 text-green-600 text-[11px] font-bold uppercase">COMPLETED</span>
+</td>
+<td class="px-lg py-md">Jul 10</td>
+<td class="px-lg py-md font-semibold">Jul 12</td>
+<td class="px-lg py-md text-right">
+<button class="text-primary font-bold hover:underline">View</button>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-lg py-md font-semibold text-primary">WO-2026-000812</td>
+<td class="px-lg py-md text-on-surface-variant">CS-2026-000515</td>
+<td class="px-lg py-md">
+<div class="flex items-center gap-sm">
+<div class="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center text-[10px] text-blue-700 font-bold">B</div>
+                                        Team Beta
+                                    </div>
+</td>
+<td class="px-lg py-md">
+<span class="px-sm py-1 rounded-full bg-primary/10 text-primary text-[11px] font-bold uppercase">IN_PROGRESS</span>
+</td>
+<td class="px-lg py-md">Jul 16</td>
+<td class="px-lg py-md font-semibold">Jul 19</td>
+<td class="px-lg py-md text-right">
+<button class="text-primary font-bold hover:underline">View</button>
+</td>
+</tr>
+<!-- Row 5 -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-lg py-md font-semibold text-primary">WO-2026-000815</td>
+<td class="px-lg py-md text-on-surface-variant">CS-2026-000520</td>
+<td class="px-lg py-md">
+<div class="flex items-center gap-sm">
+<div class="w-6 h-6 rounded-full bg-purple-100 flex items-center justify-center text-[10px] text-purple-700 font-bold">R</div>
+                                        Rapid Response
+                                    </div>
+</td>
+<td class="px-lg py-md">
+<span class="px-sm py-1 rounded-full bg-orange-500/10 text-orange-600 text-[11px] font-bold uppercase">PENDING</span>
+</td>
+<td class="px-lg py-md">Jul 17</td>
+<td class="px-lg py-md font-semibold">Jul 20</td>
+<td class="px-lg py-md text-right">
+<button class="text-primary font-bold hover:underline">View</button>
+</td>
+</tr>
+<!-- Row 6 -->
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-lg py-md font-semibold text-primary">WO-2026-000820</td>
+<td class="px-lg py-md text-on-surface-variant">CS-2026-000524</td>
+<td class="px-lg py-md">
+<div class="flex items-center gap-sm">
+<div class="w-6 h-6 rounded-full bg-amber-100 flex items-center justify-center text-[10px] text-amber-700 font-bold">A</div>
+                                        Team Alpha
+                                    </div>
+</td>
+<td class="px-lg py-md">
+<span class="px-sm py-1 rounded-full bg-primary/10 text-primary text-[11px] font-bold uppercase">IN_PROGRESS</span>
+</td>
+<td class="px-lg py-md">Jul 17</td>
+<td class="px-lg py-md font-semibold">Jul 21</td>
+<td class="px-lg py-md text-right">
+<button class="text-primary font-bold hover:underline">View</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Pagination -->
+<div class="px-lg py-md flex items-center justify-between bg-surface-container-low">
+<p class="text-body-sm text-on-surface-variant">Showing <span class="font-bold text-on-surface">1 - 6</span> of 84 work orders</p>
+<div class="flex items-center gap-xs">
+<button class="p-xs rounded hover:bg-surface-container-high text-on-surface-variant disabled:opacity-30" disabled="">
+<span class="material-symbols-outlined">chevron_left</span>
+</button>
+<button class="w-8 h-8 rounded bg-primary text-on-primary font-bold text-body-sm">1</button>
+<button class="w-8 h-8 rounded hover:bg-surface-container-high text-on-surface-variant text-body-sm">2</button>
+<button class="w-8 h-8 rounded hover:bg-surface-container-high text-on-surface-variant text-body-sm">3</button>
+<span class="px-xs">...</span>
+<button class="w-8 h-8 rounded hover:bg-surface-container-high text-on-surface-variant text-body-sm">14</button>
+<button class="p-xs rounded hover:bg-surface-container-high text-on-surface-variant">
+<span class="material-symbols-outlined">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Footer Accent -->
+<footer class="mt-auto py-lg text-center text-on-surface-variant font-label-md">
+            CivicSaathi Government Management System v2.4.0 © 2026. Efficiency through accountability.
+        </footer>
+</main>
+<script>
+        // Micro-interactions
+        document.querySelectorAll('button, a').forEach(elem => {
+            elem.addEventListener('click', (e) => {
+                const ripple = document.createElement('div');
+                ripple.className = 'ripple';
+                // Add ripple effect logic if needed
+            });
+        });
+
+        // Hover row effect enhancement
+        const rows = document.querySelectorAll('tbody tr');
+        rows.forEach(row => {
+            row.addEventListener('mouseenter', () => {
+                row.style.transform = 'translateX(4px)';
+                row.style.transition = 'transform 0.2s ease-out';
+            });
+            row.addEventListener('mouseleave', () => {
+                row.style.transform = 'translateX(0)';
+            });
+        });
+    </script>
+</body></html>

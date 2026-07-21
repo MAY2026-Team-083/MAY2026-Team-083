@@ -37,7 +37,7 @@ to this. Backend stack per `03_HLD_Civic_Saathi.md`: FastAPI + SQLAlchemy + Post
 
 **Auth:** `Authorization: Bearer <JWT>` on every endpoint except `POST /auth/login`,
 `POST /auth/password/forgot`, `POST /auth/password/reset`, and citizen self-registration. The
-token's `role` claim (`CITIZEN | DEPARTMENT_OFFICER | EXECUTION_TEAM | GOVERNMENT_ANALYST` —
+token's `role` claim (`CITIZEN | DEPARTMENT_OFFICER | EXECUTION_PROVIDER | GOVERNMENT_ANALYST` —
 `UserRole` in `00-enums.md`) is what each endpoint's **Auth** line checks. This is what the
 Authentication & Authorization component's "Role-based authorization" responsibility implements at
 the API layer.
@@ -89,7 +89,7 @@ closer-to-implementation source (see `00-enums.md`'s `ComplaintStatus`/`Notifica
 either changes.
 
 **Out-of-core-flow endpoints:** a handful of endpoints (AI-assisted category suggestion, tender/
-project management) cover ERD tables and LLD classes marked `OUT-OF-CORE-FLOW` — present because
-the upstream data model already includes them, but not backed by any Milestone 1 user story. These
-are marked **`(OUT-OF-CORE-FLOW)`** in their heading; treat them as speculative/lower-priority for
-implementation, consistent with how the ERD and audit treat the same fields.
+project management) cover ERD tables and LLD classes marked `OUT-OF-CORE-FLOW`. They are retained
+as reference but are intentionally deferred from the core complaint implementation, even where a
+Milestone 1 story introduces the broader business idea. These are marked **`(OUT-OF-CORE-FLOW)`**
+in their heading and must not be included in the first implementation slice.

@@ -15,7 +15,7 @@ see `06-component-to-class-mapping.md`'s note).
 
 ## POST /assignments/{assignmentId}/work-orders
 
-Create a work order dispatching an `ExecutionTeam` against an `Assignment`. Moves the parent
+Create a work order dispatching an `ExecutionProvider` against an `Assignment`. Moves the parent
 complaint's status `ASSIGNED → IN_PROGRESS` once the team starts.
 
 **Auth:** `DEPARTMENT_OFFICER`
@@ -23,7 +23,7 @@ complaint's status `ASSIGNED → IN_PROGRESS` once the team starts.
 **Request body:**
 | Field | Type | Required | Notes |
 |-------|------|----------|-------|
-| executionTeamId | int | yes | |
+| executionProviderId | int | yes | |
 | scheduledDate | datetime | no | |
 | completionDeadline | datetime | no | |
 | instructions | string | no | |
@@ -32,7 +32,7 @@ complaint's status `ASSIGNED → IN_PROGRESS` once the team starts.
 ```json
 {
   "data": {
-    "workOrderId": 801, "assignmentId": 701, "executionTeamId": 15,
+    "workOrderId": 801, "assignmentId": 701, "executionProviderId": 15,
     "workStatus": "PENDING", "scheduledDate": "ISO-8601", "completionDeadline": "ISO-8601",
     "instructions": "string", "workOrderBatchId": null
   }
@@ -46,7 +46,7 @@ complaint's status `ASSIGNED → IN_PROGRESS` once the team starts.
 
 ## GET /work-orders/{workOrderId}
 
-**Auth:** `DEPARTMENT_OFFICER`; assigned `EXECUTION_TEAM`
+**Auth:** `DEPARTMENT_OFFICER`; assigned `EXECUTION_PROVIDER`
 
 **Response — 200:** same shape as the create response, plus `completedAt`
 
@@ -56,18 +56,18 @@ complaint's status `ASSIGNED → IN_PROGRESS` once the team starts.
 
 ## GET /work-orders
 
-List/search work orders — backs §8's "Monitor execution team workload" and "Track overdue work
+List/search work orders — backs §8's "Monitor execution provider workload" and "Track overdue work
 orders."
 
-**Auth:** `DEPARTMENT_OFFICER` (department-scoped) · `EXECUTION_TEAM` (own only, `executionTeamId`
+**Auth:** `DEPARTMENT_OFFICER` (department-scoped) · `EXECUTION_PROVIDER` (own only, `executionProviderId`
 forced to self)
 
-**Query params:** `executionTeamId` · `workStatus` (WorkStatus) · `overdue=true` (i.e.
+**Query params:** `executionProviderId` · `workStatus` (WorkStatus) · `overdue=true` (i.e.
 `completionDeadline < now()` and `workStatus` not terminal) · `page` · `pageSize`
 
 **Response — 200:** `data`: array of work order summaries; `meta`: pagination
 
-**Traces to:** LLD `WorkOrder`, `ExecutionTeam.currentWorkload` · ERD `work_orders`
+**Traces to:** LLD `WorkOrder`, `ExecutionProvider.currentWorkload` · ERD `work_orders`
 
 ---
 
@@ -77,7 +77,7 @@ Update progress / schedule. (Terminal status transitions — `COMPLETED`, `RETUR
 [09-verification-closure-apis.md](09-verification-closure-apis.md) instead, since they gate
 complaint closure.)
 
-**Auth:** assigned `EXECUTION_TEAM`
+**Auth:** assigned `EXECUTION_PROVIDER`
 
 **Request body** (all optional): `workStatus` (`SCHEDULED` or `IN_PROGRESS` only — `409` if the
 caller attempts `COMPLETED`/`RETURNED`/`CANCELLED` here), `scheduledDate`
@@ -113,7 +113,7 @@ Create a batch grouping nearby work orders for one field visit (Story 3.11).
 
 ## GET /work-order-batches/{batchId}
 
-**Auth:** `DEPARTMENT_OFFICER`; `EXECUTION_TEAM` with a work order in the batch
+**Auth:** `DEPARTMENT_OFFICER`; `EXECUTION_PROVIDER` with a work order in the batch
 
 **Response — 200:** batch details + `data.workOrders`: array of work order summaries in the batch
 

@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Create Work Order - CivicSaathi</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "secondary-fixed-dim": "#b7c8e1",
+                    "tertiary-fixed-dim": "#ffb596",
+                    "on-tertiary-fixed-variant": "#7d2d00",
+                    "primary": "#004ac6",
+                    "on-primary-container": "#eeefff",
+                    "on-primary": "#ffffff",
+                    "inverse-surface": "#2e3039",
+                    "surface": "#faf8ff",
+                    "surface-container-highest": "#e1e2ed",
+                    "error": "#ba1a1a",
+                    "outline-variant": "#c3c6d7",
+                    "tertiary-fixed": "#ffdbcd",
+                    "on-surface-variant": "#434655",
+                    "on-surface": "#191b23",
+                    "on-primary-fixed": "#00174b",
+                    "inverse-primary": "#b4c5ff",
+                    "secondary-container": "#d0e1fb",
+                    "on-error": "#ffffff",
+                    "tertiary-container": "#bc4800",
+                    "primary-fixed": "#dbe1ff",
+                    "surface-container": "#ededf9",
+                    "background": "#faf8ff",
+                    "surface-bright": "#faf8ff",
+                    "primary-container": "#2563eb",
+                    "on-primary-fixed-variant": "#003ea8",
+                    "on-secondary": "#ffffff",
+                    "surface-container-lowest": "#ffffff",
+                    "tertiary": "#943700",
+                    "on-secondary-fixed-variant": "#38485d",
+                    "primary-fixed-dim": "#b4c5ff",
+                    "secondary-fixed": "#d3e4fe",
+                    "on-tertiary-fixed": "#360f00",
+                    "inverse-on-surface": "#f0f0fb",
+                    "on-background": "#191b23",
+                    "secondary": "#505f76",
+                    "on-tertiary-container": "#ffede6",
+                    "on-secondary-fixed": "#0b1c30",
+                    "surface-variant": "#e1e2ed",
+                    "surface-container-high": "#e7e7f3",
+                    "error-container": "#ffdad6",
+                    "on-tertiary": "#ffffff",
+                    "surface-tint": "#0053db",
+                    "outline": "#737686",
+                    "on-error-container": "#93000a",
+                    "surface-container-low": "#f3f3fe",
+                    "on-secondary-container": "#54647a",
+                    "surface-dim": "#d9d9e5"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "md": "16px",
+                    "margin-desktop": "48px",
+                    "lg": "24px",
+                    "sm": "8px",
+                    "xs": "4px",
+                    "max-width": "1280px",
+                    "xl": "32px",
+                    "margin-mobile": "16px",
+                    "gutter": "16px",
+                    "unit": "8px"
+            },
+            "fontFamily": {
+                    "title-md": ["Inter"],
+                    "body-sm": ["Inter"],
+                    "headline-lg-mobile": ["Inter"],
+                    "display": ["Inter"],
+                    "headline-lg": ["Inter"],
+                    "body-md": ["Inter"],
+                    "label-md": ["Inter"]
+            },
+            "fontSize": {
+                    "title-md": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+                    "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                    "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "display": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}]
+            }
+          }
+        }
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-background text-on-surface font-body-md min-h-screen">
+<!-- Side Navigation -->
+<aside class="fixed left-0 top-0 h-full w-[240px] bg-surface border-r border-outline-variant flex flex-col p-md z-50">
+<div class="mb-xl px-sm">
+<h1 class="font-title-md text-title-md font-bold text-primary">CivicSaathi</h1>
+<p class="text-body-sm text-on-surface-variant">Admin Portal</p>
+</div>
+<nav class="flex-1 space-y-xs overflow-y-auto scrollbar-hide">
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-body-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">forum</span>
+<span class="font-body-md">Complaints</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">assignment</span>
+<span class="font-body-md">Assignments</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg bg-secondary-container text-on-secondary-container font-semibold transition-colors duration-200" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">engineering</span>
+<span class="font-body-md">Work Orders</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">monitoring</span>
+<span class="font-body-md">Analytics</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">description</span>
+<span class="font-body-md">Reports</span>
+</a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors duration-200" href="#">
+<span class="material-symbols-outlined">notifications</span>
+<span class="font-body-md">Notifications</span>
+</a>
+</nav>
+<div class="mt-auto pt-md border-t border-outline-variant flex items-center gap-md px-sm">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="A professional headshot of a government department officer in formal attire, clean-cut, neutral studio lighting, high resolution, corporate aesthetic for a civic service portal." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDaysPjBEPARohrRbyy-e1BPbWI7NlTqt60sSZiMitL22SZtZNaeFK3x4pG5MVtRQw02IoNeSpmOlQMjIMQVt3HqGg55zCzdTA2VQFHShEDR50vMmvYlt6kZw3WNM3eK3qtecpkcg8p8UKkmQOJVq9aNerLoDXti2HA1l-gROZcQmYJJoXMeEkr58GNV0X1Nuq0YrtLq_qR8mIU8P3Bn_LyDABc2cmHEeMSgALsYh33xljaxLgs3gPWA952pRNjyQWFzISsueHjYMfa"/>
+</div>
+<div class="flex-1 min-w-0">
+<p class="font-label-md text-on-surface truncate">Admin Officer</p>
+<p class="text-xs text-on-surface-variant truncate">Profile Settings</p>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant">settings</span>
+</div>
+</aside>
+<!-- Main Content -->
+<main class="ml-[240px] pt-16 min-h-screen">
+<!-- Top Navigation -->
+<header class="fixed top-0 right-0 left-[240px] h-16 bg-surface border-b border-outline-variant z-40 flex items-center justify-between px-margin-desktop">
+<div class="flex items-center gap-sm">
+<span class="material-symbols-outlined text-on-surface-variant">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-body-md w-64" placeholder="Search tasks, orders, or officers..." type="text"/>
+</div>
+<div class="flex items-center gap-lg">
+<button class="relative p-xs hover:text-primary transition-colors">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-0 right-0 w-2 h-2 bg-error rounded-full"></span>
+</button>
+<div class="flex items-center gap-sm cursor-pointer group">
+<span class="font-label-md text-on-surface">Officer Profile</span>
+<span class="material-symbols-outlined group-hover:translate-y-0.5 transition-transform">expand_more</span>
+</div>
+</div>
+</header>
+<section class="p-margin-desktop max-w-max-width mx-auto">
+<!-- Breadcrumbs -->
+<nav class="flex items-center gap-xs text-body-sm text-on-surface-variant mb-lg">
+<a class="hover:text-primary transition-colors" href="#">Complaints</a>
+<span class="material-symbols-outlined text-xs">chevron_right</span>
+<a class="hover:text-primary transition-colors" href="#">CS-2026-000501</a>
+<span class="material-symbols-outlined text-xs">chevron_right</span>
+<span class="text-on-surface font-semibold">Create Work Order</span>
+</nav>
+<div class="max-w-[640px] mx-auto space-y-lg">
+<!-- Summary Card -->
+<div class="bg-surface-container-low border border-outline-variant rounded-xl p-lg flex flex-col gap-md">
+<div class="flex justify-between items-start">
+<div>
+<h2 class="font-title-md text-on-surface">Complaint CS-2026-000501</h2>
+<p class="text-body-sm text-on-surface-variant">Roads & Footpaths</p>
+</div>
+<div class="flex items-center gap-sm px-md py-xs bg-tertiary-fixed rounded-full">
+<div class="w-2 h-2 rounded-full bg-tertiary"></div>
+<span class="text-label-md text-on-tertiary-fixed font-bold">HIGH PRIORITY</span>
+</div>
+</div>
+<div class="flex items-center gap-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-lg">location_on</span>
+<span class="text-body-sm">Sector 4, Koramangala</span>
+</div>
+</div>
+<!-- Form Card -->
+<form class="bg-white border border-outline-variant rounded-xl p-xl space-y-xl shadow-sm">
+<!-- Execution Provider -->
+<div class="space-y-sm">
+<label class="block font-label-md text-on-surface-variant uppercase tracking-wider">Execution Provider</label>
+<div class="relative group">
+<span class="absolute left-md top-1/2 -translate-y-1/2 material-symbols-outlined text-outline">search</span>
+<select class="w-full pl-xl pr-md py-md bg-surface border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition-all appearance-none cursor-pointer">
+<option disabled="" selected="" value="">Select a maintenance team...</option>
+<option value="alpha">Team Alpha (3 active)</option>
+<option value="beta">Team Beta (0 active - available)</option>
+<option value="gamma">Team Gamma (1 active)</option>
+</select>
+<span class="absolute right-md top-1/2 -translate-y-1/2 material-symbols-outlined pointer-events-none">expand_more</span>
+</div>
+<!-- Warning Banner -->
+<div class="flex items-start gap-md bg-tertiary-fixed/30 border border-tertiary/20 p-md rounded-lg animate-pulse">
+<span class="material-symbols-outlined text-tertiary">warning</span>
+<p class="text-body-sm text-on-tertiary-fixed-variant">
+<strong>Team Alpha</strong> currently has 5 active orders. Consider <strong>Team Beta</strong> for faster resolution.
+                            </p>
+</div>
+</div>
+<!-- Date & Time Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+<div class="space-y-sm">
+<label class="block font-label-md text-on-surface-variant uppercase tracking-wider">Scheduled Date & Time</label>
+<div class="relative">
+<input class="w-full px-md py-md bg-surface border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-primary" type="datetime-local"/>
+</div>
+</div>
+<div class="space-y-sm">
+<label class="block font-label-md text-on-surface-variant uppercase tracking-wider">
+                                Completion Deadline <span class="text-error">*</span>
+</label>
+<div class="relative">
+<input class="w-full px-md py-md bg-surface border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-primary" required="" type="datetime-local"/>
+</div>
+</div>
+</div>
+<!-- Instructions -->
+<div class="space-y-sm">
+<label class="block font-label-md text-on-surface-variant uppercase tracking-wider">Instructions</label>
+<textarea class="w-full px-md py-md bg-surface border border-outline-variant rounded-lg focus:ring-2 focus:ring-primary focus:border-primary resize-none" placeholder="Detail the specific scope of work, safety requirements, and equipment needed..." rows="4"></textarea>
+</div>
+<!-- Attachments Placeholder (Simulated High-end UI) -->
+<div class="border-2 border-dashed border-outline-variant rounded-xl p-lg flex flex-col items-center justify-center gap-sm text-on-surface-variant hover:bg-surface-container-low transition-colors cursor-pointer group">
+<span class="material-symbols-outlined text-display group-hover:scale-110 transition-transform">cloud_upload</span>
+<p class="font-label-md">Click to upload site photos or blueprints</p>
+<p class="text-xs">Max size: 10MB (PDF, JPG, PNG)</p>
+</div>
+<!-- Actions -->
+<div class="flex items-center justify-end gap-md pt-md border-t border-outline-variant">
+<button class="px-lg py-md rounded-lg text-on-surface-variant font-semibold hover:bg-surface-container transition-colors" type="button">
+                            Cancel
+                        </button>
+<button class="px-xl py-md bg-primary text-on-primary rounded-lg font-semibold hover:bg-primary-container shadow-md active:scale-95 transition-all" type="submit">
+                            Create Work Order
+                        </button>
+</div>
+</form>
+<!-- Status Context (Bento Style) -->
+<div class="grid grid-cols-2 gap-md">
+<div class="bg-white border border-outline-variant p-md rounded-xl flex items-center gap-md">
+<div class="w-12 h-12 rounded-lg bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">map</span>
+</div>
+<div>
+<p class="text-xs text-on-surface-variant">Zone</p>
+<p class="font-label-md">Bengaluru East</p>
+</div>
+</div>
+<div class="bg-white border border-outline-variant p-md rounded-xl flex items-center gap-md">
+<div class="w-12 h-12 rounded-lg bg-secondary-fixed flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined">history</span>
+</div>
+<div>
+<p class="text-xs text-on-surface-variant">Reported</p>
+<p class="font-label-md">2h 14m ago</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Atmosphere Micro-interaction script -->
+<script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const form = document.querySelector('form');
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const btn = e.target.querySelector('button[type="submit"]');
+                const originalText = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = `<span class="flex items-center gap-sm"><svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Processing...</span>`;
+                
+                setTimeout(() => {
+                    alert('Work Order Created Successfully!');
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                }, 1500);
+            });
+        });
+    </script>
+</body></html>

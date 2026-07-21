@@ -49,7 +49,7 @@ Project CivicSaathi {
 Enum user_role {
   CITIZEN
   DEPARTMENT_OFFICER
-  EXECUTION_TEAM
+  EXECUTION_PROVIDER
   GOVERNMENT_ANALYST
   ADMIN
 }
@@ -91,9 +91,11 @@ Enum complaint_status {
   REOPENED
 }
 
-Enum execution_type {
+// `CONTRACTED` is reserved for the future Tender/Project flow. The core complaint
+// workflow uses IN_HOUSE providers only.
+Enum execution_provider_type {
   IN_HOUSE
-  CONTRACTOR
+  CONTRACTED
 }
 
 Enum evidence_type {
@@ -262,12 +264,14 @@ Table department_officers {
   department_id int     [not null]
 }
 
-Table execution_teams {
-  user_id          int            [pk]
-  team_id          varchar        [not null, unique]
-  team_type        execution_type [not null, note: 'IN_HOUSE supervisor vs CONTRACTOR company']
-  specialization   varchar
-  current_workload int            [default: 0]
+Table execution_providers {
+  user_id           int                     [pk]
+  provider_id       varchar                 [not null, unique]
+  provider_type     execution_provider_type [not null, note: 'IN_HOUSE is in core flow; CONTRACTED is reserved for the out-of-core Tender/Project flow.']
+  organization_name varchar                  [not null]
+  specialization    varchar
+  current_workload  int                      [default: 0]
+  Note: 'One accountable organisation/unit that receives work orders. It is not an individual field-worker record.'
 }
 
 Table government_analysts {
@@ -363,14 +367,15 @@ Table assignments {
 }
 
 Table work_orders {
-  work_order_id       int         [pk, increment]
-  assignment_id       int         [not null]
-  execution_team_id   int         [note: 'FK to execution_teams (supervisor / contract company)']
-  work_order_batch_id int         [note: 'Fix 8.8: NEW, nullable FK to work_order_batches. Set when this work order is grouped with nearby ones for a single field visit (Story 3.11).']
-  work_status         work_status [not null, default: 'PENDING']
-  scheduled_date      timestamp
-  completion_deadline timestamp
-  completed_at        timestamp
+  work_order_id        int         [pk, increment]
+  assignment_id        int         [not null]
+  execution_provider_id int        [note: 'FK to execution_providers; accountable provider for this work order']
+  work_order_batch_id  int         [note: 'Fix 8.8: NEW, nullable FK to work_order_batches. Set when this work order is grouped with nearby ones for a single field visit (Story 3.11).']
+  work_status          work_status [not null, default: 'PENDING']
+  scheduled_date       timestamp
+  completion_deadline  timestamp
+  instructions         text        [note: 'Officer dispatch instructions; matches the Work Order API and LLD.']
+  completed_at         timestamp
 }
 
 // NEW (Stage-8 fix 8.8, ports 00-enums.md's WorkOrderBatch into the ERD). Backs Story
@@ -431,6 +436,7 @@ Table notifications {
 Table departments {
   department_id  int     [pk, increment]
   department_name varchar [not null]
+  description    text
   contact_number varchar
   email          varchar
 }
@@ -481,7 +487,7 @@ Table tenders {
 Table projects {
   project_id          int            [pk, increment]
   tender_id           int            [not null]
-  execution_team_id   int            [note: 'executed by']
+  execution_provider_id   int            [note: 'executed by']
   department_id       int            [note: 'supervised by']
   project_name        varchar
   status              project_status [not null, default: 'NOT_STARTED']
@@ -495,7 +501,7 @@ Table projects {
 // User hierarchy (1:1 subtypes)
 Ref: citizens.user_id - users.user_id
 Ref: department_officers.user_id - users.user_id
-Ref: execution_teams.user_id - users.user_id
+Ref: execution_providers.user_id - users.user_id
 Ref: government_analysts.user_id - users.user_id
 
 // Sessions
@@ -516,7 +522,7 @@ Ref: assignments.complaint_id > complaints.complaint_id          // assigned thr
 Ref: assignments.department_id > departments.department_id       // assigned to
 Ref: assignments.assigned_by > department_officers.user_id       // assigned by
 Ref: work_orders.assignment_id > assignments.assignment_id       // creates
-Ref: work_orders.execution_team_id > execution_teams.user_id     // assigned to (supervisor/contractor)
+Ref: work_orders.execution_provider_id > execution_providers.user_id     // assigned to accountable provider
 Ref: work_orders.work_order_batch_id > work_order_batches.batch_id // grouped in
 Ref: work_order_batches.created_by > department_officers.user_id
 
@@ -547,5 +553,5 @@ Ref: sla_policies.created_by > government_analysts.user_id
 // Out-of-core-flow
 Ref: tenders.created_by > government_analysts.user_id
 Ref: projects.tender_id > tenders.tender_id
-Ref: projects.execution_team_id > execution_teams.user_id
+Ref: projects.execution_provider_id > execution_providers.user_id
 Ref: projects.department_id > departments.department_id

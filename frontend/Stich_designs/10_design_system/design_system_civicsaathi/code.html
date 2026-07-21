@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CivicSaathi Design System</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "primary-fixed": "#dbe1ff",
+                        "tertiary-fixed-dim": "#ffb596",
+                        "on-tertiary-fixed": "#360f00",
+                        "on-secondary-fixed": "#0b1c30",
+                        "error": "#ba1a1a",
+                        "on-tertiary-fixed-variant": "#7d2d00",
+                        "primary": "#004ac6",
+                        "surface-bright": "#faf8ff",
+                        "on-tertiary": "#ffffff",
+                        "on-secondary": "#ffffff",
+                        "on-tertiary-container": "#ffede6",
+                        "secondary-fixed": "#d3e4fe",
+                        "primary-container": "#2563eb",
+                        "tertiary-container": "#bc4800",
+                        "on-background": "#191b23",
+                        "secondary": "#505f76",
+                        "error-container": "#ffdad6",
+                        "surface-container": "#ededf9",
+                        "on-secondary-container": "#54647a",
+                        "inverse-surface": "#2e3039",
+                        "surface-dim": "#d9d9e5",
+                        "surface-container-low": "#f3f3fe",
+                        "surface": "#faf8ff",
+                        "tertiary": "#943700",
+                        "surface-tint": "#0053db",
+                        "secondary-fixed-dim": "#b7c8e1",
+                        "on-primary-fixed": "#00174b",
+                        "on-primary": "#ffffff",
+                        "outline-variant": "#c3c6d7",
+                        "on-primary-fixed-variant": "#003ea8",
+                        "on-error-container": "#93000a",
+                        "on-surface": "#191b23",
+                        "on-secondary-fixed-variant": "#38485d",
+                        "surface-container-high": "#e7e7f3",
+                        "secondary-container": "#d0e1fb",
+                        "surface-container-highest": "#e1e2ed",
+                        "tertiary-fixed": "#ffdbcd",
+                        "inverse-primary": "#b4c5ff",
+                        "surface-container-lowest": "#ffffff",
+                        "outline": "#737686",
+                        "background": "#faf8ff",
+                        "primary-fixed-dim": "#b4c5ff",
+                        "on-surface-variant": "#434655",
+                        "inverse-on-surface": "#f0f0fb",
+                        "on-primary-container": "#eeefff",
+                        "surface-variant": "#e1e2ed",
+                        "on-error": "#ffffff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "xs": "4px",
+                        "unit": "8px",
+                        "margin-mobile": "16px",
+                        "lg": "24px",
+                        "margin-desktop": "48px",
+                        "md": "16px",
+                        "sm": "8px",
+                        "gutter": "16px",
+                        "xl": "32px",
+                        "max-width": "1280px"
+                    },
+                    "fontFamily": {
+                        "title-md": ["Inter"],
+                        "display": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "label-md": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "body-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "title-md": ["18px", {"lineHeight": "24px", "fontWeight": "600"}],
+                        "display": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                        "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                        "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .swatch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
+        .section-anchor { scroll-margin-top: 100px; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-background text-on-surface">
+<!-- Top Navigation Bar -->
+<header class="fixed top-0 right-0 w-[calc(100%-16rem)] flex justify-between items-center px-lg py-sm z-40 bg-white dark:bg-surface-container-highest border-b border-outline-variant dark:border-outline-variant transition-transform">
+<div class="flex items-center gap-md">
+<span class="font-headline-lg text-headline-lg font-black text-primary dark:text-primary-fixed-dim">CivicSaathi</span>
+<div class="hidden md:flex items-center gap-md ml-lg">
+<nav class="flex gap-md">
+<a class="text-primary font-bold border-b-2 border-primary pb-1 font-title-md text-title-md" href="#">Design System</a>
+<a class="text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded transition-colors font-title-md text-title-md" href="#">Components</a>
+<a class="text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded transition-colors font-title-md text-title-md" href="#">Guidelines</a>
+</nav>
+</div>
+</div>
+<div class="flex items-center gap-md">
+<button class="p-2 hover:bg-surface-container-low rounded-full scale-95 active:scale-90 transition-transform">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="p-2 hover:bg-surface-container-low rounded-full scale-95 active:scale-90 transition-transform" onclick="document.documentElement.classList.toggle('dark')">
+<span class="material-symbols-outlined">dark_mode</span>
+</button>
+<div class="flex items-center gap-sm ml-md">
+<div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="A professional headshot of a female design systems lead with a friendly expression, soft studio lighting, high resolution, minimalist grey background, wearing business casual attire, 8k quality, cinematic photography." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC1c33b_nqOFJFeDhb97j4p_iRxjxcoUookS2rCZ0ujuAs4x-70NDHgz1kcpixVAogMlEPA6QAU1BtTmawselM6_C9bVpyBxFddEWrJcdwNyA74H_OGnV2QfcxDfHkzKe6ugEVVUSkcyQcKhxk9FJwR0oOaIXnzn9U52vs78FZh4LMxPHdFDkQB-xFCvMgRbCDj4TdMGQ866gHy4PGsKZ5PEX8Dw4XPKlypXmPxUNvoG2q_OSXGZ0cNyWfX9TF8GUnETHTIg7X6WU5L"/>
+</div>
+</div>
+</div>
+</header>
+<!-- Side Navigation -->
+<aside class="fixed left-0 top-0 h-full flex flex-col h-screen w-64 border-r border-outline-variant dark:border-outline-variant bg-surface dark:bg-inverse-surface z-50">
+<div class="p-lg flex flex-col gap-xs">
+<span class="font-headline-lg text-headline-lg font-bold text-primary dark:text-inverse-primary">CivicSaathi</span>
+<span class="font-label-md text-label-md text-on-surface-variant opacity-70">City Governance</span>
+</div>
+<nav class="flex-1 px-sm overflow-y-auto mt-md">
+<div class="space-y-1">
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-primary dark:text-inverse-primary font-bold border-r-4 border-primary bg-surface-container-low font-label-md text-label-md transition-colors duration-200" href="#colors">
+<span class="material-symbols-outlined">palette</span> Color Palette
+                </a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors duration-200" href="#typography">
+<span class="material-symbols-outlined">title</span> Typography
+                </a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors duration-200" href="#badges">
+<span class="material-symbols-outlined">label</span> Status Badges
+                </a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors duration-200" href="#priority">
+<span class="material-symbols-outlined">priority_high</span> Priorities
+                </a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors duration-200" href="#buttons">
+<span class="material-symbols-outlined">smart_button</span> Buttons
+                </a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors duration-200" href="#inputs">
+<span class="material-symbols-outlined">input</span> Input Fields
+                </a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors duration-200" href="#cards">
+<span class="material-symbols-outlined">credit_card</span> Card Examples
+                </a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors duration-200" href="#data">
+<span class="material-symbols-outlined">table_chart</span> Data Tables
+                </a>
+<a class="flex items-center gap-md px-md py-sm rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container dark:hover:bg-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors duration-200" href="#spacing">
+<span class="material-symbols-outlined">straighten</span> Spacing Scale
+                </a>
+</div>
+</nav>
+<div class="p-md mt-auto border-t border-outline-variant">
+<div class="flex items-center gap-md">
+<div class="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center">
+<span class="material-symbols-outlined text-primary">person</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md font-bold">Admin User</span>
+<span class="text-[10px] text-on-surface-variant">Systems Architect</span>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Content Canvas -->
+<main class="ml-64 mt-16 p-lg max-w-max-width mx-auto">
+<div class="mb-xl">
+<h1 class="font-display text-display text-on-surface mb-xs">Design System Core</h1>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-2xl">A comprehensive guide to the CivicSaathi visual language. Built for administrative efficiency and civic clarity.</p>
+</div>
+<!-- Section: Color Palette -->
+<section class="section-anchor mb-32" id="colors">
+<div class="flex items-center gap-sm mb-lg">
+<span class="material-symbols-outlined text-primary">palette</span>
+<h2 class="font-headline-lg text-headline-lg">Color Palette</h2>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-md">
+<!-- Primary -->
+<div class="flex flex-col gap-sm">
+<div class="h-24 bg-primary rounded-xl flex items-end p-md"><span class="text-on-primary font-label-md text-label-md">Primary</span></div>
+<div class="h-12 bg-primary-container rounded-lg flex items-center px-md justify-between">
+<span class="text-on-primary-container font-label-md text-label-md">Container</span>
+<span class="text-on-primary-container opacity-60 text-[10px]">#2563EB</span>
+</div>
+<div class="h-12 bg-primary-fixed rounded-lg flex items-center px-md justify-between">
+<span class="text-on-primary-fixed font-label-md text-label-md">Fixed</span>
+</div>
+</div>
+<!-- Secondary -->
+<div class="flex flex-col gap-sm">
+<div class="h-24 bg-secondary rounded-xl flex items-end p-md"><span class="text-on-secondary font-label-md text-label-md">Secondary</span></div>
+<div class="h-12 bg-secondary-container rounded-lg flex items-center px-md justify-between">
+<span class="text-on-secondary-container font-label-md text-label-md">Container</span>
+</div>
+<div class="h-12 bg-secondary-fixed rounded-lg flex items-center px-md justify-between">
+<span class="text-on-secondary-fixed font-label-md text-label-md">Fixed</span>
+</div>
+</div>
+<!-- Tertiary -->
+<div class="flex flex-col gap-sm">
+<div class="h-24 bg-tertiary rounded-xl flex items-end p-md"><span class="text-on-tertiary font-label-md text-label-md">Tertiary</span></div>
+<div class="h-12 bg-tertiary-container rounded-lg flex items-center px-md justify-between">
+<span class="text-on-tertiary-container font-label-md text-label-md">Container</span>
+</div>
+<div class="h-12 bg-tertiary-fixed rounded-lg flex items-center px-md justify-between">
+<span class="text-on-tertiary-fixed font-label-md text-label-md">Fixed</span>
+</div>
+</div>
+<!-- Error -->
+<div class="flex flex-col gap-sm">
+<div class="h-24 bg-error rounded-xl flex items-end p-md"><span class="text-on-error font-label-md text-label-md">Error</span></div>
+<div class="h-12 bg-error-container rounded-lg flex items-center px-md justify-between">
+<span class="text-on-error-container font-label-md text-label-md">Container</span>
+</div>
+<div class="h-12 bg-outline rounded-lg flex items-center px-md justify-between">
+<span class="text-surface font-label-md text-label-md">Outline</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Section: Typography -->
+<section class="section-anchor mb-32" id="typography">
+<div class="flex items-center gap-sm mb-lg">
+<span class="material-symbols-outlined text-primary">title</span>
+<h2 class="font-headline-lg text-headline-lg">Typography Scale</h2>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+<table class="w-full text-left">
+<thead class="bg-surface-container text-on-surface-variant font-label-md text-label-md">
+<tr>
+<th class="px-lg py-md">Token</th>
+<th class="px-lg py-md">Example</th>
+<th class="px-lg py-md">Attributes</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant">
+<tr>
+<td class="px-lg py-lg font-label-md text-label-md text-primary">display</td>
+<td class="px-lg py-lg font-display text-display">City Services Portal</td>
+<td class="px-lg py-lg text-on-surface-variant font-body-sm text-body-sm">36px / 44px / Bold</td>
+</tr>
+<tr>
+<td class="px-lg py-md font-label-md text-label-md text-primary">headline-lg</td>
+<td class="px-lg py-md font-headline-lg text-headline-lg">Citizen Engagement</td>
+<td class="px-lg py-md text-on-surface-variant font-body-sm text-body-sm">28px / 36px / Semi-Bold</td>
+</tr>
+<tr>
+<td class="px-lg py-md font-label-md text-label-md text-primary">title-md</td>
+<td class="px-lg py-md font-title-md text-title-md">Report an Issue</td>
+<td class="px-lg py-md text-on-surface-variant font-body-sm text-body-sm">18px / 24px / Semi-Bold</td>
+</tr>
+<tr>
+<td class="px-lg py-md font-label-md text-label-md text-primary">body-md</td>
+<td class="px-lg py-md font-body-md text-body-md">CivicSaathi is a platform for urban governance and citizen management.</td>
+<td class="px-lg py-md text-on-surface-variant font-body-sm text-body-sm">16px / 24px / Regular</td>
+</tr>
+<tr>
+<td class="px-lg py-md font-label-md text-label-md text-primary">body-sm</td>
+<td class="px-lg py-md font-body-sm text-body-sm">Supporting subtext and minor information descriptions.</td>
+<td class="px-lg py-md text-on-surface-variant font-body-sm text-body-sm">14px / 20px / Regular</td>
+</tr>
+<tr>
+<td class="px-lg py-md font-label-md text-label-md text-primary">label-md</td>
+<td class="px-lg py-md font-label-md text-label-md uppercase tracking-wider">Active State</td>
+<td class="px-lg py-md text-on-surface-variant font-body-sm text-body-sm">12px / 16px / Semi-Bold</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- Section: Status Badges -->
+<section class="section-anchor mb-32" id="badges">
+<div class="flex items-center gap-sm mb-lg">
+<span class="material-symbols-outlined text-primary">label</span>
+<h2 class="font-headline-lg text-headline-lg">Status Badges (10 Variants)</h2>
+</div>
+<div class="grid grid-cols-2 md:grid-cols-5 gap-md">
+<div class="flex flex-col items-center gap-sm p-md bg-white border border-outline-variant rounded-xl">
+<span class="px-3 py-1 bg-primary/10 text-primary font-label-md text-label-md rounded-full">New</span>
+<span class="text-[10px] text-on-surface-variant">Primary / 10%</span>
+</div>
+<div class="flex flex-col items-center gap-sm p-md bg-white border border-outline-variant rounded-xl">
+<span class="px-3 py-1 bg-secondary/10 text-secondary font-label-md text-label-md rounded-full">In Progress</span>
+<span class="text-[10px] text-on-surface-variant">Secondary / 10%</span>
+</div>
+<div class="flex flex-col items-center gap-sm p-md bg-white border border-outline-variant rounded-xl">
+<span class="px-3 py-1 bg-green-500/10 text-green-700 font-label-md text-label-md rounded-full">Resolved</span>
+<span class="text-[10px] text-on-surface-variant">Success / 10%</span>
+</div>
+<div class="flex flex-col items-center gap-sm p-md bg-white border border-outline-variant rounded-xl">
+<span class="px-3 py-1 bg-error/10 text-error font-label-md text-label-md rounded-full">Critical</span>
+<span class="text-[10px] text-on-surface-variant">Error / 10%</span>
+</div>
+<div class="flex flex-col items-center gap-sm p-md bg-white border border-outline-variant rounded-xl">
+<span class="px-3 py-1 bg-orange-500/10 text-orange-700 font-label-md text-label-md rounded-full">Pending</span>
+<span class="text-[10px] text-on-surface-variant">Warning / 10%</span>
+</div>
+<div class="flex flex-col items-center gap-sm p-md bg-white border border-outline-variant rounded-xl">
+<span class="px-3 py-1 bg-slate-100 text-slate-500 font-label-md text-label-md rounded-full">Archived</span>
+<span class="text-[10px] text-on-surface-variant">Neutral / Gray</span>
+</div>
+<div class="flex flex-col items-center gap-sm p-md bg-white border border-outline-variant rounded-xl">
+<span class="px-3 py-1 bg-tertiary/10 text-tertiary font-label-md text-label-md rounded-full">Escalated</span>
+<span class="text-[10px] text-on-surface-variant">Tertiary / 10%</span>
+</div>
+<div class="flex flex-col items-center gap-sm p-md bg-white border border-outline-variant rounded-xl">
+<span class="px-3 py-1 bg-primary text-on-primary font-label-md text-label-md rounded-full">Assigned</span>
+<span class="text-[10px] text-on-surface-variant">Solid Primary</span>
+</div>
+<div class="flex flex-col items-center gap-sm p-md bg-white border border-outline-variant rounded-xl">
+<span class="px-3 py-1 border border-outline text-on-surface-variant font-label-md text-label-md rounded-full">Draft</span>
+<span class="text-[10px] text-on-surface-variant">Outlined</span>
+</div>
+<div class="flex flex-col items-center gap-sm p-md bg-white border border-outline-variant rounded-xl">
+<span class="px-3 py-1 bg-surface-container-highest text-on-surface font-label-md text-label-md rounded-full">Hold</span>
+<span class="text-[10px] text-on-surface-variant">Surface Mix</span>
+</div>
+</div>
+</section>
+<!-- Section: Priority Indicators -->
+<section class="section-anchor mb-32" id="priority">
+<div class="flex items-center gap-sm mb-lg">
+<span class="material-symbols-outlined text-primary">priority_high</span>
+<h2 class="font-headline-lg text-headline-lg">Priority Indicators</h2>
+</div>
+<div class="flex flex-wrap gap-lg">
+<div class="flex items-center gap-sm font-label-md text-label-md">
+<div class="w-3 h-3 rounded-full bg-error"></div>
+<span class="text-on-surface">P0 - Critical</span>
+</div>
+<div class="flex items-center gap-sm font-label-md text-label-md">
+<div class="w-3 h-3 rounded-full bg-orange-500"></div>
+<span class="text-on-surface">P1 - High</span>
+</div>
+<div class="flex items-center gap-sm font-label-md text-label-md">
+<div class="w-3 h-3 rounded-full bg-primary"></div>
+<span class="text-on-surface">P2 - Medium</span>
+</div>
+<div class="flex items-center gap-sm font-label-md text-label-md">
+<div class="w-3 h-3 rounded-full bg-secondary"></div>
+<span class="text-on-surface">P3 - Low</span>
+</div>
+<div class="flex items-center gap-sm font-label-md text-label-md">
+<div class="w-3 h-3 rounded-full bg-outline-variant"></div>
+<span class="text-on-surface">P4 - Minimal</span>
+</div>
+</div>
+</section>
+<!-- Section: Buttons -->
+<section class="section-anchor mb-32" id="buttons">
+<div class="flex items-center gap-sm mb-lg">
+<span class="material-symbols-outlined text-primary">smart_button</span>
+<h2 class="font-headline-lg text-headline-lg">Button States</h2>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-xl">
+<!-- Primary Column -->
+<div class="space-y-md">
+<h4 class="font-label-md text-label-md text-on-surface-variant uppercase">Primary</h4>
+<button class="w-full px-lg py-md bg-primary text-on-primary rounded-lg font-title-md text-title-md hover:bg-primary-container transition-colors shadow-sm">Default</button>
+<button class="w-full px-lg py-md bg-primary-container text-on-primary-container rounded-lg font-title-md text-title-md shadow-md">Hover / Active</button>
+<button class="w-full px-lg py-md bg-primary/40 text-on-primary/60 rounded-lg font-title-md text-title-md cursor-not-allowed" disabled="">Disabled</button>
+</div>
+<!-- Secondary Column -->
+<div class="space-y-md">
+<h4 class="font-label-md text-label-md text-on-surface-variant uppercase">Secondary</h4>
+<button class="w-full px-lg py-md bg-white border border-outline text-secondary rounded-lg font-title-md text-title-md hover:bg-surface-container-low transition-colors">Default</button>
+<button class="w-full px-lg py-md bg-secondary-container text-on-secondary-container border border-secondary-container rounded-lg font-title-md text-title-md">Active</button>
+<button class="w-full px-lg py-md bg-white border border-outline-variant text-outline-variant rounded-lg font-title-md text-title-md cursor-not-allowed" disabled="">Disabled</button>
+</div>
+<!-- Icon Buttons -->
+<div class="space-y-md">
+<h4 class="font-label-md text-label-md text-on-surface-variant uppercase">Icon Combined</h4>
+<button class="flex items-center justify-center gap-sm w-full px-lg py-md bg-tertiary text-on-tertiary rounded-lg font-title-md text-title-md hover:opacity-90 transition-opacity">
+<span class="material-symbols-outlined">add</span> Create New
+                    </button>
+<div class="flex gap-md">
+<button class="p-md bg-surface-container-high rounded-xl hover:bg-surface-container-highest transition-colors">
+<span class="material-symbols-outlined text-primary">edit</span>
+</button>
+<button class="p-md bg-error-container text-on-error-container rounded-xl hover:opacity-80 transition-opacity">
+<span class="material-symbols-outlined">delete</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Section: Inputs -->
+<section class="section-anchor mb-32" id="inputs">
+<div class="flex items-center gap-sm mb-lg">
+<span class="material-symbols-outlined text-primary">input</span>
+<h2 class="font-headline-lg text-headline-lg">Input Field States</h2>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-xl">
+<div class="space-y-lg">
+<div class="flex flex-col gap-xs">
+<label class="font-label-md text-label-md text-on-surface">Email Address</label>
+<input class="w-full px-md py-sm rounded-lg border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all font-body-md text-body-md" placeholder="john.doe@example.com" type="text"/>
+<span class="text-[11px] text-on-surface-variant">Default state</span>
+</div>
+<div class="flex flex-col gap-xs">
+<label class="font-label-md text-label-md text-on-surface">Organization Name</label>
+<input class="w-full px-md py-sm rounded-lg border-2 border-primary outline-none font-body-md text-body-md" type="text" value="City Municipal Corp"/>
+<span class="text-[11px] text-primary">Focused / Active state</span>
+</div>
+</div>
+<div class="space-y-lg">
+<div class="flex flex-col gap-xs">
+<label class="font-label-md text-label-md text-error">Critical Error</label>
+<input class="w-full px-md py-sm rounded-lg border border-error bg-error-container/20 outline-none font-body-md text-body-md text-error" type="text" value="invalid_token_404"/>
+<span class="text-[11px] text-error">Required field missing</span>
+</div>
+<div class="flex flex-col gap-xs">
+<label class="font-label-md text-label-md text-on-surface-variant/50">Admin Only Field</label>
+<input class="w-full px-md py-sm rounded-lg border border-outline-variant bg-surface-container-low cursor-not-allowed font-body-md text-body-md text-on-surface-variant opacity-50" disabled="" type="text" value="SYSTEM_ROOT_ADMIN"/>
+<span class="text-[11px] text-on-surface-variant/50">Disabled state</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Section: Cards -->
+<section class="section-anchor mb-32" id="cards">
+<div class="flex items-center gap-sm mb-lg">
+<span class="material-symbols-outlined text-primary">credit_card</span>
+<h2 class="font-headline-lg text-headline-lg">Card Examples</h2>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-lg">
+<!-- Data Card -->
+<div class="bg-white border border-outline-variant rounded-xl p-lg flex flex-col gap-md transition-shadow hover:shadow-md cursor-pointer">
+<div class="flex justify-between items-start">
+<div class="p-sm bg-primary-fixed rounded-lg">
+<span class="material-symbols-outlined text-primary">analytics</span>
+</div>
+<span class="material-symbols-outlined text-outline-variant">more_vert</span>
+</div>
+<div>
+<h4 class="font-title-md text-title-md text-on-surface">Total Complaints</h4>
+<p class="font-display text-display text-primary mt-xs">1,284</p>
+</div>
+<div class="flex items-center gap-sm">
+<span class="material-symbols-outlined text-green-500 text-sm">trending_up</span>
+<span class="text-green-600 font-label-md text-label-md">+12% from last month</span>
+</div>
+</div>
+<!-- Interactive Action Card -->
+<div class="bg-surface-container-low border border-outline-variant rounded-xl p-lg flex flex-col gap-md group hover:bg-white transition-all duration-300">
+<div class="h-32 rounded-lg bg-surface-container-highest overflow-hidden relative">
+<img class="w-full h-full object-cover" data-alt="A clean, minimalist 3D rendering of a city map with subtle blue and grey buildings on a pristine white background. High-key lighting, soft shadows, isometric perspective, professional architectural visualization style, 8k resolution." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDkfWX4E2XMMFwCg-H3ul1poHrQ4mRubt2halBTJud1omluQ1m06pQjX5vJLNOSl59WgPXfcTZlFVsaUNFmI9tRt3qHOEemEV2YDEOdUs_2usa-RcLsQZD6Dnk_wrIWxIjAy_E7fyfhPWfQDeqpdxauDjH66Uq8HCqjePKtDk-5q1lG_KV5bOzMoACA88ASThhPu-ScAKHkjGwsrqw98i-Wzq140ceZZ3tHZVuvwxd1xq6WElilZGM1YRfyZ-9YDt7qldFG8Yh431-b"/>
+<div class="absolute top-2 right-2 px-2 py-1 bg-white/90 backdrop-blur-md rounded-full font-label-md text-label-md text-on-surface">Live Feed</div>
+</div>
+<div>
+<h4 class="font-title-md text-title-md">Road Maintenance</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-xs line-clamp-2">Regular paving and repair schedule for Zone 4 infrastructure improvement projects.</p>
+</div>
+<button class="w-full py-sm bg-white border border-outline-variant rounded-lg font-label-md text-label-md text-on-surface group-hover:bg-primary group-hover:text-on-primary transition-colors">View Details</button>
+</div>
+<!-- Profile / Bento Card -->
+<div class="bg-white border border-outline-variant rounded-xl p-lg flex flex-col gap-lg">
+<div class="flex items-center gap-md">
+<div class="w-14 h-14 rounded-full bg-secondary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-secondary scale-125">account_circle</span>
+</div>
+<div>
+<h4 class="font-title-md text-title-md">Sarah Chen</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Public Relations Officer</p>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-sm">
+<div class="p-sm bg-surface-container rounded-lg">
+<span class="block font-label-md text-label-md text-on-surface-variant">Status</span>
+<span class="font-title-md text-title-md text-green-600">Active</span>
+</div>
+<div class="p-sm bg-surface-container rounded-lg">
+<span class="block font-label-md text-label-md text-on-surface-variant">Dept</span>
+<span class="font-title-md text-title-md text-on-surface">HQ</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Section: Data Table -->
+<section class="section-anchor mb-32" id="data">
+<div class="flex items-center gap-sm mb-lg">
+<span class="material-symbols-outlined text-primary">table_chart</span>
+<h2 class="font-headline-lg text-headline-lg">Sample Data Table</h2>
+</div>
+<div class="bg-white border border-outline-variant rounded-xl overflow-hidden">
+<div class="px-lg py-md border-b border-outline-variant flex justify-between items-center bg-surface-container-lowest">
+<h3 class="font-title-md text-title-md">Recent Complaints</h3>
+<div class="flex gap-md">
+<div class="relative">
+<span class="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-outline text-sm">search</span>
+<input class="pl-8 pr-4 py-1 text-sm border border-outline-variant rounded-full focus:outline-none focus:ring-2 focus:ring-primary/20" placeholder="Filter..." type="text"/>
+</div>
+<button class="p-1 hover:bg-surface-container rounded transition-colors"><span class="material-symbols-outlined text-outline">tune</span></button>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left">
+<thead class="bg-surface-container/50 text-on-surface-variant font-label-md text-label-md uppercase tracking-wide">
+<tr>
+<th class="px-lg py-md">ID</th>
+<th class="px-lg py-md">Requester</th>
+<th class="px-lg py-md">Category</th>
+<th class="px-lg py-md">Priority</th>
+<th class="px-lg py-md">Status</th>
+<th class="px-lg py-md text-right">Action</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant font-body-sm text-body-sm">
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="px-lg py-md font-label-md text-label-md">#SR-9204</td>
+<td class="px-lg py-md flex items-center gap-sm">
+<div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center text-[10px] font-bold">MK</div>
+<span>Marcus Knight</span>
+</td>
+<td class="px-lg py-md text-on-surface-variant">Sanitation</td>
+<td class="px-lg py-md">
+<div class="flex items-center gap-sm"><div class="w-2 h-2 rounded-full bg-error"></div>Critical</div>
+</td>
+<td class="px-lg py-md">
+<span class="px-2 py-0.5 bg-primary/10 text-primary rounded-full text-[11px] font-bold">New</span>
+</td>
+<td class="px-lg py-md text-right">
+<button class="text-primary hover:underline font-label-md text-label-md">Review</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="px-lg py-md font-label-md text-label-md">#SR-9205</td>
+<td class="px-lg py-md flex items-center gap-sm">
+<div class="w-8 h-8 rounded-full bg-secondary-fixed flex items-center justify-center text-[10px] font-bold">AL</div>
+<span>Anita Lee</span>
+</td>
+<td class="px-lg py-md text-on-surface-variant">Street Lights</td>
+<td class="px-lg py-md">
+<div class="flex items-center gap-sm"><div class="w-2 h-2 rounded-full bg-orange-500"></div>High</div>
+</td>
+<td class="px-lg py-md">
+<span class="px-2 py-0.5 bg-secondary/10 text-secondary rounded-full text-[11px] font-bold">In Progress</span>
+</td>
+<td class="px-lg py-md text-right">
+<button class="text-primary hover:underline font-label-md text-label-md">Review</button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="px-lg py-md font-label-md text-label-md">#SR-9206</td>
+<td class="px-lg py-md flex items-center gap-sm">
+<div class="w-8 h-8 rounded-full bg-tertiary-fixed flex items-center justify-center text-[10px] font-bold">JP</div>
+<span>James Park</span>
+</td>
+<td class="px-lg py-md text-on-surface-variant">Water Supply</td>
+<td class="px-lg py-md">
+<div class="flex items-center gap-sm"><div class="w-2 h-2 rounded-full bg-primary"></div>Medium</div>
+</td>
+<td class="px-lg py-md">
+<span class="px-2 py-0.5 bg-green-500/10 text-green-700 rounded-full text-[11px] font-bold">Resolved</span>
+</td>
+<td class="px-lg py-md text-right">
+<button class="text-primary hover:underline font-label-md text-label-md">Review</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<!-- Section: Spacing Scale -->
+<section class="section-anchor mb-32" id="spacing">
+<div class="flex items-center gap-sm mb-lg">
+<span class="material-symbols-outlined text-primary">straighten</span>
+<h2 class="font-headline-lg text-headline-lg">Spacing Scale</h2>
+</div>
+<div class="space-y-lg">
+<div class="flex items-center gap-lg">
+<div class="w-16 text-right font-label-md text-label-md text-on-surface-variant">xs</div>
+<div class="h-6 w-[4px] bg-primary rounded-sm"></div>
+<div class="font-body-sm text-body-sm text-on-surface">4px - Ultra-dense content</div>
+</div>
+<div class="flex items-center gap-lg">
+<div class="w-16 text-right font-label-md text-label-md text-on-surface-variant">sm / unit</div>
+<div class="h-6 w-[8px] bg-primary rounded-sm"></div>
+<div class="font-body-sm text-body-sm text-on-surface">8px - Base rhythmic unit</div>
+</div>
+<div class="flex items-center gap-lg">
+<div class="w-16 text-right font-label-md text-label-md text-on-surface-variant">md / gutter</div>
+<div class="h-6 w-[16px] bg-primary rounded-sm"></div>
+<div class="font-body-sm text-body-sm text-on-surface">16px - Default padding / grid gutter</div>
+</div>
+<div class="flex items-center gap-lg">
+<div class="w-16 text-right font-label-md text-label-md text-on-surface-variant">lg</div>
+<div class="h-6 w-[24px] bg-primary rounded-sm"></div>
+<div class="font-body-sm text-body-sm text-on-surface">24px - Section whitespace</div>
+</div>
+<div class="flex items-center gap-lg">
+<div class="w-16 text-right font-label-md text-label-md text-on-surface-variant">xl</div>
+<div class="h-6 w-[32px] bg-primary rounded-sm"></div>
+<div class="font-body-sm text-body-sm text-on-surface">32px - Major layout breathing room</div>
+</div>
+</div>
+</section>
+<!-- Footer -->
+<footer class="mt-32 pt-lg border-t border-outline-variant flex justify-between items-center">
+<span class="font-label-md text-label-md text-on-surface-variant">© 2024 CivicSaathi Systems. Version 2.1.0-stable</span>
+<div class="flex gap-lg">
+<a class="font-label-md text-label-md text-primary hover:underline" href="#">Documentation</a>
+<a class="font-label-md text-label-md text-primary hover:underline" href="#">GitHub</a>
+<a class="font-label-md text-label-md text-primary hover:underline" href="#">Support</a>
+</div>
+</footer>
+</main>
+<script>
+        // Smooth scrolling for navigation anchors
+        document.querySelectorAll('aside nav a').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const targetId = this.getAttribute('href');
+                const targetElement = document.querySelector(targetId);
+                
+                // Update active state styling
+                document.querySelectorAll('aside nav a').forEach(link => {
+                    link.classList.remove('text-primary', 'dark:text-inverse-primary', 'font-bold', 'border-r-4', 'border-primary', 'bg-surface-container-low');
+                    link.classList.add('text-on-surface-variant', 'dark:text-surface-variant');
+                });
+                this.classList.add('text-primary', 'dark:text-inverse-primary', 'font-bold', 'border-r-4', 'border-primary', 'bg-surface-container-low');
+                this.classList.remove('text-on-surface-variant', 'dark:text-surface-variant');
+                
+                window.scrollTo({
+                    top: targetElement.offsetTop - 100,
+                    behavior: 'smooth'
+                });
+            });
+        });
+
+        // Sticky header transition on scroll
+        const header = document.querySelector('header');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 20) {
+                header.classList.add('shadow-md', 'bg-white/90', 'backdrop-blur-md');
+            } else {
+                header.classList.remove('shadow-md', 'bg-white/90', 'backdrop-blur-md');
+            }
+        });
+    </script>
+</body></html>

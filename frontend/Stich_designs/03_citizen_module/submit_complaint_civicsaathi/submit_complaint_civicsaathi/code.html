@@ -1,0 +1,500 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Submit Grievance | CivicSaathi</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "tertiary": "#943700",
+                        "surface-tint": "#0053db",
+                        "error": "#ba1a1a",
+                        "secondary": "#505f76",
+                        "tertiary-fixed-dim": "#ffb596",
+                        "surface-container": "#ededf9",
+                        "on-secondary": "#ffffff",
+                        "primary-container": "#2563eb",
+                        "surface-container-lowest": "#ffffff",
+                        "on-surface": "#191b23",
+                        "secondary-fixed": "#d3e4fe",
+                        "tertiary-fixed": "#ffdbcd",
+                        "primary-fixed": "#dbe1ff",
+                        "surface-container-highest": "#e1e2ed",
+                        "primary": "#004ac6",
+                        "on-primary": "#ffffff",
+                        "on-secondary-fixed": "#0b1c30",
+                        "outline-variant": "#c3c6d7",
+                        "on-primary-container": "#eeefff",
+                        "primary-fixed-dim": "#b4c5ff",
+                        "surface-variant": "#e1e2ed",
+                        "error-container": "#ffdad6",
+                        "on-background": "#191b23",
+                        "on-tertiary-fixed-variant": "#7d2d00",
+                        "on-secondary-fixed-variant": "#38485d",
+                        "on-tertiary-fixed": "#360f00",
+                        "surface-container-high": "#e7e7f3",
+                        "surface-bright": "#faf8ff",
+                        "secondary-container": "#d0e1fb",
+                        "inverse-surface": "#2e3039",
+                        "on-surface-variant": "#434655",
+                        "outline": "#737686",
+                        "surface-container-low": "#f3f3fe",
+                        "on-tertiary": "#ffffff",
+                        "on-error": "#ffffff",
+                        "on-error-container": "#93000a",
+                        "inverse-primary": "#b4c5ff",
+                        "background": "#faf8ff",
+                        "inverse-on-surface": "#f0f0fb",
+                        "surface": "#faf8ff",
+                        "on-tertiary-container": "#ffede6",
+                        "secondary-fixed-dim": "#b7c8e1",
+                        "tertiary-container": "#bc4800",
+                        "on-primary-fixed-variant": "#003ea8",
+                        "on-secondary-container": "#54647a",
+                        "surface-dim": "#d9d9e5",
+                        "on-primary-fixed": "#00174b"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "max-width": "1280px",
+                        "sm": "8px",
+                        "lg": "24px",
+                        "margin-desktop": "48px",
+                        "gutter": "16px",
+                        "margin-mobile": "16px",
+                        "xs": "4px",
+                        "md": "16px",
+                        "xl": "32px",
+                        "unit": "8px"
+                    },
+                    "fontFamily": {
+                        "headline-lg": ["Inter"],
+                        "display": ["Inter"],
+                        "label-md": ["Inter"],
+                        "body-md": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "title-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "display": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                        "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "title-md": ["18px", {"lineHeight": "24px", "fontWeight": "600"}]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .step-transition { transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        .wizard-step.hidden { display: none; opacity: 0; transform: translateY(10px); }
+        .wizard-step.active { display: block; opacity: 1; transform: translateY(0); }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body-md min-h-screen">
+<!-- TopNavBar Mapping -->
+<header class="fixed top-0 right-0 w-full md:w-[calc(100%-16rem)] flex justify-between items-center px-lg py-sm z-40 bg-white border-b border-outline-variant">
+<div class="flex items-center gap-md">
+<span class="md:hidden material-symbols-outlined text-primary cursor-pointer">menu</span>
+<h1 class="font-headline-lg text-headline-lg font-black text-primary">CivicSaathi</h1>
+</div>
+<div class="flex items-center gap-lg">
+<div class="hidden md:flex items-center bg-surface-container-low px-md py-xs rounded-full border border-outline-variant">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-body-sm w-48" placeholder="Search services..." type="text">
+</div>
+<div class="flex items-center gap-md">
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-colors">notifications</span>
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-colors">dark_mode</span>
+<div class="flex items-center gap-xs cursor-pointer group">
+<div class="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center overflow-hidden border border-primary/20">
+<img class="w-full h-full object-cover" data-alt="A professional headshot of a middle-aged municipal officer in a clean, modern office setting. The lighting is soft and natural, emphasizing a trustworthy and helpful persona. The background features subtle civic branding and a blurred city map. High-key modern aesthetic with blue and white tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA60n5CVnu_6QjFmTnmuLIH2cqf_Ma8JaXK79JwhUSrfOOzF9NEcATiyjyHHAaZZc1YgJc9Rs0M09RYM1lJHrexSh1F-6pxk2qQDnrUAv5wbzfp-Dw6JSmq7GL9YPqF_VvSh0nCU9OLya4kM6RBog1TKcsd-NwTWmF_RMe3bK-VC_xBL7grePfE5uBZOF190nRDUd6-nCZF3JyWhOsditokqIVOnHXfwKByrDibmjbmyK5AG16mxxsLClN0YfZOXemnkQPEWmGPWRoa">
+</div>
+<span class="font-label-md text-label-md text-on-surface-variant group-hover:text-primary">Profile</span>
+</div>
+</div>
+</div>
+</header>
+<!-- SideNavBar Mapping -->
+<aside class="hidden md:flex fixed left-0 top-0 h-full w-64 flex-col bg-surface border-r border-outline-variant z-50">
+<div class="p-lg">
+<div class="flex flex-col gap-xs mb-xl">
+<h2 class="font-headline-lg text-headline-lg font-bold text-primary">CivicSaathi</h2>
+<p class="text-on-surface-variant font-label-md text-[10px] uppercase tracking-widest">City Governance</p>
+</div>
+<nav class="flex flex-col gap-xs">
+<a class="flex items-center gap-md p-md rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-md p-md rounded-lg text-primary font-bold border-r-4 border-primary bg-surface-container-low" href="#">
+<span class="material-symbols-outlined">description</span>
+<span class="font-label-md">Complaints</span>
+</a>
+<a class="flex items-center gap-md p-md rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors" href="#">
+<span class="material-symbols-outlined">assignment</span>
+<span class="font-label-md">Assignments</span>
+</a>
+<a class="flex items-center gap-md p-md rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors" href="#">
+<span class="material-symbols-outlined">engineering</span>
+<span class="font-label-md">Work Orders</span>
+</a>
+<a class="flex items-center gap-md p-md rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors" href="#">
+<span class="material-symbols-outlined">analytics</span>
+<span class="font-label-md">Analytics</span>
+</a>
+<a class="flex items-center gap-md p-md rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors" href="#">
+<span class="material-symbols-outlined">assessment</span>
+<span class="font-label-md">Reports</span>
+</a>
+</nav>
+</div>
+<div class="mt-auto p-lg border-t border-outline-variant">
+<a class="flex items-center gap-md p-md rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors" href="#">
+<span class="material-symbols-outlined">person</span>
+<span class="font-label-md">Profile</span>
+</a>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="pt-24 pb-12 md:pl-64 px-mobile md:px-margin-desktop min-h-screen">
+<div class="max-w-4xl mx-auto">
+<!-- Header Section -->
+<div class="mb-xl">
+<h2 class="font-display text-display text-primary mb-xs">Submit Grievance</h2>
+<p class="text-on-surface-variant font-body-md">Your contribution helps us build a better city. Please provide accurate details for faster resolution.</p>
+</div>
+<!-- Wizard Progress Tracker -->
+<div class="mb-xl flex items-center justify-between relative px-md">
+<div class="absolute top-1/2 left-0 w-full h-[2px] bg-surface-container-highest -z-10 -translate-y-1/2"></div>
+<div class="absolute top-1/2 left-0 w-0 h-[2px] bg-primary -z-10 -translate-y-1/2 transition-all duration-500" id="line-progress"></div>
+<div class="flex flex-col items-center gap-xs">
+<div class="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center font-bold ring-4 ring-background border-2 border-primary transition-all duration-300" id="step-dot-1">1</div>
+<span class="font-label-md text-primary" id="step-label-1">Category</span>
+</div>
+<div class="flex flex-col items-center gap-xs">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-bold ring-4 ring-background border-2 border-transparent transition-all duration-300" id="step-dot-2">2</div>
+<span class="font-label-md text-on-surface-variant" id="step-label-2">Details</span>
+</div>
+<div class="flex flex-col items-center gap-xs">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-bold ring-4 ring-background border-2 border-transparent transition-all duration-300" id="step-dot-3">3</div>
+<span class="font-label-md text-on-surface-variant" id="step-label-3">Location</span>
+</div>
+<div class="flex flex-col items-center gap-xs">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-bold ring-4 ring-background border-2 border-transparent transition-all duration-300" id="step-dot-4">4</div>
+<span class="font-label-md text-on-surface-variant" id="step-label-4">Confirm</span>
+</div>
+</div>
+<!-- Wizard Form -->
+<form class="relative" id="grievanceForm">
+<!-- Step 1: Category Selection -->
+<div class="wizard-step active glass-panel border border-outline-variant rounded-xl p-lg space-y-lg shadow-sm" data-step="1">
+<h3 class="font-title-md text-title-md text-on-surface flex items-center gap-sm">
+<span class="material-symbols-outlined text-primary">category</span>
+                        What type of issue is this?
+                    </h3>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-md">
+<label class="relative group cursor-pointer">
+<input class="peer sr-only" name="category" type="radio" value="waste">
+<div class="p-lg border border-outline-variant rounded-lg transition-all group-hover:bg-surface-container-low peer-checked:border-primary peer-checked:bg-primary-fixed/20">
+<div class="flex items-center gap-md">
+<div class="w-12 h-12 rounded-full bg-surface-container-high flex items-center justify-center text-primary transition-transform group-hover:scale-110">
+<span class="material-symbols-outlined text-[32px]">delete</span>
+</div>
+<div>
+<p class="font-title-md text-on-surface">Waste Management</p>
+<p class="text-body-sm text-on-surface-variant">Garbage collection, illegal dumping, overflowing bins.</p>
+</div>
+</div>
+</div>
+</label>
+<label class="relative group cursor-pointer">
+<input class="peer sr-only" name="category" type="radio" value="roads">
+<div class="p-lg border border-outline-variant rounded-lg transition-all group-hover:bg-surface-container-low peer-checked:border-primary peer-checked:bg-primary-fixed/20">
+<div class="flex items-center gap-md">
+<div class="w-12 h-12 rounded-full bg-surface-container-high flex items-center justify-center text-primary transition-transform group-hover:scale-110">
+<span class="material-symbols-outlined text-[32px]">add_road</span>
+</div>
+<div>
+<p class="font-title-md text-on-surface">Roads &amp; Footpaths</p>
+<p class="text-body-sm text-on-surface-variant">Potholes, broken pavement, street signs, obstructions.</p>
+</div>
+</div>
+</div>
+</label>
+<label class="relative group cursor-pointer">
+<input class="peer sr-only" name="category" type="radio" value="water">
+<div class="p-lg border border-outline-variant rounded-lg transition-all group-hover:bg-surface-container-low peer-checked:border-primary peer-checked:bg-primary-fixed/20">
+<div class="flex items-center gap-md">
+<div class="w-12 h-12 rounded-full bg-surface-container-high flex items-center justify-center text-primary transition-transform group-hover:scale-110">
+<span class="material-symbols-outlined text-[32px]">water_drop</span>
+</div>
+<div>
+<p class="font-title-md text-on-surface">Water &amp; Sewerage</p>
+<p class="text-body-sm text-on-surface-variant">Leaking pipes, no water supply, open drains.</p>
+</div>
+</div>
+</div>
+</label>
+<label class="relative group cursor-pointer">
+<input class="peer sr-only" name="category" type="radio" value="electricity">
+<div class="p-lg border border-outline-variant rounded-lg transition-all group-hover:bg-surface-container-low peer-checked:border-primary peer-checked:bg-primary-fixed/20">
+<div class="flex items-center gap-md">
+<div class="w-12 h-12 rounded-full bg-surface-container-high flex items-center justify-center text-primary transition-transform group-hover:scale-110">
+<span class="material-symbols-outlined text-[32px]">bolt</span>
+</div>
+<div>
+<p class="font-title-md text-on-surface">Electricity &amp; Lights</p>
+<p class="text-body-sm text-on-surface-variant">Street light failure, hanging wires, power cuts.</p>
+</div>
+</div>
+</div>
+</label>
+</div>
+</div>
+<!-- Step 2: Description & Media -->
+<div class="wizard-step hidden glass-panel border border-outline-variant rounded-xl p-lg space-y-lg shadow-sm" data-step="2">
+<h3 class="font-title-md text-title-md text-on-surface flex items-center gap-sm">
+<span class="material-symbols-outlined text-primary">edit_note</span>
+                        Describe the issue
+                    </h3>
+<div class="space-y-md">
+<label class="block">
+<span class="font-label-md text-on-surface-variant mb-xs block">Detailed Description</span>
+<textarea class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-md focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all placeholder:text-outline" placeholder="Please provide specific details about the issue. For example: 'The street light at the corner of 5th Ave is flickering since last Tuesday...'" rows="5"></textarea>
+</label>
+<div class="space-y-sm">
+<span class="font-label-md text-on-surface-variant block">Supporting Evidence (Photos)</span>
+<div class="border-2 border-dashed border-outline-variant rounded-xl p-xl flex flex-col items-center justify-center gap-md bg-surface-container-low hover:bg-surface-container-high transition-colors cursor-pointer group">
+<div class="w-16 h-16 rounded-full bg-white flex items-center justify-center text-primary shadow-sm group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-[32px]">cloud_upload</span>
+</div>
+<div class="text-center">
+<p class="font-title-md text-on-surface">Drag and drop images here</p>
+<p class="text-body-sm text-on-surface-variant">Up to 4 high-quality photos (JPG, PNG)</p>
+</div>
+<button class="px-lg py-sm bg-primary text-white rounded-full font-label-md hover:bg-surface-tint transition-colors" type="button">Select Files</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Step 3: Location Picker -->
+<div class="wizard-step hidden glass-panel border border-outline-variant rounded-xl p-lg space-y-lg shadow-sm" data-step="3">
+<h3 class="font-title-md text-title-md text-on-surface flex items-center gap-sm">
+<span class="material-symbols-outlined text-primary">location_on</span>
+                        Where is the problem?
+                    </h3>
+<div class="relative h-96 w-full rounded-xl overflow-hidden border border-outline-variant">
+<div class="absolute inset-0 bg-surface-container-high flex items-center justify-center">
+<!-- Image used as a placeholder for a map component -->
+<div class="w-full h-full relative" data-alt="A detailed digital street map of a modern urban neighborhood, showcasing residential blocks, a small park, and clear road markings in a light-mode aesthetic. The map uses a clean palette of whites, soft greys, and pale greens, with a bright blue GPS pinpoint marker indicating a specific location. High information density and professional cartographic style." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDnyxllvmEIZ_SXHFNN2LyKUn8TQKqa4rUaTi_LkMG2VzMLqtylXf-tu1i7TPyZSdIUXbk6rS43Hg1FwPi5KRJThd9bSPNGZJSWPjeDzTZICNDsg171-BhuSatZbpa2CpEPQNeAy8U70VF5S2QAz0m7HMwsysCAp9SNFRmrOoV1v7NbnRb1IfAMm6eY576ZtoIgc0CM-m8nh-17ukmWa0ysHyqI2gdKS5qhsn9Yi7rHSaecFxchGB8naTrz7hY0naWDOq8vSf11WGcz')">
+<div class="absolute inset-0 bg-black/5 pointer-events-none"></div>
+<!-- Marker Overlay -->
+<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-full flex flex-col items-center">
+<div class="px-md py-xs bg-primary text-white rounded-lg shadow-lg font-label-md mb-xs whitespace-nowrap">Issue Location</div>
+<span class="material-symbols-outlined text-primary text-[48px]" style="font-variation-settings: 'FILL' 1;">location_on</span>
+</div>
+</div>
+</div>
+<div class="absolute top-4 left-4 right-4 flex gap-xs">
+<div class="flex-1 bg-white/90 backdrop-blur-md px-md py-sm rounded-lg shadow-md border border-outline-variant flex items-center gap-sm">
+<span class="material-symbols-outlined text-on-surface-variant">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-body-sm w-full" placeholder="Search for a landmark or street..." type="text">
+</div>
+<button class="p-sm bg-primary text-white rounded-lg shadow-md hover:bg-surface-tint transition-colors" type="button">
+<span class="material-symbols-outlined">my_location</span>
+</button>
+</div>
+</div>
+<div class="flex items-center gap-md p-md bg-secondary-container/30 rounded-lg border border-outline-variant">
+<span class="material-symbols-outlined text-on-secondary-container">info</span>
+<p class="text-body-sm text-on-secondary-container">The location helps our field teams find the issue quickly. Please move the pin if the GPS is not precise.</p>
+</div>
+</div>
+<!-- Step 4: Summary & Confirmation -->
+<div class="wizard-step hidden glass-panel border border-outline-variant rounded-xl p-lg space-y-lg shadow-sm" data-step="4">
+<h3 class="font-title-md text-title-md text-on-surface flex items-center gap-sm">
+<span class="material-symbols-outlined text-primary">task_alt</span>
+                        Review &amp; Confirm
+                    </h3>
+<div class="space-y-md divide-y divide-outline-variant">
+<div class="py-sm grid grid-cols-3 gap-md">
+<span class="font-label-md text-on-surface-variant uppercase">Category</span>
+<span class="col-span-2 font-title-md text-on-surface" id="summary-category">Waste Management</span>
+</div>
+<div class="py-sm grid grid-cols-3 gap-md">
+<span class="font-label-md text-on-surface-variant uppercase">Description</span>
+<span class="col-span-2 text-body-sm text-on-surface" id="summary-desc">There is a significant overflow of domestic waste near the entrance of Evergreen Park. It has been there for 3 days and is causing a foul odor.</span>
+</div>
+<div class="py-sm grid grid-cols-3 gap-md">
+<span class="font-label-md text-on-surface-variant uppercase">Attachments</span>
+<div class="col-span-2 flex gap-xs">
+<div class="w-12 h-12 rounded bg-surface-container-high border border-outline-variant overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="A close-up, high-quality photograph of a public garbage bin overflowing with waste in a sunny urban park setting. The lighting is bright and clear, highlighting textures and colors. Minimalist aesthetic focusing on the environmental impact. Modern, clean civic photography style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCkR16bNzsJ2gvofIOaj9wxdOu9CzjlV5lwhyP7x_ocuBvpZ2nOwKzFEDr3xnGUAn9S0MYD87pWtDliMboU-En2w_EInzW8N5gp-Yrs6PlOEWBfFj6nbGF_vF9xifdUoxqEyOgMU3kYHx4z6jW_3FrdNvt8NCLuBmG-lbWLGJlArvC1DLBtA9vFm0gbvepbI_VKPcONn5s2qBFG7wjrcQYZFv4gRHfnMdX7gH1af4eS1XLsdWl_8nHytbqktk1kv6gfBTijTvW01ib-">
+</div>
+<div class="w-12 h-12 rounded bg-surface-container-high border border-outline-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-outline">add</span>
+</div>
+</div>
+</div>
+<div class="py-sm grid grid-cols-3 gap-md">
+<span class="font-label-md text-on-surface-variant uppercase">Location</span>
+<span class="col-span-2 text-body-sm text-on-surface">Evergreen Park Entrance, Sector 12, Main Road</span>
+</div>
+</div>
+<label class="flex items-start gap-md p-md bg-surface-container-low rounded-lg cursor-pointer group">
+<input class="mt-1 w-5 h-5 rounded border-outline-variant text-primary focus:ring-primary" type="checkbox">
+<span class="text-body-sm text-on-surface-variant">I certify that the information provided is accurate and I am reporting an actual grievance observed at the mentioned location.</span>
+</label>
+</div>
+<!-- Form Controls -->
+<div class="mt-xl flex items-center justify-between">
+<button class="invisible px-xl py-md text-primary font-bold hover:bg-surface-container transition-all rounded-lg flex items-center gap-sm" id="prevBtn" type="button">
+<span class="material-symbols-outlined">arrow_back</span>
+                        Previous
+                    </button>
+<button class="px-xl py-md bg-primary text-white font-bold rounded-lg shadow-lg shadow-primary/20 hover:bg-surface-tint hover:scale-105 active:scale-95 transition-all flex items-center gap-sm" id="nextBtn" type="button">
+                        Continue
+                        <span class="material-symbols-outlined">arrow_forward</span>
+</button>
+<button class="hidden px-xl py-md bg-primary text-white font-bold rounded-lg shadow-lg shadow-primary/20 hover:bg-surface-tint hover:scale-105 active:scale-95 transition-all flex items-center gap-sm" id="submitBtn" type="button">
+                        Submit Grievance
+                        <span class="material-symbols-outlined">send</span>
+</button>
+</div>
+</form>
+</div>
+</main>
+<!-- Success Dialog (Modal) -->
+<div class="fixed inset-0 z-[100] flex items-center justify-center p-md hidden" id="successModal">
+<div class="absolute inset-0 bg-inverse-surface/40 backdrop-blur-sm"></div>
+<div class="relative bg-white rounded-2xl p-xl max-w-md w-full shadow-2xl text-center space-y-lg scale-95 transition-transform duration-300" id="modalContent">
+<div class="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto">
+<span class="material-symbols-outlined text-[48px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<div>
+<h4 class="font-headline-lg text-headline-lg text-on-surface">Grievance Submitted</h4>
+<p class="text-on-surface-variant mt-sm">Your report has been received. Ticket ID: <span class="font-bold text-primary">#CIV-88291</span>. You will receive real-time updates via notifications.</p>
+</div>
+<div class="flex flex-col gap-sm">
+<button class="w-full py-md bg-primary text-white font-bold rounded-lg hover:bg-surface-tint transition-colors" onclick="window.location.reload()">Track Status</button>
+<button class="w-full py-md text-on-surface-variant font-bold hover:bg-surface-container transition-colors rounded-lg" onclick="window.location.reload()">Return to Dashboard</button>
+</div>
+</div>
+</div>
+<script>
+        let currentStep = 1;
+        const totalSteps = 4;
+        const form = document.getElementById('grievanceForm');
+        const nextBtn = document.getElementById('nextBtn');
+        const prevBtn = document.getElementById('prevBtn');
+        const submitBtn = document.getElementById('submitBtn');
+        const modal = document.getElementById('successModal');
+        const progressLine = document.getElementById('line-progress');
+
+        function updateUI() {
+            // Update steps visibility
+            document.querySelectorAll('.wizard-step').forEach(step => {
+                const stepNum = parseInt(step.getAttribute('data-step'));
+                if(stepNum === currentStep) {
+                    step.classList.remove('hidden');
+                    step.classList.add('active');
+                } else {
+                    step.classList.add('hidden');
+                    step.classList.remove('active');
+                }
+            });
+
+            // Update progress tracker
+            for(let i = 1; i <= totalSteps; i++) {
+                const dot = document.getElementById(`step-dot-${i}`);
+                const label = document.getElementById(`step-label-${i}`);
+                if(i < currentStep) {
+                    dot.classList.replace('bg-surface-container-highest', 'bg-primary');
+                    dot.classList.replace('text-on-surface-variant', 'text-white');
+                    dot.classList.replace('border-transparent', 'border-primary');
+                    label.classList.replace('text-on-surface-variant', 'text-primary');
+                    dot.innerHTML = '<span class="material-symbols-outlined text-sm">check</span>';
+                } else if(i === currentStep) {
+                    dot.classList.replace('bg-surface-container-highest', 'bg-primary');
+                    dot.classList.replace('text-on-surface-variant', 'text-white');
+                    dot.classList.add('border-primary');
+                    label.classList.replace('text-on-surface-variant', 'text-primary');
+                    dot.innerHTML = i;
+                } else {
+                    dot.classList.add('bg-surface-container-highest');
+                    dot.classList.remove('bg-primary', 'text-white', 'border-primary');
+                    label.classList.replace('text-primary', 'text-on-surface-variant');
+                    dot.innerHTML = i;
+                }
+            }
+
+            // Update Progress Line
+            const progress = ((currentStep - 1) / (totalSteps - 1)) * 100;
+            progressLine.style.width = `${progress}%`;
+
+            // Update buttons
+            if(currentStep === 1) {
+                prevBtn.classList.add('invisible');
+            } else {
+                prevBtn.classList.remove('invisible');
+            }
+
+            if(currentStep === totalSteps) {
+                nextBtn.classList.add('hidden');
+                submitBtn.classList.remove('hidden');
+            } else {
+                nextBtn.classList.remove('hidden');
+                submitBtn.classList.add('hidden');
+            }
+        }
+
+        nextBtn.addEventListener('click', () => {
+            if(currentStep < totalSteps) {
+                currentStep++;
+                updateUI();
+            }
+        });
+
+        prevBtn.addEventListener('click', () => {
+            if(currentStep > 1) {
+                currentStep--;
+                updateUI();
+            }
+        });
+
+        submitBtn.addEventListener('click', () => {
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                document.getElementById('modalContent').classList.remove('scale-95');
+                document.getElementById('modalContent').classList.add('scale-100');
+            }, 50);
+        });
+
+        // Initialize
+        updateUI();
+    </script>
+</body></html>

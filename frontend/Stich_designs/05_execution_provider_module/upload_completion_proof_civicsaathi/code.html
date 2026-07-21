@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CivicSaathi | Upload Completion Proof</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface": "#faf8ff",
+                        "tertiary-container": "#bc4800",
+                        "inverse-on-surface": "#f0f0fb",
+                        "surface-container-high": "#e7e7f3",
+                        "primary-container": "#2563eb",
+                        "surface-variant": "#e1e2ed",
+                        "on-secondary": "#ffffff",
+                        "on-tertiary-fixed-variant": "#7d2d00",
+                        "surface-dim": "#d9d9e5",
+                        "primary-fixed": "#dbe1ff",
+                        "secondary": "#505f76",
+                        "on-error-container": "#93000a",
+                        "primary-fixed-dim": "#b4c5ff",
+                        "tertiary-fixed-dim": "#ffb596",
+                        "error": "#ba1a1a",
+                        "surface-container-lowest": "#ffffff",
+                        "on-primary-fixed": "#00174b",
+                        "outline": "#737686",
+                        "inverse-surface": "#2e3039",
+                        "tertiary": "#943700",
+                        "outline-variant": "#c3c6d7",
+                        "secondary-fixed-dim": "#b7c8e1",
+                        "on-primary-container": "#eeefff",
+                        "on-background": "#191b23",
+                        "primary": "#004ac6",
+                        "on-surface": "#191b23",
+                        "on-tertiary-container": "#ffede6",
+                        "on-secondary-container": "#54647a",
+                        "tertiary-fixed": "#ffdbcd",
+                        "on-primary": "#ffffff",
+                        "secondary-container": "#d0e1fb",
+                        "on-secondary-fixed-variant": "#38485d",
+                        "surface-container-highest": "#e1e2ed",
+                        "on-tertiary-fixed": "#360f00",
+                        "on-tertiary": "#ffffff",
+                        "surface-container": "#ededf9",
+                        "error-container": "#ffdad6",
+                        "secondary-fixed": "#d3e4fe",
+                        "on-surface-variant": "#434655",
+                        "surface-bright": "#faf8ff",
+                        "on-error": "#ffffff",
+                        "background": "#faf8ff",
+                        "surface-container-low": "#f3f3fe",
+                        "on-primary-fixed-variant": "#003ea8",
+                        "on-secondary-fixed": "#0b1c30",
+                        "surface-tint": "#0053db",
+                        "inverse-primary": "#b4c5ff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "margin-desktop": "48px",
+                        "lg": "24px",
+                        "xl": "32px",
+                        "unit": "8px",
+                        "gutter": "16px",
+                        "sm": "8px",
+                        "max-width": "1280px",
+                        "md": "16px",
+                        "xs": "4px",
+                        "margin-mobile": "16px"
+                    },
+                    "fontFamily": {
+                        "body-sm": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "label-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "display": ["Inter"],
+                        "body-md": ["Inter"],
+                        "title-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "body-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                        "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                        "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                        "headline-lg": ["28px", {"lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "display": ["36px", {"lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "title-md": ["18px", {"lineHeight": "24px", "fontWeight": "600"}]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .fill-icon { font-variation-settings: 'FILL' 1; }
+        .dashed-grid { background-image: radial-gradient(circle, #e2e8f0 1px, transparent 1px); background-size: 20px 20px; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-background text-on-surface flex min-h-screen overflow-hidden">
+<!-- SideNavBar -->
+<aside class="hidden md:flex flex-col h-screen w-64 bg-surface-container-low dark:bg-inverse-surface border-r border-outline-variant dark:border-outline py-lg shrink-0">
+<div class="px-md mb-xl flex flex-col items-center">
+<div class="w-16 h-16 rounded-full bg-primary-container flex items-center justify-center mb-sm">
+<span class="material-symbols-outlined text-on-primary-container text-4xl">account_balance</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-primary dark:text-inverse-primary">CivicSaathi</h1>
+<p class="font-label-md text-label-md text-on-surface-variant">Execution Provider</p>
+</div>
+<nav class="flex-grow space-y-1 px-sm">
+<div class="group flex items-center px-md py-sm cursor-pointer hover:bg-surface-container-high dark:hover:bg-surface-container-highest transition-all text-on-surface-variant dark:text-surface-variant font-label-md text-label-md">
+<span class="material-symbols-outlined mr-md">dashboard</span>
+<span>Dashboard</span>
+</div>
+<!-- Active State: My Work Orders -->
+<div class="group flex items-center px-md py-sm cursor-pointer text-primary dark:text-inverse-primary font-bold bg-secondary-container dark:bg-secondary-fixed-dim rounded-lg font-label-md text-label-md">
+<span class="material-symbols-outlined mr-md">assignment</span>
+<span>My Work Orders</span>
+</div>
+<div class="group flex items-center px-md py-sm cursor-pointer hover:bg-surface-container-high dark:hover:bg-surface-container-highest transition-all text-on-surface-variant dark:text-surface-variant font-label-md text-label-md">
+<span class="material-symbols-outlined mr-md">task_alt</span>
+<span>Completed</span>
+</div>
+<div class="group flex items-center px-md py-sm cursor-pointer hover:bg-surface-container-high dark:hover:bg-surface-container-highest transition-all text-on-surface-variant dark:text-surface-variant font-label-md text-label-md">
+<span class="material-symbols-outlined mr-md">account_circle</span>
+<span>Profile</span>
+</div>
+</nav>
+<div class="mt-auto px-sm space-y-1">
+<div class="group flex items-center px-md py-sm cursor-pointer hover:bg-surface-container-high dark:hover:bg-surface-container-highest transition-all text-on-surface-variant dark:text-surface-variant font-label-md text-label-md">
+<span class="material-symbols-outlined mr-md">settings</span>
+<span>Settings</span>
+</div>
+<div class="group flex items-center px-md py-sm cursor-pointer hover:bg-surface-container-high dark:hover:bg-surface-container-highest transition-all text-on-surface-variant dark:text-surface-variant font-label-md text-label-md">
+<span class="material-symbols-outlined mr-md">logout</span>
+<span>Logout</span>
+</div>
+</div>
+</aside>
+<main class="flex-grow flex flex-col overflow-y-auto">
+<!-- TopNavBar (Simulated Sticky) -->
+<header class="flex justify-between items-center px-lg h-16 w-full sticky top-0 z-50 bg-surface dark:bg-inverse-surface border-b border-outline-variant dark:border-outline">
+<div class="flex items-center gap-sm">
+<button class="md:hidden p-2 rounded-full hover:bg-surface-container-low transition-colors">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<div class="hidden md:flex items-center gap-xs font-body-sm text-body-sm text-on-surface-variant">
+<span class="cursor-pointer hover:text-primary transition-colors">My Work Orders</span>
+<span class="material-symbols-outlined text-[12px]">chevron_right</span>
+<span class="cursor-pointer hover:text-primary transition-colors">WO-2026-000801</span>
+<span class="material-symbols-outlined text-[12px]">chevron_right</span>
+<span class="text-on-surface font-semibold">Upload Proof</span>
+</div>
+</div>
+<div class="flex items-center gap-md">
+<div class="hidden md:flex bg-surface-container-low border border-outline-variant rounded-full px-md py-1 items-center gap-sm max-w-xs transition-focus focus-within:ring-2 focus-within:ring-primary-container">
+<span class="material-symbols-outlined text-outline">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-body-sm w-48" placeholder="Search orders..." type="text"/>
+</div>
+<div class="relative cursor-pointer transition-colors hover:bg-surface-container-low p-2 rounded-full">
+<span class="material-symbols-outlined text-on-surface-variant">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-error rounded-full border-2 border-surface"></span>
+</div>
+<img class="w-8 h-8 rounded-full border border-outline-variant" data-alt="A professional headshot of a municipal officer in a clean, modern workspace, wearing a subtle uniform badge. The lighting is crisp and balanced with a soft bokeh background showing a blurred smart city control center. The visual style is high-definition corporate photography with a neutral, calm color palette." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDOHOB4gaQDJuAxDoOf38vJqQ0z8pds9Q9PayVmyH27ZXf0t0L9DkOlZzcHaxGSyuch6SANBGUi0iQWYGiLA2N7FwoxxFa23QvCox72OmOONdClyaWr4iQRUF6elKWA_emwAh_aI0jz11bGDUw0URy2XYlxewP_W6C418N5aGeb0asLzaETwHOYn-ZyleTXW-GeeEmft5hzFHZ9pCBr8OskSnOfmEfvbi7QAoxN8UIz_UotJpEuUcZwqDsW-3ZMLoxKO9ehfy7smuM_"/>
+</div>
+</header>
+<div class="p-lg max-w-max-width mx-auto w-full">
+<div class="mb-lg">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Upload Completion Proof — WO-2026-000801</h2>
+<p class="text-on-surface-variant font-body-md">Provide detailed visual and written evidence of the resolved task for verification.</p>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-lg items-start">
+<!-- Summary Card & Timeline (Left/Main Area) -->
+<div class="lg:col-span-4 flex flex-col gap-lg">
+<!-- Compact Summary Card -->
+<div class="bg-surface border border-outline-variant rounded-xl p-md">
+<div class="flex items-center gap-sm mb-md pb-md border-b border-outline-variant">
+<span class="material-symbols-outlined text-primary-container fill-icon">warning</span>
+<h3 class="font-title-md text-title-md">Complaint Info</h3>
+</div>
+<div class="space-y-md">
+<div>
+<label class="font-label-md text-label-md text-outline uppercase tracking-wider">Subject</label>
+<p class="font-body-md text-on-surface">Severe Pothole Cluster - MG Road North</p>
+</div>
+<div>
+<label class="font-label-md text-label-md text-outline uppercase tracking-wider">Priority</label>
+<div class="flex items-center gap-2 mt-1">
+<span class="w-2 h-2 rounded-full bg-error"></span>
+<span class="font-body-sm font-semibold text-on-surface">Critical</span>
+</div>
+</div>
+<div>
+<label class="font-label-md text-label-md text-outline uppercase tracking-wider">Assigned Contractor</label>
+<p class="font-body-md text-on-surface">Infrastructure Dev Corp.</p>
+</div>
+<div class="flex items-center gap-sm p-sm bg-surface-container-low rounded-lg border border-outline-variant">
+<span class="material-symbols-outlined text-outline">location_on</span>
+<span class="font-body-sm text-on-surface-variant">Coordinates: 12.9716° N, 77.5946° E</span>
+</div>
+</div>
+</div>
+<!-- Guidelines Card -->
+<div class="bg-tertiary-container/5 border border-tertiary-container/20 rounded-xl p-md">
+<h4 class="font-title-md text-title-md text-tertiary mb-sm">Submission Rules</h4>
+<ul class="space-y-sm">
+<li class="flex gap-sm font-body-sm text-on-tertiary-fixed-variant">
+<span class="material-symbols-outlined text-[18px]">info</span>
+                                Minimum 2 photos from different angles required.
+                            </li>
+<li class="flex gap-sm font-body-sm text-on-tertiary-fixed-variant">
+<span class="material-symbols-outlined text-[18px]">info</span>
+                                Geo-tagging must be enabled on images.
+                            </li>
+<li class="flex gap-sm font-body-sm text-on-tertiary-fixed-variant">
+<span class="material-symbols-outlined text-[18px]">info</span>
+                                Ensure workers are not in the frame of "After" photos.
+                            </li>
+</ul>
+</div>
+</div>
+<!-- Upload Form Card -->
+<div class="lg:col-span-8 max-w-[680px]">
+<div class="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+<div class="p-lg">
+<!-- After-Work Photos Zone -->
+<section class="mb-xl">
+<h4 class="font-title-md text-title-md mb-md flex items-center justify-between">
+                                    After-Work Photos
+                                    <span class="text-error font-label-md text-label-md">* Required</span>
+</h4>
+<div class="border-2 border-dashed border-outline-variant rounded-xl bg-surface-container-lowest p-xl text-center hover:border-primary-container transition-colors cursor-pointer group mb-lg">
+<div class="w-16 h-16 bg-surface-container-high rounded-full flex items-center justify-center mx-auto mb-md group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-primary text-3xl">photo_camera</span>
+</div>
+<p class="font-title-md text-on-surface mb-1">Click to capture or drag photos</p>
+<p class="font-body-sm text-outline">JPEG or PNG, Max 10MB per file</p>
+</div>
+<!-- Thumbnails -->
+<div class="grid grid-cols-2 sm:grid-cols-3 gap-md">
+<div class="relative rounded-lg overflow-hidden border border-outline-variant aspect-video group">
+<div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+<button class="bg-white/20 hover:bg-error transition-colors p-1 rounded-full text-white backdrop-blur-md">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<div class="h-full w-full bg-cover bg-center" data-alt="A detailed wide-angle photograph of a freshly repaired urban road segment with smooth black asphalt. The surrounding area is clean, with professional orange traffic cones demarcating the work site. The scene is bright, captured in daylight with high clarity and natural colors, emphasizing high-quality municipal infrastructure work." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDPXEhHPpesPUq_0VjOL8GPBknH6SFXxHXevlBTx9IIyf0SKFIih3zuN4Ew7dsfnZtjN3-kXpZgLvai_PARe6_ZTrWxz33oE-4cHvcFtyI3RNQDUPu5U0WQfhXh2mX4zGL1eRynRIUXI4iixjCain7s-JUFtRwxUO8zSIzMJiSiKfWNLeyIRyjdxBXVyVaPFQu3eEgAw1bwySkLpggRh0G39NqegXdFxCgZtEHjzgMzYPN0ShsKqk7DF27tcnmIEIRbp3NVXe1MEunn')"></div>
+<div class="absolute bottom-0 left-0 right-0 bg-black/60 text-white p-xs text-[10px] font-mono">IMG_001_GEO.jpg</div>
+</div>
+<div class="relative rounded-lg overflow-hidden border border-outline-variant aspect-video group">
+<div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+<button class="bg-white/20 hover:bg-error transition-colors p-1 rounded-full text-white backdrop-blur-md">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<div class="h-full w-full bg-cover bg-center" data-alt="A close-up shot of a perfectly leveled and compacted asphalt repair on a city street. The texture of the new road surface is visible, contrasting with the older adjacent pavement. The lighting is soft morning sun, creating realistic shadows and highlighting the craftsmanship of the repair. Modern, efficient civic infrastructure vibe." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDpqEWjoQNFAC-uJqz0u1nBiAk8ThT3e0_sxKetpw2uHblJ2ZwPeX44NgjODgN8JsqY3KuhIPsCuPh61jKJiGAN6kme3BEvJ8Jy3EsziexknKyk1QIq2GbX7i63ad7OTG4EUnpXbz6WzD5m7B49wcLhrzh89HJ3__Gflo4SMAEZ3HYPffif2veFU5Y72dFlK8q0uU0P-SAWeUWbfw1JicrXUnkBVPsUGqQSvdO-RNZD0-ZHfrga8NDnlQr2J6k-CL7W9gd6zkpXskMk')"></div>
+<div class="absolute bottom-0 left-0 right-0 bg-black/60 text-white p-xs text-[10px] font-mono">IMG_002_GEO.jpg</div>
+</div>
+<button class="border-2 border-dashed border-outline-variant rounded-lg flex flex-col items-center justify-center gap-xs hover:bg-surface-container-low transition-colors aspect-video group">
+<span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors">add_circle</span>
+<span class="font-label-md text-label-md text-outline">Add more</span>
+</button>
+</div>
+</section>
+<!-- Remarks / Notes -->
+<section class="mb-xl">
+<label class="font-title-md text-title-md mb-md block">Remarks / Notes</label>
+<textarea class="w-full rounded-xl border-outline-variant focus:border-primary-container focus:ring-primary-container/20 font-body-md text-on-surface-variant p-md" placeholder="Describe the work completed, any materials used, or specific challenges encountered during the process..." rows="4"></textarea>
+</section>
+<!-- Checklist -->
+<section class="mb-xl">
+<label class="font-title-md text-title-md mb-md block">Safety &amp; Cleanliness Checklist</label>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+<label class="flex items-center gap-md p-md border border-outline-variant rounded-lg cursor-pointer hover:bg-surface-container-low transition-colors group">
+<input checked="" class="w-5 h-5 rounded border-outline-variant text-primary-container focus:ring-primary-container/20" type="checkbox"/>
+<span class="font-body-md text-on-surface group-hover:text-primary transition-colors">Area barricaded</span>
+</label>
+<label class="flex items-center gap-md p-md border border-outline-variant rounded-lg cursor-pointer hover:bg-surface-container-low transition-colors group">
+<input checked="" class="w-5 h-5 rounded border-outline-variant text-primary-container focus:ring-primary-container/20" type="checkbox"/>
+<span class="font-body-md text-on-surface group-hover:text-primary transition-colors">Safety equipment used</span>
+</label>
+<label class="flex items-center gap-md p-md border border-outline-variant rounded-lg cursor-pointer hover:bg-surface-container-low transition-colors group">
+<input class="w-5 h-5 rounded border-outline-variant text-primary-container focus:ring-primary-container/20" type="checkbox"/>
+<span class="font-body-md text-on-surface group-hover:text-primary transition-colors">Debris cleared</span>
+</label>
+</div>
+</section>
+</div>
+<!-- Footer Actions -->
+<div class="px-lg py-md bg-surface-container-low border-t border-outline-variant flex flex-col sm:flex-row items-center justify-end gap-md">
+<button class="w-full sm:w-auto px-lg py-2.5 text-on-surface-variant font-semibold hover:bg-surface-container-high rounded-lg transition-colors order-3 sm:order-1">
+                                Cancel
+                            </button>
+<button class="w-full sm:w-auto px-lg py-2.5 bg-surface border border-outline-variant text-on-surface font-semibold hover:bg-surface-container-high rounded-lg transition-colors order-2">
+                                Save Draft
+                            </button>
+<button class="w-full sm:w-auto px-xl py-2.5 bg-[#166534] text-white font-bold hover:brightness-110 rounded-lg transition-all shadow-sm order-1 sm:order-3 flex items-center justify-center gap-sm" onclick="document.getElementById('confirmationModal').classList.remove('hidden')">
+<span class="material-symbols-outlined text-[20px]">check_circle</span>
+                                Submit Completion Proof
+                            </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- Confirm Submission Modal Overlay -->
+<div class="hidden fixed inset-0 z-[100] flex items-center justify-center p-md" id="confirmationModal">
+<!-- Backdrop -->
+<div class="absolute inset-0 bg-inverse-surface/60 backdrop-blur-sm" onclick="document.getElementById('confirmationModal').classList.add('hidden')"></div>
+<!-- Modal Content -->
+<div class="relative bg-surface rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-300">
+<div class="p-lg">
+<div class="w-12 h-12 bg-primary-container/10 text-primary-container rounded-full flex items-center justify-center mb-md">
+<span class="material-symbols-outlined text-3xl">upload_file</span>
+</div>
+<h3 class="font-headline-lg text-headline-lg text-on-surface mb-sm">Confirm Submission</h3>
+<p class="font-body-md text-on-surface-variant mb-xl">
+                    Once submitted, the complaint will move to officer review. This action cannot be undone. Are you sure you want to proceed?
+                </p>
+<div class="flex flex-col sm:flex-row gap-md">
+<button class="flex-1 py-3 border border-outline-variant rounded-xl font-semibold hover:bg-surface-container-low transition-colors" onclick="document.getElementById('confirmationModal').classList.add('hidden')">
+                        Go Back
+                    </button>
+<button class="flex-1 py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary-container transition-all shadow-lg shadow-primary-container/20">
+                        Submit Now
+                    </button>
+</div>
+</div>
+<div class="bg-surface-container-low p-sm text-center">
+<p class="text-[10px] text-outline uppercase tracking-widest font-bold">Encrypted Submission</p>
+</div>
+</div>
+</div>
+<!-- Responsive Mobile Bottom Nav -->
+<nav class="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-surface border-t border-outline-variant flex items-center justify-around px-md z-50">
+<div class="flex flex-col items-center gap-0.5 text-on-surface-variant">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="text-[10px] font-bold">Home</span>
+</div>
+<div class="flex flex-col items-center gap-0.5 text-primary">
+<span class="material-symbols-outlined fill-icon">assignment</span>
+<span class="text-[10px] font-bold">Orders</span>
+</div>
+<div class="flex flex-col items-center gap-0.5 text-on-surface-variant">
+<span class="material-symbols-outlined">add_box</span>
+<span class="text-[10px] font-bold">Update</span>
+</div>
+<div class="flex flex-col items-center gap-0.5 text-on-surface-variant">
+<span class="material-symbols-outlined">person</span>
+<span class="text-[10px] font-bold">Profile</span>
+</div>
+</nav>
+<script>
+        // Simple micro-interaction for checklist
+        document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+            cb.addEventListener('change', (e) => {
+                const parent = e.target.closest('label');
+                if(e.target.checked) {
+                    parent.classList.add('bg-secondary-container/20', 'border-primary-container');
+                } else {
+                    parent.classList.remove('bg-secondary-container/20', 'border-primary-container');
+                }
+            });
+        });
+
+        // Initialize active state visual for checked items
+        document.querySelectorAll('input[type="checkbox"]:checked').forEach(cb => {
+            cb.closest('label').classList.add('bg-secondary-container/20', 'border-primary-container');
+        });
+    </script>
+</body></html>

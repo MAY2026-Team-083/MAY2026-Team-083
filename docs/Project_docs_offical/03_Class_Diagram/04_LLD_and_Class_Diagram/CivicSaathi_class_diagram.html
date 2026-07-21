@@ -76,8 +76,8 @@ section mirrors it.</p>
 <li><code>UNDER_REVIEW</code> — officer is reviewing before routing.</li>
 <li><code>CONFIRMED</code> — officer has validated the complaint is legitimate and in-scope.</li>
 <li><code>ASSIGNED</code> — officer has routed it to a Department (Assignment created).</li>
-<li><code>IN_PROGRESS</code> — a WorkOrder exists and the Execution Team has started work.</li>
-<li><code>RESOLVED</code> — Execution Team has uploaded completion proof, awaiting officer verification.</li>
+<li><code>IN_PROGRESS</code> — a WorkOrder exists and the Execution Provider has started work.</li>
+<li><code>RESOLVED</code> — Execution Provider has uploaded completion proof, awaiting officer verification.</li>
 <li><code>VERIFIED</code> — officer has approved the completion proof.</li>
 <li><code>CLOSED</code> — terminal state after verification.</li>
 <li><code>REJECTED</code> — officer rejected the complaint itself as invalid/duplicate/out-of-scope during
@@ -111,7 +111,7 @@ low-severity-but-high-visibility complaint).</p>
 </ul>
 <p>Exactly one <code>Assignment</code> per <code>Complaint</code> must be <code>OWNER</code>.</p>
 <h2>UserRole</h2>
-<p><code>CITIZEN</code>, <code>DEPARTMENT_OFFICER</code>, <code>EXECUTION_TEAM</code>, <code>GOVERNMENT_ANALYST</code> — mirrors the four
+<p><code>CITIZEN</code>, <code>DEPARTMENT_OFFICER</code>, <code>EXECUTION_PROVIDER</code>, <code>GOVERNMENT_ANALYST</code> — mirrors the four
 <code>User</code> subclasses; stored redundantly on <code>User</code> for fast authorization checks without a join.</p>
 <h2>AccountStatus</h2>
 <p><code>ACTIVE</code>, <code>SUSPENDED</code>, <code>DEACTIVATED</code>.</p>
@@ -140,19 +140,11 @@ DB-level definition.</p>
 <p><code>DRAFT → PUBLISHED → AWARDED → CLOSED</code></p>
 <h2>ProjectStatus</h2>
 <p><code>NOT_STARTED → IN_PROGRESS → COMPLETED</code></p>
-<h2>ExecutionType</h2>
-<p><code>IN_HOUSE</code>, <code>CONTRACTED</code> — see the note in <code>01-user-domain.md</code>: CivicSaathi has one field-work
-role, <code>ExecutionTeam</code>; <code>ExecutionType</code> is how that same class distinguishes an in-house municipal
-crew from an external contractor engaged via a <code>Tender</code>/<code>Project</code>, instead of modeling
-&quot;Contractor&quot; as a separate, undefined actor.</p>
+<h2>ExecutionProviderType</h2>
+<p><code>IN_HOUSE</code>, <code>CONTRACTED</code> — CivicSaathi has one field-work role, <code>EXECUTION_PROVIDER</code>. An <code>ExecutionProvider</code> is the accountable organisation or municipal unit that receives work orders, not an individual field-worker record. The core flow uses <code>IN_HOUSE</code>; <code>CONTRACTED</code> is reserved for the deferred Tender/Project flow.</p>
 <p>#01-user-domain.md</p>
 <h1>User Domain Class Diagram</h1>
-<p>Note: Milestone 1 names the tertiary-tier field role &quot;Ground-level Worker / Field Staff&quot; and
-separately mentions contractors in the context of tendering (EPIC 3 title, Story 5.8). CivicSaathi
-models both as the same <code>ExecutionTeam</code> class — an in-house crew and a tender-engaged contractor
-crew both receive <code>WorkOrder</code>s and report progress the same way. The <code>ExecutionType</code> enum
-(<code>IN_HOUSE</code> / <code>CONTRACTED</code>) on <code>ExecutionTeam</code> is what distinguishes them; there is deliberately no
-separate <code>Contractor</code> class or login role.</p>
+<p>Note: the core field-work actor/entity is <code>ExecutionProvider</code>: one accountable organisation or municipal unit that receives <code>WorkOrder</code>s and reports progress. It uses the <code>EXECUTION_PROVIDER</code> role. <code>CONTRACTED</code> providers belong only to the deferred Tender/Project flow; there is no separate Contractor class or login role in the core model.</p>
 <pre class="mermaid">classDiagram
 
 %%==========================
@@ -195,10 +187,11 @@ class DepartmentOfficer{
     +closeComplaint()
 }
 
-class ExecutionTeam{
+class ExecutionProvider{
 
-    +String teamID
-    +ExecutionType teamType
+    +String providerID
+    +ExecutionProviderType providerType
+    +String organizationName
     +String specialization
     +int currentWorkload
 
@@ -231,7 +224,7 @@ class UserSession{
 
 User &lt;|-- Citizen
 User &lt;|-- DepartmentOfficer
-User &lt;|-- ExecutionTeam
+User &lt;|-- ExecutionProvider
 User &lt;|-- GovernmentAnalyst
 
 User &quot;1&quot; --&gt; &quot;0..*&quot; UserSession : owns
@@ -385,7 +378,7 @@ WorkOrder --&gt; Notification : triggers
 
 Media --&gt; User : uploaded by
 
-WorkOrder --&gt; ExecutionTeam : assigned to
+WorkOrder --&gt; ExecutionProvider : assigned to
 
 Assignment --&gt; DepartmentOfficer : assigned by
 
@@ -545,7 +538,7 @@ SLAPolicy --&gt; Tender : recommends
 
 Tender &quot;1&quot; --&gt; &quot;1..*&quot; Project : creates
 
-Project --&gt; ExecutionTeam : executed by
+Project --&gt; ExecutionProvider : executed by
 
 Project --&gt; Department : supervised by
 
@@ -600,9 +593,10 @@ class DepartmentOfficer{
     +closeComplaint()
 }
 
-class ExecutionTeam{
-    +String teamID
-    +ExecutionType teamType
+class ExecutionProvider{
+    +String providerID
+    +ExecutionProviderType providerType
+    +String organizationName
     +String specialization
     +int currentWorkload
 
@@ -629,7 +623,7 @@ class UserSession{
 
 User &lt;|-- Citizen
 User &lt;|-- DepartmentOfficer
-User &lt;|-- ExecutionTeam
+User &lt;|-- ExecutionProvider
 User &lt;|-- GovernmentAnalyst
 
 User &quot;1&quot; --&gt; &quot;0..*&quot; UserSession : owns
@@ -819,7 +813,7 @@ Assignment &quot;1&quot; --&gt; &quot;0..*&quot; WorkOrder : creates
 
 WorkOrder &quot;0..*&quot; --&gt; &quot;0..1&quot; WorkOrderBatch : grouped in
 
-WorkOrder --&gt; ExecutionTeam : assigned to
+WorkOrder --&gt; ExecutionProvider : assigned to
 
 Complaint &quot;1&quot; --&gt; &quot;0..*&quot; ComplaintStatusHistory : generates
 
@@ -857,7 +851,7 @@ GovernmentAnalyst --&gt; Tender : creates
 
 Tender &quot;1&quot; --&gt; &quot;1..*&quot; Project : creates
 
-Project --&gt; ExecutionTeam : executed by
+Project --&gt; ExecutionProvider : executed by
 
 Project --&gt; Department : supervised by
 </pre>
@@ -868,9 +862,9 @@ truth):</p>
 <li>Restored <code>DepartmentOfficer.closeComplaint()</code> and <code>GovernmentAnalyst.monitorProjects()</code> — both
 were present in the domain diagrams and in the Component Design responsibilities list, but had
 been dropped here during merging.</li>
-<li>Renamed <code>ExecutionTeam.viewAssignments()</code> back to <code>viewWorkOrders()</code> — the relationships in this
-same diagram say <code>WorkOrder --&gt; ExecutionTeam : assigned to</code> and
-<code>Assignment --&gt; DepartmentOfficer : assigned by</code>, i.e. Execution Team works with WorkOrders, not
+<li>Renamed <code>ExecutionProvider.viewAssignments()</code> back to <code>viewWorkOrders()</code> — the relationships in this
+same diagram say <code>WorkOrder --&gt; ExecutionProvider : assigned to</code> and
+<code>Assignment --&gt; DepartmentOfficer : assigned by</code>, i.e. Execution Provider works with WorkOrders, not
 Assignments (Assignment is the officer's routing record).</li>
 <li><code>ComplaintStatusHistory</code>'s generator changed from <code>WorkOrder</code> to <code>Complaint</code>, matching
 <code>02-complaint-domain.md</code> (its <code>oldStatus</code>/<code>newStatus</code> fields are typed <code>ComplaintStatus</code>, which
@@ -897,7 +891,7 @@ previously-unsupported user stories/responsibilities (see notes in the domain di
  User
  ├── Citizen
  ├── DepartmentOfficer
- ├── ExecutionTeam
+ ├── ExecutionProvider
  └── GovernmentAnalyst
 
                     UserSession
@@ -955,7 +949,7 @@ Severity
 AssignmentRole
 ComplaintStatus
 WorkStatus
-ExecutionType
+ExecutionProviderType
 NotificationType
 ReportType
 TenderStatus
@@ -975,7 +969,7 @@ placement, not values.</p>
 
 DepartmentOfficer
 
-ExecutionTeam
+ExecutionProvider
 
 GovernmentAnalyst
 </code></pre>
@@ -1069,7 +1063,7 @@ WorkOrder
 <p>Use normal association arrows.</p>
 <pre><code>Assignment -------- Department
 
-WorkOrder -------- ExecutionTeam
+WorkOrder -------- ExecutionProvider
 
 Notification -------- User
 </code></pre>
@@ -1082,7 +1076,7 @@ Notification -------- User
 DepartmentOfficer
       ▲
 
-ExecutionTeam
+ExecutionProvider
       ▲
 
 GovernmentAnalyst
@@ -1136,7 +1130,7 @@ User
 <p>Recommended page</p>
 <p>A3 Landscape</p>
 <p>Do NOT use A4.</p>
-<p>Your diagram contains 21 classes (User, Citizen, DepartmentOfficer, ExecutionTeam,
+<p>Your diagram contains 21 classes (User, Citizen, DepartmentOfficer, ExecutionProvider,
 GovernmentAnalyst, UserSession, Complaint, ComplaintCategory, ComplaintLocation, Media,
 Assignment, WorkOrder, WorkOrderBatch, ComplaintStatusHistory, Notification, Department, Report,
 ReportSchedule, SLAPolicy, Tender, Project) and roughly 30 relationships.</p>
@@ -1147,7 +1141,7 @@ ReportSchedule, SLAPolicy, Tender, Project) and roughly 30 relationships.</p>
                    ▲
  ┌──────┬──────────┼──────────┬──────────┐
  │      │          │          │          │
-Citizen Officer ExecutionTeam Analyst
+Citizen Officer ExecutionProvider Analyst
           │
      UserSession
 
@@ -1217,7 +1211,7 @@ ReportSchedule      Project ──────┘
 <li>User</li>
 <li>Citizen</li>
 <li>DepartmentOfficer</li>
-<li>ExecutionTeam</li>
+<li>ExecutionProvider</li>
 <li>GovernmentAnalyst</li>
 </ul>
 <h3>Major Responsibilities</h3>
@@ -1315,7 +1309,7 @@ ReportSchedule      Project ──────┘
 <h3>Major Responsibilities</h3>
 <ul>
 <li>Create Work Order</li>
-<li>Assign Execution Team</li>
+<li>Assign Execution Provider</li>
 <li>Monitor Work</li>
 <li>Track Deadlines</li>
 <li>Monitor Workload</li>
@@ -1405,7 +1399,7 @@ ReportSchedule      Project ──────┘
 </tr>
 <tr>
 <td>User Management</td>
-<td>User, Citizen, DepartmentOfficer, ExecutionTeam, GovernmentAnalyst</td>
+<td>User, Citizen, DepartmentOfficer, ExecutionProvider, GovernmentAnalyst</td>
 </tr>
 <tr>
 <td>Complaint Management</td>
