@@ -15,6 +15,7 @@ import { ProtectedRoute }          from "@/modules/auth/components/ProtectedRout
 import { WorkOrderListPage }       from "@/modules/work-orders/pages/WorkOrderListPage";
 import { WorkOrderDetailPage }     from "@/modules/work-orders/pages/WorkOrderDetailPage";
 import { CreateWorkOrderPage }     from "@/modules/work-orders/pages/CreateWorkOrderPage";
+import { UploadProofPage }         from "@/modules/work-orders/pages/UploadProofPage";
 
 // Placeholder — replace with real page imports as modules are built
 const Placeholder = ({ title }: { title: string }) => (
@@ -48,7 +49,7 @@ export const router = createBrowserRouter([
       { path: ROUTES.CREATE_WORK_ORDER,   element: <CreateWorkOrderPage /> },
       { path: "/work-orders/:id",         element: <WorkOrderDetailPage /> },
       { path: "/work-orders/:id/verify",  element: <Placeholder title="Verify Work Order" /> },
-      { path: "/work-orders/:id/proof",   element: <Placeholder title="Upload Proof" /> },
+      { path: "/work-orders/:id/proof",   element: <UploadProofPage /> },
       { path: ROUTES.WORK_ORDER_BATCHES,  element: <Placeholder title="Work Order Batches" /> },
       { path: ROUTES.ANALYTICS,           element: <Placeholder title="Analytics Dashboard" /> },
       { path: ROUTES.DEPARTMENTS,         element: <Placeholder title="Departments" /> },

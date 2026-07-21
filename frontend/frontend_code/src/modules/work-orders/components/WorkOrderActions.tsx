@@ -1,9 +1,12 @@
 import React from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, Button } from "@/components/ui";
 import { WorkOrder } from "../types";
 import { WorkStatus } from "@/types/enums";
 
 export const WorkOrderActions: React.FC<{ workOrder: WorkOrder }> = ({ workOrder }) => {
+  const navigate = useNavigate();
+
   return (
     <Card className="p-6">
       <h3 className="text-lg font-semibold mb-4 text-on-surface">Actions</h3>
@@ -13,7 +16,11 @@ export const WorkOrderActions: React.FC<{ workOrder: WorkOrder }> = ({ workOrder
             <Button variant="default" className="w-full justify-center">
               Update Status
             </Button>
-            <Button variant="outline" className="w-full justify-center">
+            <Button 
+              variant="outline" 
+              className="w-full justify-center" 
+              onClick={() => navigate(`/work-orders/${workOrder.id}/proof`)}
+            >
               Upload Proof
             </Button>
           </>

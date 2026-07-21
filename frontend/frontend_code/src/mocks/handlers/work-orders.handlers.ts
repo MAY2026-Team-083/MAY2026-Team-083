@@ -105,4 +105,42 @@ export const workOrdersHandlers = [
 
     return HttpResponse.json({ data: newWorkOrder }, { status: 201 });
   }),
+
+  http.post("/api/v1/work-orders/:id/completion-proof", async ({ params }) => {
+    const { id } = params;
+    const workOrder = workOrdersData.find((wo) => wo.id === id);
+    
+    if (!workOrder) {
+      return new HttpResponse(null, { status: 404 });
+    }
+
+    // Since we can't really read FormData files fully in MSW without complex polyfills easily, 
+    // we'll just mock the result of a successful upload.
+    
+    // In a real app we'd upload to S3, get URLs, and add to evidence
+    if (!workOrder.evidence) {
+      workOrder.evidence = { beforeImages: [], afterImages: [] };
+    }
+    
+    workOrder.evidence.afterImages.push("https://placehold.co/600x400?text=Completion+Proof");
+    
+    // Update status to COMPLETED
+    workOrder.status = "COMPLETED" as import("../../../types/enums").WorkStatus;
+    
+    // Add to history
+    if (!workOrder.statusHistory) {
+      workOrder.statusHistory = [];
+    }
+    
+    workOrder.statusHistory.push({
+      status: "COMPLETED" as import("../../../types/enums").WorkStatus,
+      updatedAt: new Date().toISOString(),
+      updatedBy: workOrder.workerName || "Worker",
+      comment: "Completion proof uploaded. Work order marked as completed.",
+    });
+    
+    workOrder.lastUpdated = new Date().toISOString();
+
+    return HttpResponse.json({ data: workOrder }, { status: 200 });
+  }),
 ];

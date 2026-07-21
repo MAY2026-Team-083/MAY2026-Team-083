@@ -18,3 +18,12 @@ export const createWorkOrder = async (payload: import("./schemas").CreateWorkOrd
   const { data } = await apiClient.post<{ data: WorkOrder }>("/work-orders", payload);
   return data.data;
 };
+
+export const uploadCompletionProof = async (id: string, formData: FormData): Promise<WorkOrder> => {
+  const { data } = await apiClient.post<{ data: WorkOrder }>(`/work-orders/${id}/completion-proof`, formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
+  return data.data;
+};
