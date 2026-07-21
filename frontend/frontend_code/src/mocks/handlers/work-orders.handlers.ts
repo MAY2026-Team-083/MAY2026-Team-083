@@ -67,4 +67,42 @@ export const workOrdersHandlers = [
     
     return HttpResponse.json({ data: workOrder });
   }),
+
+  http.post("/api/v1/work-orders", async ({ request }) => {
+    const body = await request.json() as import("../../../modules/work-orders/schemas").CreateWorkOrderPayload;
+    
+    // Simulate server side validation
+    if (!body.complaintId || !body.departmentId || !body.executionProviderId) {
+      return HttpResponse.json({ error: { code: "VALIDATION_ERROR", message: "Missing required fields" } }, { status: 400 });
+    }
+
+    const newWorkOrder: import("../../../modules/work-orders/types").WorkOrder = {
+      id: `WO-100${workOrdersData.length + 1}`,
+      complaintId: body.complaintId,
+      complaintTitle: "Title Mocked from Complaint ID",
+      category: "General",
+      description: body.instructions,
+      departmentId: body.departmentId,
+      departmentName: "Mock Department",
+      executionProviderId: body.executionProviderId,
+      workerName: "Mock Worker",
+      priority: body.priority,
+      status: "PENDING" as import("../../../types/enums").WorkStatus,
+      deadline: body.deadline,
+      scheduledDate: body.scheduledDate,
+      lastUpdated: new Date().toISOString(),
+      statusHistory: [
+        {
+          status: "PENDING" as import("../../../types/enums").WorkStatus,
+          updatedAt: new Date().toISOString(),
+          updatedBy: "System",
+          comment: "Work order created.",
+        }
+      ]
+    };
+
+    workOrdersData.push(newWorkOrder);
+
+    return HttpResponse.json({ data: newWorkOrder }, { status: 201 });
+  }),
 ];

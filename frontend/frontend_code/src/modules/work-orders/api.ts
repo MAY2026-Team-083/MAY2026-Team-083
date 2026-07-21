@@ -13,3 +13,8 @@ export const getWorkOrderById = async (id: string): Promise<WorkOrder> => {
   const { data } = await apiClient.get<{ data: WorkOrder }>(`/work-orders/${id}`);
   return data.data;
 };
+
+export const createWorkOrder = async (payload: import("./schemas").CreateWorkOrderPayload): Promise<WorkOrder> => {
+  const { data } = await apiClient.post<{ data: WorkOrder }>("/work-orders", payload);
+  return data.data;
+};
