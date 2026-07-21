@@ -1,0 +1,61 @@
+import { Priority, WorkStatus } from "@/types/enums";
+import { WorkOrder } from "@/modules/work-orders/types";
+
+export const workOrdersData: WorkOrder[] = [
+  {
+    id: "WO-1001",
+    complaintId: "COMP-2023-001",
+    complaintTitle: "Pothole on Main St",
+    category: "Roads",
+    departmentId: "DEPT-01",
+    departmentName: "Public Works",
+    executionProviderId: "EP-01",
+    workerName: "John Doe",
+    priority: Priority.HIGH,
+    status: WorkStatus.IN_PROGRESS,
+    deadline: new Date(Date.now() + 86400000 * 2).toISOString(), // 2 days from now
+    lastUpdated: new Date().toISOString(),
+  },
+  {
+    id: "WO-1002",
+    complaintId: "COMP-2023-005",
+    complaintTitle: "Broken street light",
+    category: "Electrical",
+    departmentId: "DEPT-02",
+    departmentName: "Electrical Dept",
+    executionProviderId: "EP-02",
+    workerName: "Jane Smith",
+    priority: Priority.MEDIUM,
+    status: WorkStatus.PENDING,
+    deadline: new Date(Date.now() + 86400000 * 5).toISOString(),
+    lastUpdated: new Date(Date.now() - 86400000).toISOString(),
+  },
+  {
+    id: "WO-1003",
+    complaintId: "COMP-2023-010",
+    complaintTitle: "Water leak near park",
+    category: "Water Supply",
+    departmentId: "DEPT-03",
+    departmentName: "Water Works",
+    executionProviderId: "EP-03",
+    workerName: "Michael Johnson",
+    priority: Priority.CRITICAL,
+    status: WorkStatus.SCHEDULED,
+    deadline: new Date(Date.now() + 86400000 * 1).toISOString(),
+    lastUpdated: new Date().toISOString(),
+  },
+  {
+    id: "WO-1004",
+    complaintId: "COMP-2023-015",
+    complaintTitle: "Garbage pileup",
+    category: "Sanitation",
+    departmentId: "DEPT-04",
+    departmentName: "Waste Management",
+    executionProviderId: "EP-04",
+    workerName: "Sarah Connor",
+    priority: Priority.LOW,
+    status: WorkStatus.COMPLETED,
+    deadline: new Date(Date.now() - 86400000 * 2).toISOString(),
+    lastUpdated: new Date(Date.now() - 86400000 * 3).toISOString(),
+  }
+];

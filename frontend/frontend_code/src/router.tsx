@@ -1,4 +1,4 @@
-﻿import { createBrowserRouter, Navigate } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import { ROUTES } from "@/config/routes";
 
 // Layouts
@@ -12,6 +12,7 @@ import { ForgotPasswordPage }      from "@/modules/auth/pages/ForgotPasswordPage
 import { ResetPasswordPage }       from "@/modules/auth/pages/ResetPasswordPage";
 import { FirstLoginPasswordPage }  from "@/modules/auth/pages/FirstLoginPasswordPage";
 import { ProtectedRoute }          from "@/modules/auth/components/ProtectedRoute";
+import { WorkOrderListPage }       from "@/modules/work-orders/pages/WorkOrderListPage";
 
 // Placeholder — replace with real page imports as modules are built
 const Placeholder = ({ title }: { title: string }) => (
@@ -41,7 +42,7 @@ export const router = createBrowserRouter([
       { path: ROUTES.SUBMIT_COMPLAINT,    element: <Placeholder title="Submit Complaint" /> },
       { path: "/complaints/:id",          element: <Placeholder title="Complaint Detail" /> },
       { path: "/complaints/:id/review",   element: <Placeholder title="Review Complaint" /> },
-      { path: ROUTES.WORK_ORDER_LIST,     element: <Placeholder title="Work Orders" /> },
+      { path: ROUTES.WORK_ORDER_LIST,     element: <WorkOrderListPage /> },
       { path: ROUTES.CREATE_WORK_ORDER,   element: <Placeholder title="Create Work Order" /> },
       { path: "/work-orders/:id",         element: <Placeholder title="Work Order Detail" /> },
       { path: "/work-orders/:id/verify",  element: <Placeholder title="Verify Work Order" /> },
