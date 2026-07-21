@@ -8,3 +8,8 @@ export const getWorkOrders = async (params?: WorkOrderFilterParams): Promise<Pag
   });
   return data;
 };
+
+export const getWorkOrderById = async (id: string): Promise<WorkOrder> => {
+  const { data } = await apiClient.get<{ data: WorkOrder }>(`/work-orders/${id}`);
+  return data.data;
+};

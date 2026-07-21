@@ -13,6 +13,7 @@ import { ResetPasswordPage }       from "@/modules/auth/pages/ResetPasswordPage"
 import { FirstLoginPasswordPage }  from "@/modules/auth/pages/FirstLoginPasswordPage";
 import { ProtectedRoute }          from "@/modules/auth/components/ProtectedRoute";
 import { WorkOrderListPage }       from "@/modules/work-orders/pages/WorkOrderListPage";
+import { WorkOrderDetailPage }     from "@/modules/work-orders/pages/WorkOrderDetailPage";
 
 // Placeholder — replace with real page imports as modules are built
 const Placeholder = ({ title }: { title: string }) => (
@@ -44,7 +45,7 @@ export const router = createBrowserRouter([
       { path: "/complaints/:id/review",   element: <Placeholder title="Review Complaint" /> },
       { path: ROUTES.WORK_ORDER_LIST,     element: <WorkOrderListPage /> },
       { path: ROUTES.CREATE_WORK_ORDER,   element: <Placeholder title="Create Work Order" /> },
-      { path: "/work-orders/:id",         element: <Placeholder title="Work Order Detail" /> },
+      { path: "/work-orders/:id",         element: <WorkOrderDetailPage /> },
       { path: "/work-orders/:id/verify",  element: <Placeholder title="Verify Work Order" /> },
       { path: "/work-orders/:id/proof",   element: <Placeholder title="Upload Proof" /> },
       { path: ROUTES.WORK_ORDER_BATCHES,  element: <Placeholder title="Work Order Batches" /> },

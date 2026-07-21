@@ -56,4 +56,15 @@ export const workOrdersHandlers = [
       }
     });
   }),
+  
+  http.get("/api/v1/work-orders/:id", ({ params }) => {
+    const { id } = params;
+    const workOrder = workOrdersData.find((wo) => wo.id === id);
+    
+    if (!workOrder) {
+      return new HttpResponse(null, { status: 404 });
+    }
+    
+    return HttpResponse.json({ data: workOrder });
+  }),
 ];
