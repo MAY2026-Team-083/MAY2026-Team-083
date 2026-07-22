@@ -26,12 +26,14 @@ export interface WorkOrder {
     beforeImages: string[];
     afterImages: string[];
   };
-  statusHistory?: {
-    status: WorkStatus;
-    updatedAt: string;
-    updatedBy: string;
-    comment?: string;
-  }[];
+  statusHistory?: StatusUpdate[];
+}
+
+export interface StatusUpdate {
+  status: WorkStatus;
+  updatedAt: string;
+  updatedBy: string;
+  comment?: string;
 }
 
 export interface WorkOrderFilterParams extends PaginationParams {

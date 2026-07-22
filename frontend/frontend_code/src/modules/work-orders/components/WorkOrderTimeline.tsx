@@ -1,33 +1,69 @@
 import React from "react";
-import { Card, Badge } from "@/components/ui";
-import { WorkOrder } from "../types";
+import { Card } from "@/components/ui";
+import { WorkStatus } from "@/types/enums";
+import { useWorkOrderTimeline } from "../hooks/useWorkOrderTimeline";
 
-export const WorkOrderTimeline: React.FC<{ workOrder: WorkOrder }> = ({ workOrder }) => {
-  if (!workOrder.statusHistory || workOrder.statusHistory.length === 0) {
+export const WorkOrderTimeline: React.FC<{ workOrderId: string }> = ({ workOrderId }) => {
+  const { data: timeline, isLoading, isError } = useWorkOrderTimeline(workOrderId);
+
+  if (isLoading) {
     return (
       <Card className="p-6">
         <h3 className="text-lg font-semibold mb-4 text-on-surface">Timeline</h3>
-        <p className="text-sm text-on-surface-variant">No history available.</p>
+        <div className="text-sm text-on-surface-variant animate-pulse">Loading timeline...</div>
       </Card>
     );
   }
 
+  if (isError || !timeline) {
+    return (
+      <Card className="p-6">
+        <h3 className="text-lg font-semibold mb-4 text-on-surface">Timeline</h3>
+        <div className="text-sm text-red-500">Failed to load timeline.</div>
+      </Card>
+    );
+  }
+
+  const getStatusColor = (status: WorkStatus) => {
+    switch (status) {
+      case WorkStatus.COMPLETED:
+      case WorkStatus.CLOSED:
+        return "bg-green-100 text-green-800";
+      case WorkStatus.CANCELLED:
+        return "bg-red-100 text-red-800";
+      case WorkStatus.IN_PROGRESS:
+        return "bg-blue-100 text-blue-800";
+      default:
+        return "bg-gray-100 text-gray-800";
+    }
+  };
+
   return (
     <Card className="p-6">
-      <h3 className="text-lg font-semibold mb-4 text-on-surface">Timeline</h3>
-      <div className="space-y-6 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-slate-300 before:to-transparent">
-        {workOrder.statusHistory.map((history, idx) => (
-          <div key={idx} className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
-            <div className="flex items-center justify-center w-10 h-10 rounded-full border border-white bg-slate-300 group-[.is-active]:bg-emerald-500 text-slate-50 group-[.is-active]:text-emerald-50 shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2">
-              <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"></path></svg>
-            </div>
-            <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] bg-white p-4 rounded border shadow">
-              <div className="flex items-center justify-between space-x-2 mb-1">
-                <div className="font-bold text-slate-900">{history.updatedBy}</div>
-                <time className="text-xs font-medium text-slate-500">{new Date(history.updatedAt).toLocaleString()}</time>
+      <h3 className="text-lg font-semibold mb-6 text-on-surface">Timeline</h3>
+      <div className="relative border-l border-outline ml-3">
+        {timeline.map((event, idx) => (
+          <div key={idx} className="mb-6 ml-6 relative">
+            <span className="absolute flex items-center justify-center w-6 h-6 bg-surface-variant rounded-full -left-9 ring-4 ring-surface">
+              <div className="w-2.5 h-2.5 bg-primary rounded-full"></div>
+            </span>
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center gap-3">
+                <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${getStatusColor(event.status)}`}>
+                  {event.status.replace(/_/g, " ")}
+                </span>
+                <span className="text-sm text-on-surface-variant">
+                  {new Date(event.updatedAt).toLocaleString()}
+                </span>
               </div>
-              <div className="mb-2"><Badge variant="outline">{history.status}</Badge></div>
-              <div className="text-slate-500 text-sm">{history.comment}</div>
+              <p className="text-sm font-medium text-on-surface mt-1">
+                Updated by: {event.updatedBy}
+              </p>
+              {event.comment && (
+                <p className="text-sm text-on-surface-variant mt-1 bg-surface-variant p-2 rounded">
+                  {event.comment}
+                </p>
+              )}
             </div>
           </div>
         ))}

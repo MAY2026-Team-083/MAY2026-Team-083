@@ -48,8 +48,8 @@ export const WorkOrderDetailPage: React.FC = () => {
         </div>
         
         <div className="space-y-6">
+          <WorkOrderTimeline workOrderId={workOrder.id} />
           <WorkOrderActions workOrder={workOrder} />
-          <WorkOrderTimeline workOrder={workOrder} />
         </div>
       </div>
     </div>

@@ -194,4 +194,16 @@ export const workOrdersHandlers = [
 
     return HttpResponse.json({ data: workOrder }, { status: 200 });
   }),
+
+  http.get("/api/v1/work-orders/:id/timeline", ({ params }) => {
+    const { id } = params;
+    const workOrder = workOrdersData.find((wo) => wo.id === id);
+
+    if (!workOrder) {
+      return new HttpResponse(null, { status: 404 });
+    }
+
+    const timeline = workOrder.statusHistory || [];
+    return HttpResponse.json({ data: timeline }, { status: 200 });
+  }),
 ];

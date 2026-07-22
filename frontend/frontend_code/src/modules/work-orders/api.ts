@@ -32,3 +32,8 @@ export const verifyWorkOrder = async (id: string, payload: import("./schemas").V
   const { data } = await apiClient.patch<{ data: WorkOrder }>(`/work-orders/${id}/verify`, payload);
   return data.data;
 };
+
+export const getWorkOrderTimeline = async (id: string): Promise<import("./types").StatusUpdate[]> => {
+  const { data } = await apiClient.get<{ data: import("./types").StatusUpdate[] }>(`/work-orders/${id}/timeline`);
+  return data.data;
+};
