@@ -12,6 +12,7 @@ import { ForgotPasswordPage }      from "@/modules/auth/pages/ForgotPasswordPage
 import { ResetPasswordPage }       from "@/modules/auth/pages/ResetPasswordPage";
 import { FirstLoginPasswordPage }  from "@/modules/auth/pages/FirstLoginPasswordPage";
 import { ProtectedRoute }          from "@/modules/auth/components/ProtectedRoute";
+import { DashboardRouter }         from "@/modules/dashboard/DashboardRouter";
 
 // Placeholder — replace with real page imports as modules are built
 const Placeholder = ({ title }: { title: string }) => (
@@ -36,7 +37,7 @@ export const router = createBrowserRouter([
   {
     element: <ProtectedRoute><AppShell /></ProtectedRoute>,
     children: [
-      { path: "/dashboard",               element: <Placeholder title="Dashboard" /> },
+      { path: "/dashboard",               element: <DashboardRouter /> },
       { path: ROUTES.COMPLAINT_LIST,      element: <Placeholder title="Complaints" /> },
       { path: ROUTES.SUBMIT_COMPLAINT,    element: <Placeholder title="Submit Complaint" /> },
       { path: "/complaints/:id",          element: <Placeholder title="Complaint Detail" /> },
