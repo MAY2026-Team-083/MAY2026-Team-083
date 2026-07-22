@@ -143,4 +143,55 @@ export const workOrdersHandlers = [
 
     return HttpResponse.json({ data: workOrder }, { status: 200 });
   }),
+
+  http.patch("/api/v1/work-orders/:id/verify", async ({ params, request }) => {
+    const { id } = params;
+    const body = await request.json() as import("../../../modules/work-orders/schemas").VerifyWorkOrderPayload;
+    
+    const workOrder = workOrdersData.find((wo) => wo.id === id);
+    if (!workOrder) {
+      return new HttpResponse(null, { status: 404 });
+    }
+
+    if (!body.action) {
+      return HttpResponse.json({ error: { code: "VALIDATION_ERROR", message: "Missing action" } }, { status: 400 });
+    }
+
+    let newStatus: import("../../../types/enums").WorkStatus;
+    let comment = body.remarks || "";
+
+    switch (body.action) {
+      case "APPROVE":
+        newStatus = "CLOSED" as import("../../../types/enums").WorkStatus;
+        comment = comment || "Work order verified and approved by officer.";
+        break;
+      case "RETURN_FOR_CORRECTION":
+        newStatus = "IN_PROGRESS" as import("../../../types/enums").WorkStatus;
+        comment = `Returned for correction: ${comment}`;
+        break;
+      case "REJECT":
+        newStatus = "CANCELLED" as import("../../../types/enums").WorkStatus;
+        comment = `Rejected: ${comment}`;
+        break;
+      default:
+        return HttpResponse.json({ error: { code: "INVALID_ACTION", message: "Invalid action type" } }, { status: 400 });
+    }
+
+    workOrder.status = newStatus;
+    
+    if (!workOrder.statusHistory) {
+      workOrder.statusHistory = [];
+    }
+    
+    workOrder.statusHistory.push({
+      status: newStatus,
+      updatedAt: new Date().toISOString(),
+      updatedBy: workOrder.officerName || "Officer",
+      comment: comment,
+    });
+    
+    workOrder.lastUpdated = new Date().toISOString();
+
+    return HttpResponse.json({ data: workOrder }, { status: 200 });
+  }),
 ];

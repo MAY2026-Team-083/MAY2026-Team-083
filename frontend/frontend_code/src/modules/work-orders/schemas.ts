@@ -44,3 +44,23 @@ export const UploadProofSchema = z.object({
 });
 
 export type UploadProofPayload = z.infer<typeof UploadProofSchema>;
+
+export const VerifyWorkOrderSchema = z.object({
+  action: z.enum(["APPROVE", "REJECT", "RETURN_FOR_CORRECTION"], {
+    errorMap: () => ({ message: "Please select an action" }),
+  }),
+  remarks: z.string().optional(),
+}).refine(
+  (data) => {
+    if ((data.action === "REJECT" || data.action === "RETURN_FOR_CORRECTION") && !data.remarks?.trim()) {
+      return false;
+    }
+    return true;
+  },
+  {
+    message: "Remarks are required when rejecting or returning for correction",
+    path: ["remarks"],
+  }
+);
+
+export type VerifyWorkOrderPayload = z.infer<typeof VerifyWorkOrderSchema>;

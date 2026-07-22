@@ -27,3 +27,8 @@ export const uploadCompletionProof = async (id: string, formData: FormData): Pro
   });
   return data.data;
 };
+
+export const verifyWorkOrder = async (id: string, payload: import("./schemas").VerifyWorkOrderPayload): Promise<WorkOrder> => {
+  const { data } = await apiClient.patch<{ data: WorkOrder }>(`/work-orders/${id}/verify`, payload);
+  return data.data;
+};

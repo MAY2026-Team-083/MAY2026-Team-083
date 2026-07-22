@@ -27,7 +27,11 @@ export const WorkOrderActions: React.FC<{ workOrder: WorkOrder }> = ({ workOrder
         )}
         
         {workOrder.status === WorkStatus.COMPLETED && (
-          <Button variant="default" className="w-full justify-center bg-green-600 hover:bg-green-700 text-white">
+          <Button 
+            variant="default" 
+            className="w-full justify-center bg-green-600 hover:bg-green-700 text-white"
+            onClick={() => navigate(`/work-orders/${workOrder.id}/verify`)}
+          >
             Verify Work
           </Button>
         )}
