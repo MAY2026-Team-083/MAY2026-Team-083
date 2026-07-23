@@ -1,4 +1,4 @@
-import type { Priority } from "@/types/enums";
+import type { ExportFormat, Priority, ReportType } from "@/types/enums";
 
 /** GET /dashboards/kpi (see 11-reporting-analytics-apis.md) — Analytics page KPI row. */
 export interface AnalyticsKpiSummary {
@@ -47,4 +47,47 @@ export interface PriorityDistributionSlice {
   priority: Priority;
   count:    number;
   pct:      number;
+}
+
+export type ReportStatus = "READY" | "GENERATING" | "FAILED";
+
+/** POST /reports response · GET /reports/{reportId} · one row of GET /reports. */
+export interface ReportSummary {
+  reportId:     number;
+  reportType:   ReportType;
+  timePeriod:   string;
+  exportFormat: ExportFormat;
+  status:       ReportStatus;
+  generatedAt:  string;
+  downloadUrl:  string | null;
+  departmentId?: number;
+}
+
+/** POST /reports request body. */
+export interface GenerateReportRequest {
+  reportType:    ReportType;
+  timePeriod:    string;
+  exportFormat:  ExportFormat;
+  departmentId?: number;
+}
+
+/** GET /reports query params. */
+export interface ReportHistoryFilters {
+  reportType?:   ReportType;
+  departmentId?: number;
+  dateFrom?:     string;
+  dateTo?:       string;
+  page?:         number;
+  pageSize?:     number;
+}
+
+export interface ReportHistoryResult {
+  data: ReportSummary[];
+  meta: { page: number; pageSize: number; total: number };
+}
+
+/** Minimal department option for the Reports filter bar — mirrors DepartmentPerformance's identity fields. */
+export interface DepartmentOption {
+  departmentId: number;
+  name:         string;
 }
