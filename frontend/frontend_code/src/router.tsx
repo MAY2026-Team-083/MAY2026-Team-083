@@ -14,6 +14,7 @@ import { FirstLoginPasswordPage }  from "@/modules/auth/pages/FirstLoginPassword
 import { ProtectedRoute }          from "@/modules/auth/components/ProtectedRoute";
 import { DashboardRouter }         from "@/modules/dashboard/DashboardRouter";
 import { AnalyticsDashboardPage }  from "@/modules/reports/pages/AnalyticsDashboardPage";
+import { GenerateReportPage }      from "@/modules/reports/pages/GenerateReportPage";
 
 // Placeholder — replace with real page imports as modules are built
 const Placeholder = ({ title }: { title: string }) => (
@@ -53,7 +54,7 @@ export const router = createBrowserRouter([
       { path: ROUTES.DEPARTMENTS,         element: <Placeholder title="Departments" /> },
       { path: "/departments/new",         element: <Placeholder title="Create Department" /> },
       { path: "/departments/:id",         element: <Placeholder title="Department Detail" /> },
-      { path: ROUTES.REPORTS,             element: <Placeholder title="Reports" /> },
+      { path: ROUTES.REPORTS,             element: <GenerateReportPage /> },
       { path: ROUTES.REPORT_SCHEDULES,    element: <Placeholder title="Report Schedules" /> },
       { path: ROUTES.SLA_POLICIES,        element: <Placeholder title="SLA Policies" /> },
       { path: ROUTES.ESCALATIONS,         element: <Placeholder title="Escalations" /> },

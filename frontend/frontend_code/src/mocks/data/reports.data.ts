@@ -1,10 +1,12 @@
-import { Priority } from "@/types/enums";
+import { ExportFormat, Priority, ReportType } from "@/types/enums";
 import type {
   AnalyticsKpiSummary,
   CategoryDistributionSlice,
   ComplaintTrendPoint,
+  DepartmentOption,
   DepartmentPerformance,
   PriorityDistributionSlice,
+  ReportSummary,
   ResolutionTrendPoint,
 } from "@/modules/reports/types";
 
@@ -56,4 +58,25 @@ export const mockPriorityDistribution: PriorityDistributionSlice[] = [
   { priority: Priority.MEDIUM,   count: 471, pct: 35 },
   { priority: Priority.HIGH,     count: 336, pct: 25 },
   { priority: Priority.CRITICAL, count: 134, pct: 10 },
+];
+
+export const mockDepartmentOptions: DepartmentOption[] = [
+  { departmentId: 1, name: "Water Supply" },
+  { departmentId: 2, name: "Waste Management" },
+  { departmentId: 3, name: "Road Maintenance" },
+  { departmentId: 4, name: "Street Lighting" },
+];
+
+// In-memory report history — POST /reports appends to this, GET /reports filters/paginates it.
+export const mockReportHistory: ReportSummary[] = [
+  { reportId: 55, reportType: ReportType.DEPARTMENT_PERFORMANCE, timePeriod: "2026-Q2", exportFormat: ExportFormat.PDF,   status: "READY",      generatedAt: "2026-07-15T14:30:00Z", downloadUrl: "#", departmentId: 1 },
+  { reportId: 54, reportType: ReportType.RESOLUTION_TIME_TRENDS, timePeriod: "2026-Q1", exportFormat: ExportFormat.PDF,   status: "READY",      generatedAt: "2026-07-02T11:45:00Z", downloadUrl: "#" },
+  { reportId: 53, reportType: ReportType.SLA_COMPLIANCE,         timePeriod: "2025-Annual", exportFormat: ExportFormat.EXCEL, status: "READY",  generatedAt: "2026-06-30T18:20:00Z", downloadUrl: "#" },
+  { reportId: 52, reportType: ReportType.WARD_ANALYSIS,          timePeriod: "2026-07", exportFormat: ExportFormat.EXCEL, status: "GENERATING", generatedAt: "2026-07-16T09:12:00Z", downloadUrl: null },
+  { reportId: 51, reportType: ReportType.CATEGORY_BREAKDOWN,     timePeriod: "2026-06", exportFormat: ExportFormat.PDF,   status: "READY",      generatedAt: "2026-06-28T09:05:00Z", downloadUrl: "#", departmentId: 2 },
+  { reportId: 50, reportType: ReportType.COMPLAINT_VOLUME,       timePeriod: "2026-06", exportFormat: ExportFormat.PDF,   status: "READY",      generatedAt: "2026-06-25T16:40:00Z", downloadUrl: "#" },
+  { reportId: 49, reportType: ReportType.OFFICER_WORKLOAD,       timePeriod: "2026-Q2", exportFormat: ExportFormat.EXCEL, status: "FAILED",     generatedAt: "2026-06-20T08:15:00Z", downloadUrl: null, departmentId: 3 },
+  { reportId: 48, reportType: ReportType.OVERDUE_SUMMARY,        timePeriod: "2026-06", exportFormat: ExportFormat.PDF,   status: "READY",      generatedAt: "2026-06-18T13:00:00Z", downloadUrl: "#" },
+  { reportId: 47, reportType: ReportType.DEPARTMENT_PERFORMANCE, timePeriod: "2026-Q1", exportFormat: ExportFormat.PDF,   status: "READY",      generatedAt: "2026-04-10T10:30:00Z", downloadUrl: "#", departmentId: 4 },
+  { reportId: 46, reportType: ReportType.RESOLUTION_TIME_TRENDS, timePeriod: "2025-Q4", exportFormat: ExportFormat.EXCEL, status: "READY",      generatedAt: "2026-01-05T12:00:00Z", downloadUrl: "#" },
 ];

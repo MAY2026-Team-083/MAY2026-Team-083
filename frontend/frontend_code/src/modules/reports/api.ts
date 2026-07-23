@@ -3,8 +3,13 @@ import type {
   AnalyticsKpiSummary,
   CategoryDistributionSlice,
   ComplaintTrendPoint,
+  DepartmentOption,
   DepartmentPerformance,
+  GenerateReportRequest,
   PriorityDistributionSlice,
+  ReportHistoryFilters,
+  ReportHistoryResult,
+  ReportSummary,
   ResolutionTrendPoint,
 } from "./types";
 
@@ -26,4 +31,13 @@ export const reportsApi = {
 
   priorityDistribution: () =>
     apiClient.get<PriorityDistributionSlice[]>("/analytics/priority-distribution").then((res) => res.data),
+
+  generateReport: (body: GenerateReportRequest) =>
+    apiClient.post<ReportSummary>("/reports", body).then((res) => res.data),
+
+  reportHistory: (filters: ReportHistoryFilters) =>
+    apiClient.get<ReportHistoryResult>("/reports", { params: filters }).then((res) => res.data),
+
+  departmentOptions: () =>
+    apiClient.get<DepartmentOption[]>("/departments/options").then((res) => res.data),
 };
