@@ -1,0 +1,68 @@
+import { PageHeader } from "@/components/page/PageHeader";
+import { SectionCard } from "@/components/page/SectionCard";
+import { FilterBar } from "@/components/page/FilterBar";
+import { BarChart } from "@/components/charts/BarChart";
+import { LineChart } from "@/components/charts/LineChart";
+import { PieChart } from "@/components/charts/PieChart";
+import { useAnalytics } from "../hooks/useAnalytics";
+
+export function AnalyticsPage() {
+  const { data } = useAnalytics();
+
+  return (
+    <div className="p-6 max-w-7xl mx-auto">
+      <PageHeader 
+        title="Analytics & Insights" 
+        description="Comprehensive breakdown of complaints and performance metrics." 
+      />
+
+      <FilterBar>
+        <div className="flex items-center gap-2">
+          <label className="text-label-md font-semibold text-on-surface">Time Range:</label>
+          <select className="border border-outline-variant rounded p-2 bg-surface text-body-sm">
+            <option>Last 7 Days</option>
+            <option>Last 30 Days</option>
+            <option>This Year</option>
+          </select>
+        </div>
+        <div className="flex items-center gap-2 ml-4">
+          <label className="text-label-md font-semibold text-on-surface">Department:</label>
+          <select className="border border-outline-variant rounded p-2 bg-surface text-body-sm">
+            <option>All Departments</option>
+            <option>Roads</option>
+            <option>Water</option>
+            <option>Sanitation</option>
+          </select>
+        </div>
+      </FilterBar>
+
+      {data ? (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <SectionCard title="Complaint Trends">
+            <LineChart data={data.complaintTrends} color="#2563eb" />
+          </SectionCard>
+          
+          <SectionCard title="Status Distribution">
+            <PieChart data={data.statusDistribution} />
+          </SectionCard>
+
+          <SectionCard title="Department-wise Complaints">
+            <BarChart data={data.departmentComplaints} color="#8b5cf6" />
+          </SectionCard>
+
+          <SectionCard title="Monthly Performance">
+            <BarChart data={data.monthlyPerformance} color="#10b981" />
+          </SectionCard>
+          
+          <SectionCard title="Resolution Time Trends (Days)" className="lg:col-span-2">
+            <LineChart data={data.resolutionTimeTrends} color="#f59e0b" />
+          </SectionCard>
+        </div>
+      ) : (
+        <div className="flex items-center justify-center h-64 text-on-surface-variant">
+          Loading analytics...
+        </div>
+      )}
+    </div>
+  );
+}

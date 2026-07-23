@@ -1,11 +1,26 @@
-import React from "react";
+import React, {
+  forwardRef,
+  type InputHTMLAttributes,
+} from "react";
 import { cn } from "@/lib/utils";
 
-export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+/* -------------------------------------------------------------------------
+ * Props – generic HTMLInputAttributes plus optional `error` flag.
+ * ----------------------------------------------------------------------- */
+export interface InputProps
+  extends InputHTMLAttributes<HTMLInputElement> {
+  /** When true, the input shows error styling (red border & ring). */
   error?: boolean;
 }
 
-export const Input = React.forwardRef<HTMLInputElement, InputProps>(
+/**
+ * Unified Input component.
+ *
+ * - Uses the richer Tailwind styling introduced by the feature branch.
+ * - Adds optional `error` handling.
+ * - Remains fully compatible with the original generic input usage.
+ */
+export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ className, type, error, ...props }, ref) => {
     return (
       <input
