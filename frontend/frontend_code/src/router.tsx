@@ -1,34 +1,54 @@
-﻿import { createBrowserRouter, Navigate } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import { ROUTES } from "@/config/routes";
 
-// Layouts
+// ── Layouts ────────────────────────────────────────────────────────
 import { AppShell } from "@/layouts/AppShell";
 import { PublicLayout } from "@/layouts/PublicLayout";
 
-// Auth pages
+// ── Auth pages (kept for future use) ───────────────────────────────
 import { LoginPage } from "@/modules/auth/pages/LoginPage";
 import { RegisterPage } from "@/modules/auth/pages/RegisterPage";
 import { ForgotPasswordPage } from "@/modules/auth/pages/ForgotPasswordPage";
 import { ResetPasswordPage } from "@/modules/auth/pages/ResetPasswordPage";
 import { FirstLoginPasswordPage } from "@/modules/auth/pages/FirstLoginPasswordPage";
+
+// ── Route protection ───────────────────────────────────────────────
 import { ProtectedRoute } from "@/modules/auth/components/ProtectedRoute";
+
+// ── Feature‑branch modules ────────────────────────────────────────
 import {
   CreateEditDepartmentPage,
   DepartmentDetailPage,
   DepartmentListPage,
 } from "@/modules/departments";
-import { EscalationMonitorPage, SLAPolicyPage } from "@/modules/escalations";
 
-// Placeholder — replace with real page imports as modules are built
+import { DashboardRouter } from "@/modules/dashboard/DashboardRouter";
+
+import { WorkOrderListPage } from "@/modules/work-orders/pages/WorkOrderListPage";
+import { WorkOrderDetailPage } from "@/modules/work-orders/pages/WorkOrderDetailPage";
+import { CreateWorkOrderPage } from "@/modules/work-orders/pages/CreateWorkOrderPage";
+import { UploadProofPage } from "@/modules/work-orders/pages/UploadProofPage";
+import { VerifyWorkOrderPage } from "@/modules/work-orders/pages/VerifyWorkOrderPage";
+
+// ── Dev‑branch (already implemented) pages ────────────────────────
+import { AnalyticsPage } from "@/modules/analytics/pages/AnalyticsPage";
+import { ReportsPage } from "@/modules/reports/pages/ReportsPage";
+import { EscalationMonitorPage } from "@/modules/escalations/pages/EscalationMonitorPage";
+import { NotificationsPage } from "@/modules/notifications/pages/NotificationsPage";
+import { SLAPolicyPage } from "@/modules/escalations/SLAPolicyPage";
+
+// ── Simple placeholder component for unfinished routes ───────────
 const Placeholder = ({ title }: { title: string }) => (
   <div className="p-8 text-on-surface">
     <h1 className="text-display">{title}</h1>
-    <p className="text-body-md mt-2 text-on-surface-variant">Coming soon…</p>
+    <p className="text-body-md mt-2 text-on-surface-variant">
+      Coming soon…
+    </p>
   </div>
 );
 
 export const router = createBrowserRouter([
-  // ── Public routes (no sidebar) ────────────────────────────────────────
+  // ── Public (unauthenticated) routes ───────────────────────────────
   {
     element: <PublicLayout />,
     children: [
@@ -37,6 +57,8 @@ export const router = createBrowserRouter([
       { path: ROUTES.FORGOT_PASSWORD, element: <ForgotPasswordPage /> },
       { path: ROUTES.RESET_PASSWORD, element: <ResetPasswordPage /> },
       { path: ROUTES.SET_PASSWORD, element: <FirstLoginPasswordPage /> },
+
+      // Example public placeholder (track complaint) – keep if needed
       {
         path: ROUTES.TRACK_COMPLAINT,
         element: <Placeholder title="Track Complaint" />,
@@ -44,7 +66,7 @@ export const router = createBrowserRouter([
     ],
   },
 
-  // ── Authenticated routes (sidebar + topnav shell) ─────────────────────
+  // ── Authenticated (protected) routes ────────────────────────────
   {
     element: (
       <ProtectedRoute>
@@ -52,66 +74,40 @@ export const router = createBrowserRouter([
       </ProtectedRoute>
     ),
     children: [
-      { path: "/dashboard", element: <Placeholder title="Dashboard" /> },
-      {
-        path: ROUTES.COMPLAINT_LIST,
-        element: <Placeholder title="Complaints" />,
-      },
-      {
-        path: ROUTES.SUBMIT_COMPLAINT,
-        element: <Placeholder title="Submit Complaint" />,
-      },
-      {
-        path: "/complaints/:id",
-        element: <Placeholder title="Complaint Detail" />,
-      },
-      {
-        path: "/complaints/:id/review",
-        element: <Placeholder title="Review Complaint" />,
-      },
-      {
-        path: ROUTES.WORK_ORDER_LIST,
-        element: <Placeholder title="Work Orders" />,
-      },
-      {
-        path: ROUTES.CREATE_WORK_ORDER,
-        element: <Placeholder title="Create Work Order" />,
-      },
-      {
-        path: "/work-orders/:id",
-        element: <Placeholder title="Work Order Detail" />,
-      },
-      {
-        path: "/work-orders/:id/verify",
-        element: <Placeholder title="Verify Work Order" />,
-      },
-      {
-        path: "/work-orders/:id/proof",
-        element: <Placeholder title="Upload Proof" />,
-      },
-      {
-        path: ROUTES.WORK_ORDER_BATCHES,
-        element: <Placeholder title="Work Order Batches" />,
-      },
-      {
-        path: ROUTES.ANALYTICS,
-        element: <Placeholder title="Analytics Dashboard" />,
-      },
+      // ----- Dashboard & analytics -------------------------------------------------
+      { path: "/dashboard", element: <DashboardRouter /> }, // feature router
+      { path: ROUTES.ANALYTICS, element: <AnalyticsPage /> },
+
+      // ----- Departments ------------------------------------------------------------
       { path: ROUTES.DEPARTMENTS, element: <DepartmentListPage /> },
       { path: ROUTES.CREATE_DEPARTMENT, element: <CreateEditDepartmentPage /> },
       { path: ROUTES.DEPARTMENT_DETAIL, element: <DepartmentDetailPage /> },
-      { path: ROUTES.REPORTS, element: <Placeholder title="Reports" /> },
-      {
-        path: ROUTES.REPORT_SCHEDULES,
-        element: <Placeholder title="Report Schedules" />,
-      },
-      { path: ROUTES.SLA_POLICIES, element: <SLAPolicyPage /> },
+
+      // ----- Work‑order module (real pages) -----------------------------------------
+      { path: ROUTES.WORK_ORDER_LIST, element: <WorkOrderListPage /> },
+      { path: ROUTES.CREATE_WORK_ORDER, element: <CreateWorkOrderPage /> },
+      { path: "/work-orders/:id", element: <WorkOrderDetailPage /> },
+      { path: "/work-orders/:id/verify", element: <VerifyWorkOrderPage /> },
+      { path: "/work-orders/:id/proof", element: <UploadProofPage /> },
+      { path: ROUTES.WORK_ORDER_BATCHES, element: <Placeholder title="Work Order Batches" /> },
+
+      // ----- Complaints (placeholders – not yet built) ------------------------------
+      { path: ROUTES.COMPLAINT_LIST, element: <Placeholder title="Complaints" /> },
+      { path: ROUTES.SUBMIT_COMPLAINT, element: <Placeholder title="Submit Complaint" /> },
+      { path: "/complaints/:id", element: <Placeholder title="Complaint Detail" /> },
+      { path: "/complaints/:id/review", element: <Placeholder title="Review Complaint" /> },
+
+      // ----- Reports & schedules ----------------------------------------------------
+      { path: ROUTES.REPORTS, element: <ReportsPage /> },
+      { path: ROUTES.REPORT_SCHEDULES, element: <Placeholder title="Report Schedules" /> },
+
+      // ----- Escalations, SLA policies & notifications -------------------------------
       { path: ROUTES.ESCALATIONS, element: <EscalationMonitorPage /> },
+      { path: ROUTES.SLA_POLICIES, element: <SLAPolicyPage /> },
+
+      // ----- Misc placeholders -------------------------------------------------------
       { path: ROUTES.PROFILE, element: <Placeholder title="Profile" /> },
-      {
-        path: "/notifications",
-        element: <Placeholder title="Notifications" />,
-      },
+      { path: ROUTES.NOTIFICATIONS, element: <NotificationsPage /> },
     ],
   },
 
