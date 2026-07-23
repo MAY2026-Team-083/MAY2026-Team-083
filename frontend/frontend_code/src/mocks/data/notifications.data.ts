@@ -1,0 +1,68 @@
+import { NotificationType } from "@/types/enums";
+import type { NotificationItem } from "@/modules/notifications/types";
+
+export const mockNotifications: NotificationItem[] = [
+  {
+    notificationId: 1,
+    complaintId:    501,
+    eventType:      NotificationType.ESCALATION_GENERATED,
+    channel:        "IN_APP",
+    message:        "Complaint CS-2026-000501 breached its SLA threshold and was escalated.",
+    isRead:         false,
+    sentAt:         "2026-07-22T14:20:00Z",
+  },
+  {
+    notificationId: 2,
+    complaintId:    498,
+    eventType:      NotificationType.PROGRESS_UPDATED,
+    channel:        "IN_APP",
+    message:        "Work order #212 for Complaint CS-2026-000498 is now 80% complete.",
+    isRead:         false,
+    sentAt:         "2026-07-22T10:05:00Z",
+  },
+  {
+    notificationId: 3,
+    complaintId:    497,
+    eventType:      NotificationType.COMPLAINT_ASSIGNED,
+    channel:        "IN_APP",
+    message:        "Complaint CS-2026-000497 was assigned to BWSSB Water Supply.",
+    isRead:         false,
+    sentAt:         "2026-07-21T18:42:00Z",
+  },
+  {
+    notificationId: 4,
+    complaintId:    495,
+    eventType:      NotificationType.WORK_ORDER_CREATED,
+    channel:        "IN_APP",
+    message:        "A new work order was created for Complaint CS-2026-000495 (Broken Streetlight).",
+    isRead:         true,
+    sentAt:         "2026-07-21T09:15:00Z",
+  },
+  {
+    notificationId: 5,
+    complaintId:    490,
+    eventType:      NotificationType.COMPLAINT_VERIFIED,
+    channel:        "IN_APP",
+    message:        "Resolution for Complaint CS-2026-000490 was verified by the department officer.",
+    isRead:         true,
+    sentAt:         "2026-07-20T16:30:00Z",
+  },
+  {
+    notificationId: 6,
+    complaintId:    488,
+    eventType:      NotificationType.COMPLAINT_CLOSED,
+    channel:        "IN_APP",
+    message:        "Complaint CS-2026-000488 (Garbage Pileup) has been closed.",
+    isRead:         true,
+    sentAt:         "2026-07-20T11:00:00Z",
+  },
+  {
+    notificationId: 7,
+    complaintId:    486,
+    eventType:      NotificationType.COMPLAINT_SUBMITTED,
+    channel:        "IN_APP",
+    message:        "New complaint CS-2026-000486 (Sewage Leak) submitted in your ward.",
+    isRead:         true,
+    sentAt:         "2026-07-19T08:47:00Z",
+  },
+];

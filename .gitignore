@@ -1,2 +1,3 @@
 docs/notes/notes_abhinav/temp
+# TypeScript incremental build files
 *.tsbuildinfo

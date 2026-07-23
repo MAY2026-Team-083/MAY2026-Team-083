@@ -17,7 +17,7 @@ export const NAV_CONFIG: Record<UserRole, NavItem[]> = {
     { label: "Dashboard",       icon: "home",            to: ROUTES.CITIZEN_DASHBOARD },
     { label: "My Complaints",   icon: "list_alt",        to: ROUTES.COMPLAINT_LIST },
     { label: "Track Complaint", icon: "travel_explore",  to: ROUTES.TRACK_COMPLAINT },
-    { label: "Notifications",   icon: "notifications",   to: "/notifications", badge: "notifications" },
+    { label: "Notifications",   icon: "notifications",   to: ROUTES.NOTIFICATIONS, badge: "notifications" },
     { label: "Profile",         icon: "person",          to: ROUTES.PROFILE },
   ],
 
@@ -25,7 +25,7 @@ export const NAV_CONFIG: Record<UserRole, NavItem[]> = {
     { label: "Dashboard",    icon: "dashboard",    to: ROUTES.OFFICER_DASHBOARD },
     { label: "Complaints",   icon: "list_alt",     to: ROUTES.COMPLAINT_LIST },
     { label: "Work Orders",  icon: "construction", to: ROUTES.WORK_ORDER_LIST },
-    { label: "Notifications",icon: "notifications",to: "/notifications", badge: "notifications" },
+    { label: "Notifications",icon: "notifications",to: ROUTES.NOTIFICATIONS, badge: "notifications" },
     { label: "Profile",      icon: "person",       to: ROUTES.PROFILE },
   ],
 
@@ -33,7 +33,7 @@ export const NAV_CONFIG: Record<UserRole, NavItem[]> = {
     { label: "Dashboard",     icon: "dashboard",    to: ROUTES.EXEC_DASHBOARD },
     { label: "My Work Orders",icon: "handyman",     to: ROUTES.WORK_ORDER_LIST },
     { label: "Completed",     icon: "check_circle", to: "/work-orders/completed" },
-    { label: "Notifications", icon: "notifications",to: "/notifications", badge: "notifications" },
+    { label: "Notifications", icon: "notifications",to: ROUTES.NOTIFICATIONS, badge: "notifications" },
     { label: "Profile",       icon: "person",       to: ROUTES.PROFILE },
   ],
 
@@ -44,7 +44,7 @@ export const NAV_CONFIG: Record<UserRole, NavItem[]> = {
     { label: "Reports",      icon: "summarize",      to: ROUTES.REPORTS },
     { label: "Escalations",  icon: "warning",        to: ROUTES.ESCALATIONS },
     { label: "SLA Policies", icon: "policy",         to: ROUTES.SLA_POLICIES },
-    { label: "Notifications",icon: "notifications",  to: "/notifications", badge: "notifications" },
+    { label: "Notifications",icon: "notifications",  to: ROUTES.NOTIFICATIONS, badge: "notifications" },
     { label: "Profile",      icon: "person",         to: ROUTES.PROFILE },
   ],
 };
