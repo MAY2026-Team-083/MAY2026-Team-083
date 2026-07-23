@@ -1,13 +1,88 @@
+/* -------------------------------------------------------------------------
+   Common enums / types
+-------------------------------------------------------------------------- */
 import { Priority, WorkStatus } from "@/types/enums";
+import type {
+  WorkOrderDashboardSummary,
+  WorkOrderListItem,
+} from "@/modules/work-orders/types";
 import { WorkOrder } from "@/modules/work-orders/types";
 
+/* -------------------------------------------------------------------------
+   DEV‑baseline data – used by the dashboard widgets
+-------------------------------------------------------------------------- */
+export const mockWorkOrders: WorkOrderListItem[] = [
+  {
+    workOrderId: 1,
+    orderNumber: "CS-8821",
+    title: "Central Park Maintenance",
+    location: "Sector 14, Main Gate",
+    priority: Priority.CRITICAL,
+    status: WorkStatus.IN_PROGRESS,
+    deadline: "2026-07-22T16:00:00Z",
+    assignedTo: "Contractor J. Doe",
+  },
+  {
+    workOrderId: 2,
+    orderNumber: "CS-9012",
+    title: "Drainage Repair (Monsoon Prep)",
+    location: "MG Road Intersection",
+    priority: Priority.HIGH,
+    status: WorkStatus.SCHEDULED,
+    deadline: "2026-07-23T16:00:00Z",
+    assignedTo: "Eng. Patel",
+  },
+  {
+    workOrderId: 3,
+    orderNumber: "CS-7742",
+    title: "Street Light Fix (Safety Initiative)",
+    location: "Old Town Heights",
+    priority: Priority.MEDIUM,
+    status: WorkStatus.SCHEDULED,
+    deadline: "2026-10-24T16:00:00Z",
+    assignedTo: "R. Sharma",
+  },
+  {
+    workOrderId: 4,
+    orderNumber: "CS-6650",
+    title: "Pot-hole repair on MG Road",
+    location: "MG Road, near Landmark Mall",
+    priority: Priority.HIGH,
+    status: WorkStatus.IN_PROGRESS,
+    deadline: "2026-07-24T16:00:00Z",
+    assignedTo: "Contractor J. Doe",
+  },
+  {
+    workOrderId: 5,
+    orderNumber: "CS-6410",
+    title: "Sewage line inspection",
+    location: "Sector 42 Market",
+    priority: Priority.CRITICAL,
+    status: WorkStatus.PENDING,
+    deadline: "2026-07-22T20:00:00Z",
+    assignedTo: "Eng. Patel",
+  },
+];
+
+export const mockWorkOrderSummary: WorkOrderDashboardSummary = {
+  assigned: 12,
+  dueToday: 4,
+  overdue: 1,
+  completedThisWeek: 28,
+  efficiencyPct: 84,
+};
+
+/* -------------------------------------------------------------------------
+   FEATURE‑branch rich mock data – used by the full Work‑Order API handlers
+-------------------------------------------------------------------------- */
 export const workOrdersData: WorkOrder[] = [
   {
     id: "WO-1001",
     complaintId: "COMP-2023-001",
     complaintTitle: "Pothole on Main St",
     category: "Roads",
-    description: "Large pothole in the middle of the road causing traffic issues.",
+    description:
+      "Large pothole in the middle of the road causing traffic issues.",
     departmentId: "DEPT-01",
     departmentName: "Public Works",
     executionProviderId: "EP-01",
@@ -15,13 +90,13 @@ export const workOrdersData: WorkOrder[] = [
     officerName: "Officer Barbrady",
     priority: Priority.HIGH,
     status: WorkStatus.IN_PROGRESS,
-    deadline: new Date(Date.now() + 86400000 * 2).toISOString(), // 2 days from now
+    deadline: new Date(Date.now() + 86400000 * 2).toISOString(),
     scheduledDate: new Date().toISOString(),
     lastUpdated: new Date().toISOString(),
     location: {
       address: "123 Main St, Springfield",
       lat: 40.7128,
-      lng: -74.0060,
+      lng: -74.006,
     },
     evidence: {
       beforeImages: ["https://placehold.co/600x400?text=Pothole"],
@@ -39,8 +114,8 @@ export const workOrdersData: WorkOrder[] = [
         updatedAt: new Date().toISOString(),
         updatedBy: "John Doe",
         comment: "Started work on site.",
-      }
-    ]
+      },
+    ],
   },
   {
     id: "WO-1002",
@@ -60,7 +135,7 @@ export const workOrdersData: WorkOrder[] = [
     location: {
       address: "456 Elm St, Springfield",
       lat: 40.7138,
-      lng: -74.0070,
+      lng: -74.007,
     },
     evidence: {
       beforeImages: ["https://placehold.co/600x400?text=Broken+Light"],
@@ -72,15 +147,16 @@ export const workOrdersData: WorkOrder[] = [
         updatedAt: new Date(Date.now() - 86400000).toISOString(),
         updatedBy: "Officer Wiggum",
         comment: "Work order created.",
-      }
-    ]
+      },
+    ],
   },
   {
     id: "WO-1003",
     complaintId: "COMP-2023-010",
     complaintTitle: "Water leak near park",
     category: "Water Supply",
-    description: "Significant water pooling near the central park entrance.",
+    description:
+      "Significant water pooling near the central park entrance.",
     departmentId: "DEPT-03",
     departmentName: "Water Works",
     executionProviderId: "EP-03",
@@ -112,15 +188,16 @@ export const workOrdersData: WorkOrder[] = [
         updatedAt: new Date().toISOString(),
         updatedBy: "Michael Johnson",
         comment: "Team scheduled for immediate dispatch.",
-      }
-    ]
+      },
+    ],
   },
   {
     id: "WO-1004",
     complaintId: "COMP-2023-015",
     complaintTitle: "Garbage pileup",
     category: "Sanitation",
-    description: "Missed garbage collection for 3 days in residential area.",
+    description:
+      "Missed garbage collection for 3 days in residential area.",
     departmentId: "DEPT-04",
     departmentName: "Waste Management",
     executionProviderId: "EP-04",
@@ -132,7 +209,7 @@ export const workOrdersData: WorkOrder[] = [
     lastUpdated: new Date(Date.now() - 86400000 * 3).toISOString(),
     location: {
       address: "789 Pine Rd, Springfield",
-      lat: 40.7580,
+      lat: 40.758,
       lng: -73.9855,
     },
     evidence: {
@@ -157,7 +234,7 @@ export const workOrdersData: WorkOrder[] = [
         updatedAt: new Date(Date.now() - 86400000 * 3).toISOString(),
         updatedBy: "Sarah Connor",
         comment: "Garbage collected and area cleaned.",
-      }
-    ]
-  }
+      },
+    ],
+  },
 ];
