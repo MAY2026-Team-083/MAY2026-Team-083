@@ -1,55 +1,42 @@
-# CivicSaathi
 
-CivicSaathi is a civic-grievance redressal platform. Its first implementation slice lets a
-citizen submit and track a complaint, a Department Officer route it, and an Execution Provider
-carry out and report the assigned work.
+# CivicSaathi – Introduction
 
-## Agreed vocabulary and scope
+CivicSaathi is a **civic‑grievance redressal platform** designed to empower citizens to report problems, track their progress, and receive resolutions from the appropriate municipal departments.
 
-- **Execution Provider** is the one accountable organisation or municipal unit that receives a
-  work order. The API role is `EXECUTION_PROVIDER`; there is no `CONTRACTOR` or `EXECUTION_TEAM`
-  role.
-- **Core flow:** registered citizen → complaint (location required, media optional) → Department
-  Officer assignment → work order to an in-house Execution Provider → progress/proof → officer
-  verification and closure.
-- **Tender and Project are out of core flow.** The existing diagrams, ERD tables, and API entries
-  are reference-only and must not be implemented in the first slice. Contracted providers are
-  reserved for that later flow.
-- A user may own many sessions. Password reset invalidates all of that user's sessions.
+The platform implements a clear, end‑to‑end workflow:
 
-The authoritative design sources are the Markdown component/class/API documents and
-`docs/Project_docs_offical/04_ERD/civicsaath_erd.dbml`. Exported PDFs and screenshots are
-snapshots; regenerate them after an agreed design-source change.
+1. **Complaint submission** – A citizen (or guest) files a complaint with optional media and location data.
+2. **Department routing** – A Department Officer is assigned to the complaint and creates a work order.
+3. **Execution** – An Execution Provider (in‑house unit) carries out the work, uploads proof, and marks the task as completed.
+4. **Verification** – The work is verified by an officer and the complaint is closed.
 
-## Implementation plan
+Key features include:
 
-1. **Foundation:** create the FastAPI application in `backend/`, configure PostgreSQL and
-   migrations, and implement the `users`, `user_sessions`, `departments`, and
-   `execution_providers` tables. Add JWT access/refresh tokens and role/ownership checks.
-2. **Complaint intake:** implement citizen registration/login, complaint creation, required
-   location validation, optional media upload through an object-storage adapter, and the citizen
-   complaint/history views.
-3. **Operations:** implement owner/contributor department assignments, work-order creation with
-   `executionProviderId`, provider-only progress updates, completion evidence, verification,
-   return-for-correction, and closure.
-4. **Cross-cutting behaviour:** add status-history writes, lifecycle notifications, SLA policy
-   reads, audit logging, and tests for authorization and state transitions.
-5. **Frontend integration:** replace the standalone prototype data with the versioned `/api/v1`
-   endpoints only after each vertical-slice endpoint is tested. Keep one shared API client,
-   typed request/response models, loading/error/empty states, and role-based route guards.
+- **Role‑based access** (Citizens, Department Officers, Execution Providers, Government Analysts, Admin).
+- **State machine** for complaint lifecycle (`SUBMITTED → ACKNOWLEDGED → … → CLOSED`).
+- **Rich data model** (users, complaints, work orders, evidence, notifications, SLA policies, reporting).
+- **Extensible design** – the current codebase provides a fully styled React frontend; the backend (FastAPI) and database (PostgreSQL) are described in the design documents and will be added later.
 
-## Team handoff rules
+The repository you are looking at contains the **frontend** implementation (React + TypeScript, built with Vite) and all design artefacts (ERD, class diagrams, user stories). Use the installation steps below to get the UI up and running locally.
 
-- Update the LLD, ERD, API catalogue, and frontend contract in the same pull request whenever a
-  persisted field, enum, role, or endpoint changes.
-- Do not add Tender/Project work to a core-flow sprint without first removing its
-  `OUT-OF-CORE-FLOW` label in all four sources and agreeing its approval workflow.
-- Use `executionProviderId` / `execution_provider_id` consistently. Do not reintroduce
-  `executionTeamId`, `execution_team_id`, or a separate Contractor actor.
-- The core smoke test is: register/login → submit complaint without media → assign department
-  → create work order → provider progress/proof → verify and close.
+---
 
-## Current repository status
+### Quick Install & Run (copy‑paste)
 
-The frontend contains static screen prototypes. The backend implementation has not yet been
-created; the documents above are the agreed contract for that work.
+```bash
+# Clone the repo
+git clone <REPO_URL>
+cd MAY2026-Team-083
+
+# Install Node (>=20) if needed, then dependencies
+cd frontend/frontend_code
+npm install
+
+# Set environment (copy example)
+cp .env.development .env.local   # edit if you need a different API URL
+
+# Start the dev server
+npm run dev
+
+# Open http://localhost:5173 in your browser
+```
