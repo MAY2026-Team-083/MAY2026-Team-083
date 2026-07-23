@@ -16,6 +16,7 @@ import { DashboardRouter }         from "@/modules/dashboard/DashboardRouter";
 import { AnalyticsDashboardPage }  from "@/modules/reports/pages/AnalyticsDashboardPage";
 import { GenerateReportPage }      from "@/modules/reports/pages/GenerateReportPage";
 import { EscalationMonitorPage }   from "@/modules/escalations/pages/EscalationMonitorPage";
+import { NotificationsPage }       from "@/modules/notifications/pages/NotificationsPage";
 
 // Placeholder — replace with real page imports as modules are built
 const Placeholder = ({ title }: { title: string }) => (
@@ -60,7 +61,7 @@ export const router = createBrowserRouter([
       { path: ROUTES.SLA_POLICIES,        element: <Placeholder title="SLA Policies" /> },
       { path: ROUTES.ESCALATIONS,         element: <EscalationMonitorPage /> },
       { path: ROUTES.PROFILE,             element: <Placeholder title="Profile" /> },
-      { path: "/notifications",           element: <Placeholder title="Notifications" /> },
+      { path: ROUTES.NOTIFICATIONS,        element: <NotificationsPage /> },
     ],
   },
 
