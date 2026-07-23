@@ -47,11 +47,25 @@ export function AnalyticsPage() {
           </SectionCard>
 
           <SectionCard title="Department-wise Complaints">
-            <BarChart data={data.departmentComplaints} color="#8b5cf6" />
+            <BarChart
+              items={data.departmentComplaints.map((d) => ({
+                label:      d.name,
+                value:      d.value,
+                color:      "#8b5cf6",
+                valueLabel: `${d.value}`,
+              }))}
+            />
           </SectionCard>
 
           <SectionCard title="Monthly Performance">
-            <BarChart data={data.monthlyPerformance} color="#10b981" />
+            <BarChart
+              items={data.monthlyPerformance.map((d) => ({
+                label:      d.name,
+                value:      d.value,
+                color:      "#10b981",
+                valueLabel: `${d.value}`,
+              }))}
+            />
           </SectionCard>
           
           <SectionCard title="Resolution Time Trends (Days)" className="lg:col-span-2">
