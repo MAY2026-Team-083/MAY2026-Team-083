@@ -1,48 +1,54 @@
-import type { HTMLAttributes, ReactNode } from "react";
-import { cn } from "@/lib/utils";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { reportsApi } from "../api";
+import type { ReportHistoryFilters } from "../types";
 
-/* -------------------------------------------------------------------------
- * Card visual variants
- * ----------------------------------------------------------------------- */
-export type CardVariant = "default" | "profile";
+import { apiClient } from "@/lib/api-client";
+import { ReportItem } from "@/types/reports";
+import { PaginatedResponse } from "@/types/api";
 
-const VARIANT_CLASSES: Record<CardVariant, string> = {
-  // Existing baseline used across the app (dev)
-  default:
-    "bg-surface-container-lowest border border-outline-variant rounded-md shadow-card",
-
-  // New visual style required by the profile‑notifications UI (feature)
-  profile:
-    "bg-surface rounded-xl border border-outline-variant shadow-sm overflow-hidden",
+/* ---------- Paginated reports list ---------- */
+export const useReports = (page = 1) => {
+  return useQuery({
+    queryKey: ["reports", page],
+    queryFn: async () => {
+      const { data } = await apiClient.get<PaginatedResponse<ReportItem>>(
+        `/reports?page=${page}`
+      );
+      return data;
+    },
+  });
 };
 
-/* -------------------------------------------------------------------------
- * Props – keep the generic HTMLAttributes from dev and add explicit children
- * ----------------------------------------------------------------------- */
-export interface CardProps extends HTMLAttributes<HTMLDivElement> {
-  /** Visual variant of the card. Defaults to the baseline “default” style. */
-  variant?: CardVariant;
-
-  /** Content rendered inside the card. */
-  children?: ReactNode;
+/* ---------- Report‑history with filters ---------- */
+export function useReportHistory(filters: ReportHistoryFilters) {
+  return useQuery({
+    queryKey: ["reports", "history", filters],
+    queryFn: () => reportsApi.reportHistory(filters),
+  });
 }
 
-/**
- * Unified Card component.
- *
- * - `variant="default"` (or omitted) renders the original dev styling.
- * - `variant="profile"` renders the style introduced by the feature branch.
- * - All other HTML attributes (id, onClick, style, etc.) are still supported.
- */
-export function Card({
-  className,
-  variant = "default",
-  children,
-  ...rest
-}: CardProps) {
-  return (
-    <div className={cn(VARIANT_CLASSES[variant], className)} {...rest}>
-      {children}
-    </div>
-  );
+/* ---------- Department options for filters ---------- */
+export function useDepartmentOptions() {
+  return useQuery({
+    queryKey: ["reports", "department-options"],
+    queryFn: reportsApi.departmentOptions,
+  });
+}
+
+/* ---------- Generate a new report (mutation) ---------- */
+export function useGenerateReport() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: reportsApi.generateReport,
+    onSuccess: () => {
+      toast.success(
+        "Report generation started — you'll be notified when it's ready."
+      );
+      queryClient.invalidateQueries({ queryKey: ["reports", "history"] });
+    },
+    onError: () => {
+      toast.error("Couldn't start report generation. Please try again.");
+    },
+  });
 }
