@@ -1,23 +1,40 @@
-import { BarChart as RechartsBarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-
-interface BarChartProps {
-  data: { name: string; value: number }[];
-  color?: string;
-  height?: number;
+interface BarChartItem {
+  label:        string;
+  value:        number; // 0–100 fill percentage
+  color:        string;
+  valueLabel:   string;
+  footerLeft?:  string;
+  footerRight?: { text: string; color: string };
 }
 
-export function BarChart({ data, color = "#2563eb", height = 300 }: BarChartProps) {
+/**
+ * Horizontal meter list — magnitude compared across named categories, each
+ * bar directly labeled (label, value, footer) so identity never depends on
+ * color alone. Track is a lighter neutral step; fill carries the color.
+ */
+export function BarChart({ items }: { items: BarChartItem[] }) {
   return (
-    <div style={{ width: "100%", height }}>
-      <ResponsiveContainer width="100%" height="100%">
-        <RechartsBarChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-          <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: "#6b7280", fontSize: 12 }} />
-          <YAxis axisLine={false} tickLine={false} tick={{ fill: "#6b7280", fontSize: 12 }} />
-          <Tooltip cursor={{ fill: "#f3f4f6" }} contentStyle={{ borderRadius: "8px", border: "none", boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)" }} />
-          <Bar dataKey="value" fill={color} radius={[4, 4, 0, 0]} />
-        </RechartsBarChart>
-      </ResponsiveContainer>
+    <div className="space-y-5">
+      {items.map((item) => (
+        <div key={item.label} className="space-y-1.5">
+          <div className="flex justify-between items-end">
+            <span className="text-label-md text-on-surface uppercase tracking-wider">{item.label}</span>
+            <span className="text-body-sm font-bold text-on-surface">{item.valueLabel}</span>
+          </div>
+          <div className="h-3 bg-surface-container-highest rounded-full overflow-hidden">
+            <div
+              className="h-full rounded-full transition-all"
+              style={{ width: `${Math.min(100, Math.max(0, item.value))}%`, backgroundColor: item.color }}
+            />
+          </div>
+          {(item.footerLeft || item.footerRight) && (
+            <div className="flex justify-between text-[10px] font-bold text-on-surface-variant">
+              <span>{item.footerLeft}</span>
+              {item.footerRight && <span style={{ color: item.footerRight.color }}>{item.footerRight.text}</span>}
+            </div>
+          )}
+        </div>
+      ))}
     </div>
   );
 }

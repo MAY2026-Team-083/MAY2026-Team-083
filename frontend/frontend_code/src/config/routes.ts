@@ -11,6 +11,7 @@ export const ROUTES = {
 
   // Shared (authenticated)
   PROFILE:          "/profile",
+  NOTIFICATIONS:    "/notifications",
 
   // Citizen
   CITIZEN_DASHBOARD: "/dashboard",
