@@ -1,9 +1,17 @@
-﻿import { useAuth } from "@/context/AuthContext";
-import { getInitials } from "@/lib/utils";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/context/AuthContext";
+import { ROUTES } from "@/config/routes";
+import { Avatar, Dropdown, DropdownItem, Badge } from "@/components/ui";
+import { useUnreadNotificationCount } from "@/modules/notifications";
 
 /** Top navigation bar — search + notifications bell + user avatar */
 export function TopNavbar() {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  
+  // Natively poll the unread notification count
+  const { data: countData } = useUnreadNotificationCount();
+  const unreadCount = countData?.data.count ?? 0;
 
   return (
     <header className="h-14 flex-shrink-0 bg-surface-container-lowest border-b border-outline-variant flex items-center px-6 gap-4">
@@ -14,25 +22,53 @@ export function TopNavbar() {
           <input
             type="text"
             placeholder="Search complaints…"
-            className="w-full pl-9 pr-4 py-1.5 text-body-sm bg-surface-container border border-outline-variant rounded-DEFAULT focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+            className="w-full pl-9 pr-4 py-1.5 text-body-sm bg-surface-container border border-outline-variant rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all"
           />
         </div>
       </div>
 
       {/* Notification bell */}
-      <button className="relative p-1.5 rounded-DEFAULT hover:bg-surface-container-high transition-colors" aria-label="Notifications">
-        <span className="material-symbols-outlined icon-lg text-on-surface-variant">notifications</span>
-      </button>
-
-      {/* User avatar */}
-      {user && (
-        <button
-          onClick={logout}
-          className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-on-primary text-label-md font-bold hover:bg-primary-container transition-colors"
-          title={`${user.fullName} — click to logout`}
+      <div className="relative flex items-center">
+        <button 
+          className="relative p-2 rounded-full hover:bg-surface-container-high transition-colors focus:outline-none focus:ring-2 focus:ring-primary"
+          onClick={() => navigate("/notifications")}
+          aria-label="Notifications"
         >
-          {getInitials(user.fullName)}
+          <span className="material-symbols-outlined text-[24px] text-on-surface-variant">notifications</span>
+          {unreadCount > 0 && (
+            <Badge 
+              variant="danger" 
+              className="absolute top-0 right-0 px-1.5 py-0.5 text-[10px] min-w-[18px] h-[18px] flex items-center justify-center rounded-full translate-x-1/4 -translate-y-1/4"
+            >
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </Badge>
+          )}
         </button>
+      </div>
+
+      {/* User avatar & dropdown */}
+      {user && (
+        <Dropdown 
+          trigger={
+            <button className="flex items-center gap-2 focus:outline-none rounded-full ring-offset-2 focus-visible:ring-2 focus-visible:ring-primary">
+              <Avatar name={user.fullName} size="sm" />
+            </button>
+          }
+        >
+          <div className="px-4 py-3 border-b border-outline-variant">
+            <p className="text-body-md font-medium text-on-surface truncate">{user.fullName}</p>
+            <p className="text-label-sm text-on-surface-variant truncate">{user.email}</p>
+          </div>
+          <DropdownItem onClick={() => navigate(ROUTES.PROFILE)}>
+            <span className="material-symbols-outlined text-[18px] mr-2 align-text-bottom">person</span>
+            My Profile
+          </DropdownItem>
+          <div className="border-t border-outline-variant my-1"></div>
+          <DropdownItem onClick={logout} className="text-error hover:text-error hover:bg-error-container/20">
+            <span className="material-symbols-outlined text-[18px] mr-2 align-text-bottom">logout</span>
+            Logout
+          </DropdownItem>
+        </Dropdown>
       )}
     </header>
   );

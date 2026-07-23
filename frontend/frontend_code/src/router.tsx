@@ -1,4 +1,4 @@
-﻿import { createBrowserRouter, Navigate } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import { ROUTES } from "@/config/routes";
 
 // Layouts
@@ -12,6 +12,10 @@ import { ForgotPasswordPage }      from "@/modules/auth/pages/ForgotPasswordPage
 import { ResetPasswordPage }       from "@/modules/auth/pages/ResetPasswordPage";
 import { FirstLoginPasswordPage }  from "@/modules/auth/pages/FirstLoginPasswordPage";
 import { ProtectedRoute }          from "@/modules/auth/components/ProtectedRoute";
+
+// SCRUM-66 Pages
+import { ProfilePage }             from "@/modules/profile";
+import { NotificationsPage }       from "@/modules/notifications";
 
 // Placeholder — replace with real page imports as modules are built
 const Placeholder = ({ title }: { title: string }) => (
@@ -55,8 +59,10 @@ export const router = createBrowserRouter([
       { path: ROUTES.REPORT_SCHEDULES,    element: <Placeholder title="Report Schedules" /> },
       { path: ROUTES.SLA_POLICIES,        element: <Placeholder title="SLA Policies" /> },
       { path: ROUTES.ESCALATIONS,         element: <Placeholder title="Escalations" /> },
-      { path: ROUTES.PROFILE,             element: <Placeholder title="Profile" /> },
-      { path: "/notifications",           element: <Placeholder title="Notifications" /> },
+      
+      // SCRUM-66 Routes
+      { path: ROUTES.PROFILE,             element: <ProfilePage /> },
+      { path: "/notifications",           element: <NotificationsPage /> },
     ],
   },
 
