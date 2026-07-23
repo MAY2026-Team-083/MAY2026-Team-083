@@ -1,4 +1,6 @@
-import type { HttpHandler } from "msw";
+import { http, HttpResponse } from "msw";
+import { mockEscalationKpiSummary } from "../data/escalations.data";
 
-// TODO: implemented by the Escalations & SLA module branch.
-export const escalationsHandlers: HttpHandler[] = [];
+export const escalationsHandlers = [
+  http.get("*/escalations/kpi-summary", () => HttpResponse.json(mockEscalationKpiSummary)),
+];
