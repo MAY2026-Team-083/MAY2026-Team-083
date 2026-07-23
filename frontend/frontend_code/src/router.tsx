@@ -18,6 +18,7 @@ import { PublicLayout } from "@/layouts/PublicLayout";
 
 /* Auth */
 import { ProtectedRoute } from "@/modules/auth/components/ProtectedRoute";
+import { LoginPage } from "@/modules/auth/pages/LoginPage";
 
 /* Feature‑branch routers / pages */
 import { DashboardRouter } from "@/modules/dashboard/DashboardRouter";
@@ -46,7 +47,7 @@ export const router = createBrowserRouter([
   {
     element: <PublicLayout />,
     children: [
-      { path: ROUTES.LOGIN,           element: <Placeholder title="Login" /> },
+      { path: ROUTES.LOGIN,           element: <LoginPage /> },
       { path: ROUTES.REGISTER,        element: <Placeholder title="Register" /> },
       { path: ROUTES.FORGOT_PASSWORD, element: <Placeholder title="Forgot Password" /> },
       { path: ROUTES.RESET_PASSWORD,  element: <Placeholder title="Reset Password" /> },

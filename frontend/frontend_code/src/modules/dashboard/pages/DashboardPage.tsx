@@ -76,15 +76,15 @@ function OfficerDashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <SectionCard title="Complaint Trends" className="lg:col-span-2">
-          <BarChart 
-            data={[
-              { name: "Mon", value: 12 },
-              { name: "Tue", value: 19 },
-              { name: "Wed", value: 15 },
-              { name: "Thu", value: 22 },
-              { name: "Fri", value: 30 },
-              { name: "Sat", value: 25 },
-              { name: "Sun", value: 18 },
+          <BarChart
+            items={[
+              { label: "Mon", value: 12, color: "var(--color-primary)", valueLabel: "12" },
+              { label: "Tue", value: 19, color: "var(--color-primary)", valueLabel: "19" },
+              { label: "Wed", value: 15, color: "var(--color-primary)", valueLabel: "15" },
+              { label: "Thu", value: 22, color: "var(--color-primary)", valueLabel: "22" },
+              { label: "Fri", value: 30, color: "var(--color-primary)", valueLabel: "30" },
+              { label: "Sat", value: 25, color: "var(--color-primary)", valueLabel: "25" },
+              { label: "Sun", value: 18, color: "var(--color-primary)", valueLabel: "18" },
             ]}
           />
         </SectionCard>
