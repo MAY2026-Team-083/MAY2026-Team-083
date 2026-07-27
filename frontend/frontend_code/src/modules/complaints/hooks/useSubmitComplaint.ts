@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createComplaint, reopenComplaint, updateComplaint } from "../api";
-import type { UpdateComplaintRequest, ReopenComplaintRequest } from "../types";
+import type { UpdateComplaintRequest, ReopenComplaintRequest } from "../schemas";
 
 /** Creates a complaint and refreshes all complaint-related cached data. */
 export function useCreateComplaint() {

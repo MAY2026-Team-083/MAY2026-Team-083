@@ -127,7 +127,7 @@ export const UploadProofForm: React.FC<Props> = ({ workOrderId }) => {
           >
             Cancel
           </Button>
-          <Button variant="default" type="submit" disabled={isPending}>
+          <Button variant="primary" type="submit" disabled={isPending}>
             {isPending ? "Uploading..." : "Submit Proof"}
           </Button>
         </div>

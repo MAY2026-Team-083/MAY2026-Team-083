@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/page/PageHeader";
 import { StatCard } from "@/components/page/StatCard";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { ComplaintStatusBadge } from "@/components/complaint/ComplaintStatusBadge";
+import { ComplaintStatusBadge } from "@/modules/complaints/components/ComplaintStatusBadge";
 import { LoadingSpinner } from "@/components/feedback/LoadingSpinner";
 import { EmptyState } from "@/components/feedback/EmptyState";
 import { useAuth } from "@/context/AuthContext";

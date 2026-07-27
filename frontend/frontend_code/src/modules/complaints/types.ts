@@ -31,3 +31,160 @@ export interface OfficerDashboardSummary {
   avgResolutionDays: number;
   deptWorkloadPct:   number;
 }
+
+/** Detailed representation of a complaint entity – mirrors the `complaints` table. */
+export interface ComplaintDetail {
+  /** Primary key */
+  complaintId: number;
+  /** Human‑readable docket/ ticket number */
+  docketNumber: string;
+  /** Parent ticket number if this complaint was created from another ticket */
+  parentTicketNumber?: string | null;
+  /** Identifier of the citizen who filed the complaint */
+  citizenId: number;
+  /** Category identifier – required per DB schema */
+  categoryId: number;
+  /** AI‑recommended category (INT column) */
+  aiRecommendedCategory?: number | null;
+  /** Confidence score for the AI recommendation */
+  aiCategoryConfidence?: number | null;
+  /** Title of the complaint */
+  title: string;
+  /** Full description */
+  description: string;
+  /** Current status */
+  status: ComplaintStatus;
+  /** When the complaint was submitted */
+  submissionDate: string;
+  /** When the complaint was resolved (nullable) */
+  resolutionDate?: string | null;
+  /** Record creation timestamp */
+  createdAt: string;
+}
+
+/** History record for a complaint's status changes – mirrors `complaint_status_history`. */
+export interface ComplaintTimelineEvent {
+  /** Primary key of the history record */
+  historyId: number;
+  /** Foreign key to the complaint */
+  complaintId: number;
+  /** Status before the change (nullable) */
+  oldStatus?: ComplaintStatus | null;
+  /** Status after the change */
+  newStatus: ComplaintStatus;
+  /** Optional remarks supplied when changing status */
+  remarks?: string | null;
+  /** Identifier of the user who performed the update */
+  updatedBy: number;
+  /** Timestamp of the update */
+  updatedAt: string;
+}
+
+/** Location information attached to a complaint – mirrors `complaint_locations`. */
+export interface ComplaintLocation {
+  /** Primary key */
+  locationId: number;
+  /** Foreign key to the complaint */
+  complaintId: number;
+  /** Latitude coordinate */
+  latitude: number;
+  /** Longitude coordinate */
+  longitude: number;
+  /** Optional address string */
+  address?: string | null;
+  /** Optional ward name */
+  ward?: string | null;
+  /** Optional district name */
+  district?: string | null;
+}
+
+/** Evidence attached to a complaint – mirrors `evidence` table.
+ *  The enums `EvidenceType` and `EvidenceRole` are not present in the codebase yet;
+ *  they are kept as `string` for now with a TODO to replace them when the enums become available.
+ */
+export interface ComplaintEvidence {
+  /** Primary key of the evidence record */
+  evidenceId: number;
+  /** Foreign key to the complaint */
+  complaintId: number;
+  /** Optional work order identifier */
+  workOrderId?: number | null;
+  /** Type of evidence (e.g., IMAGE, VIDEO) – string for now */
+  evidenceType: string; // TODO: replace with EvidenceType enum when available
+  /** Role of the evidence (e.g., CITIZEN, OFFICER) – string for now */
+  evidenceRole: string; // TODO: replace with EvidenceRole enum when available
+  /** URL to the media file, if applicable */
+  mediaUrl?: string | null;
+  /** Text content of the evidence (e.g., comment), if applicable */
+  textContent?: string | null;
+  /** User who uploaded the evidence */
+  uploadedBy: number;
+  /** Timestamp of upload */
+  uploadedAt: string;
+}
+
+export interface Complaint extends ComplaintDetail {
+  priority: Priority;
+
+  category: string;
+
+  location?: ComplaintLocation;
+
+  evidence?: ComplaintEvidence[];
+
+  timeline?: ComplaintTimelineEvent[];
+
+  departmentName?: string;
+
+  officerName?: string;
+
+  updatedAt?: string;
+}
+
+export interface ComplaintFilterParams {
+  page?: number;
+  pageSize?: number;
+
+  search?: string;
+
+  status?: ComplaintStatus;
+
+  priority?: Priority;
+
+  categoryId?: number;
+
+  ward?: string;
+
+  sortBy?: string;
+
+  sortOrder?: "asc" | "desc";
+}
+
+export interface CreateComplaintRequest {
+  title: string;
+
+  description: string;
+
+  categoryId: number;
+
+  latitude: number;
+
+  longitude: number;
+
+  address?: string;
+
+  priority?: Priority;
+}
+
+export interface UpdateComplaintRequest {
+  title?: string;
+
+  description?: string;
+
+  categoryId?: number;
+
+  status?: ComplaintStatus;
+
+  priority?: Priority;
+}
+

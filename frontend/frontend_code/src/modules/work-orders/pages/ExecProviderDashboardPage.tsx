@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/page/PageHeader";
 import { StatCard } from "@/components/page/StatCard";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { PriorityIndicator } from "@/components/complaint/PriorityIndicator";
+import { PriorityIndicator } from "@/modules/complaints/components/PriorityIndicator";
 import { LoadingSpinner } from "@/components/feedback/LoadingSpinner";
 import { EmptyState } from "@/components/feedback/EmptyState";
 import { WorkOrderStatusBadge } from "../components/WorkOrderStatusBadge";

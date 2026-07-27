@@ -13,7 +13,7 @@ export function AnalyticsPage() {
     <div className="p-6 max-w-7xl mx-auto">
       <PageHeader 
         title="Analytics & Insights" 
-        description="Comprehensive breakdown of complaints and performance metrics." 
+        subtitle="Comprehensive breakdown of complaints and performance metrics." 
       />
 
       <FilterBar>

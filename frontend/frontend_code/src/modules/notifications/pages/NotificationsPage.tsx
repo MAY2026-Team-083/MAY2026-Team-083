@@ -157,7 +157,7 @@ export function NotificationsPage() {
 
   const escalationEvents = summary?.byType?.[NotificationType.ESCALATION_GENERATED] ?? 0;
 
-  const unreadCount = unreadCountQuery.data?.count ?? summary?.unreadCount ?? 0;
+  const unreadCount = unreadCountQuery.data?.data?.count ?? summary?.unreadCount ?? 0;
 
   /* ──────────────────────────────────────────────────────────────────── */
   return (

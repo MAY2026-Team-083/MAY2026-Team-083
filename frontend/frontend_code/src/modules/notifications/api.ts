@@ -11,6 +11,7 @@ import type { PaginatedResponse, ApiResponse } from "@/types/api";
 import type {
   Notification,
   NotificationFilter,
+  NotificationFilters,
   NotificationListResult,
   NotificationSummary,
 } from "./types";

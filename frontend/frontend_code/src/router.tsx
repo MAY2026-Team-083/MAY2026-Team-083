@@ -30,6 +30,10 @@ import { NotificationsPage } from "@/modules/notifications/pages/NotificationsPa
 
 /* Legacy dashboard page (kept as a fallback if needed) */
 import { DashboardPage } from "@/modules/dashboard/pages/DashboardPage";
+import { ComplaintListPage } from "@/modules/complaints/pages/ComplaintListPage";
+import { ComplaintDetailPage } from "@/modules/complaints/pages/ComplaintDetailPage";
+import { SubmitComplaintPage } from "@/modules/complaints/pages/SubmitComplaintPage";
+import { PublicTrackerPage } from "@/modules/complaints/pages/PublicTrackerPage";
 
 /* Simple placeholder component for not‑yet‑implemented screens */
 const Placeholder = ({ title }: { title: string }) => (
@@ -52,7 +56,7 @@ export const router = createBrowserRouter([
       { path: ROUTES.FORGOT_PASSWORD, element: <Placeholder title="Forgot Password" /> },
       { path: ROUTES.RESET_PASSWORD,  element: <Placeholder title="Reset Password" /> },
       { path: ROUTES.SET_PASSWORD,    element: <Placeholder title="Set Password" /> },
-      { path: ROUTES.TRACK_COMPLAINT, element: <Placeholder title="Track Complaint" /> },
+      { path: ROUTES.TRACK_COMPLAINT, element: <PublicTrackerPage /> },
     ],
   },
 
@@ -71,9 +75,9 @@ export const router = createBrowserRouter([
       // { path: "/dashboard", element: <DashboardPage /> },
 
       /* Complaints */
-      { path: ROUTES.COMPLAINT_LIST,   element: <Placeholder title="Complaints" /> },
-      { path: ROUTES.SUBMIT_COMPLAINT, element: <Placeholder title="Submit Complaint" /> },
-      { path: "/complaints/:id",       element: <Placeholder title="Complaint Detail" /> },
+      { path: ROUTES.COMPLAINT_LIST,   element: <ComplaintListPage /> },
+      { path: ROUTES.SUBMIT_COMPLAINT, element: <SubmitComplaintPage /> },
+      { path: ROUTES.COMPLAINT_DETAIL, element: <ComplaintDetailPage /> },
       { path: "/complaints/:id/review", element: <Placeholder title="Review Complaint" /> },
 
       /* Work Orders */

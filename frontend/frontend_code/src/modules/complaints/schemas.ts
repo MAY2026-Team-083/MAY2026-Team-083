@@ -2,9 +2,6 @@ import { z } from "zod";
 import { ComplaintStatus } from "@/types/enums";
 import type {
   ComplaintLocationInput,
-  CreateComplaintRequest,
-  UpdateComplaintRequest,
-  ReopenComplaintRequest,
   ComplaintFilter,
 } from "./types";
 
@@ -150,6 +147,9 @@ export const updateComplaintSchema = z.object({
 export const reopenComplaintSchema = z.object({
   remarks: optionalTrimmedString(REMARKS_MAX_LENGTH, "Remarks"),
 }) satisfies z.ZodType<ReopenComplaintRequest>;
+export type CreateComplaintRequest = z.infer<typeof createComplaintSchema>;
+export type UpdateComplaintRequest = z.infer<typeof updateComplaintSchema>;
+export type ReopenComplaintRequest = z.infer<typeof reopenComplaintSchema>;
 
 export const complaintFilterSchema = z
   .object({

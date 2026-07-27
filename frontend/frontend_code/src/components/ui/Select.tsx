@@ -1,7 +1,8 @@
 import { forwardRef, type SelectHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {}
+export interface SelectProps
+  extends SelectHTMLAttributes<HTMLSelectElement> {}
 
 /** Styled native select with a trailing chevron — pair with a <label> in the parent form. */
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
@@ -17,10 +18,12 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       >
         {children}
       </select>
+
       <span className="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-outline text-[18px]">
         expand_more
       </span>
     </div>
   )
 );
+
 Select.displayName = "Select";

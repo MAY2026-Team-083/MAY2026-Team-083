@@ -6,7 +6,6 @@ import { SectionCard } from "@/components/page/SectionCard";
 import { DataTable } from "@/components/page/DataTable";
 import { BarChart } from "@/components/charts/BarChart";
 import { useDashboardStats, useRecentActivity } from "../hooks/useDashboardStats";
-import { AlertCircle, CheckCircle2, Clock, Activity } from "lucide-react";
 
 export function DashboardPage() {
   const { user } = useAuth();
@@ -18,7 +17,7 @@ export function DashboardPage() {
     <div className="p-6 max-w-7xl mx-auto">
       <PageHeader 
         title={`Welcome back, ${user?.fullName || "User"}`} 
-        description="Here is what's happening with your civic requests today." 
+        subtitle="Here is what's happening with your civic requests today." 
       />
 
       {role === UserRole.CITIZEN && <CitizenDashboard />}
@@ -36,9 +35,9 @@ function CitizenDashboard() {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <StatCard title="Total Complaints" value={stats?.totalComplaints || 0} icon={<Activity size={24} />} />
-        <StatCard title="Pending" value={stats?.pendingComplaints || 0} icon={<Clock size={24} className="text-amber-500" />} />
-        <StatCard title="Resolved" value={stats?.resolvedComplaints || 0} icon={<CheckCircle2 size={24} className="text-green-500" />} />
+        <StatCard label="Total Complaints" value={stats?.totalComplaints || 0} icon="assignment" tone="primary" />
+        <StatCard label="Pending" value={stats?.pendingComplaints || 0} icon="schedule" tone="orange" />
+        <StatCard label="Resolved" value={stats?.resolvedComplaints || 0} icon="check_circle" tone="green" />
       </div>
 
       <SectionCard title="Recent Complaints">
@@ -68,10 +67,10 @@ function OfficerDashboard() {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <StatCard title="Assigned Complaints" value={stats?.totalComplaints || 0} icon={<AlertCircle size={24} />} />
-        <StatCard title="Pending Verification" value={stats?.pendingVerification || 0} icon={<Clock size={24} className="text-amber-500" />} />
-        <StatCard title="Active Work Orders" value={stats?.activeWorkOrders || 0} icon={<Activity size={24} />} />
-        <StatCard title="Overall Satisfaction" value={`${stats?.overallSatisfaction || 0}/5`} icon={<CheckCircle2 size={24} className="text-green-500" />} />
+        <StatCard label="Assigned Complaints" value={stats?.totalComplaints || 0} icon="assignment" tone="primary" />
+        <StatCard label="Pending Verification" value={stats?.pendingVerification || 0} icon="schedule" tone="orange" />
+        <StatCard label="Active Work Orders" value={stats?.activeWorkOrders || 0} icon="construction" tone="blue" />
+        <StatCard label="Overall Satisfaction" value={`${stats?.overallSatisfaction || 0}/5`} icon="check_circle" tone="green" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -113,9 +112,9 @@ function ExecDashboard() {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <StatCard title="Assigned Work Orders" value={stats?.activeWorkOrders || 0} icon={<AlertCircle size={24} />} />
-        <StatCard title="Active Tasks" value={stats?.pendingComplaints || 0} icon={<Clock size={24} className="text-amber-500" />} />
-        <StatCard title="Completed Work" value={stats?.completedTasks || 0} icon={<CheckCircle2 size={24} className="text-green-500" />} />
+        <StatCard label="Assigned Work Orders" value={stats?.activeWorkOrders || 0} icon="assignment" tone="primary" />
+        <StatCard label="Active Tasks" value={stats?.pendingComplaints || 0} icon="schedule" tone="orange" />
+        <StatCard label="Completed Work" value={stats?.completedTasks || 0} icon="check_circle" tone="green" />
       </div>
 
       <SectionCard title="Active Tasks">

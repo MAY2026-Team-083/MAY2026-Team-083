@@ -69,4 +69,5 @@ export interface Notification {
 /** Filter object for the new `getNotifications` endpoint. */
 export interface NotificationFilter extends PaginationParams {
   unreadOnly?: boolean;
+  eventType?: NotificationType;
 }

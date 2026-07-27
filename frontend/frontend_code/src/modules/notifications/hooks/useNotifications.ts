@@ -21,6 +21,7 @@ import {
   markAsRead,
   markAllAsRead,
 } from "../api";
+import type { NotificationFilter, NotificationFilters } from "../types";
 
 /* -------------------------------------------------------------------------
  * Backward‑compatible helpers (dev branch)

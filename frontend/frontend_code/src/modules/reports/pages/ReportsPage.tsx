@@ -21,8 +21,8 @@ export function ReportsPage() {
     <div className="p-6 max-w-7xl mx-auto">
       <PageHeader 
         title="Reports" 
-        description="View and download generated system reports." 
-        action={
+        subtitle="View and download generated system reports." 
+        actions={
           <button className="bg-primary text-on-primary px-4 py-2 rounded font-semibold hover:bg-primary-fixed-dim transition-colors">
             Generate Report
           </button>
