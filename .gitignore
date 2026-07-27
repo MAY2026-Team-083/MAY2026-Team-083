@@ -7,3 +7,12 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+
+# Secrets — never commit
+.env
+.env.local
+
+# Build artefacts
+*.egg-info/
+dist/
+build/

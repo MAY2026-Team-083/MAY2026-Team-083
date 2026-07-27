@@ -1,8 +1,8 @@
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-from sqlalchemy import String, Text, Integer, DateTime, func
+from sqlalchemy import DateTime, Integer, String, Text, func
+from sqlalchemy.orm import Mapped, mapped_column
 
-class Base(DeclarativeBase):
-    pass
+from app.db.base import Base
+
 
 class Complaint(Base):
     __tablename__ = "complaints"
@@ -16,4 +16,6 @@ class Complaint(Base):
     title: Mapped[str] = mapped_column(String, nullable=True)
     description: Mapped[str] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String, default="SUBMITTED", nullable=False)
-    submission_date: Mapped[DateTime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
+    submission_date: Mapped[DateTime] = mapped_column(
+        DateTime, server_default=func.now(), nullable=False
+    )
