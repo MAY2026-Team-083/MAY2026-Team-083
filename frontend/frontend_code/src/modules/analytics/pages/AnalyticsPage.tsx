@@ -43,7 +43,18 @@ export function AnalyticsPage() {
           </SectionCard>
           
           <SectionCard title="Status Distribution">
-            <PieChart data={data.statusDistribution} />
+            <PieChart
+              data={(() => {
+                const total = data.statusDistribution.reduce((sum, d) => sum + d.value, 0);
+                const palette = ["#2563eb", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4"];
+                return data.statusDistribution.map((d, i) => ({
+                  label: d.name,
+                  value: d.value,
+                  pct:   total > 0 ? Math.round((d.value / total) * 100) : 0,
+                  color: palette[i % palette.length],
+                }));
+              })()}
+            />
           </SectionCard>
 
           <SectionCard title="Department-wise Complaints">

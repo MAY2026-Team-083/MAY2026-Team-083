@@ -1,4 +1,5 @@
 import type { ComplaintStatus, Priority } from "@/types/enums";
+export type { ComplaintStatus };
 
 /** Row shape returned by GET /complaints — used by dashboard recent-complaint tables. */
 export interface ComplaintListItem {

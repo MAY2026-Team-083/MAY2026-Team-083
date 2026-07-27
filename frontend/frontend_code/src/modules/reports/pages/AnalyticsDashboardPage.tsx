@@ -79,11 +79,8 @@ export function AnalyticsDashboardPage() {
           {complaints.isLoading && <LoadingSpinner />}
           {complaints.data && (
             <LineChart
-              data={complaints.data}
-              xKey="period"
-              yKey="count"
+              data={complaints.data.map((pt) => ({ name: pt.period, value: pt.count }))}
               color={colors.primary}
-              valueFormatter={(v) => `${v}`}
             />
           )}
         </Card>
@@ -114,11 +111,8 @@ export function AnalyticsDashboardPage() {
           {resolution.isLoading && <LoadingSpinner />}
           {resolution.data && (
             <LineChart
-              data={resolution.data}
-              xKey="period"
-              yKey="avgResolutionDays"
+              data={resolution.data.map((pt) => ({ name: pt.period, value: pt.avgResolutionDays }))}
               color={colors.primary}
-              valueFormatter={(v) => `${v}d`}
             />
           )}
         </Card>

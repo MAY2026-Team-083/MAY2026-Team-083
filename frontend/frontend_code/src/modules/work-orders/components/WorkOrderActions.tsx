@@ -13,7 +13,7 @@ export const WorkOrderActions: React.FC<{ workOrder: WorkOrder }> = ({ workOrder
       <div className="flex flex-col gap-3">
         {workOrder.status !== WorkStatus.COMPLETED && workOrder.status !== WorkStatus.CANCELLED && (
           <>
-            <Button variant="default" className="w-full justify-center">
+            <Button variant="primary" className="w-full justify-center">
               Update Status
             </Button>
             <Button 
@@ -28,7 +28,7 @@ export const WorkOrderActions: React.FC<{ workOrder: WorkOrder }> = ({ workOrder
         
         {workOrder.status === WorkStatus.COMPLETED && (
           <Button 
-            variant="default" 
+            variant="primary" 
             className="w-full justify-center bg-green-600 hover:bg-green-700 text-white"
             onClick={() => navigate(`/work-orders/${workOrder.id}/verify`)}
           >

@@ -1,38 +1,38 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/context/AuthContext";
+import { UserRole } from "@/types/enums";
 import { ROUTES } from "@/config/routes";
-import { useComplaints } from "../hooks/useComplaints";
+import { useRecentComplaints } from "../hooks/useComplaints";
 import { ComplaintFilters } from "../components/ComplaintFilters";
 import { ComplaintListTable } from "../components/ComplaintListTable";
-import type { ComplaintFilter } from "../types";
+import { OfficerComplaintListPage } from "./OfficerComplaintListPage";
+import type { ComplaintFilterParams } from "../types";
+import { Button } from "@/components/ui/Button";
 
-/**
- * Pure orchestration page for the Complaint List.
- * Responsible for maintaining filter state, routing, and passing data
- * between the React Query layer and presentation components.
- */
 export function ComplaintListPage() {
+  const { user } = useAuth();
   const navigate = useNavigate();
-  
-  // ─── State Management ─────────────────────────────────────────────────────
-  // The page owns the UI state. API logic is safely encapsulated in useComplaints.
-  const [filters, setFilters] = useState<ComplaintFilter>({
+
+  // If user is a Department Officer or Analyst, render the Officer Complaint Portal
+  if (user?.role === UserRole.DEPARTMENT_OFFICER || user?.role === UserRole.GOVERNMENT_ANALYST) {
+    return <OfficerComplaintListPage />;
+  }
+
+  const [filters, setFilters] = useState<ComplaintFilterParams>({
     page: 1,
-    pageSize: 20,
+    pageSize: 10,
   });
 
-  // ─── Data Fetching ────────────────────────────────────────────────────────
-  const { data, isLoading } = useComplaints(filters);
+  const { data, isLoading } = useRecentComplaints(filters);
   const complaints = data?.data ?? [];
   const meta = data?.meta;
 
-  // ─── Handlers ─────────────────────────────────────────────────────────────
   const handleResetFilters = () => {
-    setFilters({ page: 1, pageSize: 20 });
+    setFilters({ page: 1, pageSize: 10 });
   };
 
   const handleViewDetails = (complaintId: number) => {
-    // Replaces the dynamic ':id' segment with the actual numeric ID
     const route = ROUTES.COMPLAINT_DETAIL.replace(":id", complaintId.toString());
     navigate(route);
   };
@@ -41,58 +41,60 @@ export function ComplaintListPage() {
     navigate(ROUTES.SUBMIT_COMPLAINT);
   };
 
-  // ─── Render ───────────────────────────────────────────────────────────────
   return (
-    <main className="p-4 md:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto w-full">
-      {/* Page Header */}
-      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <main className="space-y-6 pb-10">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-display-sm font-bold text-on-surface">Complaints</h1>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
+            Municipal Complaints
+          </h1>
           <p className="text-body-md text-on-surface-variant mt-1">
-            Manage, track, and resolve citizen complaints across all wards.
+            Manage, track, and review civic grievances across all municipal wards.
           </p>
         </div>
-        <button
+        <Button
           type="button"
+          variant="primary"
+          size="lg"
           onClick={handleCreateComplaint}
-          className="flex items-center gap-2 px-4 py-2 bg-primary text-on-primary font-medium text-label-md rounded-md hover:bg-primary/90 transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
-          aria-label="Submit a new complaint"
+          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-md h-11 px-6 rounded-xl flex items-center justify-center gap-2 shrink-0"
         >
           <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-            add
+            add_circle
           </span>
-          New Complaint
-        </button>
-      </header>
+          Submit Complaint
+        </Button>
+      </div>
 
-      {/* Filter Section */}
+      {/* Filters Section */}
       <section aria-label="Complaint Filters">
-        <ComplaintFilters 
-          value={filters} 
-          onChange={setFilters} 
-          onReset={handleResetFilters} 
+        <ComplaintFilters
+          value={filters}
+          onChange={setFilters}
+          onReset={handleResetFilters}
         />
       </section>
 
-      {/* Data Table Section */}
+      {/* Table Section */}
       <section aria-label="Complaints List">
         <ComplaintListTable
           complaints={complaints}
           loading={isLoading}
           onView={handleViewDetails}
-          onRowClick={(complaint) => handleViewDetails(complaint.complaintId)}
+          onRowClick={(c) => handleViewDetails(c.complaintId)}
         />
       </section>
 
       {/* Pagination Controls */}
       {meta && meta.totalPages > 1 && (
-        <section 
-          aria-label="Pagination" 
-          className="flex flex-col sm:flex-row justify-between items-center bg-surface p-4 rounded-lg border border-outline-variant gap-4"
+        <section
+          aria-label="Pagination"
+          className="flex flex-col sm:flex-row justify-between items-center bg-surface p-4 rounded-2xl border border-outline-variant/50 gap-4 shadow-sm"
         >
           <span className="text-body-sm text-on-surface-variant">
-            Showing page <span className="font-semibold text-on-surface">{meta.page}</span> of{" "}
-            <span className="font-semibold text-on-surface">{meta.totalPages}</span>
+            Showing page <span className="font-bold text-on-surface">{meta.page}</span> of{" "}
+            <span className="font-bold text-on-surface">{meta.totalPages}</span>
             {" "}({meta.totalItems} total complaints)
           </span>
           <div className="flex gap-2">
@@ -100,8 +102,7 @@ export function ComplaintListPage() {
               type="button"
               onClick={() => setFilters((f) => ({ ...f, page: (f.page || 1) - 1 }))}
               disabled={meta.page <= 1 || isLoading}
-              className="px-4 py-2 border border-outline text-label-md font-medium text-on-surface rounded-md hover:bg-surface-container-low transition-colors disabled:opacity-50 disabled:pointer-events-none focus:outline-none focus:ring-2 focus:ring-primary"
-              aria-label="Go to previous page"
+              className="px-4 py-2 border border-outline-variant/60 text-body-sm font-semibold text-on-surface rounded-lg hover:bg-surface-container-low transition-colors disabled:opacity-50 disabled:pointer-events-none"
             >
               Previous
             </button>
@@ -109,8 +110,7 @@ export function ComplaintListPage() {
               type="button"
               onClick={() => setFilters((f) => ({ ...f, page: (f.page || 1) + 1 }))}
               disabled={meta.page >= meta.totalPages || isLoading}
-              className="px-4 py-2 border border-outline text-label-md font-medium text-on-surface rounded-md hover:bg-surface-container-low transition-colors disabled:opacity-50 disabled:pointer-events-none focus:outline-none focus:ring-2 focus:ring-primary"
-              aria-label="Go to next page"
+              className="px-4 py-2 border border-outline-variant/60 text-body-sm font-semibold text-on-surface rounded-lg hover:bg-surface-container-low transition-colors disabled:opacity-50 disabled:pointer-events-none"
             >
               Next
             </button>

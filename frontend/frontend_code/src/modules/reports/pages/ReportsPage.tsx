@@ -6,7 +6,7 @@ import { DataTable } from "@/components/page/DataTable";
 import { Pagination } from "@/components/page/Pagination";
 import { useReports } from "../hooks/useReports";
 import { Download, Search } from "lucide-react";
-import { ReportItem } from "@/types/reports";
+import type { ReportSummary } from "../types";
 
 export function ReportsPage() {
   const [page, setPage] = useState(1);
@@ -16,6 +16,8 @@ export function ReportsPage() {
     // Mock download action
     alert(`Mock: Downloading from ${url}`);
   };
+
+  const totalPages = data?.meta ? Math.max(1, Math.ceil(data.meta.total / (data.meta.pageSize || 10))) : 1;
 
   return (
     <div className="p-6 max-w-7xl mx-auto">
@@ -41,13 +43,18 @@ export function ReportsPage() {
       </FilterBar>
 
       <SectionCard title="All Reports">
-        <DataTable<ReportItem>
+        <DataTable<ReportSummary>
           data={data?.data || []}
-          keyExtractor={(item) => item.id}
+          keyExtractor={(item) => String(item.reportId)}
           columns={[
-            { header: "Report ID", accessorKey: "id" },
-            { header: "Title", accessorKey: "title" },
-            { header: "Type", accessorKey: "type" },
+            { 
+              header: "Report ID", 
+              accessorKey: "reportId",
+              cell: (item) => `RPT-${item.reportId}`
+            },
+            { header: "Type", accessorKey: "reportType" },
+            { header: "Period", accessorKey: "timePeriod" },
+            { header: "Format", accessorKey: "exportFormat" },
             { 
               header: "Generated At", 
               accessorKey: "generatedAt", 
@@ -70,8 +77,8 @@ export function ReportsPage() {
               accessorKey: "downloadUrl",
               cell: (item) => (
                 <button 
-                  disabled={item.status !== 'READY'}
-                  onClick={() => handleDownload(item.downloadUrl)}
+                  disabled={item.status !== 'READY' || !item.downloadUrl}
+                  onClick={() => item.downloadUrl && handleDownload(item.downloadUrl)}
                   className="p-2 text-primary hover:bg-surface-variant rounded disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Download size={18} />
@@ -83,10 +90,11 @@ export function ReportsPage() {
         
         <Pagination 
           currentPage={data?.meta.page || 1} 
-          totalPages={data?.meta.totalPages || 1}
+          totalPages={totalPages}
           onPageChange={setPage}
         />
       </SectionCard>
     </div>
   );
 }
+

@@ -1,12 +1,20 @@
 import { apiClient } from "@/lib/api-client";
 import type { PaginatedResponse } from "@/types/api";
-import type { Priority } from "@/types/enums";
+import type { ComplaintStatus, Priority } from "@/types/enums";
 import type { ComplaintDashboardSummary, ComplaintListItem, OfficerDashboardSummary, ComplaintDetail, ComplaintTimelineEvent } from "./types";
 import type { CreateComplaintRequest, UpdateComplaintRequest, ReopenComplaintRequest } from "./schemas";
 
 export interface ListComplaintsParams {
   limit?:      number;
-  priority?:   Priority[];
+  page?:       number;
+  pageSize?:   number;
+  search?:     string;
+  status?:     ComplaintStatus;
+  priority?:   Priority | Priority[];
+  categoryId?: number;
+  ward?:       string;
+  sortBy?:     string;
+  sortOrder?:  "asc" | "desc";
 }
 
 /** Fetch a single complaint by its identifier. */
@@ -32,12 +40,17 @@ export const reopenComplaint = (complaintId: number, request: ReopenComplaintReq
   apiClient.post<ComplaintDetail>(`/complaints/${complaintId}/reopen`, request).then((res) => res.data);
 
 export const complaintsApi = {
-  list: (params: ListComplaintsParams = {}) =>
-    apiClient
+  list: (params: ListComplaintsParams = {}) => {
+    const { priority, ...rest } = params;
+    const priorityParam = Array.isArray(priority)
+      ? priority.join(",")
+      : priority;
+    return apiClient
       .get<PaginatedResponse<ComplaintListItem>>("/complaints", {
-        params: { limit: params.limit, priority: params.priority?.join(",") },
+        params: { ...rest, priority: priorityParam },
       })
-      .then((res) => res.data),
+      .then((res) => res.data);
+  },
 
   dashboardSummary: () =>
     apiClient.get<ComplaintDashboardSummary>("/complaints/dashboard-summary").then((res) => res.data),

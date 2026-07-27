@@ -1,9 +1,5 @@
 import { z } from "zod";
 import { ComplaintStatus } from "@/types/enums";
-import type {
-  ComplaintLocationInput,
-  ComplaintFilter,
-} from "./types";
 
 // ─── Length bounds (API docs do not specify limits — see assumptions below) ─
 
@@ -121,7 +117,7 @@ export const complaintLocationSchema = z.object({
     required_error: "GPS capture flag is required",
     invalid_type_error: "GPS capture flag must be true or false",
   }),
-}) satisfies z.ZodType<ComplaintLocationInput>;
+});
 
 export const createComplaintSchema = z.object({
   title: requiredTrimmedString(TITLE_MIN_LENGTH, TITLE_MAX_LENGTH, "Title"),
@@ -132,7 +128,7 @@ export const createComplaintSchema = z.object({
   ),
   categoryId: categoryIdSchema,
   location: complaintLocationSchema,
-}) satisfies z.ZodType<CreateComplaintRequest>;
+});
 
 export const updateComplaintSchema = z.object({
   title: requiredTrimmedString(TITLE_MIN_LENGTH, TITLE_MAX_LENGTH, "Title").optional(),
@@ -142,11 +138,12 @@ export const updateComplaintSchema = z.object({
     "Description",
   ).optional(),
   categoryId: categoryIdSchema,
-}) satisfies z.ZodType<UpdateComplaintRequest>;
+});
 
 export const reopenComplaintSchema = z.object({
   remarks: optionalTrimmedString(REMARKS_MAX_LENGTH, "Remarks"),
-}) satisfies z.ZodType<ReopenComplaintRequest>;
+});
+export type ComplaintLocationInput = z.infer<typeof complaintLocationSchema>;
 export type CreateComplaintRequest = z.infer<typeof createComplaintSchema>;
 export type UpdateComplaintRequest = z.infer<typeof updateComplaintSchema>;
 export type ReopenComplaintRequest = z.infer<typeof reopenComplaintSchema>;
@@ -164,7 +161,8 @@ export const complaintFilterSchema = z
     page: pageSchema,
     pageSize: pageSizeSchema,
   })
-  .superRefine(validateDateRange) satisfies z.ZodType<ComplaintFilter>;
+  .superRefine(validateDateRange);
+export type ComplaintFilter = z.infer<typeof complaintFilterSchema>;
 
 /**
  * Validates comment text for evidence with role COMMENT.

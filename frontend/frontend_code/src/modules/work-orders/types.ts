@@ -78,7 +78,11 @@ export interface WorkOrder {
 
   status: WorkStatus;
 
+  departmentId?: string;
+
   departmentName: string;
+
+  executionProviderId?: string;
 
   workerName: string;
 

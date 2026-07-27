@@ -1,7 +1,8 @@
-﻿node_modules
-dist
+﻿node_modules/
+dist/
+
 *.tsbuildinfo
+
 .env.local
 .env.production
 *.local
-*.tsbuildinfo
