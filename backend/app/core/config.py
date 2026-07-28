@@ -7,13 +7,13 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # app is launched from `backend/` (per backend/README.md) or tests run from
 # the repo root.
 _BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
-_ENV_FILE = _BACKEND_DIR / ".env"
+_ENV_FILES = [_BACKEND_DIR / ".env", _BACKEND_DIR.parent / ".env"]
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=_ENV_FILE, extra="ignore")
+    model_config = SettingsConfigDict(env_file=_ENV_FILES, extra="ignore")
 
-    database_url: str
+    database_url: str = "postgresql+asyncpg://civicsaathi:civicsaathi@localhost:5432/civicsaathi"
     # Selects the active login flow. Only "password" is implemented today;
     # "sso" is reserved for a future single sign-on integration.
     login_mode: str = "password"
