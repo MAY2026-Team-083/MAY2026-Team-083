@@ -1,0 +1,45 @@
+from datetime import datetime
+from decimal import Decimal
+
+from app.core.schemas import CamelModel
+from app.db.enums import WorkStatus
+
+
+class WorkOrderCreateRequest(CamelModel):
+    execution_provider_id: int
+    scheduled_date: datetime | None = None
+    completion_deadline: datetime | None = None
+    instructions: str | None = None
+
+
+class WorkOrderUpdateRequest(CamelModel):
+    work_status: WorkStatus | None = None
+    scheduled_date: datetime | None = None
+
+
+class WorkOrderResponse(CamelModel):
+    work_order_id: int
+    assignment_id: int
+    execution_provider_id: int | None
+    work_order_batch_id: int | None
+    work_status: WorkStatus
+    scheduled_date: datetime | None
+    completion_deadline: datetime | None
+    instructions: str | None
+    completed_at: datetime | None
+
+
+class WorkOrderBatchCreateRequest(CamelModel):
+    center_latitude: Decimal
+    center_longitude: Decimal
+    radius_meters: int
+    planned_visit_date: datetime | None = None
+
+
+class WorkOrderBatchResponse(CamelModel):
+    batch_id: int
+    center_latitude: Decimal | None
+    center_longitude: Decimal | None
+    radius_meters: int | None
+    planned_visit_date: datetime | None
+    work_orders: list[WorkOrderResponse] = []

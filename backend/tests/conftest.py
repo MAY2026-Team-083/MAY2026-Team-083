@@ -1,0 +1,191 @@
+from __future__ import annotations
+
+import os
+import tempfile
+
+# Must happen before any `app.*` import: app.core.config.settings is a
+# module-level singleton built at import time, so the test DATABASE_URL has
+# to already be in the environment. Points at the local docker-compose
+# Postgres in backend/docker-compose.test.yml, never the real Supabase DB.
+os.environ.setdefault(
+    "DATABASE_URL", "postgresql+asyncpg://civicsaathi:civicsaathi@localhost:55432/civicsaathi_test"
+)
+os.environ.setdefault("JWT_SECRET", "test-secret-do-not-use-in-production-32bytes")
+os.environ.setdefault("STORAGE_BACKEND", "local")
+# Write test uploads to a throwaway temp dir instead of backend/var/media,
+# which is the real dev server's local storage.
+os.environ.setdefault("LOCAL_STORAGE_DIR", tempfile.mkdtemp(prefix="civicsaathi-test-media-"))
+
+import pytest_asyncio
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+from app.api.deps import get_db
+from app.core.security import create_access_token, hash_password
+from app.db import models  # noqa: F401 — registers every mapped class on Base.metadata
+from app.db.base import Base
+from app.db.enums import (
+    AccountStatus,
+    AccountType,
+    AiVerdict,
+    AssignmentRole,
+    ComplaintStatus,
+    EvidenceRole,
+    EvidenceType,
+    ExecutionProviderType,
+    ExportFormat,
+    FinalDecision,
+    Frequency,
+    NotificationChannel,
+    NotificationEvent,
+    PriorityLevel,
+    ProjectStatus,
+    ReportType,
+    SeverityLevel,
+    TenderStatus,
+    UserRole,
+    WorkStatus,
+)
+from app.db.models.complaint import ComplaintCategory
+from app.db.models.department import Department
+from app.db.models.user import Citizen, DepartmentOfficer, ExecutionProvider, GovernmentAnalyst, User
+from app.main import app
+
+TEST_DATABASE_URL = os.environ["DATABASE_URL"]
+
+# One (pg_type_name, Python enum) pair per Postgres enum type — verified live
+# against the real Supabase schema (see .claude/plans). Recreated fresh each
+# test session against the disposable local test DB.
+_ENUM_TYPES: list[tuple[str, type]] = [
+    ("user_role", UserRole),
+    ("account_status", AccountStatus),
+    ("account_type", AccountType),
+    ("complaint_status", ComplaintStatus),
+    ("execution_provider_type", ExecutionProviderType),
+    ("evidence_type", EvidenceType),
+    ("evidence_role", EvidenceRole),
+    ("priority_level", PriorityLevel),
+    ("severity_level", SeverityLevel),
+    ("assignment_role", AssignmentRole),
+    ("work_status", WorkStatus),
+    ("notification_channel", NotificationChannel),
+    ("notification_event", NotificationEvent),
+    ("report_type", ReportType),
+    ("export_format", ExportFormat),
+    ("frequency", Frequency),
+    ("ai_verdict", AiVerdict),
+    ("final_decision", FinalDecision),
+    ("tender_status", TenderStatus),
+    ("project_status", ProjectStatus),
+]
+
+
+@pytest_asyncio.fixture(scope="session")
+async def test_engine():
+    engine = create_async_engine(TEST_DATABASE_URL)
+    async with engine.begin() as conn:
+        await conn.execute(text("DROP SCHEMA public CASCADE"))
+        await conn.execute(text("CREATE SCHEMA public"))
+        for name, enum_cls in _ENUM_TYPES:
+            values = ", ".join(f"'{m.value}'" for m in enum_cls)
+            await conn.execute(text(f"CREATE TYPE {name} AS ENUM ({values})"))
+        await conn.run_sync(Base.metadata.create_all)
+    yield engine
+    await engine.dispose()
+
+
+@pytest_asyncio.fixture
+async def db_session(test_engine):
+    """One SAVEPOINT-wrapped connection per test: application code calling
+    `session.commit()` only ends the savepoint (a new one starts
+    automatically), while the outer transaction is rolled back here so no
+    test's writes leak into the next."""
+    connection = await test_engine.connect()
+    outer_transaction = await connection.begin()
+    session_factory = async_sessionmaker(
+        bind=connection, expire_on_commit=False, join_transaction_mode="create_savepoint"
+    )
+    session = session_factory()
+    try:
+        yield session
+    finally:
+        await session.close()
+        await outer_transaction.rollback()
+        await connection.close()
+
+
+@pytest_asyncio.fixture
+async def client(db_session):
+    async def _override_get_db():
+        yield db_session
+
+    app.dependency_overrides[get_db] = _override_get_db
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        yield ac
+    app.dependency_overrides.clear()
+
+
+def make_headers(user_id: int, role: UserRole) -> dict[str, str]:
+    token, _ = create_access_token(user_id=user_id, role=role.value, session_id="test-session")
+    return {"Authorization": f"Bearer {token}"}
+
+
+async def create_citizen(db_session, *, email: str = "citizen@example.com", password: str = "password123") -> User:
+    user = User(full_name="Test Citizen", email=email, password_hash=hash_password(password), role=UserRole.CITIZEN)
+    db_session.add(user)
+    await db_session.flush()
+    db_session.add(Citizen(user_id=user.user_id, customer_ref=f"CUST-{user.user_id:06d}"))
+    await db_session.commit()
+    return user
+
+
+async def create_department(db_session, *, name: str = "Roads Department") -> Department:
+    department = Department(department_name=name)
+    db_session.add(department)
+    await db_session.commit()
+    return department
+
+
+async def create_officer(db_session, *, department: Department, email: str = "officer@example.com") -> User:
+    user = User(full_name="Test Officer", email=email, password_hash=hash_password("password123"), role=UserRole.DEPARTMENT_OFFICER)
+    db_session.add(user)
+    await db_session.flush()
+    db_session.add(
+        DepartmentOfficer(user_id=user.user_id, employee_id=f"EMP-{user.user_id}", department_id=department.department_id)
+    )
+    await db_session.commit()
+    return user
+
+
+async def create_provider(db_session, *, email: str = "provider@example.com") -> User:
+    user = User(full_name="Test Provider", email=email, password_hash=hash_password("password123"), role=UserRole.EXECUTION_PROVIDER)
+    db_session.add(user)
+    await db_session.flush()
+    db_session.add(
+        ExecutionProvider(
+            user_id=user.user_id,
+            provider_id=f"EP-{user.user_id}",
+            provider_type=ExecutionProviderType.IN_HOUSE,
+            organization_name="In-house crew",
+        )
+    )
+    await db_session.commit()
+    return user
+
+
+async def create_analyst(db_session, *, email: str = "analyst@example.com") -> User:
+    user = User(full_name="Test Analyst", email=email, password_hash=hash_password("password123"), role=UserRole.GOVERNMENT_ANALYST)
+    db_session.add(user)
+    await db_session.flush()
+    db_session.add(GovernmentAnalyst(user_id=user.user_id, employee_id=f"AN-{user.user_id}"))
+    await db_session.commit()
+    return user
+
+
+async def create_category(db_session, *, name: str = "Potholes") -> ComplaintCategory:
+    category = ComplaintCategory(category_name=name)
+    db_session.add(category)
+    await db_session.commit()
+    return category

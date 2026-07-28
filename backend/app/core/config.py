@@ -1,0 +1,43 @@
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Resolved relative to this file (backend/app/core/config.py -> backend/.env)
+# rather than the process's CWD, so `.env` is found the same way whether the
+# app is launched from `backend/` (per backend/README.md) or tests run from
+# the repo root.
+_BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
+_ENV_FILE = _BACKEND_DIR / ".env"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=_ENV_FILE, extra="ignore")
+
+    database_url: str
+    # Selects the active login flow. Only "password" is implemented today;
+    # "sso" is reserved for a future single sign-on integration.
+    login_mode: str = "password"
+    secret_supabase_pwd: str = ""
+
+    # Auth (see core/security.py)
+    jwt_secret: str = "dev-only-secret-change-me"
+    jwt_algorithm: str = "HS256"
+    access_token_ttl_minutes: int = 30
+    refresh_token_ttl_days: int = 14
+
+    # Media storage backend (see services/storage/)
+    storage_backend: str = "local"  # "local" | "supabase"
+    local_storage_dir: str = str(_BACKEND_DIR / "var" / "media")
+    supabase_url: str = ""
+    supabase_service_key: str = ""
+    supabase_storage_bucket: str = "evidence"
+
+    # CORS — the Vite dev server origin by default
+    cors_origins: list[str] = ["http://localhost:5173"]
+
+    # In-process cache TTLs (see core/cache.py)
+    reference_data_cache_ttl_seconds: int = 300
+    dashboard_cache_ttl_seconds: int = 60
+
+
+settings = Settings()
