@@ -17,3 +17,4 @@ export * from "./Dropdown";
 export * from "./Switch";
 export * from "./Skeleton";
 export * from "./ProgressBar";
+export * from "./ThemeToggle";

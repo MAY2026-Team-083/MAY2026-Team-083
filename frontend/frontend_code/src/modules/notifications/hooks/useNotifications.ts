@@ -51,11 +51,12 @@ export function useNotifications(filters: NotificationFilter) {
 }
 
 /** Unread‑count hook – auto‑refetches every 30 s. */
-export function useUnreadNotificationCount() {
+export function useUnreadNotificationCount(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ["notifications", "unread-count"],
     queryFn: getUnreadCount,
     refetchInterval: 30_000, // 30 seconds
+    enabled: options?.enabled ?? true,
   });
 }
 

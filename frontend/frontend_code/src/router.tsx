@@ -10,6 +10,8 @@ import { NotFoundPage, ForbiddenPage } from "@/pages/ErrorPages";
 import { DesignSystemPage } from "@/pages/DesignSystemPage";
 import { ROUTES } from "@/config/routes";
 
+import { RouteErrorFallback } from "@/components/feedback/RouteErrorFallback";
+
 /* Layouts */
 import { AppShell }    from "@/layouts/AppShell";
 import { PublicLayout } from "@/layouts/PublicLayout";
@@ -75,6 +77,7 @@ export const router = createBrowserRouter([
   /* ── Public routes (no sidebar) ────────────────────────────────────────────── */
   {
     element: <PublicLayout />,
+    errorElement: <RouteErrorFallback />,
     children: [
       { path: ROUTES.LOGIN,           element: <LoginPage /> },
       { path: ROUTES.REGISTER,        element: <RegisterPage /> },
@@ -92,6 +95,7 @@ export const router = createBrowserRouter([
         <AppShell />
       </ProtectedRoute>
     ),
+    errorElement: <RouteErrorFallback />,
     children: [
       /* Dashboard – delegated to role-aware router */
       { path: "/dashboard", element: <DashboardRouter /> },

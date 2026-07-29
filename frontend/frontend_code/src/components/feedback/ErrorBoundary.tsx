@@ -35,17 +35,28 @@ export class ErrorBoundary extends Component<Props, State> {
           </div>
           <h2 className="text-title-lg font-bold text-on-surface">Something went wrong</h2>
           <p className="text-body-sm text-on-surface-variant">
-            An unhandled application error occurred. Please refresh the page to try again.
+            An unhandled application error occurred. You can retry or return to your dashboard.
           </p>
-          <Button
-            type="button"
-            variant="primary"
-            size="md"
-            onClick={() => window.location.reload()}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-semibold"
-          >
-            Reload Page
-          </Button>
+          <div className="flex items-center justify-center gap-3 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              onClick={() => this.setState({ hasError: false, error: undefined })}
+              className="font-semibold"
+            >
+              Try Again
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="md"
+              onClick={() => (window.location.href = "/dashboard")}
+              className="bg-blue-600 hover:bg-blue-700 text-white font-semibold"
+            >
+              Dashboard
+            </Button>
+          </div>
         </div>
       );
     }

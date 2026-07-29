@@ -282,77 +282,87 @@ export function ComplaintDetailView({
               Status History
             </h3>
 
-            {history && history.length > 0 ? (
-              <div className="space-y-6 relative border-l-2 border-outline-variant/40 ml-3 pl-6">
-                {history.map((event) => (
-                  <div key={event.historyId} className="relative">
-                    <div className="absolute -left-[31px] top-0.5 w-4 h-4 rounded-full bg-blue-600 ring-4 ring-blue-100 flex items-center justify-center text-white text-[10px]">
+            {(() => {
+              const historyItems: ComplaintTimelineEvent[] = Array.isArray(history)
+                ? history
+                : (history as any)?.data ?? (history as any)?.items ?? (history as any)?.history ?? [];
+
+              if (historyItems.length > 0) {
+                return (
+                  <div className="space-y-6 relative border-l-2 border-outline-variant/40 ml-3 pl-6">
+                    {historyItems.map((event, idx) => (
+                      <div key={event.historyId ?? idx} className="relative">
+                        <div className="absolute -left-[31px] top-0.5 w-4 h-4 rounded-full bg-blue-600 ring-4 ring-blue-100 flex items-center justify-center text-white text-[10px]">
+                          <span className="material-symbols-outlined text-[12px]">check</span>
+                        </div>
+                        <div>
+                          <p className="text-body-sm font-bold text-on-surface">
+                            {(event.newStatus || "").replace(/_/g, " ")}
+                          </p>
+                          <p className="text-[11px] text-on-surface-variant/70 mt-0.5">
+                            {formatDateTime(event.updatedAt)}
+                          </p>
+                          {event.remarks && (
+                            <p className="text-body-sm text-on-surface-variant mt-1.5 p-3 rounded-lg bg-surface-container-low border border-outline-variant/30">
+                              "{event.remarks}"
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                );
+              }
+
+              return (
+                <div className="space-y-6 relative border-l-2 border-outline-variant/40 ml-3 pl-6">
+                  {/* Fallback mockup timeline events matching Reference Image 4 */}
+                  <div className="relative">
+                    <div className="absolute -left-[31px] top-0.5 w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center">
                       <span className="material-symbols-outlined text-[12px]">check</span>
                     </div>
                     <div>
-                      <p className="text-body-sm font-bold text-on-surface">
-                        {event.newStatus.replace(/_/g, " ")}
-                      </p>
-                      <p className="text-[11px] text-on-surface-variant/70 mt-0.5">
-                        {formatDateTime(event.updatedAt)}
-                      </p>
-                      {event.remarks && (
-                        <p className="text-body-sm text-on-surface-variant mt-1.5 p-3 rounded-lg bg-surface-container-low border border-outline-variant/30">
-                          "{event.remarks}"
-                        </p>
-                      )}
+                      <p className="text-body-sm font-bold text-on-surface">Submitted</p>
+                      <p className="text-[11px] text-on-surface-variant/70 mt-0.5">Jul 10, 2026 • 10:30 AM</p>
+                      <p className="text-body-sm text-on-surface-variant mt-1">Complaint registered via Mobile App by John Doe.</p>
                     </div>
                   </div>
-                ))}
-              </div>
-            ) : (
-              <div className="space-y-6 relative border-l-2 border-outline-variant/40 ml-3 pl-6">
-                {/* Fallback mockup timeline events matching Reference Image 4 */}
-                <div className="relative">
-                  <div className="absolute -left-[31px] top-0.5 w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center">
-                    <span className="material-symbols-outlined text-[12px]">check</span>
-                  </div>
-                  <div>
-                    <p className="text-body-sm font-bold text-on-surface">Submitted</p>
-                    <p className="text-[11px] text-on-surface-variant/70 mt-0.5">Jul 10, 2026 • 10:30 AM</p>
-                    <p className="text-body-sm text-on-surface-variant mt-1">Complaint registered via Mobile App by John Doe.</p>
-                  </div>
-                </div>
 
-                <div className="relative">
-                  <div className="absolute -left-[31px] top-0.5 w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center">
-                    <span className="material-symbols-outlined text-[12px]">check</span>
+                  <div className="relative">
+                    <div className="absolute -left-[31px] top-0.5 w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center">
+                      <span className="material-symbols-outlined text-[12px]">check</span>
+                    </div>
+                    <div>
+                      <p className="text-body-sm font-bold text-on-surface">Acknowledged</p>
+                      <p className="text-[11px] text-on-surface-variant/70 mt-0.5">Jul 11, 2026 • 09:15 AM</p>
+                      <p className="text-body-sm text-on-surface-variant mt-1">System automated verification completed.</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-body-sm font-bold text-on-surface">Acknowledged</p>
-                    <p className="text-[11px] text-on-surface-variant/70 mt-0.5">Jul 11, 2026 • 09:15 AM</p>
-                    <p className="text-body-sm text-on-surface-variant mt-1">System automated verification completed.</p>
-                  </div>
-                </div>
 
-                <div className="relative">
-                  <div className="absolute -left-[31px] top-0.5 w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center">
-                    <span className="material-symbols-outlined text-[12px]">check</span>
+                  <div className="relative">
+                    <div className="absolute -left-[31px] top-0.5 w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center">
+                      <span className="material-symbols-outlined text-[12px]">check</span>
+                    </div>
+                    <div>
+                      <p className="text-body-sm font-bold text-on-surface">Assigned to BBMP Roads</p>
+                      <p className="text-[11px] text-on-surface-variant/70 mt-0.5">Jul 12, 2026 • 02:45 PM</p>
+                      <p className="text-body-sm text-on-surface-variant mt-1">Forwarded to the Assistant Engineer, Ward 174.</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-body-sm font-bold text-on-surface">Assigned to BBMP Roads</p>
-                    <p className="text-[11px] text-on-surface-variant/70 mt-0.5">Jul 12, 2026 • 02:45 PM</p>
-                    <p className="text-body-sm text-on-surface-variant mt-1">Forwarded to the Assistant Engineer, Ward 174.</p>
-                  </div>
-                </div>
 
-                <div className="relative">
-                  <div className="absolute -left-[31px] top-0.5 w-4 h-4 rounded-full bg-blue-600 ring-4 ring-blue-100 text-white flex items-center justify-center">
-                    <span className="material-symbols-outlined text-[12px]">sync</span>
-                  </div>
-                  <div>
-                    <p className="text-body-sm font-bold text-blue-700">In Progress</p>
-                    <p className="text-[11px] text-on-surface-variant/70 mt-0.5">Jul 14, 2026 • 11:00 AM</p>
-                    <p className="text-body-sm text-on-surface-variant mt-1">Inspection team dispatched to site for survey.</p>
+                  <div className="relative">
+                    <div className="absolute -left-[31px] top-0.5 w-4 h-4 rounded-full bg-blue-600 ring-4 ring-blue-100 text-white flex items-center justify-center">
+                      <span className="material-symbols-outlined text-[12px]">sync</span>
+                    </div>
+                    <div>
+                      <p className="text-body-sm font-bold text-blue-700">In Progress</p>
+                      <p className="text-[11px] text-on-surface-variant/70 mt-0.5">Jul 14, 2026 • 11:00 AM</p>
+                      <p className="text-body-sm text-on-surface-variant mt-1">Inspection team dispatched to site for survey.</p>
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
         </div>
 

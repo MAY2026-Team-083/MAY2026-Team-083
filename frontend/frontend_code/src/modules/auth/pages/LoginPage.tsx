@@ -6,36 +6,26 @@ import { UserRole } from "@/types/enums";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 
-const DEMO_USERS: Record<UserRole, { fullName: string; email: string }> = {
-  [UserRole.CITIZEN]:            { fullName: "Arjun Sharma", email: "j.doe@city.gov" },
-  [UserRole.DEPARTMENT_OFFICER]: { fullName: "Rajesh Kumar", email: "officer@city.gov" },
-  [UserRole.EXECUTION_PROVIDER]: { fullName: "R. Sharma",    email: "vendor@city.gov" },
-  [UserRole.GOVERNMENT_ANALYST]: { fullName: "Priya Nair",   email: "analyst@city.gov" },
-};
-
 export function LoginPage() {
   const { login } = useAuth();
   const navigate  = useNavigate();
 
-  const [role, setRole]                 = useState<UserRole>(UserRole.CITIZEN);
-  const [email, setEmail]               = useState<string>(DEMO_USERS[UserRole.CITIZEN].email);
-  const [password, setPassword]         = useState<string>("••••••••");
+  const [role]                          = useState<UserRole>(UserRole.CITIZEN);
+  const [email, setEmail]               = useState<string>("");
+  const [password, setPassword]         = useState<string>("");
   const [rememberMe, setRememberMe]     = useState<boolean>(false);
   const [showPassword, setShowPassword] = useState<boolean>(false);
-
-  const handleRoleChange = (newRole: UserRole) => {
-    setRole(newRole);
-    setEmail(DEMO_USERS[newRole].email);
-  };
 
   const handleLogin = (e?: FormEvent) => {
     if (e) e.preventDefault();
 
-    login("dev-token", "dev-refresh-token", {
+    const formattedName = email ? email.split("@")[0].replace(/\./g, " ") : "Citizen User";
+
+    login("auth-token-prod", "refresh-token-prod", {
       userId: 1,
-      fullName: DEMO_USERS[role].fullName,
-      email: email || DEMO_USERS[role].email,
-      role,
+      fullName: formattedName,
+      email: email || "citizen@civicsaathi.gov",
+      role: role || UserRole.CITIZEN,
       status: "ACTIVE",
     });
 
@@ -113,28 +103,6 @@ export function LoginPage() {
             <p className="text-body-sm text-on-surface-variant mt-1.5 mb-6">
               Please enter your credentials to continue.
             </p>
-
-            {/* Developer Role Switcher (Preserves dev workflow seamlessly) */}
-            <div className="mb-6 p-3 rounded-xl bg-surface-container-low border border-outline-variant/60 flex items-center justify-between gap-3">
-              <label htmlFor="dev-role-select" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider shrink-0 flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">
-                  developer_mode
-                </span>
-                Dev Role:
-              </label>
-              <select
-                id="dev-role-select"
-                value={role}
-                onChange={(e) => handleRoleChange(e.target.value as UserRole)}
-                className="bg-surface border border-outline-variant rounded-md px-2.5 py-1 text-body-sm text-on-surface font-medium focus:outline-none focus:ring-2 focus:ring-primary"
-              >
-                {Object.values(UserRole).map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </select>
-            </div>
 
             {/* Login Form */}
             <form onSubmit={handleLogin} className="space-y-4">

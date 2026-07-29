@@ -15,14 +15,14 @@ export interface TabsProps {
 }
 
 export const Tabs: React.FC<TabsProps> = ({
-  tabs,
+  tabs = [],
   activeTab,
   onChange,
   className = "",
 }) => {
   return (
     <div className={`flex border-b border-outline-variant/30 space-x-1 ${className}`} role="tablist">
-      {tabs.map((tab) => {
+      {(tabs || []).map((tab) => {
         const isActive = tab.id === activeTab;
         return (
           <button

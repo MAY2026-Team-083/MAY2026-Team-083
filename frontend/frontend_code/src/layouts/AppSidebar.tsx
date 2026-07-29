@@ -1,4 +1,4 @@
-﻿import { NavLink } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { NAV_CONFIG } from "@/config/navigation";
 import { cn } from "@/lib/utils";
@@ -8,7 +8,7 @@ export function AppSidebar() {
   const { user } = useAuth();
   if (!user) return null;
 
-  const navItems = NAV_CONFIG[user.role];
+  const navItems = user.role ? (NAV_CONFIG[user.role] ?? []) : [];
 
   return (
     <aside className="w-60 flex-shrink-0 bg-surface-container-low border-r border-outline-variant flex flex-col">
@@ -40,8 +40,8 @@ export function AppSidebar() {
 
       {/* User footer */}
       <div className="px-4 py-3 border-t border-outline-variant">
-        <p className="text-label-md text-on-surface-variant truncate">{user.fullName}</p>
-        <p className="text-label-md text-outline mt-0.5 capitalize">{user.role.toLowerCase().replace(/_/g, " ")}</p>
+        <p className="text-label-md text-on-surface-variant truncate">{user.fullName ?? "User"}</p>
+        <p className="text-label-md text-outline mt-0.5 capitalize">{user.role ? user.role.toLowerCase().replace(/_/g, " ") : ""}</p>
       </div>
     </aside>
   );
