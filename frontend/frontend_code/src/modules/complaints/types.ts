@@ -1,5 +1,5 @@
-import type { ComplaintStatus, Priority } from "@/types/enums";
-export type { ComplaintStatus };
+import type { ComplaintStatus, Priority, EvidenceType, EvidenceRole } from "@/types/enums";
+export type { ComplaintStatus, EvidenceType, EvidenceRole };
 
 /** Row shape returned by GET /complaints — used by dashboard recent-complaint tables. */
 export interface ComplaintListItem {
@@ -110,10 +110,9 @@ export interface ComplaintEvidence {
   complaintId: number;
   /** Optional work order identifier */
   workOrderId?: number | null;
-  /** Type of evidence (e.g., IMAGE, VIDEO) – string for now */
-  evidenceType: string; // TODO: replace with EvidenceType enum when available
-  /** Role of the evidence (e.g., CITIZEN, OFFICER) – string for now */
-  evidenceRole: string; // TODO: replace with EvidenceRole enum when available
+  evidenceType: EvidenceType;
+  /** Role of the evidence (e.g., CITIZEN_SUBMISSION, OFFICER_INSPECTION) */
+  evidenceRole: EvidenceRole;
   /** URL to the media file, if applicable */
   mediaUrl?: string | null;
   /** Text content of the evidence (e.g., comment), if applicable */

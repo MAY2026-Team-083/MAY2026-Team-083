@@ -3,6 +3,11 @@
    ──────────────────────────────────────────────────────────────────────── */
 
 import { createBrowserRouter, Navigate } from "react-router-dom";
+
+/* Public / Error pages */
+import { LandingPage }    from "@/pages/LandingPage";
+import { NotFoundPage, ForbiddenPage } from "@/pages/ErrorPages";
+import { DesignSystemPage } from "@/pages/DesignSystemPage";
 import { ROUTES } from "@/config/routes";
 
 /* Layouts */
@@ -19,7 +24,9 @@ import { FirstLoginPasswordPage } from "@/modules/auth/pages/FirstLoginPasswordP
 import { DashboardRouter }       from "@/modules/dashboard/DashboardRouter";
 import { AnalyticsPage }         from "@/modules/analytics/pages/AnalyticsPage";
 import { ReportsPage }           from "@/modules/reports/pages/ReportsPage";
+import { ReportSchedulesPage }   from "@/modules/reports/pages/ReportSchedulesPage";
 import { EscalationMonitorPage } from "@/modules/escalations/pages/EscalationMonitorPage";
+import { SLAPolicyPage }         from "@/modules/escalations/pages/SLAPolicyPage";
 import { NotificationsPage }     from "@/modules/notifications/pages/NotificationsPage";
 
 /* Complaint pages */
@@ -35,6 +42,17 @@ import { WorkOrderListPage }        from "@/modules/work-orders/pages/WorkOrderL
 import { WorkOrderBatchesPage }     from "@/modules/work-orders/pages/WorkOrderBatchesPage";
 import { VerifyWorkOrderPage }      from "@/modules/work-orders/pages/VerifyWorkOrderPage";
 import { UploadProofPage }          from "@/modules/work-orders/pages/UploadProofPage";
+import { WorkOrderDetailPage }      from "@/modules/work-orders/pages/WorkOrderDetailPage";
+
+/* Department pages (fully modernized) */
+import { DepartmentListPage }       from "@/modules/departments/pages/DepartmentListPage";
+import { CreateEditDepartmentPage } from "@/modules/departments/pages/CreateEditDepartmentPage";
+import { DepartmentDetailPage }     from "@/modules/departments/pages/DepartmentDetailPage";
+
+import { TenderListPage }        from "@/modules/tenders/pages/TenderListPage";
+import { TenderDetailPage }      from "@/modules/tenders/pages/TenderDetailPage";
+import { ProjectListPage }       from "@/modules/projects/pages/ProjectListPage";
+import { ProjectDetailPage }      from "@/modules/projects/pages/ProjectDetailPage";
 
 /* Simple placeholder for not-yet-implemented screens */
 const Placeholder = ({ title }: { title: string }) => (
@@ -47,7 +65,14 @@ const Placeholder = ({ title }: { title: string }) => (
 /* ──────────────────────────────────────────────────────────────────────── */
 export const router = createBrowserRouter([
 
-  /* ── Public routes (no sidebar) ──────────────────────────────────────── */
+  /* ── Landing page (no auth required, no sidebar) ──────────────────── */
+  { path: ROUTES.LANDING,       element: <LandingPage /> },
+
+  /* ── Error / utility pages (no auth required) ───────────────────── */
+  { path: "/403",               element: <ForbiddenPage /> },
+  { path: "/design-system",     element: <DesignSystemPage /> },
+
+  /* ── Public routes (no sidebar) ────────────────────────────────────────────── */
   {
     element: <PublicLayout />,
     children: [
@@ -75,35 +100,35 @@ export const router = createBrowserRouter([
       { path: ROUTES.COMPLAINT_LIST,    element: <ComplaintListPage /> },
       { path: ROUTES.SUBMIT_COMPLAINT,  element: <SubmitComplaintPage /> },
       { path: ROUTES.COMPLAINT_DETAIL,  element: <ComplaintDetailPage /> },
-      /* Review & Assignment – replaces placeholder */
+      /* Review & Assignment */
       { path: "/complaints/:id/review", element: <ReviewComplaintPage /> },
 
       /* ── Work Orders ──────────────────────────────────────────────────── */
-      /* Work Order list – replaces placeholder */
       { path: ROUTES.WORK_ORDER_LIST,   element: <WorkOrderListPage /> },
-      /* Create Work Order – already modernized */
       { path: ROUTES.CREATE_WORK_ORDER, element: <CreateWorkOrderPage /> },
-      /* Work Order detail placeholder (detail page not yet in scope) */
-      { path: "/work-orders/:id",       element: <Placeholder title="Work Order Detail" /> },
-      /* Completion verification – replaces placeholder */
+      { path: "/work-orders/:id",       element: <WorkOrderDetailPage /> },
       { path: "/work-orders/:id/verify", element: <VerifyWorkOrderPage /> },
-      /* Upload proof */
       { path: "/work-orders/:id/proof",  element: <UploadProofPage /> },
-      /* Batch planner – already modernized */
       { path: ROUTES.WORK_ORDER_BATCHES, element: <WorkOrderBatchesPage /> },
 
       /* ── Analytics ───────────────────────────────────────────────────── */
       { path: ROUTES.ANALYTICS, element: <AnalyticsPage /> },
 
-      /* ── Departments ─────────────────────────────────────────────────── */
-      { path: ROUTES.DEPARTMENTS,   element: <Placeholder title="Departments" /> },
-      { path: "/departments/new",   element: <Placeholder title="Create Department" /> },
-      { path: "/departments/:id",   element: <Placeholder title="Department Detail" /> },
+      /* ── Departments (fully modernized) ───────────────────────────────── */
+      { path: ROUTES.DEPARTMENTS,   element: <DepartmentListPage /> },
+      { path: "/departments/new",   element: <CreateEditDepartmentPage /> },
+      { path: "/departments/:id",   element: <DepartmentDetailPage /> },
 
       /* ── Reports ─────────────────────────────────────────────────────── */
       { path: ROUTES.REPORTS,          element: <ReportsPage /> },
-      { path: ROUTES.REPORT_SCHEDULES, element: <Placeholder title="Report Schedules" /> },
-      { path: ROUTES.SLA_POLICIES,     element: <Placeholder title="SLA Policies" /> },
+      { path: ROUTES.REPORT_SCHEDULES, element: <ReportSchedulesPage /> },
+      { path: ROUTES.SLA_POLICIES,     element: <SLAPolicyPage /> },
+
+      /* ── Tenders & Projects (ERD Compliant) ────────────────────────── */
+      { path: ROUTES.TENDERS,          element: <TenderListPage /> },
+      { path: "/tenders/:id",          element: <TenderDetailPage /> },
+      { path: ROUTES.PROJECTS,         element: <ProjectListPage /> },
+      { path: "/projects/:id",         element: <ProjectDetailPage /> },
 
       /* ── Escalations & Profile ───────────────────────────────────────── */
       { path: ROUTES.ESCALATIONS, element: <EscalationMonitorPage /> },
@@ -114,7 +139,6 @@ export const router = createBrowserRouter([
     ],
   },
 
-  /* ── Fallback routes ──────────────────────────────────────────────────── */
-  { path: "/", element: <Navigate to={ROUTES.LOGIN} replace /> },
-  { path: "*", element: <Placeholder title="404 — Page Not Found" /> },
+  /* ── Fallback routes ────────────────────────────────────────────────────── */
+  { path: "*", element: <NotFoundPage /> },
 ]);

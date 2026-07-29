@@ -7,3 +7,21 @@ export interface EscalationKpiSummary {
   escalatedComplaints:  number;
   escalatedTrend?:      string;
 }
+
+export interface SLAPolicy {
+  id: string;
+  category: string;
+  thresholdDays: number;
+  recurrenceCount: number;
+  recurrenceWindowDays: number;
+  createdBy: string;
+  department: string;
+}
+
+export interface CreateSLAPolicyRequest {
+  category: string;
+  thresholdDays: number;
+  recurrenceCount: number;
+  recurrenceWindowDays: number;
+  department: string;
+}
