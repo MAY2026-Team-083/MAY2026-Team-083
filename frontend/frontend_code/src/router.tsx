@@ -2,7 +2,7 @@
    Application router – merged & fully modernized implementation
    ──────────────────────────────────────────────────────────────────────── */
 
-import { createBrowserRouter, Navigate } from "react-router-dom";
+import { createBrowserRouter } from "react-router-dom";
 
 /* Public / Error pages */
 import { LandingPage }    from "@/pages/LandingPage";

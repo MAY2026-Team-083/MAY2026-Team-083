@@ -184,7 +184,6 @@ function PasswordForm({ onSuccess }: PasswordFormProps) {
 
   const checks   = evaluatePassword(newPassword);
   const allMet   = Object.values(checks).every(Boolean);
-  const strength = getStrength(checks);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();

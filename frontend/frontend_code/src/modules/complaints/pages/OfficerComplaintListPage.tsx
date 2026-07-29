@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/config/routes";
-import { useRecentComplaints } from "../hooks/useComplaints";
 import { ComplaintStatus, Priority } from "@/types/enums";
 import { Button } from "@/components/ui/Button";
 
@@ -27,7 +26,6 @@ const OFFICER_MOCK_COMPLAINTS = [
 
 export function OfficerComplaintListPage() {
   const navigate = useNavigate();
-  const complaintsQuery = useRecentComplaints({ limit: 10 });
 
   const [filters, setFilters] = useState<OfficerFilterState>({
     search: "",

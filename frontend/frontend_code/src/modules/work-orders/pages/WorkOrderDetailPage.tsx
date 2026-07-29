@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useWorkOrderDetail } from "../hooks/useWorkOrderDetail";
-import { WorkStatus, Priority } from "@/types/enums";
+import { WorkStatus } from "@/types/enums";
 import { Button } from "@/components/ui/Button";
 
 export const WorkOrderDetailPage: React.FC = () => {

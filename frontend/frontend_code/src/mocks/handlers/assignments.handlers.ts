@@ -48,7 +48,7 @@ export const assignmentsHandlers = [
       departmentId: body.departmentId || 1,
       assignedBy: body.assignedBy || 2,
       priority: body.priority || Priority.HIGH,
-      severity: body.severity || Severity.HIGH,
+      severity: body.severity || Severity.MAJOR,
       assignedDate: new Date().toISOString(),
       deadline: body.deadline || new Date(Date.now() + 86400000 * 3).toISOString(),
       departmentName: "Public Works & Roads",

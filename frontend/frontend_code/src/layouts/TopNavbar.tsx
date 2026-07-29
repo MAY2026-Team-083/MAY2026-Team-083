@@ -22,6 +22,16 @@ export function TopNavbar() {
           <input
             type="text"
             placeholder="Search complaints…"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && e.currentTarget.value.trim()) {
+                const query = encodeURIComponent(e.currentTarget.value.trim());
+                if (user?.role === "CITIZEN") {
+                  navigate(`/track?q=${query}`);
+                } else {
+                  navigate(`/complaints?search=${query}`);
+                }
+              }
+            }}
             className="w-full pl-9 pr-4 py-1.5 text-body-sm bg-surface-container border border-outline-variant rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all"
           />
         </div>

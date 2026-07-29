@@ -1,3 +1,48 @@
+/*
+==========================================================
+BACKEND INTEGRATION — COMPLAINTS MODULE
+
+Purpose:
+Public docket lookup, citizen complaint filing, officer triage/review, status history tracking, and complaint reopening.
+
+API:
+- GET /complaints (list & filter)
+- POST /complaints (create)
+- GET /complaints/{id} (detail)
+- PATCH/PUT /complaints/{id} (update)
+- GET /complaints/{id}/history (timeline events)
+- POST /complaints/{id}/reopen (reopen closed complaint)
+- POST /complaints/{id}/close (resolution closure)
+
+React Query:
+useComplaints, useComplaintDetail, useSubmitComplaint, useUpdateComplaint, useReopenComplaint
+
+Request DTO:
+CreateComplaintRequest, UpdateComplaintRequest, ReopenComplaintRequest, ListComplaintsParams
+
+Response DTO:
+PaginatedResponse<ComplaintListItem>, ComplaintDetail, ComplaintTimelineEvent[]
+
+Expected Flow:
+1. Citizen fills multi-step form -> POST /complaints -> receive docket number.
+2. Officer views queue -> GET /complaints -> select row -> GET /complaints/{id}.
+3. Verification completed -> POST /complaints/{id}/close -> status updated to CLOSED.
+
+Cache Updates:
+- invalidateQueries({ queryKey: ["complaints"] })
+- invalidateQueries({ queryKey: ["complaints", complaintId] })
+
+Authentication:
+Public for /track and public lookup; Bearer Token Required for filing and officer review.
+
+Permissions:
+Citizen (File, Track, Reopen), Officer/Analyst (List, Review, Assign, Close)
+
+Documentation:
+docs/Project_docs_offical/05_List_of_APIs_with_Interface/03-complaint-management-apis.md
+==========================================================
+*/
+
 import { apiClient } from "@/lib/api-client";
 import type { PaginatedResponse } from "@/types/api";
 import type { ComplaintStatus, Priority } from "@/types/enums";
@@ -65,4 +110,3 @@ export const complaintsApi = {
   updateComplaint,
   reopenComplaint,
 };
-

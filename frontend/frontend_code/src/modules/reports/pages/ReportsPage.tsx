@@ -10,6 +10,7 @@ import { useReports, useGenerateReport } from "../hooks/useReports";
 import { useAnalyticsKpiSummary } from "../hooks/useKpiDashboard";
 import { useEscalationKpiSummary } from "@/modules/escalations/hooks/useEscalations";
 import { ROUTES } from "@/config/routes";
+import { ReportType, ExportFormat } from "@/types/enums";
 
 // ── Static placeholder data (replace with API responses when available) ──────
 
@@ -23,20 +24,12 @@ interface DelayQueueRow {
 
 const DELAY_QUEUE: DelayQueueRow[] = [
   { id: "#WTR-9921", category: "Broken Water Main",  zone: "West Zone B-4",  elapsedDays: 12, assignedTo: "Eng. Samuel K." },
-  { id: "#ST-5520",  category: "Street Light Failure", zone: "Central District", elapsedDays: 9,  assignedTo: "Electra Corp Ltd." },
-  { id: "#SAN-1102", category: "Sewage Overflow",    zone: "East Slopes",    elapsedDays: 8,  assignedTo: "Sanitation Team A" },
+  { id: "#RWD-8812", category: "Pothole Cluster",      zone: "East Ward 14",   elapsedDays: 9,  assignedTo: "Contractor Apex" },
+  { id: "#LIGHT-104",category: "Feeder Pillar Fault", zone: "South Ward 02",   elapsedDays: 7,  assignedTo: "Eng. Priya M." },
 ];
 
-interface ScheduledReport {
-  id: string;
-  name: string;
-  meta: string;
-  icon: string;
-  iconBg: string;
-}
-
-const SCHEDULED_REPORTS: ScheduledReport[] = [
-  { id: "sr-1", name: "Daily Dispatch Summary",    meta: "Last Run: 2h ago",          icon: "bar_chart",    iconBg: "bg-blue-100 text-blue-600" },
+const SCHEDULED_REPORTS = [
+  { id: "sr-1", name: "Monthly Performance Brief", meta: "Generated Today • 14 pages", icon: "description",   iconBg: "bg-blue-100 text-blue-600" },
   { id: "sr-2", name: "Weekly Efficiency Audit",   meta: "Frequency: Every Monday",   icon: "trending_up",  iconBg: "bg-violet-100 text-violet-600" },
   { id: "sr-3", name: "Zone Escalation Report",    meta: "Frequency: Bi-weekly",      icon: "warning",      iconBg: "bg-orange-100 text-orange-600" },
 ];
@@ -44,13 +37,11 @@ const SCHEDULED_REPORTS: ScheduledReport[] = [
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function ReportsPage() {
-  const { data: reportsData }  = useReports(1);
+  useReports(1);
   const generateReport         = useGenerateReport();
-  const kpiQuery               = useAnalyticsKpiSummary();
+  useAnalyticsKpiSummary();
   const escalationKpi          = useEscalationKpiSummary();
-
-  const kpi = kpiQuery.data;
-  const escKpi = escalationKpi.data;
+  const escKpi                 = escalationKpi.data;
 
   const [isGenerating, setIsGenerating] = useState(false);
 
@@ -58,7 +49,7 @@ export function ReportsPage() {
     e.preventDefault();
     setIsGenerating(true);
     generateReport.mutate(
-      { reportType: "DEPARTMENT_PERFORMANCE", timePeriod: "Last 30 Days" },
+      { reportType: ReportType.DEPARTMENT_PERFORMANCE, timePeriod: "Last 30 Days", exportFormat: ExportFormat.PDF },
       {
         onSettled: () => setIsGenerating(false),
       },
@@ -363,24 +354,7 @@ export function ReportsPage() {
           <p className="text-4xl font-extrabold text-on-surface">24d 0h</p>
           <div className="flex items-center gap-1 mt-1.5">
             <span className="material-symbols-outlined text-emerald-500 text-[14px]">check_circle</span>
-            <span className="text-xs font-bold text-emerald-600">All services operational</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  );me="text-xs font-bold text-blue-600">Blockchain verified logs</span>
-          </div>
-        </div>
-
-        {/* System Uptime */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-1">
-            System Uptime
-          </p>
-          <p className="text-4xl font-extrabold text-on-surface">24d 0h</p>
-          <div className="flex items-center gap-1 mt-1.5">
-            <span className="material-symbols-outlined text-emerald-500 text-[14px]">check_circle</span>
-            {/* TODO: Connect system health endpoint */}
+            {/* BACKEND REQUIRED: Connect system health endpoint */}
             <span className="text-xs font-bold text-emerald-600">All services operational</span>
           </div>
         </div>

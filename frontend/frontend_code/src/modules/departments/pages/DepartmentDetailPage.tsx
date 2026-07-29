@@ -1,6 +1,5 @@
-import React, { useState } from "react";
-import { Link, useParams, useNavigate } from "react-router-dom";
-import { ROUTES } from "@/config/routes";
+import { useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import { mockDepartments } from "../data";
 import { AddOfficerPanel } from "../components/AddOfficerPanel";
 import { OfficerRosterTable } from "../components/OfficerRosterTable";

@@ -14,7 +14,7 @@ export function CitizenRegistrationForm() {
   const [fullName, setFullName]                 = useState("Johnathan Doe");
   const [email, setEmail]                       = useState("john@example.com");
   const [phone, setPhone]                       = useState("+1 (555) 000-0000");
-  const [ward, setWard]                         = useState(MUNICIPAL_WARDS[0]);
+  const [ward, setWard]                         = useState<string>(MUNICIPAL_WARDS[0]);
   const [password, setPassword]                 = useState("••••••••••••");
   const [confirmPassword, setConfirmPassword]   = useState("••••••••••••");
   const [showPassword, setShowPassword]         = useState(false);

@@ -5,11 +5,6 @@
  */
 
 import { useState } from "react";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { Input } from "@/components/ui/Input";
-import { Switch } from "@/components/ui/Switch";
 
 // ── Section wrapper ───────────────────────────────────────────────────────────
 
@@ -95,7 +90,7 @@ const PRIORITY_BADGE_MAP: Record<string, string> = {
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export function DesignSystemPage() {
-  const [switchState, setSwitchState] = useState(false);
+  const [_switchState, _setSwitchState] = useState(false);
 
   const NAV_ITEMS = [
     { label: "Design System", active: true },

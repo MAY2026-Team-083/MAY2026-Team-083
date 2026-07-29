@@ -49,9 +49,9 @@ export function ComplaintDetailView({
   complaint,
   location,
   history,
-  attachments,
+  attachments: _attachments,
   loading = false,
-  onAttachmentClick,
+  onAttachmentClick: _onAttachmentClick,
 }: ComplaintDetailViewProps) {
   const [feedbackGiven, setFeedbackGiven] = useState<string | null>(null);
 
@@ -180,7 +180,7 @@ export function ComplaintDetailView({
                 CATEGORY
               </p>
               <p className="text-body-md font-bold text-on-surface mt-1">
-                {complaint.category ?? "Roads & Potholes"}
+                {(complaint as any).category ?? "Roads & Potholes"}
               </p>
             </div>
             <div>

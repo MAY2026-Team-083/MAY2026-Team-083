@@ -37,7 +37,6 @@ import { MUNICIPAL_WARDS, OPERATING_WARDS } from "@/mocks/data/wards.data";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
-import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Switch } from "@/components/ui/Switch";
 
@@ -246,10 +245,10 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
 
   // Role-specific extra fields (local state — isolated from the existing API contract)
   const [address,        setAddress]        = useState("");
-  const [ward,           setWard]           = useState(MUNICIPAL_WARDS[0]);
+  const [ward,           setWard]           = useState<string>(MUNICIPAL_WARDS[0]);
   const [organization,   setOrganization]   = useState("");
   const [serviceCategory, setServiceCategory] = useState("Road Repair & Potholes");
-  const [operatingWards, setOperatingWards] = useState(OPERATING_WARDS[0]);
+  const [operatingWards, setOperatingWards] = useState<string>(OPERATING_WARDS[0]);
   const [department,     setDepartment]     = useState("");
   const [designation,    setDesignation]    = useState("");
   const [officePhone,    setOfficePhone]    = useState("");
@@ -782,7 +781,7 @@ export function ProfilePage() {
           <ProfileSideCard
             fullName={profile.fullName}
             email={profile.email}
-            phone={profile.phone}
+            phone={(profile as any).phone}
             role={profile.role}
             status={profile.status}
             userId={profile.userId}
@@ -796,7 +795,7 @@ export function ProfilePage() {
             role={profile.role}
             defaultValues={{
               fullName: profile.fullName ?? "",
-              phone:    profile.phone    ?? "",
+              phone:    (profile as any).phone    ?? "",
             }}
             isPending={updateProfileMutation.isPending}
             onSubmit={onProfileUpdate}

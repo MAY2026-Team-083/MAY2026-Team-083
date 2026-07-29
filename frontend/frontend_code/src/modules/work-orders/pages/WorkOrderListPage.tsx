@@ -38,16 +38,13 @@ export const WorkOrderListPage: React.FC = () => {
   const [dateTo,   setDateTo]   = useState("");
   const [currentPage, setCurrentPage] = useState(1);
 
-  const { data, isLoading } = useWorkOrders(filters);
+  const { isLoading } = useWorkOrders(filters);
 
   const handleStatusChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const v = e.target.value;
     setFilters((f) => ({ ...f, status: v ? (v as WorkStatus) : undefined, page: 1 }));
     setCurrentPage(1);
   };
-
-  const liveOrders = data?.data ?? [];
-  const displayOrders = liveOrders.length > 0 ? liveOrders : [];
 
   // KPI values – prefer live summary, fall back to reference design values
   const kpiActive    = summary.data?.assigned        ?? 84;

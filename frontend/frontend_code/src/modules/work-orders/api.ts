@@ -1,3 +1,47 @@
+/*
+==========================================================
+BACKEND INTEGRATION — WORK ORDERS MODULE
+
+Purpose:
+Officer work order creation, field provider status updates, completion proof upload, verification review, and batch operations.
+
+API:
+- POST /assignments/{id}/work-orders or /work-orders (create)
+- GET /work-orders (list & filter)
+- GET /work-orders/{id} (detail)
+- POST /work-orders/{id}/completion-proof (upload images)
+- POST/PATCH /work-orders/{id}/verify (verify & approve/return)
+- POST /work-order-batches (batch operations)
+
+React Query:
+useWorkOrders, useWorkOrderDetail, useCreateWorkOrder, useVerifyWorkOrder, useUploadCompletionProof
+
+Request DTO:
+CreateWorkOrderPayload, VerifyWorkOrderPayload, WorkOrderFilterParams
+
+Response DTO:
+PaginatedResponse<WorkOrder>, WorkOrder, StatusUpdate[]
+
+Expected Flow:
+1. Officer reviews complaint -> POST /work-orders -> WO status = SCHEDULED.
+2. Exec Provider uploads photos -> POST /work-orders/{id}/completion-proof -> status = COMPLETED.
+3. Officer inspects AI/photo comparison -> POST /work-orders/{id}/verify -> status = VERIFIED -> Complaint CLOSED.
+
+Cache Updates:
+- invalidateQueries({ queryKey: ["work-orders"] })
+- invalidateQueries({ queryKey: ["work-orders", id] })
+
+Authentication:
+Bearer Token Required
+
+Permissions:
+Officer (Create, List, Verify), Execution Provider (Assigned List, Proof Upload, Progress Update)
+
+Documentation:
+docs/Project_docs_offical/05_List_of_APIs_with_Interface/08-work-order-management-apis.md
+==========================================================
+*/
+
 import { apiClient } from "@/lib/api-client";
 import type { PaginatedResponse } from "@/types/api";
 

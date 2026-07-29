@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/Button";
 
 interface BatchItem {
@@ -18,7 +17,6 @@ const INITIAL_BATCH_ITEMS: BatchItem[] = [
 ];
 
 export function WorkOrderBatchesPage() {
-  const navigate = useNavigate();
   const [items, setItems] = useState<BatchItem[]>(INITIAL_BATCH_ITEMS);
   const [radius, setRadius] = useState<number>(1250);
   const [centerPoint, setCenterPoint] = useState<string>("");

@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useComplaintDetail } from "@/modules/complaints/hooks/useComplaintDetail";
-import { Priority } from "@/types/enums";
 import { ROUTES } from "@/config/routes";
 import { Button } from "@/components/ui/Button";
 
@@ -173,7 +172,7 @@ export function ReviewComplaintPage() {
                 INFRASTRUCTURE
               </span>
               <h3 className="text-title-md font-extrabold text-on-surface leading-snug">
-                {c?.category ?? "Severely Damaged Roadway"}
+                {(c as any)?.category ?? "Severely Damaged Roadway"}
               </h3>
               <p className="text-body-sm text-on-surface-variant leading-relaxed">
                 {c?.description ?? "Extremely large pothole at the intersection of Maple and 4th. It's approximately 3 feet wide and several inches deep. Cars are swerving into the opposite lane to avoid it, which is creating a dangerous traffic situation. There have already been two instances of flat tires this morning."}
@@ -184,7 +183,7 @@ export function ReviewComplaintPage() {
                   <div>
                     <span className="text-[10px] font-bold text-on-surface-variant uppercase block">Location</span>
                     <span className="font-semibold text-on-surface">
-                      {c?.location ?? "Intersection of Maple Ave & 4th Street"}
+                      {(c as any)?.location ?? "Intersection of Maple Ave & 4th Street"}
                     </span>
                   </div>
                 </div>

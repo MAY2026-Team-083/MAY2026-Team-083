@@ -19,7 +19,7 @@ export function ExecutionProviderRegistrationForm() {
   const [email, setEmail]                       = useState("vendor@apexinfra.gov");
   const [phone, setPhone]                       = useState("+1 (555) 987-6543");
   const [serviceCategory, setServiceCategory]   = useState("Road Repair & Potholes");
-  const [operatingWards, setOperatingWards]     = useState(OPERATING_WARDS[0]);
+  const [operatingWards, setOperatingWards]     = useState<string>(OPERATING_WARDS[0]);
   const [password, setPassword]                 = useState("••••••••••••");
   const [confirmPassword, setConfirmPassword]   = useState("••••••••••••");
   const [showPassword, setShowPassword]         = useState(false);

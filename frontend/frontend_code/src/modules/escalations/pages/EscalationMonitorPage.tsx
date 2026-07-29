@@ -7,7 +7,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useEscalationKpiSummary } from "../hooks/useEscalations";
-import { ROUTES } from "@/config/routes";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -66,13 +65,24 @@ export function EscalationMonitorPage() {
     hour: "2-digit", minute: "2-digit",
   });
 
-  // Derive overdue and chronic counts from API or fallback
   const overdueCount  = escData?.escalatedComplaints ?? 34;
+  const chronicCount  = 7;
+
+  const filteredOverdue = OVERDUE_ROWS.filter((r) =>
+    (!searchQuery || r.id.toLowerCase().includes(searchQuery.toLowerCase()) || r.category.toLowerCase().includes(searchQuery.toLowerCase())) &&
+    (deptFilter === "All Departments" || r.department === deptFilter)
+  );
+
+  const filteredChronic = CHRONIC_ROWS.filter((r) =>
+    (!searchQuery || r.id.toLowerCase().includes(searchQuery.toLowerCase()) || r.category.toLowerCase().includes(searchQuery.toLowerCase())) &&
+    (deptFilter === "All Departments" || r.department === deptFilter)
+  );
+
   const handleExportData = () => {
     const rows = activeTab === "overdue" ? filteredOverdue : filteredChronic;
     const csvContent = "data:text/csv;charset=utf-8," +
       "ID,Category,Department\n" +
-      rows.map((r) => `${r.id},${r.category},${r.department}`).join("\n");
+      rows.map((r: OverdueRow | ChronicRow) => `${r.id},${r.category},${r.department}`).join("\n");
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);

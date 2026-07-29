@@ -1,11 +1,11 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useAnalytics } from "../hooks/useAnalytics";
 import { Button } from "@/components/ui/Button";
 
 type TimeRange = "Daily" | "Weekly" | "Monthly";
 
 export function AnalyticsPage() {
-  const { data: analyticsData } = useAnalytics();
+  useAnalytics();
   const [timeRange, setTimeRange] = useState<TimeRange>("Daily");
   const [selectedWard, setSelectedWard] = useState<string>("ALL");
   const [selectedDept, setSelectedDept] = useState<string>("ALL");

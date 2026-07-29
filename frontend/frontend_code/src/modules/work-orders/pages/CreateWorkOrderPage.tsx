@@ -4,6 +4,8 @@ import { ROUTES } from "@/config/routes";
 import { useCreateWorkOrder } from "../hooks/useCreateWorkOrder";
 import { Button } from "@/components/ui/Button";
 
+import { Priority } from "@/types/enums";
+
 export function CreateWorkOrderPage() {
   const navigate = useNavigate();
   const createWorkOrderMutation = useCreateWorkOrder();
@@ -12,7 +14,7 @@ export function CreateWorkOrderPage() {
   const [scheduledDate, setScheduledDate] = useState("2026-07-28T09:00");
   const [deadlineDate, setDeadlineDate] = useState("2026-07-30T18:00");
   const [instructions, setInstructions] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [_isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -21,12 +23,13 @@ export function CreateWorkOrderPage() {
     // Trigger existing mutation
     createWorkOrderMutation.mutate(
       {
-        complaintId: 1,
-        title: "Work Order: Pot-hole Repair Sector 4",
-        description: instructions || "Repair pothole near Landmark Mall entrance.",
-        assignedTo: 10,
+        complaintId: "1",
+        departmentId: "1",
+        executionProviderId: "10",
+        priority: Priority.HIGH,
+        scheduledDate: new Date(scheduledDate).toISOString(),
         deadline: new Date(deadlineDate).toISOString(),
-        priority: "HIGH" as any,
+        instructions: instructions || "Repair pothole near Landmark Mall entrance.",
       },
       {
         onSuccess: () => {
@@ -187,7 +190,7 @@ export function CreateWorkOrderPage() {
             type="submit"
             variant="primary"
             size="lg"
-            isLoading={isSubmitting}
+            isLoading={_isSubmitting}
             className="bg-blue-600 hover:bg-blue-700 text-white font-bold h-11 px-8 rounded-xl shadow-md"
           >
             Create Work Order

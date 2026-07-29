@@ -78,7 +78,7 @@ export function ActiveComplaintCard({
           />
 
           {/* Timeline Nodes */}
-          {TIMELINE_STAGES.map((stage, index) => {
+          {TIMELINE_STAGES.map((stage, _index) => {
             const state = getStageState(stage.id);
             const isCompleted = state === "completed";
             const isActive = state === "active";

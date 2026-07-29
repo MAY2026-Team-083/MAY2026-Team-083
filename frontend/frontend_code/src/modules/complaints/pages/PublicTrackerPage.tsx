@@ -13,7 +13,7 @@ export function PublicTrackerPage() {
 
   // Extract numeric id if available, or pass 1 as fallback mock identifier
   const numericId = parseInt(searchedDocket.replace(/\D/g, ""), 10) || 1;
-  const { complaint, history } = useComplaintDetail(numericId);
+  const { complaint, history: _history } = useComplaintDetail(numericId);
 
   const handleTrackStatus = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -117,7 +117,7 @@ export function PublicTrackerPage() {
                   <p className="text-body-md font-bold text-on-surface mt-0.5">
                     Docket No: <span className="font-extrabold text-primary">{searchedDocket}</span>
                     <span className="mx-2 text-on-surface-variant/40">|</span>
-                    Category: <span className="text-on-surface font-semibold">{activeComplaint?.category ?? "Roads & Potholes"}</span>
+                    Category: <span className="text-on-surface font-semibold">{(activeComplaint as any)?.category ?? "Roads & Potholes"}</span>
                   </p>
                 </div>
                 <div>

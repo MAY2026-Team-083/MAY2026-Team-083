@@ -407,6 +407,3 @@ export const VerifyWorkOrderPage: React.FC = () => {
     </div>
   );
 };
-
-import React from "react";
-export { VerifyWorkOrderPage };

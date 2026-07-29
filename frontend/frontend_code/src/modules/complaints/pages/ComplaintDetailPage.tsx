@@ -1,4 +1,4 @@
-import { useParams, useNavigate } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import { ROUTES } from "@/config/routes";
 import { useComplaintDetail } from "../hooks/useComplaintDetail";
 import { ComplaintDetailView } from "../components/ComplaintDetailView";
