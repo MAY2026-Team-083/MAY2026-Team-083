@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 export const ResolutionHubPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const woId = id ?? "WO-2024-0892";
+  const woId = id ?? "WO-2026-0892";
 
   // State
   const [resolutionNotes, setResolutionNotes] = useState<string>("");

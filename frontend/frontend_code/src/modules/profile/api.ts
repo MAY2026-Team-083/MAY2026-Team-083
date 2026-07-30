@@ -43,7 +43,7 @@ import { apiClient as api } from "@/lib/api-client";
 import type { ApiResponse } from "@/types/api";
 import type { UserProfile, UpdateProfileRequest, ChangePasswordRequest } from "./types";
 
-const BASE_URL = "/api/v1/profile";
+const BASE_URL = "/profile";
 
 export async function getProfile(): Promise<ApiResponse<UserProfile>> {
   const response = await api.get<ApiResponse<UserProfile>>(BASE_URL);

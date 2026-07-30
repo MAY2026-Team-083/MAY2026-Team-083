@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { useOfficerDashboardSummary, useRecentComplaints } from "@/modules/complaints/hooks/useComplaints";
 import { ROUTES } from "@/config/routes";
@@ -71,9 +72,12 @@ export function OfficerDashboardPage() {
       {/* ── KPI Cards Grid (4 Cards) ────────────────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Pending Complaints */}
-        <Card className="p-5 bg-surface rounded-2xl border border-outline-variant/50 shadow-sm flex flex-col justify-between">
+        <Card
+          onClick={() => navigate(`${ROUTES.COMPLAINT_LIST}?status=SUBMITTED`)}
+          className="p-5 bg-surface rounded-2xl border border-outline-variant/50 shadow-sm hover:shadow-lg hover:border-blue-500/50 hover:-translate-y-0.5 transition-all cursor-pointer group flex flex-col justify-between"
+        >
           <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-110 transition-transform">
               <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
                 assignment
               </span>
@@ -83,7 +87,7 @@ export function OfficerDashboardPage() {
             </span>
           </div>
           <div className="mt-4">
-            <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">
+            <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest group-hover:text-primary transition-colors">
               Pending Complaints
             </p>
             <p className="text-3xl font-extrabold text-blue-700 mt-1">
@@ -93,9 +97,12 @@ export function OfficerDashboardPage() {
         </Card>
 
         {/* Overdue SLA */}
-        <Card className="p-5 bg-surface rounded-2xl border border-outline-variant/50 shadow-sm flex flex-col justify-between">
+        <Card
+          onClick={() => navigate(`${ROUTES.COMPLAINT_LIST}?priority=CRITICAL`)}
+          className="p-5 bg-surface rounded-2xl border border-outline-variant/50 shadow-sm hover:shadow-lg hover:border-red-500/50 hover:-translate-y-0.5 transition-all cursor-pointer group flex flex-col justify-between"
+        >
           <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center group-hover:scale-110 transition-transform">
               <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
                 priority_high
               </span>
@@ -105,7 +112,7 @@ export function OfficerDashboardPage() {
             </span>
           </div>
           <div className="mt-4">
-            <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">
+            <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest group-hover:text-red-600 transition-colors">
               Overdue (SLA)
             </p>
             <p className="text-3xl font-extrabold text-red-600 mt-1">
@@ -115,9 +122,12 @@ export function OfficerDashboardPage() {
         </Card>
 
         {/* Avg Resolution MTTR */}
-        <Card className="p-5 bg-surface rounded-2xl border border-outline-variant/50 shadow-sm flex flex-col justify-between">
+        <Card
+          onClick={() => navigate(`${ROUTES.COMPLAINT_LIST}?status=IN_PROGRESS`)}
+          className="p-5 bg-surface rounded-2xl border border-outline-variant/50 shadow-sm hover:shadow-lg hover:border-blue-500/50 hover:-translate-y-0.5 transition-all cursor-pointer group flex flex-col justify-between"
+        >
           <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-110 transition-transform">
               <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
                 timer
               </span>
@@ -127,7 +137,7 @@ export function OfficerDashboardPage() {
             </span>
           </div>
           <div className="mt-4">
-            <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">
+            <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest group-hover:text-blue-600 transition-colors">
               Avg. Resolution (MTTR)
             </p>
             <p className="text-3xl font-extrabold text-on-surface mt-1">
@@ -137,9 +147,12 @@ export function OfficerDashboardPage() {
         </Card>
 
         {/* Dept Workload */}
-        <Card className="p-5 bg-surface rounded-2xl border border-outline-variant/50 shadow-sm flex flex-col justify-between">
+        <Card
+          onClick={() => navigate(ROUTES.COMPLAINT_LIST)}
+          className="p-5 bg-surface rounded-2xl border border-outline-variant/50 shadow-sm hover:shadow-lg hover:border-amber-500/50 hover:-translate-y-0.5 transition-all cursor-pointer group flex flex-col justify-between"
+        >
           <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-110 transition-transform">
               <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
                 groups
               </span>
@@ -149,7 +162,7 @@ export function OfficerDashboardPage() {
             </span>
           </div>
           <div className="mt-4 space-y-1.5">
-            <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">
+            <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest group-hover:text-amber-600 transition-colors">
               Dept. Workload
             </p>
             <div className="flex items-center justify-between">
@@ -187,7 +200,7 @@ export function OfficerDashboardPage() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => alert("Downloading PDF report...")}
+                  onClick={() => toast.info("Downloading PDF report... File download will start shortly.")}
                   className="text-body-sm rounded-lg"
                 >
                   Download PDF
@@ -196,7 +209,7 @@ export function OfficerDashboardPage() {
                   type="button"
                   variant="primary"
                   size="sm"
-                  onClick={() => navigate(ROUTES.REPORTS)}
+                  onClick={() => navigate(ROUTES.COMPLAINT_LIST)}
                   className="bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg"
                 >
                   Full Report
@@ -365,7 +378,7 @@ export function OfficerDashboardPage() {
 
       {/* ── Footer ──────────────────────────────────────────────────────── */}
       <footer className="pt-6 border-t border-outline-variant/30 flex flex-col sm:flex-row items-center justify-between text-xs text-on-surface-variant/80 gap-3">
-        <p>&copy; 2024 CivicSaathi City Governance Platform. All systems operational.</p>
+        <p>&copy; 2026 CivicSaathi City Governance Platform. All systems operational.</p>
         <div className="flex items-center gap-4">
           <a href="#help" onClick={(e) => e.preventDefault()} className="hover:text-primary transition-colors">Help Center</a>
           <span>&bull;</span>

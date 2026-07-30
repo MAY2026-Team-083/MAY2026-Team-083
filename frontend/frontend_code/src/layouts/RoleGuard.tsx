@@ -1,19 +1,20 @@
-﻿import type { ReactNode } from "react";
-import { Navigate } from "react-router-dom";
+import type { ReactNode } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { type UserRole } from "@/types/enums";
-import { ROUTES } from "@/config/routes";
+import { ForbiddenPage } from "@/pages/ErrorPages";
 
 interface RoleGuardProps {
-  allow:    UserRole[];
+  allow: UserRole[];
   children: ReactNode;
 }
 
-/** Wraps a route that should only be accessible to specific roles */
+/** Wraps a route so it is ONLY accessible to authorized user roles */
 export function RoleGuard({ allow, children }: RoleGuardProps) {
-  const { user } = useAuth();
-  if (!user || !allow.includes(user.role)) {
-    return <Navigate to={ROUTES.LOGIN} replace />;
+  const { user, isAuthenticated } = useAuth();
+
+  if (!isAuthenticated || !user || !allow.includes(user.role)) {
+    return <ForbiddenPage />;
   }
+
   return <>{children}</>;
 }

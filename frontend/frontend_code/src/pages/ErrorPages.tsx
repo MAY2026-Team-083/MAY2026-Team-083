@@ -5,6 +5,7 @@
  */
 
 import { useNavigate, useLocation } from "react-router-dom";
+import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { ROUTES } from "@/config/routes";
 
@@ -171,7 +172,7 @@ function ForbiddenCard() {
         </button>
         <button
           type="button"
-          onClick={() => alert("Access request submitted")}
+          onClick={() => toast.info("Access request submitted to system administrator.")}
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-bold transition-all"
         >
           <span className="material-symbols-outlined text-[18px]">admin_panel_settings</span>

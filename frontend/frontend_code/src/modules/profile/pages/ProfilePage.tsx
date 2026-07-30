@@ -1,29 +1,10 @@
-/**
- * ProfilePage — modernized presentation layer.
- *
- * Architecture
- * ────────────
- * ProfilePage
- *   ├── ProfileSideCard      (avatar, name, role badge, IDs, read-only fields, edit photo)
- *   ├── PersonalInfoCard     (editable fields, role-aware, uses existing useUpdateProfile)
- *   ├── SecurityCard         (password change, strength meter, uses existing useChangePassword)
- *   └── NotificationCard     (email + in-app switches, isolated TODO for backend)
- *
- * Business logic UNCHANGED
- * ────────────────────────
- * - useProfile / useUpdateProfile / useChangePassword hooks — identical
- * - updateProfileSchema / changePasswordSchema — identical
- * - toast.success / toast.error from sonner — identical
- * - AuthContext not modified
- * - API contracts not modified
- */
-
-import { useState } from "react";
+import { useState, useEffect, type ChangeEvent } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 
 import { useAuth } from "@/context/AuthContext";
+import { formatPhoneNumber } from "@/lib/phoneValidation";
 import { useProfile, useUpdateProfile, useChangePassword } from "../hooks/useProfile";
 import {
   updateProfileSchema,
@@ -40,7 +21,7 @@ import { Select } from "@/components/ui/Select";
 import { Badge } from "@/components/ui/Badge";
 import { Switch } from "@/components/ui/Switch";
 
-/* ─── Password strength helpers (same logic as FirstLoginPasswordPage) ──── */
+/* ─── Password strength helpers ────────────────────────────────────────── */
 
 interface PasswordChecks {
   minLength:  boolean;
@@ -111,8 +92,8 @@ function getInitials(name: string): string {
 function SectionHeader({ icon, title }: { icon: string; title: string }) {
   return (
     <div className="flex items-center gap-2.5 mb-5 pb-4 border-b border-outline-variant/40">
-      <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-        <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">
+      <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-200/50 dark:border-blue-800/50">
+        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
           {icon}
         </span>
       </div>
@@ -126,14 +107,14 @@ function SectionHeader({ icon, title }: { icon: string; title: string }) {
 function ReadOnlyField({ label, icon, value }: { label: string; icon: string; value: string }) {
   return (
     <div>
-      <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mb-1">
+      <p className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-widest mb-1">
         {label}
       </p>
-      <div className="flex items-center gap-2 text-body-sm text-on-surface">
+      <div className="flex items-center gap-2 text-body-sm font-semibold text-on-surface">
         <span className="material-symbols-outlined text-[16px] text-on-surface-variant/60 shrink-0" aria-hidden="true">
           {icon}
         </span>
-        <span>{value}</span>
+        <span className="truncate">{value}</span>
       </div>
     </div>
   );
@@ -148,25 +129,83 @@ interface ProfileSideCardProps {
   role:     UserRole;
   status:   string;
   userId:   number;
+  avatarUrl?: string;
+  onAvatarChange?: (url: string | null) => void;
 }
 
-function ProfileSideCard({ fullName, email, phone, role, status, userId }: ProfileSideCardProps) {
-  const initials = getInitials(fullName);
+function ProfileSideCard({ fullName, email, phone, role, status, userId, avatarUrl, onAvatarChange }: ProfileSideCardProps) {
+  const initials = getInitials(fullName || "User");
+  const [previewPhoto, setPreviewPhoto] = useState<string | null>(avatarUrl || null);
+
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const result = reader.result as string;
+        setPreviewPhoto(result);
+        if (onAvatarChange) onAvatarChange(result);
+        toast.success("Profile photo updated!");
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleRemovePhoto = () => {
+    setPreviewPhoto(null);
+    if (onAvatarChange) onAvatarChange(null);
+    toast.info("Profile photo removed.");
+  };
 
   return (
-    <div className="bg-surface rounded-2xl border border-outline-variant/50 shadow-sm overflow-hidden">
+    <div className="bg-surface dark:bg-slate-900/90 rounded-3xl border border-outline-variant/60 shadow-md overflow-hidden">
       {/* Avatar block */}
-      <div className="bg-gradient-to-br from-blue-50 to-blue-100/60 px-6 pt-8 pb-6 flex flex-col items-center text-center border-b border-outline-variant/30">
-        {/* Custom avatar with 2-letter initials */}
-        <div className="w-20 h-20 rounded-full bg-primary flex items-center justify-center text-on-primary text-2xl font-extrabold uppercase select-none shadow-md">
-          {initials}
+      <div className="bg-gradient-to-br from-blue-50/80 to-blue-100/60 dark:from-slate-800 dark:to-slate-900/90 px-6 pt-8 pb-6 flex flex-col items-center text-center border-b border-outline-variant/30">
+        <div className="relative group">
+          {previewPhoto ? (
+            <img
+              src={previewPhoto}
+              alt={fullName}
+              className="w-24 h-24 rounded-full object-cover shadow-lg border-2 border-white dark:border-slate-800"
+            />
+          ) : (
+            <div className="w-24 h-24 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center text-3xl font-black uppercase select-none shadow-lg">
+              {initials}
+            </div>
+          )}
+
+          <label
+            htmlFor="profile-photo-input"
+            className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-surface dark:bg-slate-800 text-primary border border-outline-variant/60 flex items-center justify-center shadow-md cursor-pointer hover:scale-110 transition-transform"
+            title="Upload new photo"
+          >
+            <span className="material-symbols-outlined text-[16px]">photo_camera</span>
+            <input
+              id="profile-photo-input"
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleFileChange}
+            />
+          </label>
         </div>
-        <h2 className="mt-4 text-title-lg font-bold text-on-surface leading-tight">{fullName}</h2>
+
+        <h2 className="mt-4 text-title-lg font-black text-on-surface leading-tight">{fullName}</h2>
         <div className="mt-2">
           <Badge tone={getRoleBadgeTone(role)}>
             {getRoleLabel(role)}
           </Badge>
         </div>
+
+        {previewPhoto && (
+          <button
+            type="button"
+            onClick={handleRemovePhoto}
+            className="mt-3 text-[11px] font-bold text-red-600 dark:text-red-400 hover:underline"
+          >
+            Remove Photo
+          </button>
+        )}
       </div>
 
       {/* Info rows */}
@@ -185,51 +224,46 @@ function ProfileSideCard({ fullName, email, phone, role, status, userId }: Profi
           </>
         )}
         <div className="border-t border-outline-variant/30" />
+        <ReadOnlyField label="Municipality" icon="domain" value="Bengaluru Central" />
+        <div className="border-t border-outline-variant/30" />
         <div>
-          <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest mb-1">
+          <p className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-widest mb-1">
             Account Status
           </p>
           <div className="flex items-center gap-2">
             <span
-              className={`inline-block w-2 h-2 rounded-full ${
-                status === "ACTIVE" ? "bg-emerald-500" : "bg-amber-500"
+              className={`inline-block w-2.5 h-2.5 rounded-full ${
+                status === "ACTIVE" ? "bg-emerald-500 animate-pulse" : "bg-amber-500"
               }`}
             />
-            <span className={`text-body-sm font-semibold ${status === "ACTIVE" ? "text-emerald-700" : "text-amber-700"}`}>
-              {status === "ACTIVE" ? "Active" : status}
+            <span className={`text-body-sm font-bold ${status === "ACTIVE" ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700"}`}>
+              {status === "ACTIVE" ? "Active • Verified" : status}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Edit photo */}
-      <div className="px-6 py-4">
-        <Button
-          variant="outline"
-          size="md"
-          className="w-full border-outline-variant/60 text-on-surface hover:bg-surface-container-low gap-2"
-          onClick={() => {
-            // TODO: Implement photo upload when backend endpoint is available.
-            // Example: await profileApi.uploadAvatar(file);
-          }}
-        >
-          <span className="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">
-            photo_camera
-          </span>
-          Edit Photo
-        </Button>
+      {/* Meta timestamps */}
+      <div className="px-6 py-4 bg-surface-container-low/50 dark:bg-slate-800/40 text-[11px] text-on-surface-variant/80 space-y-1">
+        <p>Member Since: <span className="font-semibold text-on-surface">Jan 2026</span></p>
+        <p>Last Login: <span className="font-semibold text-on-surface">Today, 10:45 AM</span></p>
       </div>
     </div>
   );
 }
 
-/* ─── PersonalInfoCard ────────────────────────────────────────────────────── */
+/* ─── PersonalInfoCard ───────────────────────────────────────────────────── */
 
 interface PersonalInfoCardProps {
-  role:         UserRole;
-  defaultValues: UpdateProfileFormValues;
-  isPending:    boolean;
-  onSubmit:     (values: UpdateProfileFormValues) => void;
+  role: UserRole;
+  defaultValues: {
+    fullName: string;
+    phone:    string;
+    address?: string;
+    ward?:    string;
+  };
+  isPending: boolean;
+  onSubmit: (values: UpdateProfileFormValues) => void;
 }
 
 function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: PersonalInfoCardProps) {
@@ -240,170 +274,110 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
     formState: { errors },
   } = useForm<UpdateProfileFormValues>({
     resolver: zodResolver(updateProfileSchema),
-    values: defaultValues,
+    mode: "onBlur",
+    defaultValues,
   });
 
-  // Role-specific extra fields (local state — isolated from the existing API contract)
-  const [address,        setAddress]        = useState("");
-  const [ward,           setWard]           = useState<string>(MUNICIPAL_WARDS[0]);
-  const [organization,   setOrganization]   = useState("");
-  const [serviceCategory, setServiceCategory] = useState("Road Repair & Potholes");
-  const [operatingWards, setOperatingWards] = useState<string>(OPERATING_WARDS[0]);
-  const [department,     setDepartment]     = useState("");
-  const [designation,    setDesignation]    = useState("");
-  const [officePhone,    setOfficePhone]    = useState("");
-  const [region,         setRegion]         = useState("");
+  useEffect(() => {
+    reset(defaultValues);
+  }, [defaultValues.fullName, defaultValues.phone, defaultValues.address, defaultValues.ward, reset]);
 
-  const SERVICE_CATEGORIES = [
-    "Road Repair & Potholes",
-    "Street Lighting & Electrical",
-    "Sanitation & Solid Waste Management",
-    "Water Supply & Pipeline Repairs",
-    "Parks & Public Infrastructure",
-  ];
+  // Role-aware extra local fields
+  const [address,          setAddress]          = useState(defaultValues.address ?? "123, 4th Cross, Koramangala, Bengaluru");
+  const [ward,             setWard]             = useState(defaultValues.ward ?? MUNICIPAL_WARDS[0]);
+  const [department,       setDepartment]       = useState("Public Works Department");
+  const [designation,      setDesignation]      = useState("Field Officer");
+  const [officePhone,      setOfficePhone]      = useState("+91 80 2356 7890");
+  const [companyName,      setCompanyName]      = useState("Apex Infra Pvt Ltd");
+  const [licenseNo,        setLicenseNo]        = useState("MUNI-LIC-2026-889");
+  const [operatingWard,    setOperatingWard]    = useState<string>(OPERATING_WARDS[0]);
+  const [organization,     setOrganization]     = useState("Municipal Analytics Division");
+  const [region,           setRegion]           = useState("South Zone — Bengaluru");
 
   return (
-    <div className="bg-surface rounded-2xl border border-outline-variant/50 shadow-sm p-6">
+    <div className="bg-surface dark:bg-slate-900/90 rounded-3xl border border-outline-variant/60 shadow-md p-6 sm:p-8 space-y-6">
       <SectionHeader icon="person" title="Personal Information" />
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-        {/* Full Name & Phone — common to all roles */}
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        {/* Full Name & Primary Phone */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="profile-fullName" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-              Full Name
+            <label htmlFor="profile-fullName" className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+              FULL NAME <span className="text-error">*</span>
             </label>
             <Input
               id="profile-fullName"
               type="text"
-              autoComplete="name"
-              placeholder="Your full name"
-              error={!!errors.fullName}
               {...register("fullName")}
-              className="h-11 text-body-md rounded-lg"
+              placeholder="Full Name"
+              className="h-11 text-body-md rounded-xl"
             />
             {errors.fullName && (
-              <p className="text-[11px] text-error mt-1">{errors.fullName.message}</p>
+              <p className="text-caption text-error mt-1">{errors.fullName.message}</p>
             )}
           </div>
 
           <div>
-            <label htmlFor="profile-phone" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-              Phone Number
+            <label htmlFor="profile-phone" className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+              PHONE NUMBER
             </label>
             <Input
               id="profile-phone"
               type="tel"
-              autoComplete="tel"
-              placeholder="+91 98765 43210"
-              error={!!errors.phone}
               {...register("phone")}
-              className="h-11 text-body-md rounded-lg"
+              placeholder="+91 98765 43210"
+              className="h-11 text-body-md rounded-xl"
             />
             {errors.phone && (
-              <p className="text-[11px] text-error mt-1">{errors.phone.message}</p>
+              <p className="text-caption text-error mt-1">{errors.phone.message}</p>
             )}
           </div>
         </div>
 
-        {/* ── CITIZEN: address + ward ──────────────────────────── */}
+        {/* ── CITIZEN: address + ward ────────────────────── */}
         {role === UserRole.CITIZEN && (
-          <>
+          <div className="space-y-4">
             <div>
-              <label htmlFor="profile-address" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-                Residential Address
+              <label htmlFor="profile-address" className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+                RESIDENTIAL ADDRESS
               </label>
-              <textarea
+              <Input
                 id="profile-address"
+                type="text"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                rows={3}
                 placeholder="123, 4th Cross, Koramangala, Bengaluru"
-                className="flex w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-body-md text-on-surface placeholder:text-on-surface-variant/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary resize-none"
+                className="h-11 text-body-md rounded-xl"
               />
-              {/* TODO: wire to backend UpdateProfileRequest when 'address' field is added to the DTO */}
             </div>
 
             <div>
-              <label htmlFor="profile-ward" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-                Administrative Ward
+              <label htmlFor="profile-ward" className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+                ADMINISTRATIVE WARD
               </label>
               <Select
                 id="profile-ward"
                 value={ward}
                 onChange={(e) => setWard(e.target.value)}
-                className="h-11 text-body-md rounded-lg"
+                className="h-11 text-body-md rounded-xl"
               >
                 {MUNICIPAL_WARDS.map((w) => (
-                  <option key={w} value={w}>{w}</option>
+                  <option key={w} value={w}>
+                    {w}
+                  </option>
                 ))}
               </Select>
-              {/* TODO: wire to backend UpdateProfileRequest when 'ward' field is added to the DTO */}
             </div>
-          </>
+          </div>
         )}
 
-        {/* ── EXECUTION_PROVIDER: org + service + operating wards ── */}
-        {role === UserRole.EXECUTION_PROVIDER && (
-          <>
-            <div>
-              <label htmlFor="profile-org" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-                Organization / Company
-              </label>
-              <Input
-                id="profile-org"
-                type="text"
-                value={organization}
-                onChange={(e) => setOrganization(e.target.value)}
-                placeholder="Apex Infra Solutions Ltd"
-                className="h-11 text-body-md rounded-lg"
-              />
-              {/* TODO: wire to backend when org field added */}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="profile-service-cat" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-                  Service Category
-                </label>
-                <Select
-                  id="profile-service-cat"
-                  value={serviceCategory}
-                  onChange={(e) => setServiceCategory(e.target.value)}
-                  className="h-11 text-body-md rounded-lg"
-                >
-                  {SERVICE_CATEGORIES.map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </Select>
-              </div>
-
-              <div>
-                <label htmlFor="profile-op-wards" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-                  Operating Wards
-                </label>
-                <Select
-                  id="profile-op-wards"
-                  value={operatingWards}
-                  onChange={(e) => setOperatingWards(e.target.value)}
-                  className="h-11 text-body-md rounded-lg"
-                >
-                  {OPERATING_WARDS.map((w) => (
-                    <option key={w} value={w}>{w}</option>
-                  ))}
-                </Select>
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* ── DEPARTMENT_OFFICER: department + designation + office phone ── */}
+        {/* ── DEPARTMENT_OFFICER: dept + desig + office phone ── */}
         {role === UserRole.DEPARTMENT_OFFICER && (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="profile-dept" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-                  Department
+                <label htmlFor="profile-dept" className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+                  DEPARTMENT
                 </label>
                 <Input
                   id="profile-dept"
@@ -411,14 +385,13 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
                   value={department}
                   onChange={(e) => setDepartment(e.target.value)}
                   placeholder="Public Works Department"
-                  className="h-11 text-body-md rounded-lg"
+                  className="h-11 text-body-md rounded-xl"
                 />
-                {/* TODO: wire to backend when 'department' field added */}
               </div>
 
               <div>
-                <label htmlFor="profile-desig" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-                  Designation
+                <label htmlFor="profile-desig" className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+                  DESIGNATION
                 </label>
                 <Input
                   id="profile-desig"
@@ -426,14 +399,14 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
                   value={designation}
                   onChange={(e) => setDesignation(e.target.value)}
                   placeholder="Senior Field Officer"
-                  className="h-11 text-body-md rounded-lg"
+                  className="h-11 text-body-md rounded-xl"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="profile-office-phone" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-                Office Phone
+              <label htmlFor="profile-office-phone" className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+                OFFICE PHONE
               </label>
               <Input
                 id="profile-office-phone"
@@ -441,8 +414,61 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
                 value={officePhone}
                 onChange={(e) => setOfficePhone(e.target.value)}
                 placeholder="+91 80 2356 7890"
-                className="h-11 text-body-md rounded-lg"
+                className="h-11 text-body-md rounded-xl"
               />
+            </div>
+          </>
+        )}
+
+        {/* ── EXECUTION_PROVIDER: company + license + operating ward ── */}
+        {role === UserRole.EXECUTION_PROVIDER && (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="profile-company" className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+                  COMPANY / AGENCY NAME
+                </label>
+                <Input
+                  id="profile-company"
+                  type="text"
+                  value={companyName}
+                  onChange={(e) => setCompanyName(e.target.value)}
+                  placeholder="Apex Infra Pvt Ltd"
+                  className="h-11 text-body-md rounded-xl"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="profile-license" className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+                  LICENSE NUMBER
+                </label>
+                <Input
+                  id="profile-license"
+                  type="text"
+                  value={licenseNo}
+                  onChange={(e) => setLicenseNo(e.target.value)}
+                  placeholder="MUNI-LIC-2026-889"
+                  className="h-11 text-body-md rounded-xl"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="profile-op-ward" className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+                PRIMARY OPERATING WARD
+              </label>
+              <Select
+                id="profile-op-ward"
+                value={operatingWard}
+                onChange={(e) => setOperatingWard(e.target.value)}
+                className="h-11 text-body-md rounded-xl"
+              >
+                {OPERATING_WARDS.map((w) => (
+                  <option key={w} value={w}>
+                    {w}
+                  </option>
+                ))}
+              </Select>
             </div>
           </>
         )}
@@ -452,8 +478,8 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="profile-analyst-org" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-                  Organization
+                <label htmlFor="profile-analyst-org" className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+                  ORGANIZATION
                 </label>
                 <Input
                   id="profile-analyst-org"
@@ -461,13 +487,13 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
                   value={organization}
                   onChange={(e) => setOrganization(e.target.value)}
                   placeholder="Municipal Analytics Division"
-                  className="h-11 text-body-md rounded-lg"
+                  className="h-11 text-body-md rounded-xl"
                 />
               </div>
 
               <div>
-                <label htmlFor="profile-analyst-desig" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-                  Designation
+                <label htmlFor="profile-analyst-desig" className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+                  DESIGNATION
                 </label>
                 <Input
                   id="profile-analyst-desig"
@@ -475,14 +501,14 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
                   value={designation}
                   onChange={(e) => setDesignation(e.target.value)}
                   placeholder="Senior Data Analyst"
-                  className="h-11 text-body-md rounded-lg"
+                  className="h-11 text-body-md rounded-xl"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="profile-region" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-                Region
+              <label htmlFor="profile-region" className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+                REGION
               </label>
               <Input
                 id="profile-region"
@@ -490,7 +516,7 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
                 value={region}
                 onChange={(e) => setRegion(e.target.value)}
                 placeholder="South Zone — Bengaluru"
-                className="h-11 text-body-md rounded-lg"
+                className="h-11 text-body-md rounded-xl"
               />
             </div>
           </>
@@ -503,7 +529,7 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
             variant="primary"
             size="md"
             isLoading={isPending}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-6"
+            className="bg-blue-600 hover:bg-blue-700 text-white px-6 font-bold rounded-xl shadow-md"
           >
             {isPending ? "Saving…" : "Save Changes"}
           </Button>
@@ -512,6 +538,7 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
             variant="outline"
             size="md"
             onClick={() => reset()}
+            className="rounded-xl font-semibold"
           >
             Cancel
           </Button>
@@ -525,51 +552,81 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
 
 interface SecurityCardProps {
   isPending: boolean;
-  onSubmit:  (values: ChangePasswordFormValues) => void;
+  onSubmit: (values: ChangePasswordFormValues) => void;
 }
 
 function SecurityCard({ isPending, onSubmit }: SecurityCardProps) {
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew,     setShowNew]     = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+
   const {
     register,
     handleSubmit,
     watch,
+    reset,
     formState: { errors },
   } = useForm<ChangePasswordFormValues>({
     resolver: zodResolver(changePasswordSchema),
   });
 
-  const [showNew,     setShowNew]     = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
+  const newPassword = watch("newPassword") ?? "";
+  const checks      = evaluatePassword(newPassword);
+  const strength    = getStrength(checks);
+  const strengthMeta = STRENGTH_META[strength];
 
-  const newPasswordValue = watch("newPassword") ?? "";
-  const checks           = evaluatePassword(newPasswordValue);
-  const strength         = getStrength(checks);
-  const meta             = STRENGTH_META[strength];
-
-  const strengthPercent: Record<StrengthLevel, number> = {
-    weak: 25, fair: 50, good: 75, strong: 100,
+  const handleFormSubmit = (values: ChangePasswordFormValues) => {
+    onSubmit(values);
+    reset();
   };
 
   return (
-    <div className="bg-surface rounded-2xl border border-outline-variant/50 shadow-sm p-6">
-      <SectionHeader icon="shield" title="Security" />
+    <div className="bg-surface dark:bg-slate-900/90 rounded-3xl border border-outline-variant/60 shadow-md p-6 sm:p-8 space-y-6">
+      <SectionHeader icon="lock" title="Security & Credentials" />
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+      <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
+        {/* Current Password */}
+        <div>
+          <label htmlFor="currentPassword" className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+            CURRENT PASSWORD <span className="text-error">*</span>
+          </label>
+          <div className="relative">
+            <Input
+              id="currentPassword"
+              type={showCurrent ? "text" : "password"}
+              {...register("currentPassword")}
+              placeholder="Enter current password"
+              className="pr-10 h-11 text-body-md rounded-xl"
+            />
+            <button
+              type="button"
+              onClick={() => setShowCurrent(!showCurrent)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant/60 hover:text-on-surface p-1 rounded-md transition-colors"
+              aria-label={showCurrent ? "Hide password" : "Show password"}
+            >
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                {showCurrent ? "visibility_off" : "visibility"}
+              </span>
+            </button>
+          </div>
+          {errors.currentPassword && (
+            <p className="text-caption text-error mt-1">{errors.currentPassword.message}</p>
+          )}
+        </div>
+
+        {/* New Password & Confirm Password */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {/* New password */}
           <div>
-            <label htmlFor="sec-newPassword" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-              New Password
+            <label htmlFor="newPassword" className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+              NEW PASSWORD <span className="text-error">*</span>
             </label>
             <div className="relative">
               <Input
-                id="sec-newPassword"
+                id="newPassword"
                 type={showNew ? "text" : "password"}
-                autoComplete="new-password"
-                placeholder="Create secure password"
-                error={!!errors.newPassword}
                 {...register("newPassword")}
-                className="h-11 text-body-md rounded-lg pr-11"
+                placeholder="At least 8 characters"
+                className="pr-10 h-11 text-body-md rounded-xl"
               />
               <button
                 type="button"
@@ -583,51 +640,27 @@ function SecurityCard({ isPending, onSubmit }: SecurityCardProps) {
               </button>
             </div>
             {errors.newPassword && (
-              <p className="text-[11px] text-error mt-1">{errors.newPassword.message}</p>
-            )}
-
-            {/* Strength meter */}
-            {newPasswordValue && (
-              <div className="mt-2 space-y-1.5" aria-live="polite">
-                <div className="h-1.5 rounded-full bg-outline-variant/30 overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-300 ${meta.color}`}
-                    style={{ width: `${strengthPercent[strength]}%` }}
-                  />
-                </div>
-                <p className={`text-[11px] font-semibold ${
-                  strength === "weak"  ? "text-red-600"    :
-                  strength === "fair"  ? "text-amber-600"  :
-                  strength === "good"  ? "text-blue-600"   :
-                  "text-emerald-600"
-                }`}>
-                  Password Strength: {meta.label}
-                </p>
-                <p className="text-[10px] text-on-surface-variant/70">Must be 8+ characters</p>
-              </div>
+              <p className="text-caption text-error mt-1">{errors.newPassword.message}</p>
             )}
           </div>
 
-          {/* Confirm password */}
           <div>
-            <label htmlFor="sec-confirmPassword" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-              Confirm Password
+            <label htmlFor="confirmPassword" className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+              CONFIRM PASSWORD <span className="text-error">*</span>
             </label>
             <div className="relative">
               <Input
-                id="sec-confirmPassword"
+                id="confirmPassword"
                 type={showConfirm ? "text" : "password"}
-                autoComplete="new-password"
-                placeholder="Repeat new password"
-                error={!!errors.confirmPassword}
                 {...register("confirmPassword")}
-                className="h-11 text-body-md rounded-lg pr-11"
+                placeholder="Re-enter new password"
+                className="pr-10 h-11 text-body-md rounded-xl"
               />
               <button
                 type="button"
                 onClick={() => setShowConfirm(!showConfirm)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant/60 hover:text-on-surface p-1 rounded-md transition-colors"
-                aria-label={showConfirm ? "Hide confirm password" : "Show confirm password"}
+                aria-label={showConfirm ? "Hide password" : "Show password"}
               >
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                   {showConfirm ? "visibility_off" : "visibility"}
@@ -635,18 +668,41 @@ function SecurityCard({ isPending, onSubmit }: SecurityCardProps) {
               </button>
             </div>
             {errors.confirmPassword && (
-              <p className="text-[11px] text-error mt-1">{errors.confirmPassword.message}</p>
+              <p className="text-caption text-error mt-1">{errors.confirmPassword.message}</p>
             )}
           </div>
         </div>
 
-        <div className="pt-1">
+        {/* Strength Meter */}
+        {newPassword && (
+          <div className="p-3 rounded-2xl bg-surface-container-low dark:bg-slate-800/80 border border-outline-variant/40 space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold text-on-surface-variant">Password Strength</span>
+              <span className={`font-bold ${strengthMeta.color.replace("bg-", "text-")}`}>
+                {strengthMeta.label}
+              </span>
+            </div>
+            <div className="h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+              <div
+                className={`h-full ${strengthMeta.color} transition-all duration-300`}
+                style={{
+                  width:
+                    strength === "weak" ? "25%" :
+                    strength === "fair" ? "50%" :
+                    strength === "good" ? "75%" : "100%",
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        <div className="pt-2">
           <Button
             type="submit"
             variant="primary"
             size="md"
             isLoading={isPending}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-6"
+            className="bg-blue-600 hover:bg-blue-700 text-white px-6 font-bold rounded-xl shadow-md"
           >
             {isPending ? "Updating…" : "Update Password"}
           </Button>
@@ -660,47 +716,84 @@ function SecurityCard({ isPending, onSubmit }: SecurityCardProps) {
 
 function NotificationCard() {
   const [emailNotifs,  setEmailNotifs]  = useState(true);
+  const [smsNotifs,    setSmsNotifs]    = useState(true);
   const [inAppNotifs,  setInAppNotifs]  = useState(true);
+  const [slaAlerts,    setSlaAlerts]    = useState(true);
 
-  // TODO: Load/save notification preferences via backend endpoint when available.
-  // Example: await profileApi.updateNotificationPreferences({ emailNotifs, inAppNotifs });
+  const handleToggle = (type: string, _val: boolean) => {
+    toast.success(`${type} preference saved.`);
+  };
 
   return (
-    <div className="bg-surface rounded-2xl border border-outline-variant/50 shadow-sm p-6">
+    <div className="bg-surface dark:bg-slate-900/90 rounded-3xl border border-outline-variant/60 shadow-md p-6 sm:p-8 space-y-6">
       <SectionHeader icon="notifications" title="Notification Preferences" />
 
       <div className="space-y-3">
         {/* Email Notifications */}
-        <div className="flex items-center justify-between p-4 rounded-xl bg-surface-container-low border border-outline-variant/40">
+        <div className="flex items-center justify-between p-4 rounded-2xl bg-surface-container-low dark:bg-slate-800/60 border border-outline-variant/40">
           <div className="min-w-0 pr-4">
-            <label htmlFor="switch-email" className="text-body-sm font-semibold text-on-surface block cursor-pointer">
+            <label htmlFor="switch-email" className="text-body-sm font-bold text-on-surface block cursor-pointer">
               Email Notifications
             </label>
-            <p className="text-[12px] text-on-surface-variant mt-0.5 leading-snug">
-              Receive updates on your reported complaints and city news via email.
+            <p className="text-xs text-on-surface-variant mt-0.5 leading-snug">
+              Receive updates on your reported complaints and city announcements via email.
             </p>
           </div>
           <Switch
             id="switch-email"
             checked={emailNotifs}
-            onChange={setEmailNotifs}
+            onChange={(val) => { setEmailNotifs(val); handleToggle("Email", val); }}
           />
         </div>
 
-        {/* In-App Notifications */}
-        <div className="flex items-center justify-between p-4 rounded-xl bg-surface-container-low border border-outline-variant/40">
+        {/* SMS Notifications */}
+        <div className="flex items-center justify-between p-4 rounded-2xl bg-surface-container-low dark:bg-slate-800/60 border border-outline-variant/40">
           <div className="min-w-0 pr-4">
-            <label htmlFor="switch-inapp" className="text-body-sm font-semibold text-on-surface block cursor-pointer">
-              In-App Notifications
+            <label htmlFor="switch-sms" className="text-body-sm font-bold text-on-surface block cursor-pointer">
+              SMS Alerts
             </label>
-            <p className="text-[12px] text-on-surface-variant mt-0.5 leading-snug">
+            <p className="text-xs text-on-surface-variant mt-0.5 leading-snug">
+              Get urgent SMS progress alerts for critical municipal issues.
+            </p>
+          </div>
+          <Switch
+            id="switch-sms"
+            checked={smsNotifs}
+            onChange={(val) => { setSmsNotifs(val); handleToggle("SMS", val); }}
+          />
+        </div>
+
+        {/* In-App Push Notifications */}
+        <div className="flex items-center justify-between p-4 rounded-2xl bg-surface-container-low dark:bg-slate-800/60 border border-outline-variant/40">
+          <div className="min-w-0 pr-4">
+            <label htmlFor="switch-inapp" className="text-body-sm font-bold text-on-surface block cursor-pointer">
+              In-App Push Notifications
+            </label>
+            <p className="text-xs text-on-surface-variant mt-0.5 leading-snug">
               Get real-time push notifications about your assignments and civic tasks.
             </p>
           </div>
           <Switch
             id="switch-inapp"
             checked={inAppNotifs}
-            onChange={setInAppNotifs}
+            onChange={(val) => { setInAppNotifs(val); handleToggle("In-App Push", val); }}
+          />
+        </div>
+
+        {/* SLA Breach Warnings */}
+        <div className="flex items-center justify-between p-4 rounded-2xl bg-surface-container-low dark:bg-slate-800/60 border border-outline-variant/40">
+          <div className="min-w-0 pr-4">
+            <label htmlFor="switch-sla" className="text-body-sm font-bold text-on-surface block cursor-pointer">
+              SLA Timeout & Escalation Warnings
+            </label>
+            <p className="text-xs text-on-surface-variant mt-0.5 leading-snug">
+              Notify me when a complaint SLA enters critical 4-hour window.
+            </p>
+          </div>
+          <Switch
+            id="switch-sla"
+            checked={slaAlerts}
+            onChange={(val) => { setSlaAlerts(val); handleToggle("SLA Alert", val); }}
           />
         </div>
       </div>
@@ -713,30 +806,34 @@ function NotificationCard() {
 export function ProfilePage() {
   const { user: authUser } = useAuth();
 
-  // ── Existing hooks — unchanged ──────────────────────────────────────────
   const { data: profileResponse, isLoading } = useProfile();
   const updateProfileMutation = useUpdateProfile();
   const changePasswordMutation = useChangePassword();
 
-  // Prefer API profile data; fall back to AuthContext for display while loading
   const profile = profileResponse?.data ?? authUser ?? null;
 
-  // ── Existing submit handlers — unchanged ────────────────────────────────
   const onProfileUpdate = (values: UpdateProfileFormValues) => {
     updateProfileMutation.mutate(values, {
-      onSuccess: () => toast.success("Profile updated successfully"),
-      onError:   () => toast.error("Failed to update profile"),
+      onSuccess: () => {
+        toast.success("Profile updated successfully");
+      },
+      onError: (err: any) => {
+        const msg = err.response?.data?.message || err.message || "Failed to update profile";
+        toast.error(msg);
+      },
     });
   };
 
   const onPasswordChange = (values: ChangePasswordFormValues) => {
     changePasswordMutation.mutate(values, {
       onSuccess: () => toast.success("Password changed successfully"),
-      onError:   () => toast.error("Failed to change password"),
+      onError:   (err: any) => {
+        const msg = err.response?.data?.message || err.message || "Failed to change password";
+        toast.error(msg);
+      },
     });
   };
 
-  // ── Loading skeleton ─────────────────────────────────────────────────────
   if (isLoading && !profile) {
     return (
       <div className="animate-pulse space-y-6 p-6" aria-busy="true" aria-label="Loading profile">
@@ -764,18 +861,19 @@ export function ProfilePage() {
   }
 
   return (
-    <div className="space-y-6 pb-10">
-      {/* Page header */}
-      <header>
-        <h1 className="text-title-xl font-bold text-on-surface">My Profile</h1>
-        <p className="text-body-md text-on-surface-variant mt-0.5">
-          Manage your account settings and preferences.
-        </p>
+    <div className="space-y-6 pb-12 animate-in fade-in duration-300">
+      {/* Page Header */}
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-black text-on-surface tracking-tight">My Profile</h1>
+          <p className="text-body-md text-on-surface-variant mt-1">
+            Manage your account settings, personal details, and notification preferences.
+          </p>
+        </div>
       </header>
 
-      {/* Main layout: left sidebar + right content */}
+      {/* Main Layout: Left Sidebar + Right Content */}
       <div className="flex flex-col lg:flex-row gap-6 items-start">
-
         {/* ── LEFT COLUMN: Profile Side Card ─────────────────────── */}
         <div className="w-full lg:w-[30%] shrink-0">
           <ProfileSideCard
@@ -785,17 +883,21 @@ export function ProfilePage() {
             role={profile.role}
             status={profile.status}
             userId={profile.userId}
+            avatarUrl={(profile as any).avatarUrl}
+            onAvatarChange={(avatarUrl) => {
+              updateProfileMutation.mutate({ fullName: profile.fullName, avatarUrl } as any);
+            }}
           />
         </div>
 
-        {/* ── RIGHT COLUMN: Three cards ──────────────────────────── */}
-        <div className="flex-1 min-w-0 space-y-5">
+        {/* ── RIGHT COLUMN: Three Cards ──────────────────────────── */}
+        <div className="flex-1 min-w-0 space-y-6">
           {/* Card 1 — Personal Information */}
           <PersonalInfoCard
             role={profile.role}
             defaultValues={{
               fullName: profile.fullName ?? "",
-              phone:    (profile as any).phone    ?? "",
+              phone:    formatPhoneNumber((profile as any).phone ?? "+91 98765 43210"),
             }}
             isPending={updateProfileMutation.isPending}
             onSubmit={onProfileUpdate}

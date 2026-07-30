@@ -1,7 +1,20 @@
-import type { HttpHandler } from "msw";
+import { http, HttpResponse } from "msw";
+import { mockUsers } from "../data/users.data";
 
-// BACKEND REQUIRED
-// Feature intentionally deferred.
-// No official API exists in Milestone 2.
-// User profile endpoints will be implemented by the User Profile backend branch.
-export const usersHandlers: HttpHandler[] = [];
+export const usersHandlers = [
+  http.get("*/api/v1/users", ({ request }) => {
+    const url = new URL(request.url);
+    const role = url.searchParams.get("role");
+    let list = mockUsers;
+    if (role) {
+      list = list.filter((u) => u.role === role);
+    }
+    return HttpResponse.json(list);
+  }),
+
+  http.get("*/api/v1/users/:id", ({ params }) => {
+    const id = Number(params.id);
+    const user = mockUsers.find((u) => u.id === id) || mockUsers[0];
+    return HttpResponse.json(user);
+  }),
+];

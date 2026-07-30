@@ -188,3 +188,22 @@ export interface UpdateComplaintRequest {
   priority?: Priority;
 }
 
+/** Officer complaint list row — richer than ComplaintListItem, includes officer, GPS, overdue flag. */
+export interface ComplaintRowItem {
+  id: number;
+  docket: string;
+  citizen: string;
+  citizenPhone: string;
+  category: string;
+  priority: Priority;
+  department: string;
+  ward: string;
+  status: ComplaintStatus;
+  submitted: string;
+  updatedAt: string;
+  isOverdue: boolean;
+  officer: string;
+  description: string;
+  location: string;
+  gps: string;
+}

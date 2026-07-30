@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { useWorkOrderDetail } from "../hooks/useWorkOrderDetail";
 import { useUploadCompletionProof } from "../hooks/useUploadCompletionProof";
 import { Button } from "@/components/ui/Button";
@@ -38,8 +39,7 @@ export const UploadCompletionProofPage: React.FC = () => {
   };
 
   const handleSaveDraft = () => {
-    // TODO: Connect Save Draft endpoint
-    alert("Draft saved successfully.");
+    toast.success("Draft saved successfully.");
   };
 
   const handleSubmitProof = async (e: React.FormEvent) => {

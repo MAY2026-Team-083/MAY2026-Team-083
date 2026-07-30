@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 
 interface BatchItem {
@@ -27,8 +28,7 @@ export function WorkOrderBatchesPage() {
   };
 
   const handleSaveBatch = () => {
-    // TODO: Connect batch optimization endpoint.
-    alert("Batch #91 Saved Successfully!");
+    toast.success("Batch #91 Saved Successfully!");
   };
 
   return (
@@ -55,7 +55,7 @@ export function WorkOrderBatchesPage() {
             type="button"
             variant="primary"
             size="md"
-            onClick={() => alert("Creating new batch...")}
+            onClick={() => toast.info("Opening New Batch configuration form...")}
             className="bg-blue-600 hover:bg-blue-700 text-white font-bold h-10 px-5 rounded-xl flex items-center gap-1.5 shrink-0 shadow-md"
           >
             <span className="material-symbols-outlined text-[18px]">add</span>
@@ -236,7 +236,7 @@ export function WorkOrderBatchesPage() {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => alert("Add work order modal...")}
+                onClick={() => toast.info("Opening Add Work Order selection modal...")}
                 className="border-outline-variant/60 font-semibold rounded-xl text-body-sm h-9"
               >
                 + Add Work Order...

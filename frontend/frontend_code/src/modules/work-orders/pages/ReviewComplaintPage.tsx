@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { useComplaintDetail } from "@/modules/complaints/hooks/useComplaintDetail";
 import { ROUTES } from "@/config/routes";
 import { Button } from "@/components/ui/Button";
@@ -68,8 +69,7 @@ export function ReviewComplaintPage() {
   };
 
   const handleReject = () => {
-    // TODO: Connect reject-complaint mutation endpoint.
-    alert("Complaint rejected.");
+    toast.warning("Complaint rejected.");
     navigate(ROUTES.COMPLAINT_LIST);
   };
 

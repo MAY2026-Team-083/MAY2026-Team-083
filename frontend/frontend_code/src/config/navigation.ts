@@ -1,20 +1,19 @@
 // Role-based navigation config — the SINGLE place that defines sidebar items per role.
 // AppSidebar.tsx reads the user's role from AuthContext and renders NAV_CONFIG[role].
-// To add/remove a nav item for a role: edit ONLY this file.
 
 import { UserRole } from "@/types/enums";
 import { ROUTES } from "./routes";
 
 export interface NavItem {
   label:   string;
-  icon:    string;          // Material Symbol Outlined icon name
+  icon:    string;          // Material Symbol Outlined icon name ONLY
   to:      string;
   badge?:  "notifications"; // shows unread count from NotificationContext
 }
 
 export const NAV_CONFIG: Record<UserRole, NavItem[]> = {
   [UserRole.CITIZEN]: [
-    { label: "Dashboard",       icon: "home",            to: ROUTES.CITIZEN_DASHBOARD },
+    { label: "Dashboard",       icon: "dashboard",       to: ROUTES.CITIZEN_DASHBOARD },
     { label: "My Complaints",   icon: "list_alt",        to: ROUTES.COMPLAINT_LIST },
     { label: "Track Complaint", icon: "travel_explore",  to: ROUTES.TRACK_COMPLAINT },
     { label: "Notifications",   icon: "notifications",   to: ROUTES.NOTIFICATIONS, badge: "notifications" },
@@ -32,11 +31,12 @@ export const NAV_CONFIG: Record<UserRole, NavItem[]> = {
   ],
 
   [UserRole.EXECUTION_PROVIDER]: [
-    { label: "Dashboard",     icon: "dashboard",    to: ROUTES.EXEC_DASHBOARD },
-    { label: "My Work Orders",icon: "handyman",     to: ROUTES.WORK_ORDER_LIST },
-    { label: "Completed",     icon: "check_circle", to: "/work-orders/completed" },
-    { label: "Notifications", icon: "notifications",to: ROUTES.NOTIFICATIONS, badge: "notifications" },
-    { label: "Profile",       icon: "person",       to: ROUTES.PROFILE },
+    { label: "Dashboard",        icon: "dashboard",     to: ROUTES.EXEC_DASHBOARD },
+    { label: "Work Orders",      icon: "handyman",      to: ROUTES.WORK_ORDER_LIST },
+    { label: "Assigned Projects",icon: "domain",        to: ROUTES.PROJECTS },
+    { label: "Tenders",          icon: "gavel",         to: ROUTES.TENDERS },
+    { label: "Notifications",    icon: "notifications", to: ROUTES.NOTIFICATIONS, badge: "notifications" },
+    { label: "Profile",          icon: "person",        to: ROUTES.PROFILE },
   ],
 
   [UserRole.GOVERNMENT_ANALYST]: [

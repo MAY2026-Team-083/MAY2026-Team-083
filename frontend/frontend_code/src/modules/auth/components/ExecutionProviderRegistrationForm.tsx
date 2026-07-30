@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { OPERATING_WARDS } from "@/mocks/data/wards.data";
+import { isValidPhoneNumber } from "@/lib/phoneValidation";
 
 const SERVICE_CATEGORIES = [
   "Road Repair & Potholes",
@@ -13,46 +15,86 @@ const SERVICE_CATEGORIES = [
 ];
 
 export function ExecutionProviderRegistrationForm() {
-  const [companyName, setCompanyName]           = useState("Apex Infra Solutions Ltd");
-  const [licenseNumber, setLicenseNumber]       = useState("MUNI-LIC-2026-889");
-  const [contactPerson, setContactPerson]       = useState("Rajesh V. Sharma");
-  const [email, setEmail]                       = useState("vendor@apexinfra.gov");
-  const [phone, setPhone]                       = useState("+1 (555) 987-6543");
+  const [companyName, setCompanyName]           = useState("");
+  const [licenseNumber, setLicenseNumber]       = useState("");
+  const [contactPerson, setContactPerson]       = useState("");
+  const [email, setEmail]                       = useState("");
+  const [phone, setPhone]                       = useState("");
   const [serviceCategory, setServiceCategory]   = useState("Road Repair & Potholes");
   const [operatingWards, setOperatingWards]     = useState<string>(OPERATING_WARDS[0]);
-  const [password, setPassword]                 = useState("••••••••••••");
-  const [confirmPassword, setConfirmPassword]   = useState("••••••••••••");
+  const [password, setPassword]                 = useState("");
+  const [confirmPassword, setConfirmPassword]   = useState("");
   const [showPassword, setShowPassword]         = useState(false);
-  const [agreedToTerms, setAgreedToTerms]       = useState(true);
+  const [agreedToTerms, setAgreedToTerms]       = useState(false);
   const [submitted, setSubmitted]               = useState(false);
+  const [isSubmitting, setIsSubmitting]         = useState(false);
   const [errorMsg, setErrorMsg]                 = useState<string | null>(null);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
 
-    if (password !== confirmPassword) {
-      setErrorMsg("Passwords do not match.");
+    if (!companyName.trim()) {
+      setErrorMsg("Please enter your official company or agency name.");
+      return;
+    }
+    if (!licenseNumber.trim()) {
+      setErrorMsg("Please enter your municipal registration or license number.");
+      return;
+    }
+    if (!contactPerson.trim()) {
+      setErrorMsg("Please enter the contact person's full name.");
       return;
     }
 
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      setErrorMsg("Please enter a valid official email address.");
+      return;
+    }
+
+    if (!isValidPhoneNumber(phone.trim())) {
+      setErrorMsg("Please enter a valid phone number (minimum 10 digits).");
+      return;
+    }
+
+    if (!password || password.length < 8) {
+      setErrorMsg("Password must be at least 8 characters long.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setErrorMsg("Passwords do not match. Please check password confirmation.");
+      return;
+    }
+
+    if (!agreedToTerms) {
+      setErrorMsg("You must accept the Execution Provider Master Agreement.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+
+    setIsSubmitting(false);
     setSubmitted(true);
+    toast.success("Application submitted for municipal verification.");
   };
 
   if (submitted) {
     return (
-      <div className="p-6 rounded-xl bg-surface-container-low border border-outline-variant/60 text-center space-y-4">
-        <div className="w-12 h-12 rounded-full bg-primary/10 text-primary mx-auto flex items-center justify-center">
-          <span className="material-symbols-outlined text-[28px]">verified</span>
+      <div className="p-6 rounded-2xl bg-surface-container-low border border-outline-variant/60 text-center space-y-4 animate-in fade-in duration-300">
+        <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-600 mx-auto flex items-center justify-center border border-emerald-500/20 shadow-xs">
+          <span className="material-symbols-outlined text-[32px]">verified</span>
         </div>
-        <h3 className="text-title-md font-bold text-on-surface">Application Submitted</h3>
-        <p className="text-body-sm text-on-surface-variant max-w-sm mx-auto">
-          Your Execution Provider registration has been received. Your account is currently in a <strong>Pending Approval</strong> state.
-          A municipal officer will review your organization credentials before account activation.
+        <h3 className="text-title-lg font-extrabold text-on-surface">Application Received</h3>
+        <p className="text-body-sm text-on-surface-variant max-w-sm mx-auto leading-relaxed">
+          Your Execution Provider registration has been logged under <strong>Pending Approval</strong>.
+          A municipal officer will review your organization license credentials before account activation.
         </p>
         <div className="pt-2">
-          <Button variant="outline" size="md" onClick={() => setSubmitted(false)}>
-            Back to Form
+          <Button variant="outline" size="md" onClick={() => setSubmitted(false)} className="rounded-xl px-6 font-bold">
+            Register Another Organization
           </Button>
         </div>
       </div>
@@ -60,20 +102,21 @@ export function ExecutionProviderRegistrationForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       {/* Notice Banner */}
-      <div className="p-3 rounded-lg bg-blue-50 border border-blue-200 text-blue-900 text-body-sm flex items-start gap-2.5">
+      <div className="p-3.5 rounded-xl bg-blue-50/80 border border-blue-200 text-blue-900 text-body-sm flex items-start gap-2.5">
         <span className="material-symbols-outlined text-[20px] text-blue-700 shrink-0 mt-0.5" aria-hidden="true">
           info
         </span>
-        <p className="leading-snug">
-          Execution Provider accounts require municipal approval before activation.
+        <p className="leading-snug font-medium">
+          Execution Provider accounts require municipal verification before activation.
         </p>
       </div>
 
       {errorMsg && (
-        <div className="p-3 rounded-lg bg-error-container text-on-error-container text-body-sm font-medium">
-          {errorMsg}
+        <div role="alert" className="p-3.5 rounded-xl bg-error-container text-on-error-container text-body-sm font-semibold flex items-center gap-2.5 animate-in fade-in duration-200">
+          <span className="material-symbols-outlined text-[20px] shrink-0">error</span>
+          <span>{errorMsg}</span>
         </div>
       )}
 
@@ -81,7 +124,7 @@ export function ExecutionProviderRegistrationForm() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label htmlFor="ep-companyName" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-            COMPANY NAME
+            COMPANY NAME <span className="text-error">*</span>
           </label>
           <div className="relative">
             <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none" aria-hidden="true">
@@ -91,17 +134,18 @@ export function ExecutionProviderRegistrationForm() {
               id="ep-companyName"
               type="text"
               required
+              autoFocus
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
-              placeholder="Apex Infra Solutions Ltd"
-              className="pl-10 h-11 text-body-md rounded-lg"
+              placeholder="e.g. Apex Infra Ltd"
+              className="pl-10 h-11 text-body-md rounded-xl"
             />
           </div>
         </div>
 
         <div>
           <label htmlFor="ep-licenseNumber" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-            REGISTRATION / LICENSE #
+            REGISTRATION / LICENSE # <span className="text-error">*</span>
           </label>
           <div className="relative">
             <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none" aria-hidden="true">
@@ -114,7 +158,7 @@ export function ExecutionProviderRegistrationForm() {
               value={licenseNumber}
               onChange={(e) => setLicenseNumber(e.target.value)}
               placeholder="MUNI-LIC-2026-889"
-              className="pl-10 h-11 text-body-md rounded-lg"
+              className="pl-10 h-11 text-body-md rounded-xl"
             />
           </div>
         </div>
@@ -124,7 +168,7 @@ export function ExecutionProviderRegistrationForm() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label htmlFor="ep-contactPerson" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-            CONTACT PERSON
+            CONTACT PERSON <span className="text-error">*</span>
           </label>
           <div className="relative">
             <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none" aria-hidden="true">
@@ -136,15 +180,15 @@ export function ExecutionProviderRegistrationForm() {
               required
               value={contactPerson}
               onChange={(e) => setContactPerson(e.target.value)}
-              placeholder="Rajesh V. Sharma"
-              className="pl-10 h-11 text-body-md rounded-lg"
+              placeholder="e.g. Rajesh Sharma"
+              className="pl-10 h-11 text-body-md rounded-xl"
             />
           </div>
         </div>
 
         <div>
           <label htmlFor="ep-email" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-            OFFICIAL EMAIL
+            OFFICIAL EMAIL <span className="text-error">*</span>
           </label>
           <div className="relative">
             <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none" aria-hidden="true">
@@ -156,8 +200,8 @@ export function ExecutionProviderRegistrationForm() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="vendor@apexinfra.gov"
-              className="pl-10 h-11 text-body-md rounded-lg"
+              placeholder="vendor@company.gov"
+              className="pl-10 h-11 text-body-md rounded-xl"
             />
           </div>
         </div>
@@ -167,7 +211,7 @@ export function ExecutionProviderRegistrationForm() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label htmlFor="ep-phone" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-            PHONE NUMBER
+            PHONE NUMBER <span className="text-error">*</span>
           </label>
           <div className="relative">
             <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none" aria-hidden="true">
@@ -179,8 +223,8 @@ export function ExecutionProviderRegistrationForm() {
               required
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="+1 (555) 987-6543"
-              className="pl-10 h-11 text-body-md rounded-lg"
+              placeholder="+91 98765 43210"
+              className="pl-10 h-11 text-body-md rounded-xl"
             />
           </div>
         </div>
@@ -197,7 +241,7 @@ export function ExecutionProviderRegistrationForm() {
               id="ep-serviceCategory"
               value={serviceCategory}
               onChange={(e) => setServiceCategory(e.target.value)}
-              className="pl-10 h-11 text-body-md rounded-lg"
+              className="pl-10 h-11 text-body-md rounded-xl"
             >
               {SERVICE_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -222,7 +266,7 @@ export function ExecutionProviderRegistrationForm() {
             id="ep-operatingWards"
             value={operatingWards}
             onChange={(e) => setOperatingWards(e.target.value)}
-            className="pl-10 h-11 text-body-md rounded-lg"
+            className="pl-10 h-11 text-body-md rounded-xl"
           >
             {OPERATING_WARDS.map((w) => (
               <option key={w} value={w}>
@@ -237,7 +281,7 @@ export function ExecutionProviderRegistrationForm() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label htmlFor="ep-password" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-            PASSWORD
+            PASSWORD <span className="text-error">*</span>
           </label>
           <div className="relative">
             <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none" aria-hidden="true">
@@ -249,8 +293,8 @@ export function ExecutionProviderRegistrationForm() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••••••"
-              className="pl-10 pr-10 h-11 text-body-md rounded-lg"
+              placeholder="Minimum 8 characters"
+              className="pl-10 pr-10 h-11 text-body-md rounded-xl"
             />
             <button
               type="button"
@@ -267,7 +311,7 @@ export function ExecutionProviderRegistrationForm() {
 
         <div>
           <label htmlFor="ep-confirmPassword" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-            CONFIRM PASSWORD
+            CONFIRM PASSWORD <span className="text-error">*</span>
           </label>
           <div className="relative">
             <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none" aria-hidden="true">
@@ -279,8 +323,8 @@ export function ExecutionProviderRegistrationForm() {
               required
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="••••••••••••"
-              className="pl-10 h-11 text-body-md rounded-lg"
+              placeholder="Re-enter password"
+              className="pl-10 h-11 text-body-md rounded-xl"
             />
           </div>
         </div>
@@ -310,12 +354,22 @@ export function ExecutionProviderRegistrationForm() {
         type="submit"
         variant="primary"
         size="lg"
-        className="w-full h-11 font-semibold text-body-md rounded-lg shadow-md bg-blue-600 hover:bg-blue-700 text-white transition-colors mt-3 flex items-center justify-center gap-2"
+        disabled={isSubmitting}
+        className="w-full h-11 font-semibold text-body-md rounded-xl shadow-md bg-blue-600 hover:bg-blue-700 text-white transition-all mt-3 flex items-center justify-center gap-2 disabled:opacity-60"
       >
-        Submit Execution Provider Application
-        <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-          arrow_forward
-        </span>
+        {isSubmitting ? (
+          <>
+            <span className="material-symbols-outlined text-[20px] animate-spin">progress_activity</span>
+            Submitting Application…
+          </>
+        ) : (
+          <>
+            Submit Execution Provider Application
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+              arrow_forward
+            </span>
+          </>
+        )}
       </Button>
     </form>
   );

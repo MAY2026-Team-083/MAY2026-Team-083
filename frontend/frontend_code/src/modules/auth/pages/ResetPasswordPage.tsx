@@ -1,9 +1,119 @@
-// TODO: implemented by the Authentication module branch.
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { ROUTES } from "@/config/routes";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+
+/**
+ * // BACKEND INTEGRATION REQUIRED
+ * // Endpoint: POST /api/v1/auth/reset-password
+ * // Payload: { token: string, password: string }
+ * // Response: { message: string }
+ */
 export function ResetPasswordPage() {
+  const navigate = useNavigate();
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!password || !confirmPassword) {
+      toast.error("Please fill in both password fields.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      toast.error("Passwords do not match.");
+      return;
+    }
+    if (password.length < 8) {
+      toast.error("Password must be at least 8 characters long.");
+      return;
+    }
+    setLoading(true);
+    setTimeout(() => {
+      setLoading(false);
+      toast.success("Password reset successfully! Please login with your new password.");
+      navigate(ROUTES.LOGIN);
+    }, 600);
+  };
+
   return (
-    <div className="p-8 text-on-surface">
-      <h1 className="text-display">Reset Password</h1>
-      <p className="text-body-md mt-2 text-on-surface-variant">Coming soon…</p>
+    <div className="min-h-screen bg-slate-100/90 flex flex-col items-center justify-center p-4 sm:p-6 font-sans">
+      <div className="w-full max-w-md bg-surface rounded-2xl shadow-2xl p-8 border border-outline-variant/40 space-y-6">
+        <div className="text-center space-y-2">
+          <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto shadow-sm">
+            <span className="material-symbols-outlined text-[28px]">key</span>
+          </div>
+          <h1 className="text-2xl font-extrabold text-on-surface">Reset Password</h1>
+          <p className="text-body-sm text-on-surface-variant leading-relaxed">
+            Create a new strong password for your CivicSaathi account.
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label htmlFor="rp-password" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block mb-1.5">
+              NEW PASSWORD
+            </label>
+            <div className="relative">
+              <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none" aria-hidden="true">
+                lock
+              </span>
+              <Input
+                id="rp-password"
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="pl-10 h-11 text-body-md rounded-lg"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="rp-confirm" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block mb-1.5">
+              CONFIRM NEW PASSWORD
+            </label>
+            <div className="relative">
+              <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none" aria-hidden="true">
+                lock_clock
+              </span>
+              <Input
+                id="rp-confirm"
+                type="password"
+                required
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="••••••••"
+                className="pl-10 h-11 text-body-md rounded-lg"
+              />
+            </div>
+          </div>
+
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            isLoading={loading}
+            className="w-full h-11 font-bold text-body-md rounded-lg shadow-md bg-blue-600 hover:bg-blue-700 text-white"
+          >
+            Update Password
+          </Button>
+        </form>
+
+        <div className="pt-4 border-t border-outline-variant/40 text-center">
+          <Link
+            to={ROUTES.LOGIN}
+            className="text-body-sm font-bold text-primary hover:underline inline-flex items-center gap-1.5"
+          >
+            <span className="material-symbols-outlined text-[18px]">arrow_back</span>
+            Back to Login
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

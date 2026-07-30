@@ -17,7 +17,7 @@ import type {
 } from "./types";
 
 /* Centralised endpoint prefix (used by the feature implementation). */
-const BASE_URL = "/api/v1/notifications";
+const BASE_URL = "/notifications";
 
 /* -------------------------------------------------------------------------
  * New, typed async helpers (preferred usage)

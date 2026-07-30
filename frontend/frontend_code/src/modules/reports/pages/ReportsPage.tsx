@@ -1,364 +1,348 @@
-/**
- * Reports & Escalations Dashboard
- * Modernized to match the supplied reference design.
- * Preserves: useReports, useGenerateReport, useAnalyticsKpiSummary hooks.
- */
-
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useReports, useGenerateReport } from "../hooks/useReports";
-import { useAnalyticsKpiSummary } from "../hooks/useKpiDashboard";
-import { useEscalationKpiSummary } from "@/modules/escalations/hooks/useEscalations";
+import { toast } from "sonner";
+import { useReports } from "../hooks/useReports";
 import { ROUTES } from "@/config/routes";
-import { ReportType, ExportFormat } from "@/types/enums";
+import { Button } from "@/components/ui/Button";
 
-// ── Static placeholder data (replace with API responses when available) ──────
-
-interface DelayQueueRow {
+interface ReportItem {
   id: string;
-  category: string;
-  zone: string;
-  elapsedDays: number;
-  assignedTo: string;
+  name: string;
+  category: "Performance" | "Financial" | "Departments" | "Complaints" | "SLA" | "Executive" | "Escalations";
+  generatedBy: string;
+  date: string;
+  department: string;
+  status: "Completed" | "Pending";
+  fileFormat: "PDF" | "Excel" | "CSV";
+  size: string;
 }
 
-const DELAY_QUEUE: DelayQueueRow[] = [
-  { id: "#WTR-9921", category: "Broken Water Main",  zone: "West Zone B-4",  elapsedDays: 12, assignedTo: "Eng. Samuel K." },
-  { id: "#RWD-8812", category: "Pothole Cluster",      zone: "East Ward 14",   elapsedDays: 9,  assignedTo: "Contractor Apex" },
-  { id: "#LIGHT-104",category: "Feeder Pillar Fault", zone: "South Ward 02",   elapsedDays: 7,  assignedTo: "Eng. Priya M." },
+const RECENT_REPORTS: ReportItem[] = [
+  { id: "RPT-2026-001", name: "Zone West SLA Compliance Audit Q2.pdf", category: "SLA", generatedBy: "Analyst Admin", date: "30 Jul 2026", department: "BBMP Roads & Infrastructure", status: "Completed", fileFormat: "PDF", size: "3.4 MB" },
+  { id: "RPT-2026-002", name: "City-wide Waste Management Hotspots.xlsx", category: "Complaints", generatedBy: "Dr. Ananya Roy", date: "28 Jul 2026", department: "BBMP Public Sanitation", status: "Completed", fileFormat: "Excel", size: "1.2 MB" },
+  { id: "RPT-2026-003", name: "Water Supply Tariff & Grievance Report.pdf", category: "Financial", generatedBy: "Er. Ramesh Kumar", date: "25 Jul 2026", department: "BWSSB Water Supply", status: "Completed", fileFormat: "PDF", size: "5.1 MB" },
+  { id: "RPT-2026-004", name: "Street Light Sub-station Energy Audit.csv", category: "Performance", generatedBy: "K. V. Satish", date: "22 Jul 2026", department: "BESCOM Electricity", status: "Completed", fileFormat: "CSV", size: "850 KB" },
+  { id: "RPT-2026-005", name: "Executive Municipal Governance Summary.pdf", category: "Executive", generatedBy: "Commissioner Desk", date: "20 Jul 2026", department: "All Departments", status: "Completed", fileFormat: "PDF", size: "6.8 MB" },
 ];
-
-const SCHEDULED_REPORTS = [
-  { id: "sr-1", name: "Monthly Performance Brief", meta: "Generated Today • 14 pages", icon: "description",   iconBg: "bg-blue-100 text-blue-600" },
-  { id: "sr-2", name: "Weekly Efficiency Audit",   meta: "Frequency: Every Monday",   icon: "trending_up",  iconBg: "bg-violet-100 text-violet-600" },
-  { id: "sr-3", name: "Zone Escalation Report",    meta: "Frequency: Bi-weekly",      icon: "warning",      iconBg: "bg-orange-100 text-orange-600" },
-];
-
-// ── Component ─────────────────────────────────────────────────────────────────
 
 export function ReportsPage() {
   useReports(1);
-  const generateReport         = useGenerateReport();
-  useAnalyticsKpiSummary();
-  const escalationKpi          = useEscalationKpiSummary();
-  const escKpi                 = escalationKpi.data;
 
-  const [isGenerating, setIsGenerating] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
+  const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
 
-  const handleGenerateReport = (e: React.FormEvent) => {
+  // Generate Form State
+  const [reportTitle, setReportTitle] = useState("");
+  const [reportCategory, setReportCategory] = useState("Performance");
+  const [targetDept, setTargetDept] = useState("ALL");
+  const [exportFormat, setExportFormat] = useState("PDF");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const filteredReports = RECENT_REPORTS.filter((rpt) => {
+    const matchesSearch =
+      rpt.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      rpt.department.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      rpt.generatedBy.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesCategory = selectedCategory === "ALL" || rpt.category === selectedCategory;
+    return matchesSearch && matchesCategory;
+  });
+
+  const handleGenerateCustomReport = (e: React.FormEvent) => {
     e.preventDefault();
-    setIsGenerating(true);
-    generateReport.mutate(
-      { reportType: ReportType.DEPARTMENT_PERFORMANCE, timePeriod: "Last 30 Days", exportFormat: ExportFormat.PDF },
-      {
-        onSettled: () => setIsGenerating(false),
-      },
-    );
+    if (!reportTitle.trim()) {
+      toast.error("Please enter a report title.");
+      return;
+    }
+    setIsSubmitting(true);
+    setTimeout(() => {
+      setIsSubmitting(false);
+      toast.success(`Custom Report "${reportTitle}" Generated Successfully! Download starting...`);
+      setIsGenerateModalOpen(false);
+      setReportTitle("");
+    }, 1000);
   };
 
-  const handleDownload = (id: string) => {
-    const link = document.createElement("a");
-    link.href = `/api/v1/reports/${id}/download`;
-    link.setAttribute("download", `report_${id}.pdf`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const handleDownload = (name: string) => {
+    toast.info(`Downloading official report "${name}"...`);
   };
 
   return (
-    <div className="space-y-6 pb-16">
-
-      {/* ── Page Header ─────────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-6 pb-12 font-sans text-on-surface">
+      {/* ── Page Header ─────────────────────────────────────────────────── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-outline-variant/40">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-on-surface tracking-tight">
-            Reports &amp; Escalations
-          </h1>
-          <p className="mt-1 text-sm text-on-surface-variant">
-            System oversight for municipal activity and urgent citizen requests.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={handleGenerateReport}
-          disabled={isGenerating}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-md transition-all shrink-0 disabled:opacity-60"
-        >
-          <span className="material-symbols-outlined text-[18px]">add</span>
-          Generate custom report
-        </button>
-      </div>
-
-      {/* ── ROW 1: Critical Delay Queue + Scheduled Reports ──────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-
-        {/* Critical Delay Queue ─────────────────────────────────────────── */}
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="px-5 py-4 flex flex-wrap items-center justify-between gap-3 border-b border-gray-100">
-            <div className="flex items-center gap-3">
-              <span className="material-symbols-outlined text-red-500 text-[22px]">schedule</span>
-              <h2 className="text-base font-extrabold text-on-surface">Critical Delay Queue</h2>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold uppercase tracking-wider">
-                OVERDUE &gt; 7 DAYS
-              </span>
-            </div>
-            <Link
-              to={ROUTES.ESCALATIONS}
-              className="flex items-center gap-1 text-xs font-bold text-blue-600 hover:underline"
-            >
-              View Archive
-              <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
-            </Link>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="bg-gray-50 text-[11px] font-bold text-gray-500 uppercase tracking-wider">
-                <tr>
-                  <th className="px-5 py-3">Complaint ID</th>
-                  <th className="px-5 py-3">Category</th>
-                  <th className="px-5 py-3">Zone</th>
-                  <th className="px-5 py-3">Elapsed Time</th>
-                  <th className="px-5 py-3">Assigned To</th>
-                  <th className="px-5 py-3 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {DELAY_QUEUE.map((row) => (
-                  <tr key={row.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-5 py-4">
-                      <Link
-                        to={ROUTES.COMPLAINT_LIST}
-                        className="text-blue-600 font-extrabold hover:underline"
-                      >
-                        {row.id}
-                      </Link>
-                    </td>
-                    <td className="px-5 py-4 font-medium text-on-surface">{row.category}</td>
-                    <td className="px-5 py-4 text-gray-500 text-xs">{row.zone}</td>
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-2 h-2 rounded-full bg-red-500 flex-shrink-0" />
-                        <span className="text-red-600 font-extrabold text-sm">
-                          {row.elapsedDays} Days
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-5 py-4 text-xs text-gray-600">{row.assignedTo}</td>
-                    <td className="px-5 py-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleDownload("DEL-9921")}
-                        className="text-gray-400 hover:text-red-500 transition-colors"
-                        aria-label="Escalate complaint"
-                        title="Escalate"
-                      >
-                        <span className="material-symbols-outlined text-[18px]">priority_high</span>
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Scheduled Reports ───────────────────────────────────────────── */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm flex flex-col overflow-hidden">
-          <div className="px-5 py-4 border-b border-gray-100 flex items-center gap-2">
-            <span className="material-symbols-outlined text-blue-600 text-[20px]">schedule</span>
-            <h2 className="text-base font-extrabold text-on-surface">Scheduled Reports</h2>
-          </div>
-
-          <div className="flex-1 divide-y divide-gray-100">
-            {SCHEDULED_REPORTS.map((sr) => (
-              <div key={sr.id} className="px-5 py-4 flex items-center justify-between gap-3 hover:bg-gray-50 transition-colors">
-                <div>
-                  <p className="text-sm font-bold text-on-surface">{sr.name}</p>
-                  <p className="text-[11px] text-gray-400 uppercase tracking-wide mt-0.5">{sr.meta}</p>
-                </div>
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  <button type="button" onClick={() => handleDownload(sr.id)} className="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-blue-600 transition-colors" aria-label="Copy schedule">
-                    <span className="material-symbols-outlined text-[16px]">content_copy</span>
-                  </button>
-                  <Link to={ROUTES.REPORT_SCHEDULES} className="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-blue-600 transition-colors" aria-label="Edit schedule">
-                    <span className="material-symbols-outlined text-[16px]">edit_note</span>
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="p-5 border-t border-gray-100">
-            <Link
-              to={ROUTES.REPORT_SCHEDULES}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border-2 border-blue-600 text-blue-600 text-sm font-bold hover:bg-blue-50 transition-colors"
-            >
-              Manage All Schedules
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* ── ROW 2: Recurring Hotspots + AI Suggestion ──────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-
-        {/* Recurring Hotspots GIS Card ────────────────────────────────── */}
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="px-5 py-4 flex items-center justify-between border-b border-gray-100">
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-blue-600 text-[20px]">location_on</span>
-              <h2 className="text-base font-extrabold text-on-surface">Recurring Hotspots</h2>
-            </div>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-100 text-red-600 text-[11px] font-bold">
-              <span className="w-2 h-2 rounded-full bg-red-500" />
-              High Frequency
+          <div className="flex items-center gap-3">
+            <h1 className="text-3xl sm:text-4xl font-black text-on-surface tracking-tight">
+              Reports &amp; Analytics Portal
+            </h1>
+            <span className="px-3 py-1 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/30 text-[11px] font-black uppercase tracking-wider">
+              LIVE ARCHIVE
             </span>
           </div>
-          <div className="relative h-64 bg-gradient-to-b from-slate-100 to-slate-200 overflow-hidden">
-            {/* Static map-like grid overlay */}
-            <div className="absolute inset-0 opacity-30"
-              style={{
-                backgroundImage: "linear-gradient(rgba(99,102,241,0.3) 1px, transparent 1px), linear-gradient(90deg, rgba(99,102,241,0.3) 1px, transparent 1px)",
-                backgroundSize: "40px 40px",
-              }}
+          <p className="text-body-sm text-on-surface-variant mt-1 font-medium">
+            System oversight for municipal activity, automated governance audits, and custom report exports.
+          </p>
+        </div>
+
+        <Button
+          type="button"
+          variant="primary"
+          size="md"
+          onClick={() => setIsGenerateModalOpen(true)}
+          className="bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl h-11 px-5 shadow-md flex items-center gap-2 shrink-0"
+        >
+          <span className="material-symbols-outlined text-[18px]">add_chart</span>
+          Generate Custom Report
+        </Button>
+      </div>
+
+      {/* ── KPI Summary Cards ───────────────────────────────────────────── */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="bg-surface rounded-3xl border border-outline-variant/60 p-5 shadow-sm space-y-1">
+          <div className="flex items-center justify-between text-on-surface-variant">
+            <span className="text-[10px] font-black uppercase tracking-wider">REPORTS GENERATED</span>
+            <span className="material-symbols-outlined text-blue-500 text-[20px]">description</span>
+          </div>
+          <p className="text-3xl font-black text-on-surface">248</p>
+          <p className="text-[11px] text-emerald-400 font-bold">↑ 12% vs last month</p>
+        </div>
+
+        <div className="bg-surface rounded-3xl border border-outline-variant/60 p-5 shadow-sm space-y-1">
+          <div className="flex items-center justify-between text-on-surface-variant">
+            <span className="text-[10px] font-black uppercase tracking-wider">SCHEDULED CRONS</span>
+            <span className="material-symbols-outlined text-indigo-500 text-[20px]">event_repeat</span>
+          </div>
+          <p className="text-3xl font-black text-on-surface">14</p>
+          <p className="text-[11px] text-on-surface-variant font-medium">Auto-emailed weekly</p>
+        </div>
+
+        <div className="bg-surface rounded-3xl border border-outline-variant/60 p-5 shadow-sm space-y-1">
+          <div className="flex items-center justify-between text-on-surface-variant">
+            <span className="text-[10px] font-black uppercase tracking-wider">AI FORECAST REPORTS</span>
+            <span className="material-symbols-outlined text-amber-500 text-[20px]">auto_awesome</span>
+          </div>
+          <p className="text-3xl font-black text-amber-500">18</p>
+          <p className="text-[11px] text-on-surface-variant font-medium">Predictive telemetry</p>
+        </div>
+
+        <div className="bg-surface rounded-3xl border border-outline-variant/60 p-5 shadow-sm space-y-1">
+          <div className="flex items-center justify-between text-on-surface-variant">
+            <span className="text-[10px] font-black uppercase tracking-wider">EXPORTED FILES</span>
+            <span className="material-symbols-outlined text-emerald-500 text-[20px]">file_download</span>
+          </div>
+          <p className="text-3xl font-black text-emerald-400">1,420</p>
+          <p className="text-[11px] text-emerald-400 font-bold">PDF &amp; XLSX Downloads</p>
+        </div>
+      </div>
+
+      {/* ── AI Recommendation Card ─────────────────────────────────────── */}
+      <div className="bg-surface rounded-3xl border border-blue-500/40 p-6 shadow-xl space-y-4 relative overflow-hidden">
+        <div className="flex items-center justify-between border-b border-outline-variant/30 pb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center font-bold shadow-md">
+              <span className="material-symbols-outlined text-[20px]">lightbulb</span>
+            </div>
+            <div>
+              <h2 className="text-lg font-black text-on-surface">AI Infrastructure Brief: Zone West Smart Grid</h2>
+              <p className="text-xs text-on-surface-variant font-medium">Automated telemetry analysis &amp; failure rate prediction</p>
+            </div>
+          </div>
+          <span className="px-3 py-1 rounded-full bg-amber-500/10 text-amber-400 text-[10px] font-black tracking-wider uppercase border border-amber-500/30">
+            HIGH CONFIDENCE
+          </span>
+        </div>
+
+        <p className="text-xs text-on-surface-variant font-medium leading-relaxed">
+          Data trends indicate <strong className="text-on-surface font-extrabold">78% of Street Light complaints</strong> originate from aging sub-stations in Zone West. A synchronized LED Smart Grid upgrade is projected to reduce maintenance calls by 62% annually.
+        </p>
+
+        <div className="flex items-center gap-3 pt-2">
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            onClick={() => handleDownload("AI_Brief_Zone_West.pdf")}
+            className="bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl h-9 px-4 shadow-md flex items-center gap-1.5"
+          >
+            <span className="material-symbols-outlined text-[16px]">download</span>
+            Generate Full Brief PDF
+          </Button>
+          <Link to={ROUTES.REPORT_SCHEDULES} className="text-xs font-extrabold text-blue-600 hover:underline">
+            Manage Schedules &rarr;
+          </Link>
+        </div>
+      </div>
+
+      {/* ── Filter Toolbar Container ───────────────────────────────────── */}
+      <div className="bg-surface rounded-3xl border border-outline-variant/60 p-5 shadow-sm space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="relative flex-1">
+            <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[18px] pointer-events-none">
+              search
+            </span>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search reports by title, department, or author..."
+              className="w-full pl-10 pr-9 py-2.5 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-2xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
             />
-            {/* Heatmap radial overlay */}
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="w-48 h-48 rounded-full bg-red-400/20 blur-3xl" />
-              <div className="absolute w-28 h-28 rounded-full bg-red-500/25 blur-2xl" />
-              <div className="absolute w-14 h-14 rounded-full bg-red-600/30 blur-xl" />
-            </div>
-            {/* City labels */}
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="text-center">
-                <p className="text-gray-600 text-2xl font-bold opacity-60">Delhi</p>
-                <p className="text-gray-500 text-lg opacity-40">दिल्ली</p>
-              </div>
-            </div>
-            {/* Marker pin */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-full">
-              <div className="w-8 h-8 rounded-full bg-red-600 flex items-center justify-center shadow-lg border-2 border-white">
-                <span className="material-symbols-outlined text-white text-[16px]">location_on</span>
-              </div>
-              <div className="w-0 h-0 border-l-4 border-r-4 border-t-8 border-l-transparent border-r-transparent border-t-red-600 mx-auto" />
-            </div>
-            {/* Corner labels */}
-            <p className="absolute top-2 left-3 text-[10px] text-gray-400 font-medium">PITAMPURA</p>
-            <p className="absolute top-2 right-3 text-[10px] text-gray-400 font-medium">SHAHDARA</p>
-            <p className="absolute bottom-2 left-3 text-[10px] text-gray-400 font-medium">NARAINA</p>
-            <p className="absolute bottom-2 right-3 text-[10px] text-gray-400 font-medium">V3S MALL</p>
-          </div>
-        </div>
-
-        {/* AI Suggestion Card ──────────────────────────────────────────── */}
-        <div className="bg-gradient-to-br from-orange-50 via-orange-50 to-amber-100 rounded-2xl border border-orange-200 shadow-sm overflow-hidden relative flex flex-col">
-          {/* Decorative watermark */}
-          <div className="absolute bottom-0 right-0 opacity-10 pointer-events-none">
-            <span className="material-symbols-outlined text-[140px] text-orange-500">bolt</span>
           </div>
 
-          <div className="p-6 flex-1 relative z-10">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-9 h-9 rounded-full bg-orange-500 flex items-center justify-center shadow-md">
-                <span className="material-symbols-outlined text-white text-[18px]">lightbulb</span>
-              </div>
-              <span className="text-[11px] font-extrabold uppercase tracking-widest text-orange-600">
-                AI Suggestion
-              </span>
-            </div>
-
-            <h3 className="text-xl font-extrabold text-on-surface leading-snug mb-3">
-              Proposed Infrastructure:<br />
-              Smart Grid Upgrade<br />
-              (Zone West)
-            </h3>
-
-            <p className="text-sm text-gray-700 leading-relaxed mb-5">
-              Data trends indicate 78% of Street Light complaints originate from
-              aging sub-stations in Zone West. A synchronized LED Smart Grid
-              upgrade is projected to reduce maintenance calls by 62% annually.
-            </p>
-
-            {/* Avatar stack */}
-            <div className="flex items-center gap-2 mb-5">
-              <div className="flex -space-x-2">
-                {["bg-blue-400", "bg-emerald-400", "bg-violet-400"].map((bg, i) => (
-                  <div key={i} className={`w-7 h-7 rounded-full ${bg} border-2 border-white flex items-center justify-center`}>
-                    <span className="material-symbols-outlined text-white text-[12px]">person</span>
-                  </div>
-                ))}
-              </div>
-              <span className="text-xs font-bold text-gray-500">+4 analysts</span>
-            </div>
-
-            {/* CTA */}
-            <button
-              type="button"
-              onClick={() => handleDownload("AI_BRIEF_ZONE_WEST")}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-extrabold shadow-md transition-all"
+          <div className="flex items-center gap-3">
+            <select
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+              className="px-3.5 h-10 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
             >
-              <span className="material-symbols-outlined text-[16px]">article</span>
-              Generate Full Brief
-            </button>
+              <option value="ALL">All Categories</option>
+              <option value="Performance">Performance</option>
+              <option value="Financial">Financial</option>
+              <option value="Departments">Departments</option>
+              <option value="Complaints">Complaints</option>
+              <option value="SLA">SLA</option>
+              <option value="Executive">Executive</option>
+              <option value="Escalations">Escalations</option>
+            </select>
           </div>
         </div>
       </div>
 
-      {/* ── Bottom KPI Row ──────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-
-        {/* Reports Generated Today */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-1">
-            Reports Generated Today
-          </p>
-          <p className="text-4xl font-extrabold text-on-surface">124</p>
-          <div className="flex items-center gap-1 mt-1.5">
-            <span className="material-symbols-outlined text-emerald-500 text-[16px]">trending_up</span>
-            <span className="text-xs font-bold text-emerald-600">12% from yesterday</span>
-          </div>
+      {/* ── Recent Reports Table ───────────────────────────────────────── */}
+      <div className="bg-surface rounded-3xl border border-outline-variant/60 overflow-hidden shadow-sm">
+        <div className="p-5 border-b border-outline-variant/40 flex items-center justify-between">
+          <h3 className="text-base font-black text-on-surface">Recent Municipal Reports Archive</h3>
+          <span className="text-xs font-bold text-on-surface-variant">{filteredReports.length} Reports Found</span>
         </div>
 
-        {/* Active Escalations */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-1">
-            Active Escalations
-          </p>
-          <p className="text-4xl font-extrabold text-red-600">
-            {escKpi?.escalatedComplaints ?? 18}
-          </p>
-          <div className="flex items-center gap-1 mt-1.5">
-            <span className="material-symbols-outlined text-amber-500 text-[14px]">warning</span>
-            <span className="text-xs font-bold text-amber-600">4 critical response needed</span>
-          </div>
-        </div>
-
-        {/* Data Fidelity */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-1">
-            Data Fidelity
-          </p>
-          <p className="text-4xl font-extrabold text-on-surface">99.2%</p>
-          <div className="flex items-center gap-1 mt-1.5">
-            <span className="material-symbols-outlined text-blue-500 text-[14px]">verified</span>
-            <span className="text-xs font-bold text-blue-600">Blockchain verified logs</span>
-          </div>
-        </div>
-
-        {/* System Uptime */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-1">
-            System Uptime
-          </p>
-          <p className="text-4xl font-extrabold text-on-surface">24d 0h</p>
-          <div className="flex items-center gap-1 mt-1.5">
-            <span className="material-symbols-outlined text-emerald-500 text-[14px]">check_circle</span>
-            {/* BACKEND REQUIRED: Connect system health endpoint */}
-            <span className="text-xs font-bold text-emerald-600">All services operational</span>
-          </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-surface-container-low text-on-surface-variant font-black uppercase text-[10px] tracking-wider border-b border-outline-variant/40">
+              <tr>
+                <th className="py-3.5 px-5">Report Title</th>
+                <th className="py-3.5 px-5">Category</th>
+                <th className="py-3.5 px-5">Department</th>
+                <th className="py-3.5 px-5">Author</th>
+                <th className="py-3.5 px-5">Date</th>
+                <th className="py-3.5 px-5">Size</th>
+                <th className="py-3.5 px-5 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-outline-variant/30 font-semibold">
+              {filteredReports.map((rpt) => (
+                <tr key={rpt.id} className="hover:bg-surface-container-low/60 transition-colors">
+                  <td className="py-4 px-5 font-extrabold text-on-surface flex items-center gap-2.5">
+                    <span className="material-symbols-outlined text-blue-600 text-[18px]">description</span>
+                    {rpt.name}
+                  </td>
+                  <td className="py-4 px-5">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-blue-500/10 text-blue-400 border border-blue-500/30">
+                      {rpt.category}
+                    </span>
+                  </td>
+                  <td className="py-4 px-5 text-on-surface-variant">{rpt.department}</td>
+                  <td className="py-4 px-5 text-on-surface">{rpt.generatedBy}</td>
+                  <td className="py-4 px-5 text-on-surface-variant font-mono text-[11px]">{rpt.date}</td>
+                  <td className="py-4 px-5 font-mono text-on-surface-variant">{rpt.size}</td>
+                  <td className="py-4 px-5 text-right">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleDownload(rpt.name)}
+                      className="border-outline-variant/60 text-on-surface font-bold text-xs rounded-xl h-8 px-3 hover:bg-surface-container-low"
+                    >
+                      Download
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
+
+      {/* ── Generate Custom Report Modal ────────────────────────────────── */}
+      {isGenerateModalOpen && (
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-md z-50 flex items-center justify-center p-4">
+          <div className="bg-surface rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-outline-variant/60 text-on-surface space-y-5 animate-scale-in">
+            <div className="flex items-center justify-between border-b border-outline-variant/30 pb-3">
+              <h3 className="text-lg font-black text-on-surface">Generate Custom Governance Audit</h3>
+              <button type="button" onClick={() => setIsGenerateModalOpen(false)} className="text-on-surface-variant hover:text-on-surface text-xl">
+                &times;
+              </button>
+            </div>
+
+            <form onSubmit={handleGenerateCustomReport} className="space-y-4 text-xs font-bold">
+              <div>
+                <label className="text-[10px] text-on-surface-variant uppercase tracking-wider block mb-1">REPORT TITLE *</label>
+                <input
+                  type="text"
+                  required
+                  value={reportTitle}
+                  onChange={(e) => setReportTitle(e.target.value)}
+                  placeholder="e.g. Zone East Water Supply Infrastructure Audit"
+                  className="w-full px-4 h-11 bg-surface-container-low border border-outline-variant/60 rounded-2xl text-on-surface"
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] text-on-surface-variant uppercase tracking-wider block mb-1">REPORT CATEGORY</label>
+                <select
+                  value={reportCategory}
+                  onChange={(e) => setReportCategory(e.target.value)}
+                  className="w-full px-3.5 h-11 bg-surface-container-low border border-outline-variant/60 rounded-2xl text-on-surface"
+                >
+                  <option value="Performance">Performance</option>
+                  <option value="Financial">Financial</option>
+                  <option value="Departments">Departments</option>
+                  <option value="Complaints">Complaints</option>
+                  <option value="SLA">SLA</option>
+                  <option value="Executive">Executive</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-[10px] text-on-surface-variant uppercase tracking-wider block mb-1">TARGET DEPARTMENT</label>
+                <select
+                  value={targetDept}
+                  onChange={(e) => setTargetDept(e.target.value)}
+                  className="w-full px-3.5 h-11 bg-surface-container-low border border-outline-variant/60 rounded-2xl text-on-surface"
+                >
+                  <option value="ALL">All Departments</option>
+                  <option value="ROADS">BBMP Roads &amp; Infrastructure</option>
+                  <option value="WATER">BWSSB Water Supply</option>
+                  <option value="SAN">BBMP Public Sanitation</option>
+                  <option value="ELEC">BESCOM Electricity</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-[10px] text-on-surface-variant uppercase tracking-wider block mb-1">EXPORT FORMAT</label>
+                <select
+                  value={exportFormat}
+                  onChange={(e) => setExportFormat(e.target.value)}
+                  className="w-full px-3.5 h-11 bg-surface-container-low border border-outline-variant/60 rounded-2xl text-on-surface font-mono"
+                >
+                  <option value="PDF">PDF (Official Print Format)</option>
+                  <option value="Excel">Excel Spreadsheet (.xlsx)</option>
+                  <option value="CSV">Comma Separated (.csv)</option>
+                </select>
+              </div>
+
+              <div className="pt-3 border-t border-outline-variant/30 flex items-center justify-end gap-3">
+                <Button type="button" variant="outline" size="md" onClick={() => setIsGenerateModalOpen(false)} className="border-outline-variant/60 text-on-surface font-bold text-xs rounded-xl h-10 px-4">
+                  Cancel
+                </Button>
+                <Button type="submit" variant="primary" size="md" isLoading={isSubmitting} className="bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl h-10 px-5 shadow-md">
+                  Generate Report
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

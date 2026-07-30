@@ -27,8 +27,9 @@ export const ROUTES = {
   VERIFY_WORK_ORDER:   "/work-orders/:id/verify",
   WORK_ORDER_BATCHES:  "/work-orders/batches",
 
-  // Execution Provider
+  // Execution Provider / Vendor
   EXEC_DASHBOARD:      "/dashboard",
+  VENDOR_DASHBOARD:    "/vendor/dashboard",
   WORK_ORDER_DETAIL:   "/work-orders/:id",
   UPLOAD_PROOF:        "/work-orders/:id/proof",
 
