@@ -120,15 +120,15 @@ CivicSaathi delivers a unified, 4-portal digital governance system powered by a 
 ## 🏗️ System Architecture & Data Flow
 
 ```mermaid
-graph TD
-    A["Citizen / Officer / Vendor / Analyst"] -->|HTTP Request| B["React 19 Frontend (Vite)"]
-    B -->|React Router| C["Role Guard / Auth Context"]
-    C -->|API Client (Axios)| D["MSW Mock Service Worker Interceptor"]
-    D -->|Match Route */api/v1/...| E["MSW Handlers"]
-    E -->|Read/Write| F["In-Memory Relational Datasets"]
-    F -->|Return Data Envelope| D
-    D -->|Response JSON| B
-    B -->|State Cache (React Query)| G["Interactive UI Components & Charts"]
+flowchart TD
+    A["Citizen / Officer / Vendor / Analyst"] -->|"HTTP Request"| B["React 19 Frontend (Vite)"]
+    B -->|"React Router"| C["Role Guard / Auth Context"]
+    C -->|"Axios API Client"| D["MSW Mock Service Worker"]
+    D -->|"Match API Route"| E["MSW Handlers"]
+    E -->|"Read / Write"| F["In-Memory Relational Datasets"]
+    F -->|"Return Data"| D
+    D -->|"JSON Response"| B
+    B -->|"React Query Cache"| G["Interactive UI Components and Charts"]
 ```
 
 ### Data Flow Lifecycle:
