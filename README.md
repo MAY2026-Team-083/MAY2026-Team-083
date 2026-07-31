@@ -146,9 +146,7 @@ flowchart TD
 MAY2026-Team-083/
 ├── .github/                   # CI/CD workflows and GitHub templates
 ├── backend/                   # Python FastAPI prototype backend
-│   ├── app.py                 # FastAPI application routes & REST endpoints
-│   ├── data.py                # Python relational mock datasets
-│   ├── requirements.txt       # Python dependencies (FastAPI, uvicorn, pydantic)
+│   ├── app/                    # FastAPI application code (routers, services, etc.)
 │   └── uploads/               # Geotagged evidence uploads directory
 ├── docs/                      # Technical documentation & Design artifacts
 │   ├── ERD/                   # Entity Relationship Diagrams
@@ -232,8 +230,8 @@ python -m venv .venv
 # On macOS/Linux:
 source .venv/bin/activate
 
-pip install -r requirements.txt
-python app.py
+uv sync
+uv run uvicorn app.main:app --reload
 ```
 
 ---
