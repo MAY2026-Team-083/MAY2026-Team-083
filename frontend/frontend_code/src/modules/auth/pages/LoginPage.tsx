@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, useEffect, useCallback, type FormEvent } from "react";
 import { Link, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
@@ -29,7 +29,7 @@ export function LoginPage() {
   const [errorMsg, setErrorMsg]         = useState<string | null>(null);
 
   // Helper to extract full intended target URL (pathname + search + hash)
-  const getRedirectTarget = (): string | null => {
+  const getRedirectTarget = useCallback((): string | null => {
     const fromState = (location.state as any)?.from;
     let target: string | null = null;
 
@@ -44,7 +44,7 @@ export function LoginPage() {
       target = searchParams.get("redirect");
     }
     return (target && target !== ROUTES.LOGIN && target !== "/login") ? target : null;
-  };
+  }, [location.state, searchParams]);
 
   // Redirect already authenticated users
   useEffect(() => {
@@ -58,7 +58,7 @@ export function LoginPage() {
         navigate("/dashboard", { replace: true });
       }
     }
-  }, [isAuthenticated, user, location.state, searchParams, navigate]);
+  }, [isAuthenticated, user, getRedirectTarget, navigate]);
 
   const handleLogin = async (e?: FormEvent) => {
     if (e) e.preventDefault();

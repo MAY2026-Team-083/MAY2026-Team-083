@@ -88,12 +88,7 @@ export function OfficerComplaintListPage() {
     return true;
   });
 
-  /* Reset to page 1 whenever any filter changes */
-  useEffect(() => {
-    setCurrentPage(1);
-    setSelectedIds([]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, status, priority, category, department, ward, slaStatus]);
+
 
   /* Pagination math */
   const totalItems  = filteredComplaints.length;

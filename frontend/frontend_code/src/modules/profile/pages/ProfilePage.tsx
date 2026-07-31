@@ -280,7 +280,7 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
 
   useEffect(() => {
     reset(defaultValues);
-  }, [defaultValues.fullName, defaultValues.phone, defaultValues.address, defaultValues.ward, reset]);
+  }, [defaultValues, reset]);
 
   // Role-aware extra local fields
   const [address,          setAddress]          = useState(defaultValues.address ?? "123, 4th Cross, Koramangala, Bengaluru");

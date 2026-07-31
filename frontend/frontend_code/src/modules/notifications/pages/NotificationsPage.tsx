@@ -499,9 +499,9 @@ export function NotificationsPage() {
                   </p>
 
                   <p className="text-[11px] text-on-surface-variant/70 font-semibold pt-0.5">
-                    {new Date(n.sentAt || n.createdAt || Date.now()).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true })}
+                    {new Date(n.sentAt || n.createdAt || "2026-07-31T00:00:00Z").toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true })}
                     {" • "}
-                    {new Date(n.sentAt || n.createdAt || Date.now()).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                    {new Date(n.sentAt || n.createdAt || "2026-07-31T00:00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
                   </p>
                 </div>
 

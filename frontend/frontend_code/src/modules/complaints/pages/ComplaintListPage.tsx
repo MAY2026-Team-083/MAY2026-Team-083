@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { UserRole, ComplaintStatus, Priority } from "@/types/enums";
@@ -21,6 +21,22 @@ export function ComplaintListPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
+  // ── Citizen / Exec Provider view state & hooks ──────────────────────
+  const currentStatus = (searchParams.get("status") as ComplaintStatus) || undefined;
+  const currentSearch = searchParams.get("search") || "";
+  const [page, setPage] = useState(1);
+  const [localSearch, setLocalSearch] = useState(currentSearch);
+
+  const filters: ComplaintFilterParams = {
+    page,
+    pageSize: 10,
+    status: currentStatus,
+    search: currentSearch,
+  };
+
+  const { data: summaryData } = useComplaintDashboardSummary();
+  const { data, isLoading } = useRecentComplaints(filters);
+
   // Officers and Analysts get a richer command-center view
   if (
     user?.role === UserRole.DEPARTMENT_OFFICER ||
@@ -29,45 +45,22 @@ export function ComplaintListPage() {
     return <OfficerComplaintListPage />;
   }
 
-  // ── Citizen / Exec Provider view ──────────────────────────────────────
-  const initialStatus = (searchParams.get("status") as ComplaintStatus) || undefined;
-  const initialSearch = searchParams.get("search") || "";
-
-  const [filters, setFilters] = useState<ComplaintFilterParams>({
-    page: 1,
-    pageSize: 10,
-    status: initialStatus,
-    search: initialSearch,
-  });
-
-  // Active filter chip state
-  const [localSearch, setLocalSearch] = useState(initialSearch);
-
-  // Sync URL → state
-  useEffect(() => {
-    const currentStatus = (searchParams.get("status") as ComplaintStatus) || undefined;
-    const currentSearch = searchParams.get("search") || "";
-    setFilters((prev) => ({ ...prev, status: currentStatus, search: currentSearch, page: 1 }));
-    setLocalSearch(currentSearch);
-  }, [searchParams]);
-
   const applyFilter = (newFilters: Partial<ComplaintFilterParams>) => {
-    const updated = { ...filters, ...newFilters, page: 1 };
-    setFilters(updated);
+    setPage(1);
+    const updatedStatus = newFilters.status !== undefined ? newFilters.status : filters.status;
+    const updatedSearch = newFilters.search !== undefined ? newFilters.search : filters.search;
     const params: Record<string, string> = {};
-    if (updated.status) params.status = updated.status;
-    if (updated.search) params.search = updated.search;
+    if (updatedStatus) params.status = updatedStatus;
+    if (updatedSearch) params.search = updatedSearch;
     setSearchParams(params, { replace: true });
   };
 
   const handleReset = () => {
-    setFilters({ page: 1, pageSize: 10 });
+    setPage(1);
     setLocalSearch("");
     setSearchParams({}, { replace: true });
   };
 
-  const { data: summaryData } = useComplaintDashboardSummary();
-  const { data, isLoading } = useRecentComplaints(filters);
   const complaints = data?.data ?? [];
   const meta = data?.meta;
 
@@ -408,7 +401,7 @@ export function ComplaintListPage() {
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => setFilters((f) => ({ ...f, page: (f.page || 1) - 1 }))}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={meta.page <= 1 || isLoading}
                   className="px-4 py-2 border border-outline-variant/60 rounded-xl hover:bg-surface-container disabled:opacity-40 disabled:pointer-events-none transition-colors"
                 >
@@ -416,7 +409,7 @@ export function ComplaintListPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setFilters((f) => ({ ...f, page: (f.page || 1) + 1 }))}
+                  onClick={() => setPage((p) => p + 1)}
                   disabled={meta.page >= meta.totalPages || isLoading}
                   className="px-4 py-2 border border-outline-variant/60 rounded-xl hover:bg-surface-container disabled:opacity-40 disabled:pointer-events-none transition-colors"
                 >

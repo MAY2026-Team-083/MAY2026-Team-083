@@ -2,16 +2,17 @@
    Application router – RBAC Protected & Modernized Implementation
    ──────────────────────────────────────────────────────────────────────── */
 
+import { lazy, Suspense } from "react";
 import { createBrowserRouter } from "react-router-dom";
 
 /* Public / Error pages */
 import { LandingPage }    from "@/pages/LandingPage";
 import { NotFoundPage, ForbiddenPage } from "@/pages/ErrorPages";
-import { DesignSystemPage } from "@/pages/DesignSystemPage";
 import { ROUTES } from "@/config/routes";
 import { UserRole } from "@/types/enums";
 
 import { RouteErrorFallback } from "@/components/feedback/RouteErrorFallback";
+import { LoadingSpinner } from "@/components/feedback/LoadingSpinner";
 
 /* Layouts */
 import { AppShell }    from "@/layouts/AppShell";
@@ -28,11 +29,6 @@ import { FirstLoginPasswordPage } from "@/modules/auth/pages/FirstLoginPasswordP
 
 /* Feature routers / pages */
 import { DashboardRouter }       from "@/modules/dashboard/DashboardRouter";
-import { AnalyticsPage }         from "@/modules/analytics/pages/AnalyticsPage";
-import { ReportsPage }           from "@/modules/reports/pages/ReportsPage";
-import { ReportSchedulesPage }   from "@/modules/reports/pages/ReportSchedulesPage";
-import { EscalationMonitorPage } from "@/modules/escalations/pages/EscalationMonitorPage";
-import { SLAPolicyPage }         from "@/modules/escalations/pages/SLAPolicyPage";
 import { NotificationsPage }     from "@/modules/notifications/pages/NotificationsPage";
 import { ProfilePage }           from "@/modules/profile/pages/ProfilePage";
 
@@ -51,15 +47,27 @@ import { VerifyWorkOrderPage }      from "@/modules/work-orders/pages/VerifyWork
 import { UploadProofPage }          from "@/modules/work-orders/pages/UploadProofPage";
 import { WorkOrderDetailPage }      from "@/modules/work-orders/pages/WorkOrderDetailPage";
 
-/* Department pages */
-import { DepartmentListPage }       from "@/modules/departments/pages/DepartmentListPage";
-import { CreateEditDepartmentPage } from "@/modules/departments/pages/CreateEditDepartmentPage";
-import { DepartmentDetailPage }     from "@/modules/departments/pages/DepartmentDetailPage";
+/* Lazy-loaded heavy modules for bundle splitting */
+const AnalyticsPage         = lazy(() => import("@/modules/analytics/pages/AnalyticsPage").then((m) => ({ default: m.AnalyticsPage })));
+const ReportsPage           = lazy(() => import("@/modules/reports/pages/ReportsPage").then((m) => ({ default: m.ReportsPage })));
+const ReportSchedulesPage   = lazy(() => import("@/modules/reports/pages/ReportSchedulesPage").then((m) => ({ default: m.ReportSchedulesPage })));
+const EscalationMonitorPage = lazy(() => import("@/modules/escalations/pages/EscalationMonitorPage").then((m) => ({ default: m.EscalationMonitorPage })));
+const SLAPolicyPage         = lazy(() => import("@/modules/escalations/pages/SLAPolicyPage").then((m) => ({ default: m.SLAPolicyPage })));
+const DepartmentListPage       = lazy(() => import("@/modules/departments/pages/DepartmentListPage").then((m) => ({ default: m.DepartmentListPage })));
+const CreateEditDepartmentPage = lazy(() => import("@/modules/departments/pages/CreateEditDepartmentPage").then((m) => ({ default: m.CreateEditDepartmentPage })));
+const DepartmentDetailPage     = lazy(() => import("@/modules/departments/pages/DepartmentDetailPage").then((m) => ({ default: m.DepartmentDetailPage })));
+const TenderListPage        = lazy(() => import("@/modules/tenders/pages/TenderListPage").then((m) => ({ default: m.TenderListPage })));
+const TenderDetailPage      = lazy(() => import("@/modules/tenders/pages/TenderDetailPage").then((m) => ({ default: m.TenderDetailPage })));
+const ProjectListPage       = lazy(() => import("@/modules/projects/pages/ProjectListPage").then((m) => ({ default: m.ProjectListPage })));
+const ProjectDetailPage      = lazy(() => import("@/modules/projects/pages/ProjectDetailPage").then((m) => ({ default: m.ProjectDetailPage })));
 
-import { TenderListPage }        from "@/modules/tenders/pages/TenderListPage";
-import { TenderDetailPage }      from "@/modules/tenders/pages/TenderDetailPage";
-import { ProjectListPage }       from "@/modules/projects/pages/ProjectListPage";
-import { ProjectDetailPage }      from "@/modules/projects/pages/ProjectDetailPage";
+function LazyLoad({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense fallback={<div className="p-8 flex items-center justify-center min-h-[400px]"><LoadingSpinner size="lg" /></div>}>
+      {children}
+    </Suspense>
+  );
+}
 
 /* ── Role Permission Helper Sets ────────────────────────────────────────── */
 const ALL_ROLES = [
@@ -89,23 +97,15 @@ const ANALYST_ROLES = [
   UserRole.GOVERNMENT_ANALYST,
 ];
 
-const TENDER_AND_PROJECT_ROLES = [
-  UserRole.DEPARTMENT_OFFICER,
-  UserRole.GOVERNMENT_ANALYST,
-  UserRole.EXECUTION_PROVIDER,
-];
-
-/* ──────────────────────────────────────────────────────────────────────── */
 export const router = createBrowserRouter([
+  /* ── Public Landing Page ─────────────────────────────────────────── */
+  {
+    path: ROUTES.LANDING,
+    element: <LandingPage />,
+    errorElement: <RouteErrorFallback />,
+  },
 
-  /* ── Landing page ────────────────────────────────────────────────── */
-  { path: ROUTES.LANDING,       element: <LandingPage /> },
-
-  /* ── Error / utility pages ───────────────────────────────────────── */
-  { path: "/403",               element: <ForbiddenPage /> },
-  { path: "/design-system",     element: <DesignSystemPage /> },
-
-  /* ── Public routes ───────────────────────────────────────────────── */
+  /* ── Public Auth & Standalone Routes ─────────────────────────────── */
   {
     element: <PublicLayout />,
     errorElement: <RouteErrorFallback />,
@@ -145,10 +145,6 @@ export const router = createBrowserRouter([
         path: ROUTES.COMPLAINT_DETAIL,
         element: <RoleGuard allow={COMPLAINT_VIEW_ROLES}><ComplaintDetailPage /></RoleGuard>,
       },
-      {
-        path: "/complaints/:id/review",
-        element: <RoleGuard allow={OFFICER_ROLES}><ReviewComplaintPage /></RoleGuard>,
-      },
 
       /* ── Work Orders ──────────────────────────────────────────────── */
       {
@@ -156,94 +152,99 @@ export const router = createBrowserRouter([
         element: <RoleGuard allow={WORK_ORDER_VIEW_ROLES}><WorkOrderListPage /></RoleGuard>,
       },
       {
+        path: ROUTES.REVIEW_COMPLAINT,
+        element: <RoleGuard allow={OFFICER_ROLES}><ReviewComplaintPage /></RoleGuard>,
+      },
+      {
         path: ROUTES.CREATE_WORK_ORDER,
         element: <RoleGuard allow={OFFICER_ROLES}><CreateWorkOrderPage /></RoleGuard>,
-      },
-      {
-        path: "/work-orders/:id",
-        element: <RoleGuard allow={WORK_ORDER_VIEW_ROLES}><WorkOrderDetailPage /></RoleGuard>,
-      },
-      {
-        path: "/work-orders/:id/verify",
-        element: <RoleGuard allow={OFFICER_ROLES}><VerifyWorkOrderPage /></RoleGuard>,
-      },
-      {
-        path: "/work-orders/:id/proof",
-        element: <RoleGuard allow={[UserRole.EXECUTION_PROVIDER]}><UploadProofPage /></RoleGuard>,
       },
       {
         path: ROUTES.WORK_ORDER_BATCHES,
         element: <RoleGuard allow={OFFICER_ROLES}><WorkOrderBatchesPage /></RoleGuard>,
       },
-
-      /* ── Analytics (ANALYST ONLY) ─────────────────────────────────── */
       {
-        path: ROUTES.ANALYTICS,
-        element: <RoleGuard allow={ANALYST_ROLES}><AnalyticsPage /></RoleGuard>,
+        path: ROUTES.VERIFY_WORK_ORDER,
+        element: <RoleGuard allow={OFFICER_ROLES}><VerifyWorkOrderPage /></RoleGuard>,
+      },
+      {
+        path: ROUTES.UPLOAD_PROOF,
+        element: <RoleGuard allow={[UserRole.EXECUTION_PROVIDER]}><UploadProofPage /></RoleGuard>,
+      },
+      {
+        path: ROUTES.WORK_ORDER_DETAIL,
+        element: <RoleGuard allow={WORK_ORDER_VIEW_ROLES}><WorkOrderDetailPage /></RoleGuard>,
       },
 
-      /* ── Departments (ANALYST ONLY) ───────────────────────────────── */
+      /* ── Departments ──────────────────────────────────────────────── */
       {
         path: ROUTES.DEPARTMENTS,
-        element: <RoleGuard allow={ANALYST_ROLES}><DepartmentListPage /></RoleGuard>,
+        element: <RoleGuard allow={ANALYST_ROLES}><LazyLoad><DepartmentListPage /></LazyLoad></RoleGuard>,
       },
       {
-        path: "/departments/new",
-        element: <RoleGuard allow={ANALYST_ROLES}><CreateEditDepartmentPage /></RoleGuard>,
+        path: ROUTES.CREATE_DEPARTMENT,
+        element: <RoleGuard allow={ANALYST_ROLES}><LazyLoad><CreateEditDepartmentPage /></LazyLoad></RoleGuard>,
       },
       {
-        path: "/departments/:id",
-        element: <RoleGuard allow={ANALYST_ROLES}><DepartmentDetailPage /></RoleGuard>,
+        path: ROUTES.DEPARTMENT_DETAIL,
+        element: <RoleGuard allow={ALL_ROLES}><LazyLoad><DepartmentDetailPage /></LazyLoad></RoleGuard>,
       },
 
-      /* ── Reports (ANALYST ONLY) ───────────────────────────────────── */
+      /* ── Tenders & Procurement ─────────────────────────────────────── */
+      {
+        path: ROUTES.TENDERS,
+        element: <RoleGuard allow={ALL_ROLES}><LazyLoad><TenderListPage /></LazyLoad></RoleGuard>,
+      },
+      {
+        path: ROUTES.TENDER_DETAIL,
+        element: <RoleGuard allow={ALL_ROLES}><LazyLoad><TenderDetailPage /></LazyLoad></RoleGuard>,
+      },
+
+      /* ── Projects ─────────────────────────────────────────────────── */
+      {
+        path: ROUTES.PROJECTS,
+        element: <RoleGuard allow={ALL_ROLES}><LazyLoad><ProjectListPage /></LazyLoad></RoleGuard>,
+      },
+      {
+        path: ROUTES.PROJECT_DETAIL,
+        element: <RoleGuard allow={ALL_ROLES}><LazyLoad><ProjectDetailPage /></LazyLoad></RoleGuard>,
+      },
+
+      /* ── Analytics & Governance BI ────────────────────────────────── */
+      {
+        path: ROUTES.ANALYTICS,
+        element: <RoleGuard allow={ANALYST_ROLES}><LazyLoad><AnalyticsPage /></LazyLoad></RoleGuard>,
+      },
       {
         path: ROUTES.REPORTS,
-        element: <RoleGuard allow={ANALYST_ROLES}><ReportsPage /></RoleGuard>,
+        element: <RoleGuard allow={ANALYST_ROLES}><LazyLoad><ReportsPage /></LazyLoad></RoleGuard>,
       },
       {
         path: ROUTES.REPORT_SCHEDULES,
-        element: <RoleGuard allow={ANALYST_ROLES}><ReportSchedulesPage /></RoleGuard>,
-      },
-      {
-        path: ROUTES.SLA_POLICIES,
-        element: <RoleGuard allow={ANALYST_ROLES}><SLAPolicyPage /></RoleGuard>,
+        element: <RoleGuard allow={ANALYST_ROLES}><LazyLoad><ReportSchedulesPage /></LazyLoad></RoleGuard>,
       },
       {
         path: ROUTES.ESCALATIONS,
-        element: <RoleGuard allow={ANALYST_ROLES}><EscalationMonitorPage /></RoleGuard>,
+        element: <RoleGuard allow={ANALYST_ROLES}><LazyLoad><EscalationMonitorPage /></LazyLoad></RoleGuard>,
+      },
+      {
+        path: ROUTES.SLA_POLICIES,
+        element: <RoleGuard allow={ANALYST_ROLES}><LazyLoad><SLAPolicyPage /></LazyLoad></RoleGuard>,
       },
 
-      /* ── Tenders & Projects ───────────────────────────────────────── */
-      {
-        path: ROUTES.TENDERS,
-        element: <RoleGuard allow={TENDER_AND_PROJECT_ROLES}><TenderListPage /></RoleGuard>,
-      },
-      {
-        path: "/tenders/:id",
-        element: <RoleGuard allow={TENDER_AND_PROJECT_ROLES}><TenderDetailPage /></RoleGuard>,
-      },
-      {
-        path: ROUTES.PROJECTS,
-        element: <RoleGuard allow={TENDER_AND_PROJECT_ROLES}><ProjectListPage /></RoleGuard>,
-      },
-      {
-        path: "/projects/:id",
-        element: <RoleGuard allow={TENDER_AND_PROJECT_ROLES}><ProjectDetailPage /></RoleGuard>,
-      },
-
-      /* ── Profile & Notifications (ALL ROLES) ──────────────────────── */
-      {
-        path: ROUTES.PROFILE,
-        element: <RoleGuard allow={ALL_ROLES}><ProfilePage /></RoleGuard>,
-      },
+      /* ── Notifications & Profile ───────────────────────────────────── */
       {
         path: ROUTES.NOTIFICATIONS,
         element: <RoleGuard allow={ALL_ROLES}><NotificationsPage /></RoleGuard>,
       },
+      {
+        path: ROUTES.PROFILE,
+        element: <RoleGuard allow={ALL_ROLES}><ProfilePage /></RoleGuard>,
+      },
     ],
   },
 
-  /* ── Fallback routes ─────────────────────────────────────────────── */
-  { path: "*", element: <NotFoundPage /> },
+  /* ── Fallbacks ───────────────────────────────────────────────────── */
+  { path: "/forbidden", element: <ForbiddenPage /> },
+  { path: "*",          element: <NotFoundPage /> },
 ]);

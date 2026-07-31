@@ -23,8 +23,7 @@ export function ComplaintFilters({ value, onChange, onReset }: ComplaintFiltersP
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value: rawValue, type } = e.target;
     
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    let finalValue: any = rawValue;
+    let finalValue: string | number | undefined = rawValue;
 
     if (type === "number") {
       finalValue = rawValue === "" ? undefined : Number(rawValue);
