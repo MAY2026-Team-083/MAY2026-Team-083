@@ -1,0 +1,844 @@
+import { useState, useEffect, useCallback } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
+import { ROUTES } from "@/config/routes";
+import { ComplaintStatus, Priority } from "@/types/enums";
+import { Button } from "@/components/ui/Button";
+import { OFFICER_MOCK_COMPLAINTS } from "../mock/officerMockComplaints";
+
+
+/* ──────────────────────────────────────────────────────────────────────────
+ * BACKEND INTEGRATION SPECIFICATION (TODO: BACKEND)
+ *
+ * Required REST Query Parameters for /api/v1/complaints:
+ * - ?page=1&pageSize=10
+ * - ?status=SUBMITTED|ASSIGNED|IN_PROGRESS|RESOLVED|CLOSED
+ * - ?priority=LOW|MEDIUM|HIGH|CRITICAL
+ * - ?category=Roads|Water Supply|Electricity|Sanitation
+ * - ?department=BBMP Roads|BWSSB|BESCOM|BBMP Sanitation
+ * - ?ward=Ward 174 — HSR Layout|Ward 150 — Bellandur
+ * - ?slaStatus=OVERDUE|ON_TRACK
+ * - ?search=CS-2026-000501|Rahul Singh|Pothole
+ * - ?sortBy=createdAt|priority|slaDeadline&sortOrder=asc|desc
+ *
+ * Bulk Operations API:
+ * - POST /api/v1/complaints/bulk-assign { complaintIds: number[], officerId: number }
+ * - POST /api/v1/complaints/bulk-escalate { complaintIds: number[], reason: string }
+ * - POST /api/v1/complaints/export { complaintIds: number[], format: "pdf" | "csv" }
+ * ────────────────────────────────────────────────────────────────────────── */
+
+export type { ComplaintRowItem } from "../types";
+
+const PAGE_SIZE = 6;
+
+/* ComplaintRowItem type is defined above; mock data is imported from the
+ * dedicated seed file so this component stays focused on rendering. */
+
+export function OfficerComplaintListPage() {
+
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  /* ── State ─────────────────────────────────────────────────────────── */
+  const [search, setSearch]             = useState(searchParams.get("search") || "");
+  const [status, setStatus]             = useState<string>(searchParams.get("status") || "");
+  const [priority, setPriority]         = useState<string>(searchParams.get("priority") || "");
+  const [category, setCategory]         = useState<string>(searchParams.get("category") || "");
+  const [department, setDepartment]     = useState<string>(searchParams.get("department") || "");
+  const [ward, setWard]                 = useState<string>(searchParams.get("ward") || "");
+  const [slaStatus, setSlaStatus]       = useState<string>(searchParams.get("slaStatus") || "");
+  const [currentPage, setCurrentPage]   = useState<number>(Number(searchParams.get("page")) || 1);
+
+  const [expandedId, setExpandedId]     = useState<number | null>(null);
+  const [selectedIds, setSelectedIds]   = useState<number[]>([]);
+  const [actionMenuId, setActionMenuId] = useState<number | null>(null);
+
+  /* Sync URL Search Params — include page so bookmarks / back-button work */
+  useEffect(() => {
+    const params: Record<string, string> = {};
+    if (search) params.search = search;
+    if (status) params.status = status;
+    if (priority) params.priority = priority;
+    if (category) params.category = category;
+    if (department) params.department = department;
+    if (ward) params.ward = ward;
+    if (slaStatus) params.slaStatus = slaStatus;
+    if (currentPage > 1) params.page = String(currentPage);
+    setSearchParams(params, { replace: true });
+  }, [search, status, priority, category, department, ward, slaStatus, currentPage, setSearchParams]);
+
+  /* Filter Logic */
+  const filteredComplaints = OFFICER_MOCK_COMPLAINTS.filter((item) => {
+    if (status && item.status !== status) return false;
+    if (priority && item.priority !== priority) return false;
+    if (category && !item.category.toLowerCase().includes(category.toLowerCase())) return false;
+    if (department && item.department !== department) return false;
+    if (ward && item.ward !== ward) return false;
+    if (slaStatus === "OVERDUE" && !item.isOverdue) return false;
+    if (slaStatus === "ON_TRACK" && item.isOverdue) return false;
+
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      const matchDocket = item.docket.toLowerCase().includes(q);
+      const matchCitizen = item.citizen.toLowerCase().includes(q);
+      const matchDesc = item.description.toLowerCase().includes(q);
+      const matchDept = item.department.toLowerCase().includes(q);
+      if (!matchDocket && !matchCitizen && !matchDesc && !matchDept) return false;
+    }
+    return true;
+  });
+
+
+
+  /* Pagination math */
+  const totalItems  = filteredComplaints.length;
+  const totalPages  = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+  const safePage    = Math.min(currentPage, totalPages);
+  const startIdx    = (safePage - 1) * PAGE_SIZE;
+  const endIdx      = Math.min(startIdx + PAGE_SIZE, totalItems);
+  const pagedComplaints = filteredComplaints.slice(startIdx, endIdx);
+
+  /* Smart page-number list: always include 1, last, current±2, with ellipses */
+  const getPageNumbers = useCallback((): (number | "...")[] => {
+    if (totalPages <= 7) return Array.from({ length: totalPages }, (_, i) => i + 1);
+    const pages = new Set<number>();
+    pages.add(1);
+    pages.add(totalPages);
+    for (let d = -2; d <= 2; d++) {
+      const p = safePage + d;
+      if (p >= 1 && p <= totalPages) pages.add(p);
+    }
+    const sorted = Array.from(pages).sort((a, b) => a - b);
+    const result: (number | "...")[] = [];
+    for (let i = 0; i < sorted.length; i++) {
+      if (i > 0 && (sorted[i] as number) - (sorted[i - 1] as number) > 1) result.push("...");
+      result.push(sorted[i]);
+    }
+    return result;
+  }, [safePage, totalPages]);
+
+  const handleClearFilters = () => {
+    setSearch("");
+    setStatus("");
+    setPriority("");
+    setCategory("");
+    setDepartment("");
+    setWard("");
+    setSlaStatus("");
+    setCurrentPage(1);
+    setSearchParams({}, { replace: true });
+    toast.success("All filters cleared");
+  };
+
+  const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.checked) {
+      setSelectedIds(filteredComplaints.map((c) => c.id));
+    } else {
+      setSelectedIds([]);
+    }
+  };
+
+  const handleSelectRow = (e: React.MouseEvent, id: number) => {
+    e.stopPropagation();
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleExport = () => {
+    toast.info("Generating PDF & CSV complaints report... File download started.");
+  };
+
+  const handleBulkAction = (actionName: string) => {
+    toast.success(`${actionName} applied to ${selectedIds.length} selected complaints.`);
+    setSelectedIds([]);
+  };
+
+  return (
+    <div className="space-y-6 pb-12 relative max-w-7xl mx-auto w-full font-sans text-on-surface">
+      {/* ── 1. Modern Page Header ────────────────────────────────────────── */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-outline-variant/40">
+        <div>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-on-surface">
+              Grievance Operations Command
+            </h1>
+            <span className="px-3 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 font-extrabold text-xs border border-blue-200 dark:border-blue-800">
+              1,247 Dockets Total
+            </span>
+          </div>
+          <p className="text-body-sm text-on-surface-variant mt-1">
+            Real-time municipal grievance queue, SLA tracking, and dispatch control.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3 shrink-0">
+          <Button
+            type="button"
+            variant="outline"
+            size="md"
+            onClick={handleExport}
+            className="border-outline-variant/60 text-on-surface hover:bg-surface-container-low font-bold text-xs rounded-xl h-10 px-4 flex items-center gap-2"
+          >
+            <span className="material-symbols-outlined text-[18px]">download</span>
+            Export PDF/CSV
+          </Button>
+
+          <Button
+            type="button"
+            variant="primary"
+            size="md"
+            onClick={() => navigate(ROUTES.CREATE_WORK_ORDER)}
+            className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl h-10 px-5 shadow-md flex items-center gap-2"
+          >
+            <span className="material-symbols-outlined text-[18px]">add_task</span>
+            Create Work Order
+          </Button>
+        </div>
+      </div>
+
+      {/* ── 2. Interactive KPI Metric Strip ─────────────────────────────── */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        {/* KPI 1 — All Complaints */}
+        <div
+          onClick={() => { setStatus(""); setPriority(""); setSlaStatus(""); }}
+          className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-1 ${
+            !status && !priority && !slaStatus
+              ? "bg-blue-50/90 dark:bg-blue-950/60 border-blue-400 dark:border-blue-700 shadow-md scale-[1.02]"
+              : "bg-surface border-outline-variant/60 hover:border-blue-300 hover:shadow-sm"
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">ALL TICKETS</span>
+            <span className="material-symbols-outlined text-blue-600 text-[18px]">inbox</span>
+          </div>
+          <p className="text-2xl font-black text-on-surface">1,247</p>
+          <p className="text-[10px] font-bold text-emerald-600 flex items-center gap-0.5">
+            <span className="material-symbols-outlined text-[12px]">trending_up</span> +12% this week
+          </p>
+        </div>
+
+        {/* KPI 2 — Open / Submitted */}
+        <div
+          onClick={() => { setStatus(ComplaintStatus.SUBMITTED); setPriority(""); setSlaStatus(""); }}
+          className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-1 ${
+            status === ComplaintStatus.SUBMITTED
+              ? "bg-amber-50/90 dark:bg-amber-950/60 border-amber-400 dark:border-amber-700 shadow-md scale-[1.02]"
+              : "bg-surface border-outline-variant/60 hover:border-amber-300 hover:shadow-sm"
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">NEW SUBMITTED</span>
+            <span className="material-symbols-outlined text-amber-600 text-[18px]">new_releases</span>
+          </div>
+          <p className="text-2xl font-black text-amber-600">284</p>
+          <p className="text-[10px] font-bold text-amber-600">Awaiting Triage</p>
+        </div>
+
+        {/* KPI 3 — In Progress */}
+        <div
+          onClick={() => { setStatus(ComplaintStatus.IN_PROGRESS); setPriority(""); setSlaStatus(""); }}
+          className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-1 ${
+            status === ComplaintStatus.IN_PROGRESS
+              ? "bg-indigo-50/90 dark:bg-indigo-950/60 border-indigo-400 dark:border-indigo-700 shadow-md scale-[1.02]"
+              : "bg-surface border-outline-variant/60 hover:border-indigo-300 hover:shadow-sm"
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">IN PROGRESS</span>
+            <span className="material-symbols-outlined text-indigo-600 text-[18px]">engineering</span>
+          </div>
+          <p className="text-2xl font-black text-indigo-600">412</p>
+          <p className="text-[10px] font-bold text-indigo-600">Field Dispatch Active</p>
+        </div>
+
+        {/* KPI 4 — Resolved */}
+        <div
+          onClick={() => { setStatus(ComplaintStatus.RESOLVED); setPriority(""); setSlaStatus(""); }}
+          className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-1 ${
+            status === ComplaintStatus.RESOLVED
+              ? "bg-emerald-50/90 dark:bg-emerald-950/60 border-emerald-400 dark:border-emerald-700 shadow-md scale-[1.02]"
+              : "bg-surface border-outline-variant/60 hover:border-emerald-300 hover:shadow-sm"
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">RESOLVED</span>
+            <span className="material-symbols-outlined text-emerald-600 text-[18px]">task_alt</span>
+          </div>
+          <p className="text-2xl font-black text-emerald-600">501</p>
+          <p className="text-[10px] font-bold text-emerald-600">Site Verified</p>
+        </div>
+
+        {/* KPI 5 — Overdue SLA */}
+        <div
+          onClick={() => { setSlaStatus("OVERDUE"); setStatus(""); setPriority(""); }}
+          className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-1 ${
+            slaStatus === "OVERDUE"
+              ? "bg-red-50/90 dark:bg-red-950/60 border-red-400 dark:border-red-700 shadow-md scale-[1.02]"
+              : "bg-surface border-outline-variant/60 hover:border-red-300 hover:shadow-sm"
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">SLA OVERDUE</span>
+            <span className="material-symbols-outlined text-red-600 text-[18px] animate-pulse">warning</span>
+          </div>
+          <p className="text-2xl font-black text-red-600">50</p>
+          <p className="text-[10px] font-bold text-red-600">Needs Escalation</p>
+        </div>
+
+        {/* KPI 6 — Critical Priority */}
+        <div
+          onClick={() => { setPriority(Priority.CRITICAL); setStatus(""); setSlaStatus(""); }}
+          className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-1 ${
+            priority === Priority.CRITICAL
+              ? "bg-purple-50/90 dark:bg-purple-950/60 border-purple-400 dark:border-purple-700 shadow-md scale-[1.02]"
+              : "bg-surface border-outline-variant/60 hover:border-purple-300 hover:shadow-sm"
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">CRITICAL</span>
+            <span className="material-symbols-outlined text-purple-600 text-[18px]">e911_emergency</span>
+          </div>
+          <p className="text-2xl font-black text-purple-600">35</p>
+          <p className="text-[10px] font-bold text-purple-600">Immediate Action</p>
+        </div>
+      </div>
+
+      {/* ── 3. Premium Filter Toolbar ───────────────────────────────────── */}
+      <div className="bg-surface rounded-3xl border border-outline-variant/60 p-5 shadow-sm space-y-4">
+        {/* Preset Quick Chips */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-outline-variant/40">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider mr-1">
+              PRESET QUEUES:
+            </span>
+            <button
+              type="button"
+              onClick={() => { setStatus(""); setPriority(""); setSlaStatus(""); setSearch(""); setDepartment(""); }}
+              className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all ${
+                !status && !priority && !slaStatus && !search
+                  ? "bg-blue-600 text-white shadow-xs"
+                  : "bg-surface-container-low text-on-surface-variant hover:text-on-surface"
+              }`}
+            >
+              All Queue
+            </button>
+            <button
+              type="button"
+              onClick={() => { setStatus(ComplaintStatus.SUBMITTED); setPriority(""); setSlaStatus(""); }}
+              className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all ${
+                status === ComplaintStatus.SUBMITTED
+                  ? "bg-amber-600 text-white shadow-xs"
+                  : "bg-surface-container-low text-on-surface-variant hover:text-on-surface"
+              }`}
+            >
+              Needs Review
+            </button>
+            <button
+              type="button"
+              onClick={() => { setSlaStatus("OVERDUE"); setStatus(""); setPriority(""); }}
+              className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all ${
+                slaStatus === "OVERDUE"
+                  ? "bg-red-600 text-white shadow-xs"
+                  : "bg-surface-container-low text-on-surface-variant hover:text-on-surface"
+              }`}
+            >
+              Overdue SLA
+            </button>
+            <button
+              type="button"
+              onClick={() => { setDepartment("BBMP Roads"); setStatus(""); setPriority(""); }}
+              className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all ${
+                department === "BBMP Roads"
+                  ? "bg-indigo-600 text-white shadow-xs"
+                  : "bg-surface-container-low text-on-surface-variant hover:text-on-surface"
+              }`}
+            >
+              BBMP Roads
+            </button>
+          </div>
+
+          {(status || priority || category || department || ward || slaStatus || search) && (
+            <button
+              type="button"
+              onClick={handleClearFilters}
+              className="text-xs font-bold text-red-600 hover:text-red-700 flex items-center gap-1 shrink-0"
+            >
+              <span className="material-symbols-outlined text-[16px]">restart_alt</span>
+              Clear All Filters
+            </button>
+          )}
+        </div>
+
+        {/* Dropdowns & Search */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          {/* Instant Search input */}
+          <div className="relative lg:col-span-2">
+            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[18px] pointer-events-none">
+              search
+            </span>
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search docket, citizen, issue..."
+              className="w-full pl-9 pr-8 py-2 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary shadow-xs"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface"
+              >
+                &times;
+              </button>
+            )}
+          </div>
+
+          {/* Status Dropdown */}
+          <select
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+            className="px-3 py-2 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
+          >
+            <option value="">All Statuses</option>
+            <option value="SUBMITTED">Submitted</option>
+            <option value="ASSIGNED">Assigned</option>
+            <option value="IN_PROGRESS">In Progress</option>
+            <option value="RESOLVED">Resolved</option>
+            <option value="CLOSED">Closed</option>
+          </select>
+
+          {/* Priority Dropdown */}
+          <select
+            value={priority}
+            onChange={(e) => setPriority(e.target.value)}
+            className="px-3 py-2 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
+          >
+            <option value="">All Priorities</option>
+            <option value="LOW">Low Priority</option>
+            <option value="MEDIUM">Medium Priority</option>
+            <option value="HIGH">High Priority</option>
+            <option value="CRITICAL">Critical Priority</option>
+          </select>
+
+          {/* Department Dropdown */}
+          <select
+            value={department}
+            onChange={(e) => setDepartment(e.target.value)}
+            className="px-3 py-2 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
+          >
+            <option value="">All Departments</option>
+            <option value="BBMP Roads">BBMP Roads</option>
+            <option value="BWSSB Water Supply">BWSSB Water Supply</option>
+            <option value="BESCOM Power">BESCOM Power</option>
+            <option value="BBMP Sanitation">BBMP Sanitation</option>
+          </select>
+
+          {/* SLA Status Dropdown */}
+          <select
+            value={slaStatus}
+            onChange={(e) => setSlaStatus(e.target.value)}
+            className="px-3 py-2 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
+          >
+            <option value="">All SLA Deadlines</option>
+            <option value="OVERDUE">Overdue Only</option>
+            <option value="ON_TRACK">On Track Only</option>
+          </select>
+        </div>
+      </div>
+
+      {/* ── 4. Bulk Action Bar (When Rows Selected) ─────────────────────── */}
+      {selectedIds.length > 0 && (
+        <div className="bg-blue-600 text-white rounded-2xl p-4 shadow-lg flex items-center justify-between animate-fade-in">
+          <div className="flex items-center gap-3">
+            <span className="w-7 h-7 rounded-full bg-white text-blue-700 font-extrabold text-xs flex items-center justify-center">
+              {selectedIds.length}
+            </span>
+            <span className="font-bold text-xs uppercase tracking-wider">Complaints Selected</span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleBulkAction("Bulk Officer Assignment")}
+              className="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white font-bold text-xs transition-colors flex items-center gap-1"
+            >
+              <span className="material-symbols-outlined text-[16px]">badge</span>
+              Assign Officer
+            </button>
+            <button
+              type="button"
+              onClick={() => handleBulkAction("Bulk SLA Escalation")}
+              className="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white font-bold text-xs transition-colors flex items-center gap-1"
+            >
+              <span className="material-symbols-outlined text-[16px]">warning</span>
+              Escalate SLA
+            </button>
+            <button
+              type="button"
+              onClick={() => handleBulkAction("Bulk Export PDF")}
+              className="px-3 py-1.5 rounded-xl bg-white text-blue-900 font-extrabold text-xs transition-colors flex items-center gap-1"
+            >
+              <span className="material-symbols-outlined text-[16px]">download</span>
+              Export PDF
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── 5. Enterprise Complaints Table & Accordion ──────────────────── */}
+      <div className="bg-surface rounded-3xl border border-outline-variant/60 shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-body-sm text-on-surface border-collapse">
+            <thead className="bg-surface-container-low text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider border-b border-outline-variant/50 sticky top-0 z-10">
+              <tr>
+                <th scope="col" className="p-4 w-10 text-center">
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.length === filteredComplaints.length && filteredComplaints.length > 0}
+                    onChange={handleSelectAll}
+                    className="w-4 h-4 rounded border-outline focus:ring-primary text-blue-600"
+                  />
+                </th>
+                <th scope="col" className="py-4 px-4">DOCKET ID</th>
+                <th scope="col" className="py-4 px-4">CITIZEN</th>
+                <th scope="col" className="py-4 px-4">CATEGORY</th>
+                <th scope="col" className="py-4 px-4">PRIORITY</th>
+                <th scope="col" className="py-4 px-4">DEPARTMENT</th>
+                <th scope="col" className="py-4 px-4">STATUS</th>
+                <th scope="col" className="py-4 px-4">SUBMITTED</th>
+                <th scope="col" className="py-4 px-4 text-right">ACTION</th>
+              </tr>
+            </thead>
+
+            <tbody className="divide-y divide-outline-variant/30">
+              {filteredComplaints.length === 0 ? (
+                <tr>
+                  <td colSpan={9} className="p-12 text-center">
+                    <div className="flex flex-col items-center justify-center space-y-3">
+                      <span className="material-symbols-outlined text-[48px] text-on-surface-variant/40">
+                        inbox
+                      </span>
+                      <h3 className="text-title-md font-extrabold text-on-surface">No Complaints Found</h3>
+                      <p className="text-body-sm text-on-surface-variant max-w-sm">
+                        No grievance dockets match your search or filter parameters. Try clearing your filters.
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleClearFilters}
+                        className="mt-2 text-xs font-bold"
+                      >
+                        Reset All Filters
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                pagedComplaints.map((item) => {
+                  const isExpanded = expandedId === item.id;
+                  const isSelected = selectedIds.includes(item.id);
+
+                  return (
+                    <tr
+                      key={item.id}
+                      className="contents" // Fragment-like table row wrapper
+                    >
+                      {/* Main Table Row */}
+                      <tr
+                        onClick={() => setExpandedId(isExpanded ? null : item.id)}
+                        className={`transition-all cursor-pointer ${
+                          isSelected
+                            ? "bg-blue-50/60 dark:bg-blue-950/30"
+                            : isExpanded
+                            ? "bg-surface-container-low/80 font-semibold"
+                            : "hover:bg-surface-container-low/40"
+                        }`}
+                      >
+                        {/* Checkbox */}
+                        <td className="p-4 text-center" onClick={(e) => handleSelectRow(e, item.id)}>
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => {}}
+                            className="w-4 h-4 rounded border-outline focus:ring-primary text-blue-600"
+                          />
+                        </td>
+
+                        {/* Docket ID */}
+                        <td className="py-4 px-4 font-extrabold text-blue-600 dark:text-blue-400 font-mono text-xs flex items-center gap-1.5">
+                          <span className="material-symbols-outlined text-[16px] text-on-surface-variant/60">
+                            {isExpanded ? "unfold_less" : "unfold_more"}
+                          </span>
+                          #{item.docket}
+                        </td>
+
+                        {/* Citizen */}
+                        <td className="py-4 px-4">
+                          <div className="flex items-center gap-2">
+                            <div className="w-7 h-7 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-extrabold text-[11px] flex items-center justify-center shrink-0">
+                              {item.citizen[0]}
+                            </div>
+                            <span className="font-bold text-on-surface text-xs">{item.citizen}</span>
+                          </div>
+                        </td>
+
+                        {/* Category */}
+                        <td className="py-4 px-4 font-bold text-xs text-on-surface-variant">
+                          {item.category}
+                        </td>
+
+                        {/* Priority */}
+                        <td className="py-4 px-4">
+                          <span className={`inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                            item.priority === Priority.CRITICAL ? "bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 border border-red-300" :
+                            item.priority === Priority.HIGH ? "bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300" :
+                            item.priority === Priority.MEDIUM ? "bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300" :
+                            "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                          }`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${
+                              item.priority === Priority.CRITICAL ? "bg-red-600 animate-ping" : "bg-current"
+                            }`} />
+                            {item.priority}
+                          </span>
+                        </td>
+
+                        {/* Department */}
+                        <td className="py-4 px-4">
+                          <span className="px-2 py-0.5 rounded-md bg-surface-container-low text-on-surface font-bold text-[11px] border border-outline-variant/30">
+                            {item.department}
+                          </span>
+                        </td>
+
+                        {/* Status */}
+                        <td className="py-4 px-4">
+                          <div className="flex flex-col items-start gap-0.5">
+                            <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wide ${
+                              item.status === ComplaintStatus.SUBMITTED ? "bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-200" :
+                              item.status === ComplaintStatus.IN_PROGRESS ? "bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-200" :
+                              item.status === ComplaintStatus.ASSIGNED ? "bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-200" :
+                              item.status === ComplaintStatus.RESOLVED ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200" :
+                              "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                            }`}>
+                              {item.status}
+                            </span>
+                            {item.isOverdue && (
+                              <span className="text-[9px] font-black text-red-600 flex items-center gap-0.5">
+                                <span className="material-symbols-outlined text-[11px]">warning</span> Overdue
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Submitted Date */}
+                        <td className="py-4 px-4 text-xs font-semibold text-on-surface-variant">
+                          {item.submitted}
+                        </td>
+
+                        {/* Action Right Cell */}
+                        <td className="py-4 px-4 text-right" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center justify-end gap-1 relative">
+                            {item.status === ComplaintStatus.SUBMITTED ? (
+                              <Button
+                                type="button"
+                                variant="primary"
+                                size="sm"
+                                onClick={() => navigate(`/complaints/${item.id}/review`)}
+                                className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs h-7 px-3 rounded-lg"
+                              >
+                                Review
+                              </Button>
+                            ) : (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => navigate(`/complaints/${item.id}`)}
+                                className="border-outline-variant/60 text-primary font-bold text-xs h-7 px-3 rounded-lg hover:bg-surface-container"
+                              >
+                                View
+                              </Button>
+                            )}
+
+                            {/* Dropdown Overflow Trigger */}
+                            <button
+                              type="button"
+                              onClick={() => setActionMenuId(actionMenuId === item.id ? null : item.id)}
+                              className="p-1 rounded-lg hover:bg-surface-container-low text-on-surface-variant"
+                              title="Actions"
+                            >
+                              <span className="material-symbols-outlined text-[18px]">more_vert</span>
+                            </button>
+
+                            {/* Context Menu */}
+                            {actionMenuId === item.id && (
+                              <div className="absolute right-0 top-8 z-30 w-48 bg-surface dark:bg-slate-900 rounded-2xl border border-outline-variant/60 shadow-xl py-1 text-left text-xs font-bold">
+                                <button
+                                  type="button"
+                                  onClick={() => { setActionMenuId(null); navigate(`/complaints/${item.id}`); }}
+                                  className="w-full px-4 py-2 hover:bg-surface-container-low flex items-center gap-2 text-on-surface"
+                                >
+                                  <span className="material-symbols-outlined text-[16px]">visibility</span> View Case Detail
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => { setActionMenuId(null); toast.info(`Copied link for #${item.docket}`); }}
+                                  className="w-full px-4 py-2 hover:bg-surface-container-low flex items-center gap-2 text-on-surface"
+                                >
+                                  <span className="material-symbols-outlined text-[16px]">link</span> Copy Docket Link
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => { setActionMenuId(null); toast.success(`PDF report downloading for #${item.docket}`); }}
+                                  className="w-full px-4 py-2 hover:bg-surface-container-low flex items-center gap-2 text-on-surface"
+                                >
+                                  <span className="material-symbols-outlined text-[16px]">download</span> Download PDF Report
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+
+                      {/* Expanded In-Place Accordion Panel */}
+                      {isExpanded && (
+                        <tr className="bg-blue-50/40 dark:bg-slate-900/80 border-b-2 border-blue-500/40">
+                          <td colSpan={9} className="p-6">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                              {/* Summary & Description */}
+                              <div className="md:col-span-2 space-y-3">
+                                <div className="flex items-center gap-2">
+                                  <span className="material-symbols-outlined text-blue-600 text-[18px]">auto_awesome</span>
+                                  <span className="text-[10px] font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
+                                    AI EXECUTIVE CASE SUMMARY
+                                  </span>
+                                </div>
+                                <p className="text-body-sm font-medium text-on-surface leading-relaxed">
+                                  {item.description}
+                                </p>
+
+                                <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-on-surface-variant pt-2">
+                                  <span className="flex items-center gap-1">
+                                    <span className="material-symbols-outlined text-[16px]">location_on</span>
+                                    {item.location}
+                                  </span>
+                                  <span className="font-mono text-blue-600 font-bold">
+                                    {item.gps}
+                                  </span>
+                                </div>
+                              </div>
+
+                              {/* Handling Officer & Direct Controls */}
+                              <div className="bg-surface dark:bg-slate-800 p-4 rounded-2xl border border-outline-variant/60 space-y-3 shadow-xs">
+                                <div>
+                                  <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider block">HANDLING OFFICER</span>
+                                  <p className="text-body-sm font-black text-on-surface mt-0.5 flex items-center gap-1.5">
+                                    <span className="material-symbols-outlined text-blue-600 text-[16px]">badge</span>
+                                    {item.officer}
+                                  </p>
+                                </div>
+
+                                <div>
+                                  <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider block">CITIZEN CONTACT</span>
+                                  <p className="text-xs font-mono font-bold text-on-surface mt-0.5">
+                                    {item.citizenPhone}
+                                  </p>
+                                </div>
+
+                                <div className="pt-1 flex items-center gap-2">
+                                  <Button
+                                    type="button"
+                                    variant="primary"
+                                    size="sm"
+                                    onClick={() => navigate(`/complaints/${item.id}`)}
+                                    className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl flex-1"
+                                  >
+                                    Open Case File
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => toast.info(`Calling citizen: ${item.citizenPhone}`)}
+                                    className="border-outline-variant/60 text-on-surface font-bold text-xs rounded-xl"
+                                  >
+                                    Call
+                                  </Button>
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* ── 6. Functional Pagination Bar ─────────────────────────────── */}
+        <div className="p-4 bg-surface-container-low border-t border-outline-variant/40 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-bold">
+          {/* Dynamic record range label */}
+          <span className="text-on-surface-variant">
+            {totalItems === 0
+              ? "No grievance dockets match the current filters"
+              : `Showing ${startIdx + 1}–${endIdx} of ${totalItems.toLocaleString("en-IN")} grievance dockets`
+            }
+          </span>
+
+          {totalPages > 1 && (
+            <div className="flex items-center gap-1" role="navigation" aria-label="Pagination">
+              {/* Previous */}
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                aria-label="Previous page"
+                className="w-8 h-8 rounded-xl border border-outline-variant/60 flex items-center justify-center text-on-surface-variant hover:bg-surface disabled:opacity-40 disabled:pointer-events-none transition-colors"
+              >
+                ‹
+              </button>
+
+              {/* Smart page-number buttons */}
+              {getPageNumbers().map((pg, idx) =>
+                pg === "..." ? (
+                  <span key={`ellipsis-${idx}`} className="px-1 text-on-surface-variant select-none">…</span>
+                ) : (
+                  <button
+                    key={pg}
+                    type="button"
+                    onClick={() => setCurrentPage(pg as number)}
+                    aria-label={`Page ${pg}`}
+                    aria-current={pg === safePage ? "page" : undefined}
+                    className={`w-8 h-8 rounded-xl font-bold flex items-center justify-center transition-colors ${
+                      pg === safePage
+                        ? "bg-blue-600 text-white shadow-md scale-105"
+                        : "border border-outline-variant/60 text-on-surface hover:bg-surface"
+                    }`}
+                  >
+                    {pg}
+                  </button>
+                )
+              )}
+
+              {/* Next */}
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                aria-label="Next page"
+                className="w-8 h-8 rounded-xl border border-outline-variant/60 flex items-center justify-center text-on-surface-variant hover:bg-surface disabled:opacity-40 disabled:pointer-events-none transition-colors"
+              >
+                ›
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,4 +1,4 @@
-﻿// Single source of truth for all color tokens.
+// Single source of truth for all color tokens.
 // Tailwind reads from tailwind-preset.ts which imports from here.
 // Components use Tailwind classes — NOT these values directly.
 
@@ -22,32 +22,32 @@ export const colors = {
   "on-tertiary":              "#ffffff",
   "on-tertiary-container":    "#ffede6",
 
-  surface:                    "#faf8ff",
-  "surface-dim":              "#d9d9e5",
-  "surface-bright":           "#faf8ff",
-  "surface-container-lowest": "#ffffff",
-  "surface-container-low":    "#f3f3fe",
-  "surface-container":        "#ededf9",
-  "surface-container-high":   "#e7e7f3",
-  "surface-container-highest":"#e1e2ed",
-  "surface-variant":          "#e1e2ed",
+  surface:                    "rgb(var(--color-surface) / <alpha-value>)",
+  "surface-dim":              "rgb(var(--color-surface-dim) / <alpha-value>)",
+  "surface-bright":           "rgb(var(--color-surface-bright) / <alpha-value>)",
+  "surface-container-lowest": "rgb(var(--color-surface-container-lowest) / <alpha-value>)",
+  "surface-container-low":    "rgb(var(--color-surface-container-low) / <alpha-value>)",
+  "surface-container":        "rgb(var(--color-surface-container) / <alpha-value>)",
+  "surface-container-high":   "rgb(var(--color-surface-container-high) / <alpha-value>)",
+  "surface-container-highest":"rgb(var(--color-surface-container-highest) / <alpha-value>)",
+  "surface-variant":          "rgb(var(--color-surface-variant) / <alpha-value>)",
   "surface-tint":             "#0053db",
 
-  "on-surface":               "#191b23",
-  "on-surface-variant":       "#434655",
-  "inverse-surface":          "#2e3039",
-  "inverse-on-surface":       "#f0f0fb",
+  "on-surface":               "rgb(var(--color-on-surface) / <alpha-value>)",
+  "on-surface-variant":       "rgb(var(--color-on-surface-variant) / <alpha-value>)",
+  "inverse-surface":          "rgb(var(--color-on-surface) / <alpha-value>)",
+  "inverse-on-surface":       "rgb(var(--color-surface) / <alpha-value>)",
 
-  outline:                    "#737686",
-  "outline-variant":          "#c3c6d7",
+  outline:                    "rgb(var(--color-outline) / <alpha-value>)",
+  "outline-variant":          "rgb(var(--color-outline-variant) / <alpha-value>)",
 
   error:                      "#ba1a1a",
   "error-container":          "#ffdad6",
   "on-error":                 "#ffffff",
   "on-error-container":       "#93000a",
 
-  background:                 "#faf8ff",
-  "on-background":            "#191b23",
+  background:                 "rgb(var(--color-background) / <alpha-value>)",
+  "on-background":            "rgb(var(--color-on-background) / <alpha-value>)",
 
   // Semantic status colors (bg + text pairs)
   // Used by ComplaintStatusBadge.tsx and PriorityIndicator.tsx

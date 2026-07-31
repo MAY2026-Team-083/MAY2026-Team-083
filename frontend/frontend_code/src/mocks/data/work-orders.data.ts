@@ -78,6 +78,7 @@ export const mockWorkOrderSummary: WorkOrderDashboardSummary = {
 export const workOrdersData: WorkOrder[] = [
   {
     id: "WO-1001",
+    orderNumber: "WO-1001",
     complaintId: "COMP-2023-001",
     complaintTitle: "Pothole on Main St",
     category: "Roads",
@@ -92,7 +93,7 @@ export const workOrdersData: WorkOrder[] = [
     status: WorkStatus.IN_PROGRESS,
     deadline: new Date(Date.now() + 86400000 * 2).toISOString(),
     scheduledDate: new Date().toISOString(),
-    lastUpdated: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
     location: {
       address: "123 Main St, Springfield",
       lat: 40.7128,
@@ -102,7 +103,7 @@ export const workOrdersData: WorkOrder[] = [
       beforeImages: ["https://placehold.co/600x400?text=Pothole"],
       afterImages: [],
     },
-    statusHistory: [
+    timeline: [
       {
         status: WorkStatus.PENDING,
         updatedAt: new Date(Date.now() - 86400000).toISOString(),
@@ -119,6 +120,7 @@ export const workOrdersData: WorkOrder[] = [
   },
   {
     id: "WO-1002",
+    orderNumber: "WO-1002",
     complaintId: "COMP-2023-005",
     complaintTitle: "Broken street light",
     category: "Electrical",
@@ -131,7 +133,7 @@ export const workOrdersData: WorkOrder[] = [
     priority: Priority.MEDIUM,
     status: WorkStatus.PENDING,
     deadline: new Date(Date.now() + 86400000 * 5).toISOString(),
-    lastUpdated: new Date(Date.now() - 86400000).toISOString(),
+    updatedAt: new Date(Date.now() - 86400000).toISOString(),
     location: {
       address: "456 Elm St, Springfield",
       lat: 40.7138,
@@ -141,7 +143,7 @@ export const workOrdersData: WorkOrder[] = [
       beforeImages: ["https://placehold.co/600x400?text=Broken+Light"],
       afterImages: [],
     },
-    statusHistory: [
+    timeline: [
       {
         status: WorkStatus.PENDING,
         updatedAt: new Date(Date.now() - 86400000).toISOString(),
@@ -152,6 +154,7 @@ export const workOrdersData: WorkOrder[] = [
   },
   {
     id: "WO-1003",
+    orderNumber: "WO-1003",
     complaintId: "COMP-2023-010",
     complaintTitle: "Water leak near park",
     category: "Water Supply",
@@ -166,7 +169,7 @@ export const workOrdersData: WorkOrder[] = [
     status: WorkStatus.SCHEDULED,
     deadline: new Date(Date.now() + 86400000 * 1).toISOString(),
     scheduledDate: new Date(Date.now() + 3600000).toISOString(),
-    lastUpdated: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
     location: {
       address: "Central Park Entrance, Springfield",
       lat: 40.7812,
@@ -176,7 +179,7 @@ export const workOrdersData: WorkOrder[] = [
       beforeImages: ["https://placehold.co/600x400?text=Water+Leak"],
       afterImages: [],
     },
-    statusHistory: [
+    timeline: [
       {
         status: WorkStatus.PENDING,
         updatedAt: new Date(Date.now() - 86400000 * 2).toISOString(),
@@ -193,6 +196,7 @@ export const workOrdersData: WorkOrder[] = [
   },
   {
     id: "WO-1004",
+    orderNumber: "WO-1004",
     complaintId: "COMP-2023-015",
     complaintTitle: "Garbage pileup",
     category: "Sanitation",
@@ -206,7 +210,7 @@ export const workOrdersData: WorkOrder[] = [
     priority: Priority.LOW,
     status: WorkStatus.COMPLETED,
     deadline: new Date(Date.now() - 86400000 * 2).toISOString(),
-    lastUpdated: new Date(Date.now() - 86400000 * 3).toISOString(),
+    updatedAt: new Date(Date.now() - 86400000 * 3).toISOString(),
     location: {
       address: "789 Pine Rd, Springfield",
       lat: 40.758,
@@ -216,7 +220,7 @@ export const workOrdersData: WorkOrder[] = [
       beforeImages: ["https://placehold.co/600x400?text=Garbage+Pileup"],
       afterImages: ["https://placehold.co/600x400?text=Clean+Street"],
     },
-    statusHistory: [
+    timeline: [
       {
         status: WorkStatus.PENDING,
         updatedAt: new Date(Date.now() - 86400000 * 5).toISOString(),

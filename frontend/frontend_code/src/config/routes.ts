@@ -1,4 +1,4 @@
-﻿// Centralised route path constants. Import ROUTES.X instead of hardcoding strings.
+// Centralised route path constants. Import ROUTES.X instead of hardcoding strings.
 export const ROUTES = {
   // Public
   LANDING:          "/",
@@ -27,8 +27,9 @@ export const ROUTES = {
   VERIFY_WORK_ORDER:   "/work-orders/:id/verify",
   WORK_ORDER_BATCHES:  "/work-orders/batches",
 
-  // Execution Provider
+  // Execution Provider / Vendor
   EXEC_DASHBOARD:      "/dashboard",
+  VENDOR_DASHBOARD:    "/vendor/dashboard",
   WORK_ORDER_DETAIL:   "/work-orders/:id",
   UPLOAD_PROOF:        "/work-orders/:id/proof",
 
@@ -41,4 +42,8 @@ export const ROUTES = {
   REPORT_SCHEDULES:    "/report-schedules",
   SLA_POLICIES:        "/sla-policies",
   ESCALATIONS:         "/escalations",
+  TENDERS:             "/tenders",
+  TENDER_DETAIL:       "/tenders/:id",
+  PROJECTS:            "/projects",
+  PROJECT_DETAIL:      "/projects/:id",
 } as const;

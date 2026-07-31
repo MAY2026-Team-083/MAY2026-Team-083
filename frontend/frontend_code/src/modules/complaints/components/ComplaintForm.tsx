@@ -1,280 +1,438 @@
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createComplaintSchema, type CreateComplaintFormValues } from "../schemas";
+import { ComplaintWizardStepper } from "./ComplaintWizardStepper";
+import { ComplaintCategoryCard, CATEGORY_OPTIONS } from "./ComplaintCategoryCard";
+import { MUNICIPAL_WARDS } from "@/mocks/data/wards.data";
+import { Button } from "@/components/ui/Button";
 
 export interface ComplaintFormProps {
-  /** Optional initial values for editing or pre-filling */
   initialValues?: Partial<CreateComplaintFormValues>;
-  /** Disables the form and shows loading states */
   loading?: boolean;
-  /** Callback fired with valid data on successful submission */
   onSubmit: (values: CreateComplaintFormValues) => void;
-  /** Optional callback fired when the cancel button is clicked */
   onCancel?: () => void;
 }
 
-/**
- * Reusable, purely presentational form component for creating a complaint.
- * Validates against createComplaintSchema using react-hook-form and zod.
- * Does not make API calls directly.
- */
+const WIZARD_STEPS = [
+  { number: 1, label: "Category" },
+  { number: 2, label: "Details" },
+  { number: 3, label: "Location" },
+  { number: 4, label: "Confirm" },
+];
+
 export function ComplaintForm({
   initialValues,
   loading = false,
   onSubmit,
   onCancel,
 }: ComplaintFormProps) {
+  const [currentStep, setCurrentStep] = useState(1);
+
   const {
     register,
     handleSubmit,
+    setValue,
+    watch,
+    trigger,
     formState: { errors },
   } = useForm<CreateComplaintFormValues>({
     resolver: zodResolver(createComplaintSchema),
     defaultValues: {
       title: initialValues?.title ?? "",
       description: initialValues?.description ?? "",
-      categoryId: initialValues?.categoryId ?? undefined,
+      categoryId: initialValues?.categoryId ?? 1,
       location: {
-        latitude: initialValues?.location?.latitude ?? 0,
-        longitude: initialValues?.location?.longitude ?? 0,
+        latitude: initialValues?.location?.latitude ?? 12.9716,
+        longitude: initialValues?.location?.longitude ?? 77.5946,
         address: initialValues?.location?.address ?? "",
-        ward: initialValues?.location?.ward ?? "",
-        district: initialValues?.location?.district ?? "",
+        ward: initialValues?.location?.ward ?? MUNICIPAL_WARDS[0],
+        district: initialValues?.location?.district ?? "Bengaluru Urban",
         landmark: initialValues?.location?.landmark ?? "",
-        isGpsCaptured: initialValues?.location?.isGpsCaptured ?? false,
+        isGpsCaptured: initialValues?.location?.isGpsCaptured ?? true,
       },
     },
   });
 
+  const selectedCategoryId = watch("categoryId");
+  const formValues = watch();
+
+  const selectedCategory = CATEGORY_OPTIONS.find((c) => c.id === selectedCategoryId) ?? CATEGORY_OPTIONS[0];
+
+  const handleNextStep = async () => {
+    if (currentStep === 1) {
+      if (!selectedCategoryId) {
+        setValue("categoryId", 1);
+      }
+      setCurrentStep(2);
+      return;
+    }
+
+    if (currentStep === 2) {
+      const isValid = await trigger(["title", "description"]);
+      if (isValid) {
+        setCurrentStep(3);
+      }
+      return;
+    }
+
+    if (currentStep === 3) {
+      const isValid = await trigger(["location.latitude", "location.longitude"]);
+      if (isValid) {
+        setCurrentStep(4);
+      }
+      return;
+    }
+  };
+
+  const handlePrevStep = () => {
+    if (currentStep > 1) {
+      setCurrentStep(currentStep - 1);
+    } else if (onCancel) {
+      onCancel();
+    }
+  };
+
   return (
-    <form
-      onSubmit={handleSubmit(onSubmit)}
-      className="w-full bg-surface rounded-lg border border-outline-variant p-6 space-y-8"
-      noValidate
-    >
-      {/* ─── Basic Details ─────────────────────────────────────────────────── */}
-      <fieldset className="space-y-4">
-        <legend className="text-title-md font-semibold text-on-surface mb-2">
-          Complaint Details
-        </legend>
-        
-        <div className="flex flex-col gap-1">
-          <label htmlFor="title" className="text-label-md text-on-surface font-medium">
-            Title <span className="text-error">*</span>
-          </label>
-          <input
-            id="title"
-            type="text"
-            disabled={loading}
-            placeholder="Brief summary of the issue"
-            {...register("title")}
-            className="border border-outline-variant rounded-md px-3 py-2 text-body-md bg-surface-container-lowest text-on-surface focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
-            aria-invalid={!!errors.title}
-            aria-describedby={errors.title ? "title-error" : undefined}
-          />
-          {errors.title && (
-            <span id="title-error" className="text-label-sm text-error mt-1" role="alert">
-              {errors.title.message}
-            </span>
-          )}
-        </div>
+    <div className="w-full space-y-6">
+      {/* ── Stepper Bar Header ────────────────────────────────────────── */}
+      <ComplaintWizardStepper
+        currentStep={currentStep}
+        steps={WIZARD_STEPS}
+        onStepClick={(step) => {
+          if (step < currentStep) setCurrentStep(step);
+        }}
+      />
 
-        <div className="flex flex-col gap-1">
-          <label htmlFor="description" className="text-label-md text-on-surface font-medium">
-            Description <span className="text-error">*</span>
-          </label>
-          <textarea
-            id="description"
-            disabled={loading}
-            rows={4}
-            placeholder="Detailed explanation of the complaint"
-            {...register("description")}
-            className="border border-outline-variant rounded-md px-3 py-2 text-body-md bg-surface-container-lowest text-on-surface focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50 resize-y"
-            aria-invalid={!!errors.description}
-            aria-describedby={errors.description ? "description-error" : undefined}
-          />
-          {errors.description && (
-            <span id="description-error" className="text-label-sm text-error mt-1" role="alert">
-              {errors.description.message}
-            </span>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-1 w-full sm:w-1/2">
-          <label htmlFor="categoryId" className="text-label-md text-on-surface font-medium">
-            Category ID
-          </label>
-          <input
-            id="categoryId"
-            type="number"
-            disabled={loading}
-            placeholder="e.g. 1"
-            {...register("categoryId", { valueAsNumber: true })}
-            className="border border-outline-variant rounded-md px-3 py-2 text-body-md bg-surface-container-lowest text-on-surface focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
-            aria-invalid={!!errors.categoryId}
-            aria-describedby={errors.categoryId ? "categoryId-error" : undefined}
-          />
-          {errors.categoryId && (
-            <span id="categoryId-error" className="text-label-sm text-error mt-1" role="alert">
-              {errors.categoryId.message}
-            </span>
-          )}
-        </div>
-      </fieldset>
-
-      {/* ─── Location Details ──────────────────────────────────────────────── */}
-      <fieldset className="space-y-4 border-t border-outline-variant pt-6">
-        <legend className="text-title-md font-semibold text-on-surface mb-2">
-          Location Information
-        </legend>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="flex flex-col gap-1">
-            <label htmlFor="latitude" className="text-label-md text-on-surface font-medium">
-              Latitude <span className="text-error">*</span>
-            </label>
-            <input
-              id="latitude"
-              type="number"
-              step="any"
-              disabled={loading}
-              {...register("location.latitude", { valueAsNumber: true })}
-              className="border border-outline-variant rounded-md px-3 py-2 text-body-md bg-surface-container-lowest text-on-surface focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
-              aria-invalid={!!errors.location?.latitude}
-              aria-describedby={errors.location?.latitude ? "latitude-error" : undefined}
-            />
-            {errors.location?.latitude && (
-              <span id="latitude-error" className="text-label-sm text-error mt-1" role="alert">
-                {errors.location.latitude.message}
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+        {/* ── STEP 1: Category Selection ─────────────────────────────── */}
+        {currentStep === 1 && (
+          <div className="bg-surface rounded-2xl border border-outline-variant/50 shadow-sm p-6 sm:p-8 space-y-6">
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">
+                category
               </span>
-            )}
+              <h3 className="text-title-md font-bold text-on-surface">
+                What type of issue is this?
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {CATEGORY_OPTIONS.map((cat) => (
+                <ComplaintCategoryCard
+                  key={cat.id}
+                  category={cat}
+                  selected={selectedCategoryId === cat.id}
+                  onSelect={(id) => {
+                    setValue("categoryId", id);
+                  }}
+                />
+              ))}
+            </div>
+
+            <div className="pt-4 flex justify-end">
+              <Button
+                type="button"
+                variant="primary"
+                size="lg"
+                onClick={handleNextStep}
+                className="bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-md h-11 px-8 rounded-xl flex items-center justify-center gap-2"
+              >
+                Continue
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  arrow_forward
+                </span>
+              </Button>
+            </div>
           </div>
-
-          <div className="flex flex-col gap-1">
-            <label htmlFor="longitude" className="text-label-md text-on-surface font-medium">
-              Longitude <span className="text-error">*</span>
-            </label>
-            <input
-              id="longitude"
-              type="number"
-              step="any"
-              disabled={loading}
-              {...register("location.longitude", { valueAsNumber: true })}
-              className="border border-outline-variant rounded-md px-3 py-2 text-body-md bg-surface-container-lowest text-on-surface focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
-              aria-invalid={!!errors.location?.longitude}
-              aria-describedby={errors.location?.longitude ? "longitude-error" : undefined}
-            />
-            {errors.location?.longitude && (
-              <span id="longitude-error" className="text-label-sm text-error mt-1" role="alert">
-                {errors.location.longitude.message}
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <label htmlFor="address" className="text-label-md text-on-surface font-medium">
-            Address
-          </label>
-          <input
-            id="address"
-            type="text"
-            disabled={loading}
-            placeholder="Full street address"
-            {...register("location.address")}
-            className="border border-outline-variant rounded-md px-3 py-2 text-body-md bg-surface-container-lowest text-on-surface focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
-            aria-invalid={!!errors.location?.address}
-            aria-describedby={errors.location?.address ? "address-error" : undefined}
-          />
-          {errors.location?.address && (
-            <span id="address-error" className="text-label-sm text-error mt-1" role="alert">
-              {errors.location.address.message}
-            </span>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="flex flex-col gap-1">
-            <label htmlFor="ward" className="text-label-md text-on-surface font-medium">
-              Ward
-            </label>
-            <input
-              id="ward"
-              type="text"
-              disabled={loading}
-              {...register("location.ward")}
-              className="border border-outline-variant rounded-md px-3 py-2 text-body-md bg-surface-container-lowest text-on-surface focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <label htmlFor="district" className="text-label-md text-on-surface font-medium">
-              District
-            </label>
-            <input
-              id="district"
-              type="text"
-              disabled={loading}
-              {...register("location.district")}
-              className="border border-outline-variant rounded-md px-3 py-2 text-body-md bg-surface-container-lowest text-on-surface focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <label htmlFor="landmark" className="text-label-md text-on-surface font-medium">
-              Landmark
-            </label>
-            <input
-              id="landmark"
-              type="text"
-              disabled={loading}
-              {...register("location.landmark")}
-              className="border border-outline-variant rounded-md px-3 py-2 text-body-md bg-surface-container-lowest text-on-surface focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 mt-4">
-          <input
-            id="isGpsCaptured"
-            type="checkbox"
-            disabled={loading}
-            {...register("location.isGpsCaptured")}
-            className="w-4 h-4 text-primary bg-surface-container-lowest border-outline-variant rounded focus:ring-primary focus:ring-2 disabled:opacity-50"
-          />
-          <label htmlFor="isGpsCaptured" className="text-body-md text-on-surface">
-            Location was automatically captured via GPS
-          </label>
-        </div>
-      </fieldset>
-
-      {/* ─── Actions ───────────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row justify-end gap-3 pt-6 border-t border-outline-variant">
-        {onCancel && (
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={loading}
-            className="px-6 py-2 rounded-md border border-outline font-medium text-label-md text-on-surface hover:bg-surface-container-low transition-colors focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
-          >
-            Cancel
-          </button>
         )}
-        <button
-          type="submit"
-          disabled={loading}
-          className="px-6 py-2 rounded-md bg-primary font-medium text-label-md text-on-primary hover:bg-primary/90 transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-50 flex items-center justify-center min-w-[120px]"
-        >
-          {loading ? (
-            <span
-              className="block w-5 h-5 border-2 border-on-primary border-t-transparent rounded-full animate-spin"
-              aria-hidden="true"
-            ></span>
-          ) : (
-            "Submit Complaint"
-          )}
-        </button>
-      </div>
-    </form>
+
+        {/* ── STEP 2: Complaint Details ──────────────────────────────── */}
+        {currentStep === 2 && (
+          <div className="bg-surface rounded-2xl border border-outline-variant/50 shadow-sm p-6 sm:p-8 space-y-6">
+            <div className="flex items-center justify-between pb-4 border-b border-outline-variant/30">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">
+                  description
+                </span>
+                <h3 className="text-title-md font-bold text-on-surface">
+                  Describe the Issue
+                </h3>
+              </div>
+              <span className="text-label-sm font-semibold text-primary bg-blue-50 px-3 py-1 rounded-full">
+                Selected: {selectedCategory.title}
+              </span>
+            </div>
+
+            <div className="space-y-4">
+              {/* Title */}
+              <div>
+                <label htmlFor="title" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+                  Complaint Title <span className="text-error">*</span>
+                </label>
+                <input
+                  id="title"
+                  type="text"
+                  disabled={loading}
+                  placeholder="e.g. Large pothole near Landmark Mall entrance"
+                  {...register("title")}
+                  className="w-full px-3.5 h-11 text-body-md bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
+                />
+                {errors.title?.message && (
+                  <p className="text-[11px] text-error mt-1">{errors.title.message}</p>
+                )}
+              </div>
+
+              {/* Description */}
+              <div>
+                <label htmlFor="description" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+                  Detailed Description <span className="text-error">*</span>
+                </label>
+                <textarea
+                  id="description"
+                  disabled={loading}
+                  rows={4}
+                  placeholder="Provide details about the hazard, how long it has been present, and any specific landmarks nearby..."
+                  {...register("description")}
+                  className="w-full p-3.5 text-body-md bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50 resize-y"
+                />
+                {errors.description?.message && (
+                  <p className="text-[11px] text-error mt-1">{errors.description.message}</p>
+                )}
+              </div>
+
+              {/* Media Attachments Placeholder */}
+              <div>
+                <label className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+                  Photos &amp; Evidence (Optional)
+                </label>
+                <div className="border-2 border-dashed border-outline-variant/80 rounded-xl p-6 text-center hover:border-primary/60 transition-colors bg-surface-container-lowest cursor-pointer">
+                  <span className="material-symbols-outlined text-[32px] text-primary mb-1" aria-hidden="true">
+                    add_a_photo
+                  </span>
+                  <p className="text-body-sm font-semibold text-on-surface">Click to upload photos or drag and drop</p>
+                  <p className="text-[11px] text-on-surface-variant/70 mt-0.5">JPG, PNG or MP4 up to 10MB</p>
+                  {/* TODO: Connect image gallery backend upload service. */}
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-4 flex items-center justify-between">
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                onClick={handlePrevStep}
+                className="h-11 px-6 rounded-xl"
+              >
+                Back
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="lg"
+                onClick={handleNextStep}
+                className="bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-md h-11 px-8 rounded-xl flex items-center justify-center gap-2"
+              >
+                Continue
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  arrow_forward
+                </span>
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* ── STEP 3: Location Details ───────────────────────────────── */}
+        {currentStep === 3 && (
+          <div className="bg-surface rounded-2xl border border-outline-variant/50 shadow-sm p-6 sm:p-8 space-y-6">
+            <div className="flex items-center gap-2 pb-4 border-b border-outline-variant/30">
+              <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">
+                location_on
+              </span>
+              <h3 className="text-title-md font-bold text-on-surface">
+                Incident Location
+              </h3>
+            </div>
+
+            <div className="space-y-4">
+              {/* Ward */}
+              <div>
+                <label htmlFor="ward" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+                  Municipal Ward
+                </label>
+                <select
+                  id="ward"
+                  disabled={loading}
+                  {...register("location.ward")}
+                  className="w-full px-3.5 h-11 text-body-md bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
+                >
+                  {MUNICIPAL_WARDS.map((w) => (
+                    <option key={w} value={w}>
+                      {w}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Address */}
+              <div>
+                <label htmlFor="address" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+                  Street Address
+                </label>
+                <input
+                  id="address"
+                  type="text"
+                  disabled={loading}
+                  placeholder="e.g. Main Road, Sector 4, Koramangala"
+                  {...register("location.address")}
+                  className="w-full px-3.5 h-11 text-body-md bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
+                />
+              </div>
+
+              {/* Landmark */}
+              <div>
+                <label htmlFor="landmark" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+                  Landmark / Nearby Feature
+                </label>
+                <input
+                  id="landmark"
+                  type="text"
+                  disabled={loading}
+                  placeholder="e.g. Opposite Central Bus Stop"
+                  {...register("location.landmark")}
+                  className="w-full px-3.5 h-11 text-body-md bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
+                />
+              </div>
+
+              {/* GIS Map Placeholder */}
+              <div className="relative rounded-xl border border-outline-variant/60 bg-slate-100 p-6 text-center overflow-hidden min-h-[160px] flex flex-col items-center justify-center space-y-2">
+                <span className="material-symbols-outlined text-[36px] text-blue-600" aria-hidden="true">
+                  map
+                </span>
+                <p className="text-body-sm font-bold text-on-surface">Interactive GIS Map Preview</p>
+                <p className="text-[11px] text-on-surface-variant/70">
+                  Lat: {formValues.location?.latitude?.toFixed(4)}, Long: {formValues.location?.longitude?.toFixed(4)}
+                </p>
+                {/* TODO: Integrate interactive GIS map. */}
+              </div>
+
+              {/* GPS Checkbox */}
+              <div className="flex items-center gap-2 pt-2">
+                <input
+                  id="isGpsCaptured"
+                  type="checkbox"
+                  disabled={loading}
+                  {...register("location.isGpsCaptured")}
+                  className="w-4 h-4 text-primary rounded border-outline-variant focus:ring-primary cursor-pointer"
+                />
+                <label htmlFor="isGpsCaptured" className="text-body-sm text-on-surface-variant cursor-pointer select-none">
+                  Location auto-verified via GPS coordinates
+                </label>
+              </div>
+            </div>
+
+            <div className="pt-4 flex items-center justify-between">
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                onClick={handlePrevStep}
+                className="h-11 px-6 rounded-xl"
+              >
+                Back
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="lg"
+                onClick={handleNextStep}
+                className="bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-md h-11 px-8 rounded-xl flex items-center justify-center gap-2"
+              >
+                Review Summary
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  arrow_forward
+                </span>
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* ── STEP 4: Summary & Submit ───────────────────────────────── */}
+        {currentStep === 4 && (
+          <div className="bg-surface rounded-2xl border border-outline-variant/50 shadow-sm p-6 sm:p-8 space-y-6">
+            <div className="flex items-center gap-2 pb-4 border-b border-outline-variant/30">
+              <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">
+                fact_check
+              </span>
+              <h3 className="text-title-md font-bold text-on-surface">
+                Confirm &amp; Submit Grievance
+              </h3>
+            </div>
+
+            <div className="space-y-4 bg-surface-container-low p-5 rounded-xl border border-outline-variant/40 divide-y divide-outline-variant/30">
+              <div>
+                <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">
+                  Category
+                </p>
+                <p className="text-body-md font-bold text-on-surface mt-0.5">
+                  {selectedCategory.title}
+                </p>
+              </div>
+
+              <div className="pt-3">
+                <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">
+                  Title
+                </p>
+                <p className="text-body-md font-semibold text-on-surface mt-0.5">
+                  {formValues.title || "No title provided"}
+                </p>
+              </div>
+
+              <div className="pt-3">
+                <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">
+                  Description
+                </p>
+                <p className="text-body-sm text-on-surface-variant mt-0.5 leading-relaxed">
+                  {formValues.description || "No description provided"}
+                </p>
+              </div>
+
+              <div className="pt-3">
+                <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">
+                  Location &amp; Ward
+                </p>
+                <p className="text-body-sm text-on-surface mt-0.5">
+                  {formValues.location?.address || "Address specified"}, {formValues.location?.ward}
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-4 flex items-center justify-between">
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                onClick={handlePrevStep}
+                disabled={loading}
+                className="h-11 px-6 rounded-xl"
+              >
+                Back
+              </Button>
+
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                isLoading={loading}
+                className="bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md h-11 px-8 rounded-xl flex items-center justify-center gap-2"
+              >
+                {loading ? "Submitting..." : "Submit Complaint"}
+              </Button>
+            </div>
+          </div>
+        )}
+      </form>
+    </div>
   );
 }

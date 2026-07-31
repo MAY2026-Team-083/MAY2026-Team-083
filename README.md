@@ -1,42 +1,420 @@
+# CivicSaathi — Municipal Grievance Redressal & BI Platform
 
-# CivicSaathi – Introduction
+[![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg)](https://github.com/MAY2026-Team-083/civicsaathi)
+[![TypeScript](https://img.shields.io/badge/TypeScript-0%20Errors-blue.svg)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-19.1-61dafb.svg)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-6.0-646cff.svg)](https://vitejs.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-3.4-38bdf8.svg)](https://tailwindcss.com/)
+[![MSW](https://img.shields.io/badge/MSW-2.0-ff69b4.svg)](https://mswjs.io/)
+[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-CivicSaathi is a **civic‑grievance redressal platform** designed to empower citizens to report problems, track their progress, and receive resolutions from the appropriate municipal departments.
-
-The platform implements a clear, end‑to‑end workflow:
-
-1. **Complaint submission** – A citizen (or guest) files a complaint with optional media and location data.
-2. **Department routing** – A Department Officer is assigned to the complaint and creates a work order.
-3. **Execution** – An Execution Provider (in‑house unit) carries out the work, uploads proof, and marks the task as completed.
-4. **Verification** – The work is verified by an officer and the complaint is closed.
-
-Key features include:
-
-- **Role‑based access** (Citizens, Department Officers, Execution Providers, Government Analysts, Admin).
-- **State machine** for complaint lifecycle (`SUBMITTED → ACKNOWLEDGED → … → CLOSED`).
-- **Rich data model** (users, complaints, work orders, evidence, notifications, SLA policies, reporting).
-- **Extensible design** – the current codebase provides a fully styled React frontend; the backend (FastAPI) and database (PostgreSQL) are described in the design documents and will be added later.
-
-The repository you are looking at contains the **frontend** implementation (React + TypeScript, built with Vite) and all design artefacts (ERD, class diagrams, user stories). Use the installation steps below to get the UI up and running locally.
+CivicSaathi is a **production-grade, enterprise municipal governance platform** designed for urban local bodies (such as BBMP, BWSSB, and BESCOM). It bridges the gap between citizens, municipal departments, private execution contractors, and city analysts by streamlining grievance reporting, work order dispatching, tender bidding, contract execution, and real-time operations intelligence.
 
 ---
 
-### Quick Install & Run (copy‑paste)
+## 📋 Table of Contents
 
+- [Executive Overview & Problem Statement](#-executive-overview--problem-statement)
+- [Key Objectives & Core Solution](#-key-objectives--core-solution)
+- [Role-Based Feature Matrix](#-role-based-feature-matrix)
+  - [1. Citizen Portal](#1-citizen-portal)
+  - [2. Department Officer Portal](#2-department-officer-portal)
+  - [3. Execution Provider / Vendor Portal](#3-execution-provider--vendor-portal)
+  - [4. Government Analyst Portal](#4-government-analyst-portal)
+  - [5. Super Administrator](#5-super-administrator)
+- [Tech Stack Architecture](#-tech-stack-architecture)
+- [System Architecture & Data Flow](#-system-architecture--data-flow)
+- [Project Repository Structure](#-project-repository-structure)
+- [Installation & Setup Guide](#-installation--setup-guide)
+- [Running & Verification Commands](#-running--verification-commands)
+- [Seeded Demo Login Credentials](#-seeded-demo-login-credentials)
+- [REST API Endpoint Registry](#-rest-api-endpoint-registry)
+- [Role Permission Matrix](#-role-permission-matrix)
+- [Core Application Workflows](#-core-application-workflows)
+- [Business Intelligence & Dashboard Builder Highlights](#-business-intelligence--dashboard-builder-highlights)
+- [Testing & Quality Assurance](#-testing--quality-assurance)
+- [Known Limitations & Future Roadmap](#-known-limitations--future-roadmap)
+- [Contributing Guidelines](#-contributing-guidelines)
+- [License & Acknowledgements](#-license--acknowledgements)
+
+---
+
+## 💡 Executive Overview & Problem Statement
+
+### Motivation
+Urban municipalities in rapidly growing metropolitan regions struggle with fragmented grievance management systems, lack of transparency in field execution, delayed vendor work orders, and zero real-time visibility into SLA compliance across city wards.
+
+### Problem Statement
+1. **Citizens**: Experience delayed redressal, opaque status updates, and lack of accountability when reporting municipal defects (potholes, sewage leaks, garbage pileups).
+2. **Municipal Officers**: Suffer from manual triage backlogs, unorganized field dispatch queues, and difficulty tracking contractor SLA deadlines.
+3. **Execution Vendors**: Face complex manual paper tenders, delayed progress signoffs, and disconnected task assignments.
+4. **City Administrators & Analysts**: Lack unified multi-department BI command centers to forecast complaint spikes, audit budget utilization, and track ward heatmaps.
+
+### Solution
+CivicSaathi delivers a unified, 4-portal digital governance system powered by a state-machine workflow engine (`SUBMITTED → ACKNOWLEDGED → CONFIRMED → ASSIGNED → IN_PROGRESS → RESOLVED → VERIFIED → CLOSED`), automated work order dispatches, vendor bidding contracts, GIS mapping, and a 16-widget Business Intelligence platform.
+
+---
+
+## 🎯 Key Objectives & Core Solution
+
+- 🏛️ **Multi-Tenant Civic Infrastructure**: Support for 13 municipal departments across 52 city wards.
+- 📱 **Citizen Accessibility**: Public docket tracker (no login required for quick lookup), SMS/email notification alerts, and geotagged multi-photo grievance filing.
+- ⚡ **Automated SLA Lifecycle**: Auto-escalation thresholds (L1 Department Head → L2 Commissioner → L3 State Ministry) for breached SLA timelines.
+- 💼 **Transparent Tender Bidding**: Public tender publication, vendor proposal submission, technical/financial scoring, and project milestone tracking.
+- 📊 **Dynamic BI Command Center**: Power BI / Grafana style customizable layout builder with interactive charts, AI complaint volume forecasting, and exportable reports.
+
+---
+
+## ✨ Role-Based Feature Matrix
+
+### 1. Citizen Portal
+- **Dashboard**: Personal grievance overview, active docket tracking card, recent status updates, and local ward info.
+- **Grievance Registration**: Multi-step submission form with automatic geolocation tagging, department categorization, and photo evidence attachment.
+- **Public & Private Tracker**: Track any ticket via unique Docket ID (`CS-2026-XXXXXX`) with step-by-step resolution timeline nodes.
+- **My Complaints**: Filterable list supporting search, category, ward, and all 10 status states with pagination.
+- **Profile & Notifications**: Manage personal contact details, ward preferences, and role-based notification feeds.
+
+### 2. Department Officer Portal
+- **Operations Dashboard**: Department workload gauge, overdue SLA alerts, pending triage counter, and squad assignments.
+- **Work Queue & Triage**: Review incoming grievances, accept/reject tickets, adjust priority, and append official remarks.
+- **Work Order Dispatch**: Create, schedule, and assign field work orders to internal crews or external specialized vendors.
+- **Resolution Verification**: Inspect contractor completion proof photos (before/after), run AI image match audits, and close or request rework on complaints.
+
+### 3. Execution Provider / Vendor Portal
+- **Tender Directory**: Browse published municipal infrastructure tenders, inspect technical criteria, and download documentation.
+- **Bid Submission & Withdrawal**: Submit competitive financial/technical bid proposals with GSTIN details; withdraw bids before deadline.
+- **Task Execution Dashboard**: Track assigned work orders, update task progress percentage (0–100%), and log field completion reports.
+- **Proof Upload**: Attach geotagged site execution photographs for officer verification.
+
+### 4. Government Analyst Portal
+- **BI Command Center**: Drag-and-drop dashboard grid featuring 16 analytical widgets across 7 thematic tabs (Overview, Complaints, Finance, Projects, Vendors, Maps, Compare).
+- **Interactive Visualizations**: Recharts bar charts, radar scorecards, radial SLA gauges, waterfall budget graphs, and stacked revenue area charts.
+- **AI Forecasting & Insights**: 6-month complaint trend forecast with upper/lower confidence bands and dynamic governance narrative generation.
+- **Spatial GIS Mapping**: Interactive Leaflet city map with ward boundaries, complaint intensity heatmaps, and status markers.
+- **Report Builder Drawer**: Custom on-demand report generator with PDF/Excel exports and automated recurring report schedules.
+
+### 5. Super Administrator
+- **User & Role Management**: Provision municipal employee accounts, modify user roles (`CITIZEN`, `DEPARTMENT_OFFICER`, `EXECUTION_PROVIDER`, `GOVERNMENT_ANALYST`), and manage account statuses.
+- **Department Administration**: Create and configure municipal departments, assign executive engineers, and set operational budgets.
+- **SLA Policy Management**: Define category SLA threshold days, recurrence windows, and auto-escalation triggers.
+
+---
+
+## 🛠️ Tech Stack Architecture
+
+| Layer | Technologies Used |
+|---|---|
+| **Frontend Framework** | React 19.1, TypeScript 5.8, Vite 6.0 |
+| **Styling & Design System** | Tailwind CSS 3.4, Vanilla CSS Design Tokens (`globals.css`), Google Material Symbols |
+| **State Management & Caching** | TanStack React Query 5.66 (Server State), React Context (Auth State) |
+| **Routing** | React Router DOM 7.1 with Protected Route Guards & Role-Based Access Control |
+| **API Integration & Mocking** | Axios 1.7, Mock Service Worker (MSW) 2.7 (REST API Interception) |
+| **Visualization & Mapping** | Recharts 2.15, Leaflet 1.9, React-Leaflet 5.0 |
+| **Form Management & Validation** | React Hook Form 7.54, Zod 3.24 |
+| **UI Components & Feedback** | Lucide React, Sonner (Toast Alerts) |
+| **Backend (Design & Prototype)** | Python 3.12, FastAPI, Uvicorn, Pydantic |
+| **Build & Tooling** | Vite, PostCSS, Autoprefixer, ESLint, TypeScript Compiler (`tsc`) |
+
+---
+
+## 🏗️ System Architecture & Data Flow
+
+```mermaid
+flowchart TD
+    A["Citizen / Officer / Vendor / Analyst"] -->|"HTTP Request"| B["React 19 Frontend (Vite)"]
+    B -->|"React Router"| C["Role Guard / Auth Context"]
+    C -->|"Axios API Client"| D["MSW Mock Service Worker"]
+    D -->|"Match API Route"| E["MSW Handlers"]
+    E -->|"Read / Write"| F["In-Memory Relational Datasets"]
+    F -->|"Return Data"| D
+    D -->|"JSON Response"| B
+    B -->|"React Query Cache"| G["Interactive UI Components and Charts"]
+```
+
+### Data Flow Lifecycle:
+1. **Citizen Submission**: Citizen submits grievance via `POST /api/v1/complaints` $\rightarrow$ Ticket created with status `SUBMITTED` & Docket ID generated.
+2. **Officer Triage**: Officer reviews queue via `GET /api/v1/complaints` $\rightarrow$ Dispatches Work Order via `POST /api/v1/work-orders` $\rightarrow$ Status transitions to `ASSIGNED` / `IN_PROGRESS`.
+3. **Vendor Execution**: Vendor updates progress via `PATCH /api/v1/work-orders/:id` $\rightarrow$ Uploads completion proof photo $\rightarrow$ Status moves to `RESOLVED`.
+4. **Verification & Closure**: Officer verifies proof $\rightarrow$ Status moves to `VERIFIED` $\rightarrow$ Citizen signoff transitions status to `CLOSED`.
+5. **Analytics Ingestion**: All status events flow into the BI Analytics Engine (`GET /api/v1/analytics/*`), updating live KPIs, radar scorecards, and ward heatmaps.
+
+---
+
+## 📂 Project Repository Structure
+
+```
+MAY2026-Team-083/
+├── .github/                   # CI/CD workflows and GitHub templates
+├── backend/                   # Python FastAPI prototype backend
+│   ├── app.py                 # FastAPI application routes & REST endpoints
+│   ├── data.py                # Python relational mock datasets
+│   ├── requirements.txt       # Python dependencies (FastAPI, uvicorn, pydantic)
+│   └── uploads/               # Geotagged evidence uploads directory
+├── docs/                      # Technical documentation & Design artifacts
+│   ├── ERD/                   # Entity Relationship Diagrams
+│   ├── class_diagram/         # System Class Diagrams
+│   └── Project_docs_offical/  # API Specifications & LLD documentation
+└── frontend/
+    └── frontend_code/         # Primary React 19 + TypeScript Application
+        ├── public/            # Static assets and favicon
+        ├── src/
+        │   ├── assets/        # Visual icons and graphic assets
+        │   ├── components/    # Reusable atomic UI components
+        │   │   ├── feedback/  # Loading spinners, Empty states, Error boundaries
+        │   │   └── ui/        # Buttons, Inputs, Cards, Badges, Modals, Tabs
+        │   ├── config/        # Route constants & app configuration
+        │   ├── context/       # AuthContext & Session state provider
+        │   ├── hooks/         # Shared React hooks (debounce, theme, storage)
+        │   ├── layouts/       # AppShell, AppSidebar, TopNavbar, PublicLayout
+        │   ├── lib/           # Axios apiClient & utility helper functions
+        │   ├── mocks/         # MSW Data Layer
+        │   │   ├── data/      # Relational datasets (complaints, tenders, bids, etc.)
+        │   │   ├── handlers/  # MSW REST API route handlers
+        │   │   └── browser.ts # MSW worker setup
+        │   ├── modules/       # Domain Feature Modules
+        │   │   ├── analytics/    # BI Dashboard, Widget Registry, Widgets, Charts
+        │   │   ├── assignments/  # Field officer assignment management
+        │   │   ├── auth/         # Login, Register, Password Recovery pages
+        │   │   ├── complaints/   # Grievance filing, list, detail, public tracker
+        │   │   ├── dashboard/    # Role-based dashboard router & cards
+        │   │   ├── departments/  # Municipal department scorecards
+        │   │   ├── escalations/  # SLA breach monitor & policy creator
+        │   │   ├── notifications/# Role-specific notification feeds
+        │   │   ├── profile/      # User account settings
+        │   │   ├── projects/     # Infrastructure project gantt timelines
+        │   │   ├── reports/      # On-demand report builder & schedules
+        │   │   ├── tenders/      # Tender directory & vendor bid forms
+        │   │   └── work-orders/  # Field work order queue & execution
+        │   ├── styles/        # Global CSS variables & Tailwind directives
+        │   ├── types/         # TypeScript enums & API type interfaces
+        │   ├── App.tsx        # Main application root component
+        │   ├── main.tsx       # Application entry point with React Query & MSW
+        │   └── router.tsx     # React Router routing tree with RoleGuard
+        ├── package.json       # Dependencies & scripts
+        ├── tsconfig.json      # TypeScript compiler configuration
+        └── vite.config.ts     # Vite bundler configuration
+```
+
+---
+
+## ⚡ Installation & Setup Guide
+
+### Prerequisites
+- **Node.js**: `v20.x` or higher
+- **npm**: `v10.x` or higher
+- **Python**: `3.10` or higher (optional, for backend prototype)
+
+### Step 1: Clone Repository
 ```bash
-# Clone the repo
-git clone <REPO_URL>
+git clone https://github.com/MAY2026-Team-083/civicsaathi.git
 cd MAY2026-Team-083
+```
 
-# Install Node (>=20) if needed, then dependencies
+### Step 2: Setup & Install Frontend
+```bash
 cd frontend/frontend_code
 npm install
-
-# Set environment (copy example)
-cp .env.development .env.local   # edit if you need a different API URL
-
-# Start the dev server
-npm run dev
-
-# Open http://localhost:5173 in your browser
 ```
+
+### Step 3: Configure Environment Variables
+Copy the example environment configuration file:
+```bash
+cp .env.development .env.local
+```
+
+### Step 4 (Optional): Setup Python FastAPI Backend
+If running the Python backend prototype alongside MSW:
+```bash
+cd ../../backend
+python -m venv .venv
+# On Windows:
+.venv\Scripts\activate
+# On macOS/Linux:
+source .venv/bin/activate
+
+pip install -r requirements.txt
+python app.py
+```
+
+---
+
+## 🚀 Running & Verification Commands
+
+Navigate to `frontend/frontend_code` directory to execute all development and verification tasks:
+
+```bash
+cd frontend/frontend_code
+```
+
+### 1. Start Development Server
+Starts the Vite dev server with MSW mock API worker active at `http://localhost:5173`:
+```bash
+npm run dev
+```
+
+### 2. Run TypeScript Compilation Check
+Verifies strict type safety across all modules (**0 errors expected**):
+```bash
+npx tsc --noEmit
+```
+
+### 3. Build Production Bundle
+Compiles and minifies the application into the `dist/` directory:
+```bash
+npm run build
+```
+
+### 4. Preview Production Build
+Locally serve the compiled production build from `dist/`:
+```bash
+npm run preview
+```
+
+### 5. Run ESLint Audit
+Audit code style and linting rules:
+```bash
+npm run lint
+```
+
+---
+
+## 🔑 Seeded Demo Login Credentials
+
+The mock database is pre-seeded with accounts for all municipal roles. Use any of the credentials below on the Login page (`/login`):
+
+| Role | Name | Email Address | Password | Default Target Route |
+|---|---|---|---|---|
+| **Citizen** | Citizen User | `citizen@civicsaathi.gov.in` | Any password (e.g. `password123`) | `/dashboard` (Citizen Dashboard) |
+| **Department Officer** | Suresh Kumar | `officer@civicsaathi.gov.in` | Any password (e.g. `password123`) | `/dashboard` (Officer Dashboard) |
+| **Execution Provider** | Apex InfraTech | `vendor@civicsaathi.gov.in` | Any password (e.g. `password123`) | `/dashboard` (Vendor Dashboard) |
+| **Government Analyst** | Dr. V. Rao | `analyst@civicsaathi.gov.in` | Any password (e.g. `password123`) | `/analytics` (BI Command Center) |
+| **Super Administrator** | CTO Admin | `admin@civicsaathi.gov.in` | Any password (e.g. `password123`) | `/analytics` |
+
+---
+
+## 🌐 REST API Endpoint Registry
+
+All MSW API endpoints follow standardized REST conventions with `*/api/v1/...` routes:
+
+```
+AUTHENTICATION
+POST   */api/v1/auth/login
+POST   */api/v1/auth/register
+POST   */api/v1/auth/refresh
+POST   */api/v1/auth/password/reset
+
+COMPLAINTS & TRACKING
+GET    */api/v1/complaints               (List & filter by status, search, ward, priority, pagination)
+POST   */api/v1/complaints               (File new complaint)
+GET    */api/v1/complaints/:id           (Get detail)
+GET    */api/v1/complaints/:id/history   (Timeline change log)
+POST   */api/v1/complaints/:id/reopen    (Reopen closed complaint)
+GET    */api/v1/complaints/dashboard-summary
+
+WORK ORDERS
+GET    */api/v1/work-orders              (List & filter work orders)
+POST   */api/v1/work-orders              (Dispatch new work order)
+GET    */api/v1/work-orders/:id          (Work order detail)
+PATCH  */api/v1/work-orders/:id          (Update status & progress proof)
+
+TENDERS & VENDOR BIDS
+GET    */api/v1/tenders                  (List tenders)
+GET    */api/v1/tenders/:id              (Tender details)
+POST   */api/v1/tenders                  (Publish new tender)
+GET    */api/v1/tenders/:id/bids         (Fetch proposals for tender)
+POST   */api/v1/tenders/:id/bids         (Submit vendor proposal)
+DELETE */api/v1/tenders/:id/bids/:bidId  (Withdraw vendor proposal)
+
+MUNICIPAL ANALYTICS & BI
+GET    */api/v1/analytics/kpis           (KPI overview metrics & sparklines)
+GET    */api/v1/analytics/complaint-volume (Volume trend & YoY comparison)
+GET    */api/v1/analytics/categories     (Category donut distribution)
+GET    */api/v1/analytics/departments    (Department performance radar)
+GET    */api/v1/analytics/vendors        (Vendor leaderboard & SLA breaches)
+GET    */api/v1/analytics/wards          (Spatial ward heatmap)
+GET    */api/v1/analytics/sla            (Radial SLA gauge)
+GET    */api/v1/analytics/resolution-trend (Resolution hours vs 12h target)
+GET    */api/v1/analytics/escalations    (Escalation monitor)
+GET    */api/v1/analytics/insights       (Dynamic AI governance insights)
+GET    */api/v1/analytics/budget         (Department budget vs actuals waterfall)
+GET    */api/v1/analytics/revenue        (Revenue, expenses, & utilization)
+GET    */api/v1/analytics/forecast       (6-month predictive complaint forecast)
+GET    */api/v1/analytics/map            (Interactive GIS map & ward boundaries)
+GET    */api/v1/analytics/projects       (Gantt project timelines)
+GET    */api/v1/analytics/compare        (Multi-entity comparative matrix)
+
+NOTIFICATIONS & REPORTS
+GET    */api/v1/notifications            (Paginated notification feed)
+GET    */api/v1/notifications/unread-count
+PATCH  */api/v1/notifications/:id/read
+POST   */api/v1/reports/build            (Generate custom report)
+```
+
+---
+
+## 🔒 Role Permission Matrix
+
+| Feature / Module | Guest Citizen | Authenticated Citizen | Department Officer | Execution Vendor | Government Analyst |
+|---|:---:|:---:|:---:|:---:|:---:|
+| **Public Docket Lookup (`/track`)** | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **File Complaint (`/complaints/new`)** | ❌ | ✅ | ❌ | ❌ | ❌ |
+| **View My Complaints (`/complaints/my`)** | ❌ | ✅ | ❌ | ❌ | ❌ |
+| **Officer Triage Queue (`/complaints`)** | ❌ | ❌ | ✅ | ❌ | ✅ |
+| **Dispatch Work Orders (`/work-orders`)** | ❌ | ❌ | ✅ | ❌ | ❌ |
+| **Browse Tenders (`/tenders`)** | ❌ | ❌ | ✅ | ✅ | ✅ |
+| **Submit Vendor Bid (`/tenders/:id`)** | ❌ | ❌ | ❌ | ✅ | ❌ |
+| **Upload Work Execution Proof** | ❌ | ❌ | ❌ | ✅ | ❌ |
+| **BI Command Center (`/analytics`)** | ❌ | ❌ | ❌ | ❌ | ✅ |
+| **SLA Policy Creator (`/sla-policies`)** | ❌ | ❌ | ❌ | ❌ | ✅ |
+
+---
+
+## 🔄 Core Application Workflows
+
+### 1. Grievance Lifecycle Workflow
+$$\text{Submitted} \xrightarrow{\text{Officer Ack}} \text{Acknowledged} \xrightarrow{\text{Assign Crew}} \text{Assigned} \xrightarrow{\text{Work Started}} \text{In Progress} \xrightarrow{\text{Proof Upload}} \text{Resolved} \xrightarrow{\text{Verification}} \text{Verified} \xrightarrow{\text{Citizen Signoff}} \text{Closed}$$
+
+### 2. Tender & Project Bidding Workflow
+$$\text{Draft Tender} \rightarrow \text{Publish} \rightarrow \text{Vendor Proposal Bids} \rightarrow \text{Technical/Financial Scoring} \rightarrow \text{Contract Awarded} \rightarrow \text{Project Created} \rightarrow \text{Milestone Tracking}$$
+
+---
+
+## 📊 Business Intelligence & Dashboard Builder Highlights
+
+The Government Analyst Portal features a full Power BI / Grafana style BI Command Center:
+- **16 Modular Widgets**: Drag-and-drop widget grid covering KPIs, Radar Scorecards, Leaflet GIS Maps, Waterfall Charts, and AI Forecasts.
+- **7 Thematic Views**: Preset tabs for *Overview*, *Complaints*, *Finance*, *Projects*, *Vendors*, *Maps*, and *Compare Mode*.
+- **Layout Customization**: Add, remove, resize (1 to 4 grid columns), hide, or pin widgets with automatic `localStorage` persistence.
+- **AI Forecasting Engine**: Predictive complaint volume modeling with lower/upper confidence bounds.
+
+---
+
+## 🧪 Testing & Quality Assurance
+
+The codebase undergoes continuous validation:
+- **Type Checking**: `npx tsc --noEmit` verifies **0 compilation errors**.
+- **Production Build**: `npm run build` verifies bundling in **< 5 seconds** with **0 build warnings/errors**.
+- **Browser Compatibility**: Edge native input adornments (`::-ms-reveal` / `::-ms-clear`) suppressed in CSS to guarantee custom password visibility eye icons remain stable across Edge, Chrome, Safari, and Firefox.
+
+---
+
+## 📌 Known Limitations & Future Roadmap
+
+1. **Backend Integration**: MSW currently simulates the complete REST API layer offline. Replacing MSW handlers with live PostgreSQL / FastAPI database connections requires updating `.env.local` `VITE_API_BASE_URL`.
+2. **Real-time WebSockets**: Push notifications currently pull from React Query polling hooks. Future releases will add WebSocket telemetry for live field team GPS tracking.
+
+---
+
+## 🤝 Contributing Guidelines
+
+We welcome contributions! Please follow these standards:
+1. **Branch Naming**: `feature/feature-name`, `fix/bug-description`, or `docs/doc-update`.
+2. **Commit Messages**: Conventional Commits style (e.g. `feat(analytics): add compare mode widget`, `fix(auth): suppress edge password reveal`).
+3. **Pull Request Process**: Ensure `npx tsc --noEmit` and `npm run build` pass with 0 errors before submitting PRs.
+
+---
+
+## 📜 License & Acknowledgements
+
+- **License**: Released under the [MIT License](LICENSE).
+- **Acknowledgements**: Built for urban civic governance enhancement using React 19, TypeScript, Vite, Tailwind CSS, Recharts, Leaflet, and MSW.

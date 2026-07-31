@@ -1,14 +1,73 @@
-﻿@tailwind base;
+@tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --color-surface: 250 248 255;                  /* #faf8ff */
+    --color-surface-dim: 217 217 229;              /* #d9d9e5 */
+    --color-surface-bright: 250 248 255;
+    --color-surface-container-lowest: 255 255 255; /* #ffffff */
+    --color-surface-container-low: 243 243 254;    /* #f3f3fe */
+    --color-surface-container: 237 237 249;        /* #ededf9 */
+    --color-surface-container-high: 231 231 243;   /* #e7e7f3 */
+    --color-surface-container-highest: 225 226 237;/* #e1e2ed */
+    --color-surface-variant: 225 226 237;
+
+    --color-on-surface: 25 27 35;                  /* #191b23 */
+    --color-on-surface-variant: 67 70 85;          /* #434655 */
+
+    --color-outline: 115 118 134;                 /* #737686 */
+    --color-outline-variant: 195 198 215;         /* #c3c6d7 */
+
+    --color-background: 250 248 255;
+    --color-on-background: 25 27 35;
+  }
+
+  .dark {
+    --color-surface: 15 23 42;                     /* slate-900 #0f172a */
+    --color-surface-dim: 2 6 23;                   /* slate-950 #020617 */
+    --color-surface-bright: 30 41 59;              /* slate-800 #1e293b */
+    --color-surface-container-lowest: 15 23 42;     /* slate-900 #0f172a */
+    --color-surface-container-low: 30 41 59;        /* slate-800 #1e293b */
+    --color-surface-container: 51 65 85;           /* slate-700 #334155 */
+    --color-surface-container-high: 71 85 105;      /* slate-600 #475569 */
+    --color-surface-container-highest: 100 116 139; /* slate-500 #64748b */
+    --color-surface-variant: 51 65 85;
+
+    --color-on-surface: 248 250 252;               /* slate-50 #f8fafc */
+    --color-on-surface-variant: 203 213 225;       /* slate-300 #cbd5e1 */
+
+    --color-outline: 100 116 139;                  /* slate-500 */
+    --color-outline-variant: 51 65 85;             /* slate-700 */
+
+    --color-background: 15 23 42;
+    --color-on-background: 248 250 252;
+  }
+
   * { box-sizing: border-box; }
+
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+
   body {
     font-family: "Inter", system-ui, sans-serif;
-    background-color: theme("colors.background");
-    color: theme("colors.on-surface");
+    background-color: rgb(var(--color-background));
+    color: rgb(var(--color-on-background));
     -webkit-font-smoothing: antialiased;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  /* Disable native Edge password reveal & clear buttons to prevent overlap with custom eye icons */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
   }
 }
 

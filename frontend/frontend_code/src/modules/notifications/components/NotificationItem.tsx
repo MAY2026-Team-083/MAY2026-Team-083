@@ -21,8 +21,20 @@ interface NotificationItemProps {
 export function NotificationItem({ notification, onMarkRead }: NotificationItemProps) {
   const meta = EVENT_META[notification.eventType];
 
+  const handleClick = () => {
+    if (!notification.isRead) {
+      onMarkRead(notification.notificationId);
+    }
+  };
+
   return (
-    <div className={cn("flex items-start gap-3 px-4 py-3", !notification.isRead && "bg-primary/5")}>
+    <div
+      onClick={handleClick}
+      className={cn(
+        "flex items-start gap-3 px-4 py-3 transition-colors cursor-pointer hover:bg-surface-container-high/50",
+        !notification.isRead && "bg-primary/5"
+      )}
+    >
       <span className={cn("material-symbols-outlined p-2 rounded-full shrink-0", meta.classes)}>{meta.icon}</span>
 
       <div className="flex-1 min-w-0">
@@ -35,7 +47,10 @@ export function NotificationItem({ notification, onMarkRead }: NotificationItemP
       {!notification.isRead && (
         <button
           className="text-label-md text-primary hover:underline shrink-0"
-          onClick={() => onMarkRead(notification.notificationId)}
+          onClick={(e) => {
+            e.stopPropagation();
+            onMarkRead(notification.notificationId);
+          }}
         >
           Mark read
         </button>

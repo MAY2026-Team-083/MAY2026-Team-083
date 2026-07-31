@@ -15,6 +15,8 @@ import { notificationsHandlers } from "./handlers/notifications.handlers";
 import { dashboardHandlers }     from "./handlers/dashboard.handlers";
 import { analyticsHandlers }     from "./handlers/analytics.handlers";
 import { profileHandlers }       from "./handlers/profile.handlers";
+import { tendersHandlers }       from "./handlers/tenders.handlers";
+import { projectsHandlers }      from "./handlers/projects.handlers";
 
 /* -------------------------------------------------------------------------
  * Export a single array containing **all** mock handlers.
@@ -32,4 +34,6 @@ export const handlers = [
   ...dashboardHandlers,
   ...analyticsHandlers,
   ...profileHandlers,
+  ...tendersHandlers,
+  ...projectsHandlers,
 ];

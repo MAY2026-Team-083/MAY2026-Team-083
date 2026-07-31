@@ -1,9 +1,10 @@
-﻿node_modules
-dist
+﻿node_modules/
+dist/
+
 *.tsbuildinfo
+
 .vite/
 coverage/
 .env.local
 .env.production
 *.local
-*.tsbuildinfo

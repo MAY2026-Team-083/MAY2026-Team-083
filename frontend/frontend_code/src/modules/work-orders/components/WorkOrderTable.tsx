@@ -2,7 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { Badge, Button } from "@/components/ui";
 import { WorkOrder } from "../types";
-import { Priority, WorkStatus } from "@/types/enums";
+import { Priority } from "@/types/enums";
 
 interface Props {
   workOrders: WorkOrder[];
