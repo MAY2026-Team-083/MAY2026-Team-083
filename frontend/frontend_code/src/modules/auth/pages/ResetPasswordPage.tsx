@@ -15,6 +15,7 @@ export function ResetPasswordPage() {
   const navigate = useNavigate();
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = (e: FormEvent) => {
@@ -40,10 +41,10 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100/90 flex flex-col items-center justify-center p-4 sm:p-6 font-sans">
-      <div className="w-full max-w-md bg-surface rounded-2xl shadow-2xl p-8 border border-outline-variant/40 space-y-6">
+    <div className="min-h-screen bg-slate-100/90 dark:bg-slate-950 flex flex-col items-center justify-center p-4 sm:p-6 font-sans">
+      <div className="w-full max-w-md bg-surface dark:bg-slate-900 rounded-2xl shadow-2xl p-8 border border-outline-variant/40 space-y-6">
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto shadow-sm">
+          <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto shadow-sm">
             <span className="material-symbols-outlined text-[28px]">key</span>
           </div>
           <h1 className="text-2xl font-extrabold text-on-surface">Reset Password</h1>
@@ -63,13 +64,23 @@ export function ResetPasswordPage() {
               </span>
               <Input
                 id="rp-password"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="pl-10 h-11 text-body-md rounded-lg"
+                className="pl-10 pr-10 h-11 text-body-md rounded-lg"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant/60 hover:text-on-surface p-1 rounded-md transition-colors z-10"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  {showPassword ? "visibility_off" : "visibility"}
+                </span>
+              </button>
             </div>
           </div>
 
@@ -83,12 +94,12 @@ export function ResetPasswordPage() {
               </span>
               <Input
                 id="rp-confirm"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 required
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="••••••••"
-                className="pl-10 h-11 text-body-md rounded-lg"
+                className="pl-10 pr-10 h-11 text-body-md rounded-lg"
               />
             </div>
           </div>

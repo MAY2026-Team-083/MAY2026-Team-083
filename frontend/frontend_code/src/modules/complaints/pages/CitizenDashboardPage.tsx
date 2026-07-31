@@ -93,6 +93,26 @@ export function CitizenDashboardPage() {
         </div>
       </div>
 
+      {/* ── Quick Discoverability Guide ─────────────────────────────────── */}
+      <div className="bg-blue-50/70 dark:bg-slate-800/60 rounded-2xl p-4 border border-blue-200/60 dark:border-blue-900/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs font-medium">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
+            <span className="material-symbols-outlined text-[18px]">lightbulb</span>
+          </div>
+          <div>
+            <p className="font-bold text-on-surface">Quick Tip: How CivicSaathi Works</p>
+            <p className="text-on-surface-variant text-[11px]">Submit grievances with photos/geotags, track live progress, and receive automated SMS/email alerts when officers update your ticket.</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => navigate(ROUTES.TRACK_COMPLAINT)}
+          className="px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-700 text-blue-700 dark:text-blue-300 font-bold border border-blue-200 dark:border-slate-600 hover:bg-blue-50 transition-colors shrink-0 text-xs shadow-2xs"
+        >
+          Track Existing Docket →
+        </button>
+      </div>
+
       {/* ── Statistics Cards Grid (Interactive KPI Shortcuts) ─────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Complaints */}

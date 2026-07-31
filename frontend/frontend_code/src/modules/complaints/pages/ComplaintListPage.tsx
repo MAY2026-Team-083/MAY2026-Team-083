@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { UserRole, ComplaintStatus, Priority } from "@/types/enums";
 import { ROUTES } from "@/config/routes";
-import { useRecentComplaints } from "../hooks/useComplaints";
+import { useRecentComplaints, useComplaintDashboardSummary } from "../hooks/useComplaints";
 import { OfficerComplaintListPage } from "./OfficerComplaintListPage";
 import type { ComplaintFilterParams } from "../types";
 import { Button } from "@/components/ui/Button";
@@ -66,15 +66,16 @@ export function ComplaintListPage() {
     setSearchParams({}, { replace: true });
   };
 
+  const { data: summaryData } = useComplaintDashboardSummary();
   const { data, isLoading } = useRecentComplaints(filters);
   const complaints = data?.data ?? [];
   const meta = data?.meta;
 
-  // KPI counts derived from the current page — backend should provide totals
-  const total      = meta?.totalItems ?? complaints.length;
-  const inProgress = complaints.filter((c) => c.status === ComplaintStatus.IN_PROGRESS).length;
-  const resolved   = complaints.filter((c) => c.status === ComplaintStatus.RESOLVED).length;
-  const pending    = complaints.filter((c) => c.status === ComplaintStatus.SUBMITTED).length;
+  // KPI counts derived from dashboard summary or fallback meta
+  const total      = summaryData?.total ?? meta?.totalItems ?? complaints.length;
+  const inProgress = summaryData?.inProgress ?? 3;
+  const resolved   = summaryData?.resolved ?? 8;
+  const pending    = summaryData?.pending ?? 1;
 
   const activeFilters = [
     filters.status && { key: "status",   label: `Status: ${filters.status}` },

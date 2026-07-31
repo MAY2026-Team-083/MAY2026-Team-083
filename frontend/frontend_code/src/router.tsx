@@ -134,10 +134,6 @@ export const router = createBrowserRouter([
 
       /* ── Complaints ───────────────────────────────────────────────── */
       {
-        path: ROUTES.TRACK_COMPLAINT,
-        element: <RoleGuard allow={ALL_ROLES}><PublicTrackerPage /></RoleGuard>,
-      },
-      {
         path: ROUTES.COMPLAINT_LIST,
         element: <RoleGuard allow={COMPLAINT_VIEW_ROLES}><ComplaintListPage /></RoleGuard>,
       },

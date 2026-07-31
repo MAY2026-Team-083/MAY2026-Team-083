@@ -5,22 +5,56 @@ export const complaintsHandlers = [
   http.get("*/complaints/dashboard-summary", () => HttpResponse.json(mockComplaintSummary)),
   http.get("*/complaints/officer-dashboard-summary", () => HttpResponse.json(mockOfficerSummary)),
 
+  http.get("*/api/v1/complaints/dashboard-summary", () => HttpResponse.json(mockComplaintSummary)),
+  http.get("*/api/v1/complaints/officer-dashboard-summary", () => HttpResponse.json(mockOfficerSummary)),
+
+  // Full filterable list handler for both GET /complaints and GET /api/v1/complaints
   http.get("*/complaints", ({ request }) => {
     const url      = new URL(request.url);
+    const status   = url.searchParams.get("status");
     const priority = url.searchParams.get("priority");
+    const search   = url.searchParams.get("search")?.toLowerCase().trim();
+    const ward     = url.searchParams.get("ward");
     const limit    = Number(url.searchParams.get("limit")) || undefined;
+    const page     = Number(url.searchParams.get("page")) || 1;
+    const pageSize = Number(url.searchParams.get("pageSize")) || limit || 10;
 
-    let data = [...mockComplaints];
-    if (priority) {
-      const wanted = priority.split(",");
-      data = data.filter((c) => wanted.includes(c.priority));
+    let filtered = [...mockComplaints];
+
+    if (status && status !== "ALL") {
+      filtered = filtered.filter((c) => c.status === status);
     }
-    data.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
-    if (limit) data = data.slice(0, limit);
+    if (priority && priority !== "ALL") {
+      const wanted = priority.split(",");
+      filtered = filtered.filter((c) => wanted.includes(c.priority));
+    }
+    if (ward && ward !== "ALL") {
+      filtered = filtered.filter((c) => c.ward?.toLowerCase().includes(ward.toLowerCase()));
+    }
+    if (search) {
+      filtered = filtered.filter(
+        (c) =>
+          c.docketNumber?.toLowerCase().includes(search) ||
+          c.category?.toLowerCase().includes(search) ||
+          c.location?.toLowerCase().includes(search)
+      );
+    }
+
+    filtered.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
+
+    const totalItems = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+    const start = (page - 1) * pageSize;
+    const paginated = filtered.slice(start, start + pageSize);
 
     return HttpResponse.json({
-      data,
-      meta: { page: 1, pageSize: limit ?? data.length, totalItems: mockComplaints.length, totalPages: 1 },
+      data: paginated,
+      meta: {
+        page,
+        pageSize,
+        totalItems,
+        totalPages,
+      },
     });
   }),
 
