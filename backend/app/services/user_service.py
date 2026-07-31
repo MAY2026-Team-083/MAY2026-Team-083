@@ -1,0 +1,146 @@
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.deps import CurrentUser
+from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError, UnauthorizedError
+from app.core.security import hash_password, verify_password
+from app.db.enums import UserRole
+from app.db.models.user import Citizen, User
+from app.repositories.user_repo import UserRepository
+from app.schemas.user import RegisterRequest, RegisterResponseData, UserProfile, UserUpdateRequest
+
+
+class UserService:
+    def __init__(self, db: AsyncSession) -> None:
+        self.db = db
+        self.users = UserRepository(db)
+
+    async def register_citizen(self, body: RegisterRequest) -> RegisterResponseData:
+        existing = await self.users.get_by_email(body.email)
+        if existing is not None:
+            raise ConflictError("Email is already registered.")
+
+        user = User(
+            full_name=body.full_name,
+            email=body.email,
+            phone_number=body.phone_number,
+            password_hash=hash_password(body.password),
+            role=UserRole.CITIZEN,
+        )
+        self.users.add(user)
+        await self.users.flush()  # need user.user_id before building customer_ref
+
+        citizen = Citizen(
+            user_id=user.user_id,
+            customer_ref=f"CUST-{user.user_id:06d}",
+            address=body.address,
+            ward=body.ward,
+        )
+        self.users.add(citizen)
+        await self.users.commit()
+
+        return RegisterResponseData(
+            user_id=user.user_id, customer_ref=citizen.customer_ref, email=user.email, role=user.role
+        )
+
+    async def get_profile(self, *, target_user_id: int, requester: CurrentUser) -> UserProfile:
+        if requester.user_id != target_user_id and requester.role not in (
+            UserRole.DEPARTMENT_OFFICER,
+            UserRole.GOVERNMENT_ANALYST,
+        ):
+            raise ForbiddenError("Cannot view another user's profile.")
+
+        user = await self.users.get_by_id(target_user_id)
+        if user is None:
+            raise NotFoundError("User not found.")
+
+        return await self._build_profile(user)
+
+    async def _build_profile(self, user: User) -> UserProfile:
+        profile = UserProfile(
+            user_id=user.user_id,
+            full_name=user.full_name,
+            email=user.email,
+            phone_number=user.phone_number,
+            role=user.role,
+            status=user.status,
+            created_at=user.created_at,
+        )
+
+        if user.role == UserRole.CITIZEN:
+            citizen = await self.users.get_citizen(user.user_id)
+            if citizen is not None:
+                profile.address = citizen.address
+                profile.ward = citizen.ward
+                profile.customer_ref = citizen.customer_ref
+        elif user.role == UserRole.DEPARTMENT_OFFICER:
+            officer = await self.users.get_officer(user.user_id)
+            if officer is not None:
+                profile.employee_id = officer.employee_id
+                profile.designation = officer.designation
+                profile.department_id = officer.department_id
+        elif user.role == UserRole.GOVERNMENT_ANALYST:
+            analyst = await self.users.get_analyst(user.user_id)
+            if analyst is not None:
+                profile.employee_id = analyst.employee_id
+                profile.jurisdiction = analyst.jurisdiction
+        elif user.role == UserRole.EXECUTION_PROVIDER:
+            provider = await self.users.get_provider(user.user_id)
+            if provider is not None:
+                profile.provider_id = provider.provider_id
+                profile.provider_type = provider.provider_type.value
+                profile.organization_name = provider.organization_name
+                profile.specialization = provider.specialization
+
+        return profile
+
+    async def update_profile(
+        self, *, target_user_id: int, requester: CurrentUser, body: UserUpdateRequest
+    ) -> UserProfile:
+        is_self = requester.user_id == target_user_id
+        is_analyst = requester.role == UserRole.GOVERNMENT_ANALYST
+
+        if body.status is not None and not is_analyst:
+            raise ForbiddenError("Only a government analyst may change account status.")
+        if not is_self and not is_analyst:
+            raise ForbiddenError("Cannot edit another user's profile.")
+
+        user = await self.users.get_by_id(target_user_id)
+        if user is None:
+            raise NotFoundError("User not found.")
+
+        if body.full_name is not None:
+            user.full_name = body.full_name
+        if body.phone_number is not None:
+            user.phone_number = body.phone_number
+        if body.status is not None:
+            user.status = body.status
+
+        # Role-mismatched fields (e.g. a citizen sending `designation`) are
+        # silently ignored rather than erroring — the docs don't specify
+        # behavior here, and erroring on extra-but-harmless fields would be
+        # surprising for a partial-update PATCH. See misc/gaps/....
+        if user.role == UserRole.CITIZEN:
+            citizen = await self.users.get_citizen(user.user_id)
+            if citizen is not None:
+                if body.address is not None:
+                    citizen.address = body.address
+                if body.ward is not None:
+                    citizen.ward = body.ward
+        elif user.role in (UserRole.DEPARTMENT_OFFICER, UserRole.GOVERNMENT_ANALYST) and body.designation is not None:
+            officer = await self.users.get_officer(user.user_id)
+            if officer is not None:
+                officer.designation = body.designation
+
+        await self.users.commit()
+        return await self._build_profile(user)
+
+    async def change_password(self, *, target_user_id: int, requester: CurrentUser, current_password: str, new_password: str) -> None:
+        if requester.user_id != target_user_id:
+            raise ForbiddenError("Cannot change another user's password.")
+
+        user = await self.users.get_by_id(target_user_id)
+        if user is None or user.password_hash is None or not verify_password(current_password, user.password_hash):
+            raise UnauthorizedError("Current password is incorrect.")
+
+        user.password_hash = hash_password(new_password)
+        await self.users.commit()

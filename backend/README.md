@@ -2,12 +2,13 @@
 
 FastAPI + SQLAlchemy (async) + Supabase PostgreSQL.
 
-**This is scaffolding.** Every file is empty except the three that carry the
+**This is scaffolding.** Every file is empty except a handful that carry the
 existing Supabase setup:
 
 | File | What's in it |
 |------|--------------|
 | `app/db/session.py` | Supabase engine, `AsyncSessionLocal`, `get_db()` |
+| `app/core/config.py` | `Settings` (pydantic-settings), loaded from `.env` |
 | `app/db/models/complaint.py` | the `Complaint` model |
 | `app/main.py` | the FastAPI app + `GET /complaints` |
 | `app/db/base.py` | the `Base` declarative class the model needs |
@@ -17,6 +18,7 @@ Everything else is an empty file waiting to be filled in.
 ## Run
 
 ```bash
+cp .env.example .env   # first time only — fill in real values
 uv sync
 cd backend
 uv run uvicorn app.main:app --reload
@@ -31,7 +33,7 @@ backend/
 ├── app/
 │   ├── main.py                 FastAPI app — routers get mounted here
 │   ├── core/                   cross-cutting concerns
-│   │   ├── config.py           settings (move DATABASE_URL here, out of session.py)
+│   │   ├── config.py           ✅ Settings (database_url, login_mode, secret_supabase_pwd) from .env
 │   │   ├── security.py         password hashing + JWT
 │   │   ├── exceptions.py       error types → the { "error": {...} } envelope
 │   │   ├── schemas.py          base pydantic model + { "data": ..., "meta": ... }
@@ -97,6 +99,13 @@ services own transactions and business rules, repositories own queries.
   [`04_ERD/civicsaath_erd.dbml`](../docs/Project_docs_offical/04_ERD/civicsaath_erd.dbml).
 - `tenders`/`projects` are marked OUT-OF-CORE-FLOW in the ERD and API docs — don't
   implement them in the first slice.
-- ⚠️ The Supabase password is hardcoded in `app/db/session.py` and is in git history
-  (commit `1ee358b`). Rotate it in Supabase → Project Settings → Database → Reset
-  database password, and move it to an env var when you fill in `core/config.py`.
+- `DATABASE_URL` now lives in `backend/.env` (git-ignored) via `app/core/config.py`,
+  not hardcoded in `app/db/session.py`. See `backend/.env.example` for the template.
+- ⚠️ The old Supabase password is still in git history (commit `1ee358b`) from
+  before this change. It should still be rotated in Supabase → Project Settings →
+  Database → Reset database password, independent of this env-var migration.
+- `login_mode` and `secret_supabase_pwd` are config placeholders for a future
+  single sign-on (SSO) login option. The real, working auth flow
+  (`app/api/v1/auth.py` + `app/services/auth_service.py` + `app/core/security.py`)
+  is JWT + bcrypt password auth only — nothing branches on `login_mode` yet;
+  adding an actual SSO/OAuth mode is future work.

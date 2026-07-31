@@ -1,21 +1,60 @@
-from fastapi import Depends, FastAPI
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
-from app.db.models.complaint import Complaint
-from app.db.session import get_db
+from app.api.v1 import (
+    assignments,
+    auth,
+    categories,
+    complaints,
+    departments,
+    escalations,
+    locations,
+    media,
+    notifications,
+    reports,
+    users,
+    work_order_batches,
+    work_orders,
+)
+from app.core.config import settings
+from app.core.exceptions import register_exception_handlers
+from app.core.logging import configure_logging
+
+configure_logging()
 
 app = FastAPI(title="CivicSaathi API")
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-@app.get("/complaints")
-async def get_all_complaints(db: AsyncSession = Depends(get_db)):
-    # Create an async query
-    query = select(Complaint)
+register_exception_handlers(app)
 
-    # Execute the query
-    result = await db.execute(query)
+# tenders.py (Tender/Project management) is intentionally NOT mounted here —
+# OUT-OF-CORE-FLOW, see misc/gaps/assumption_tobe_takecared.md.
+API_V1_PREFIX = "/api/v1"
+for router_module in (
+    auth,
+    users,
+    departments,
+    complaints,
+    categories,
+    locations,
+    media,
+    assignments,
+    work_orders,
+    work_order_batches,
+    notifications,
+    reports,
+    escalations,
+):
+    app.include_router(router_module.router, prefix=API_V1_PREFIX)
 
-    # Extract the rows
-    complaints = result.scalars().all()
-    return complaints
+
+@app.get("/health")
+async def health_check():
+    return {"status": "ok"}

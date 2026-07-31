@@ -1,0 +1,64 @@
+from app.db.enums import UserRole
+from tests.conftest import create_citizen, make_headers
+
+
+async def _submit_complaint(client, citizen):
+    body = {
+        "title": "Flooded road",
+        "description": "Water pooling near the market entrance after rain.",
+        "location": {"latitude": 12.9, "longitude": 77.6, "isGpsCaptured": False},
+    }
+    resp = await client.post("/api/v1/complaints", json=body, headers=make_headers(citizen.user_id, UserRole.CITIZEN))
+    return resp.json()["data"]
+
+
+async def test_get_location(client, db_session):
+    citizen = await create_citizen(db_session)
+    complaint = await _submit_complaint(client, citizen)
+    resp = await client.get(
+        f"/api/v1/complaints/{complaint['complaintId']}/location", headers=make_headers(citizen.user_id, UserRole.CITIZEN)
+    )
+    assert resp.status_code == 200
+    assert resp.json()["data"]["isGpsCaptured"] is False
+
+
+async def test_update_location_while_submitted(client, db_session):
+    citizen = await create_citizen(db_session)
+    complaint = await _submit_complaint(client, citizen)
+    resp = await client.put(
+        f"/api/v1/complaints/{complaint['complaintId']}/location",
+        json={"latitude": 13.0, "longitude": 77.7, "ward": "Ward 9", "isGpsCaptured": True},
+        headers=make_headers(citizen.user_id, UserRole.CITIZEN),
+    )
+    assert resp.status_code == 200
+    body = resp.json()["data"]
+    assert body["ward"] == "Ward 9"
+    assert body["isGpsCaptured"] is True
+
+
+async def test_reverse_geocode_returns_null_placeholder(client, db_session):
+    citizen = await create_citizen(db_session)
+    resp = await client.post(
+        "/api/v1/locations/reverse-geocode",
+        json={"latitude": 12.9, "longitude": 77.6},
+        headers=make_headers(citizen.user_id, UserRole.CITIZEN),
+    )
+    assert resp.status_code == 200
+    assert resp.json()["data"] == {"address": None, "ward": None, "district": None}
+
+
+async def test_validate_location(client, db_session):
+    citizen = await create_citizen(db_session)
+    ok = await client.post(
+        "/api/v1/locations/validate",
+        json={"ward": "Ward 1", "district": "Central"},
+        headers=make_headers(citizen.user_id, UserRole.CITIZEN),
+    )
+    assert ok.json()["data"]["valid"] is True
+
+    bad = await client.post(
+        "/api/v1/locations/validate",
+        json={"ward": "", "district": "Central"},
+        headers=make_headers(citizen.user_id, UserRole.CITIZEN),
+    )
+    assert bad.json()["data"]["valid"] is False
