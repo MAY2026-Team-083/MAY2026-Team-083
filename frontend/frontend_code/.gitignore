@@ -3,6 +3,8 @@ dist/
 
 *.tsbuildinfo
 
+.vite/
+coverage/
 .env.local
 .env.production
 *.local

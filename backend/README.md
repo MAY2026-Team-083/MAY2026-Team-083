@@ -1,135 +1,102 @@
-# CivicSaathi — Dummy Backend for Frontend Development & Demonstrations
+# CivicSaathi — Backend
 
-A lightweight, zero-database Python Flask dummy server providing API compatibility with the CivicSaathi frontend application.
+FastAPI + SQLAlchemy (async) + Supabase PostgreSQL.
 
-> **Note:** This dummy backend is built exclusively for frontend development, UI testing, and live demonstrations. The production backend will be developed in Milestone 3.
+**This is scaffolding.** Every file is empty except the three that carry the
+existing Supabase setup:
 
----
+| File | What's in it |
+|------|--------------|
+| `app/db/session.py` | Supabase engine, `AsyncSessionLocal`, `get_db()` |
+| `app/db/models/complaint.py` | the `Complaint` model |
+| `app/main.py` | the FastAPI app + `GET /complaints` |
+| `app/db/base.py` | the `Base` declarative class the model needs |
 
-## 🚀 Quick Start & How to Run
+Everything else is an empty file waiting to be filled in.
 
-### 1. Setup Virtual Environment & Dependencies
+## Run
 
 ```bash
+uv sync
 cd backend
-python -m venv .venv
+uv run uvicorn app.main:app --reload
 ```
 
-Activate the virtual environment:
-* **Windows (PowerShell/CMD):**
-  ```powershell
-  .venv\Scripts\activate
-  ```
-* **Linux / macOS:**
-  ```bash
-  source .venv/bin/activate
-  ```
+Swagger UI: <http://127.0.0.1:8000/docs>
 
-Install requirements:
-```bash
-pip install -r requirements.txt
-```
-
-### 2. Running the Backend Server
-
-```bash
-python app.py
-```
-
-The server will start on: **`http://localhost:8000`**
-
----
-
-## 🔐 Demo Accounts
-
-Use any of the following pre-configured demo credentials on the frontend login page (`/login`):
-
-| Role | Email | Password | Access Rights |
-|---|---|---|---|
-| **Citizen** | `citizen@civicsaathi.gov.in` | `password123` | File & track complaints, view profile, receive notifications |
-| **Department Officer** | `officer@civicsaathi.gov.in` | `password123` | Triage complaints, issue work orders, verify completed tasks |
-| **Execution Provider** | `exec@civicsaathi.gov.in` | `password123` | View assigned work orders, upload before/after proof |
-| **Government Analyst** | `analyst@civicsaathi.gov.in` | `password123` | View analytics, SLA policies, escalations, generate reports |
-
-*(Note: Logging in with any email/password pair will automatically issue a valid dummy JWT session).*
-
----
-
-## 📡 Supported API Endpoints
-
-### Auth & User Management
-* `POST /api/v1/auth/login`
-* `POST /api/v1/auth/logout`
-* `POST /api/v1/auth/token/refresh`
-* `POST /api/v1/users/register`
-* `GET /api/v1/users/me`
-* `GET /api/v1/profile`
-* `PUT /api/v1/profile`
-* `POST /api/v1/profile/password`
-
-### Complaint Management
-* `GET /api/v1/complaints`
-* `POST /api/v1/complaints`
-* `GET /api/v1/complaints/<id>`
-* `PUT /api/v1/complaints/<id>`
-* `GET /api/v1/complaints/<id>/history`
-* `POST /api/v1/complaints/<id>/reopen`
-* `POST /api/v1/complaints/<id>/close`
-* `GET /api/v1/complaints/dashboard-summary`
-* `GET /api/v1/complaints/officer-dashboard-summary`
-
-### Assignments & Work Orders
-* `GET /api/v1/complaints/<id>/assignments`
-* `POST /api/v1/complaints/<id>/assignments`
-* `GET /api/v1/work-orders`
-* `POST /api/v1/work-orders`
-* `GET /api/v1/work-orders/<id>`
-* `POST /api/v1/work-orders/<id>/completion-proof`
-* `POST /api/v1/work-orders/<id>/verify`
-* `GET /api/v1/work-orders/dashboard-summary`
-* `GET /api/v1/work-order-batches`
-
-### Departments
-* `GET /api/v1/departments`
-* `POST /api/v1/departments`
-* `GET /api/v1/departments/<id>`
-* `GET /api/v1/departments/<id>/officers`
-* `POST /api/v1/departments/<id>/officers`
-* `DELETE /api/v1/departments/<dept_id>/officers/<officer_id>`
-
-### Reports & Analytics
-* `POST /api/v1/reports`
-* `GET /api/v1/reports`
-* `GET /api/v1/reports/<id>/export`
-* `GET /api/v1/report-schedules`
-* `POST /api/v1/report-schedules`
-* `GET /api/v1/dashboards/kpi`
-
-### SLA & Escalations
-* `GET /api/v1/sla-policies`
-* `POST /api/v1/sla-policies`
-* `GET /api/v1/sla-policies/<id>/overdue-complaints`
-* `GET /api/v1/sla-policies/<id>/chronic-complaints`
-* `GET /api/v1/escalations/kpi-summary`
-
-### Notifications & Media Uploads
-* `GET /api/v1/notifications`
-* `GET /api/v1/notifications/unread-count`
-* `PATCH /api/v1/notifications/<id>/read`
-* `PATCH /api/v1/notifications/read-all`
-* `POST /api/v1/media/upload`
-* `GET /uploads/<filename>`
-
----
-
-## 📁 Directory Layout
+## Structure
 
 ```
 backend/
-├── app.py              # Flask server & routes
-├── data.py             # In-memory fixture store
-├── requirements.txt    # Dependencies (flask, flask-cors)
-├── .env.example        # Environment defaults
-├── README.md           # Instructions
-└── uploads/            # File upload storage
+├── app/
+│   ├── main.py                 FastAPI app — routers get mounted here
+│   ├── core/                   cross-cutting concerns
+│   │   ├── config.py           settings (move DATABASE_URL here, out of session.py)
+│   │   ├── security.py         password hashing + JWT
+│   │   ├── exceptions.py       error types → the { "error": {...} } envelope
+│   │   ├── schemas.py          base pydantic model + { "data": ..., "meta": ... }
+│   │   ├── pagination.py       shared ?page & ?pageSize
+│   │   ├── logging.py
+│   │   └── utils.py
+│   ├── db/
+│   │   ├── session.py          ✅ Supabase engine + get_db
+│   │   ├── base.py             ✅ DeclarativeBase
+│   │   ├── enums.py            Python mirrors of the 20 PostgreSQL enum types
+│   │   └── models/             one module per ERD domain
+│   │       ├── complaint.py    ✅ Complaint (+ categories, locations, history)
+│   │       ├── user.py         users, citizens, officers, providers, analysts, sessions
+│   │       ├── department.py
+│   │       ├── evidence.py
+│   │       ├── assignment.py
+│   │       ├── work_order.py   work_orders, work_order_batches
+│   │       ├── verification.py resolution_verification
+│   │       ├── notification.py
+│   │       ├── report.py       reports, report_schedules
+│   │       ├── policy.py       sla_policies
+│   │       └── tender.py       tenders, projects (OUT-OF-CORE-FLOW)
+│   ├── schemas/                pydantic request/response models, one per component
+│   ├── repositories/           data access — queries live here, no business rules
+│   ├── services/               business rules and transactions
+│   │   ├── state_machine.py    complaint + work-order transition tables
+│   │   ├── docket.py           docket-number generation
+│   │   └── storage/            object storage (Supabase Storage / local)
+│   └── api/
+│       ├── deps.py             get_current_user, role guards, service wiring
+│       └── v1/                 one router module per API-catalogue file
+└── tests/
 ```
+
+### Where each router comes from
+
+`app/api/v1/` maps 1:1 onto
+[`docs/Project_docs_offical/05_List_of_APIs_with_Interface/`](../docs/Project_docs_offical/05_List_of_APIs_with_Interface/):
+
+| Router | Spec file |
+|--------|-----------|
+| `auth.py` | `01-authentication-authorization-apis.md` |
+| `users.py` | `02-user-management-apis.md` |
+| `complaints.py`, `categories.py` | `03-complaint-management-apis.md` |
+| `locations.py` | `04-location-management-apis.md` |
+| `media.py` | `05-media-management-apis.md` |
+| `assignments.py` | `06-complaint-assignment-apis.md` |
+| `departments.py` | `07-department-management-apis.md` |
+| `work_orders.py`, `work_order_batches.py` | `08-work-order-management-apis.md` |
+| `work_orders.py` (verify/return) | `09-verification-closure-apis.md` |
+| `notifications.py` | `10-notification-communication-apis.md` |
+| `reports.py` | `11-reporting-analytics-apis.md` |
+| `escalations.py`, `tenders.py` | `12-escalation-policy-management-apis.md` |
+
+### Intended layer rule
+
+`api → services → repositories → models` — routers parse input and check roles,
+services own transactions and business rules, repositories own queries.
+
+## Notes
+
+- The schema (22 tables, 20 enums) already exists in Supabase and matches
+  [`04_ERD/civicsaath_erd.dbml`](../docs/Project_docs_offical/04_ERD/civicsaath_erd.dbml).
+- `tenders`/`projects` are marked OUT-OF-CORE-FLOW in the ERD and API docs — don't
+  implement them in the first slice.
+- ⚠️ The Supabase password is hardcoded in `app/db/session.py` and is in git history
+  (commit `1ee358b`). Rotate it in Supabase → Project Settings → Database → Reset
+  database password, and move it to an env var when you fill in `core/config.py`.
