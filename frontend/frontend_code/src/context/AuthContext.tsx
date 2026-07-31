@@ -1,56 +1,126 @@
-﻿import { createContext, useContext, useState, useCallback, type ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
 import { STORAGE_KEYS } from "@/lib/storage-keys";
 import { type UserRole } from "@/types/enums";
 
-interface AuthUser {
+export interface AuthUser {
   userId:   number;
   fullName: string;
   email:    string;
   role:     UserRole;
   status:   string;
+  phone?:   string;
+  address?: string;
+  ward?:    string;
+  avatarUrl?: string;
 }
 
 interface AuthContextValue {
   user:            AuthUser | null;
   accessToken:     string | null;
   isAuthenticated: boolean;
-  login:  (token: string, refreshToken: string, user: AuthUser) => void;
-  logout: () => void;
+  login:      (token: string, refreshToken: string, user: AuthUser) => void;
+  logout:     () => void;
+  updateUser: (partialUser: Partial<AuthUser>) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function loadUser(): AuthUser | null {
+function clearAuthStorage() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.USER);
-    return raw ? JSON.parse(raw) : null;
-  } catch { return null; }
-}
-
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser]               = useState<AuthUser | null>(loadUser);
-  const [accessToken, setAccessToken] = useState<string | null>(
-    () => localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN)
-  );
-
-  const login = useCallback((token: string, refreshToken: string, u: AuthUser) => {
-    localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN,  token);
-    localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, refreshToken);
-    localStorage.setItem(STORAGE_KEYS.USER,          JSON.stringify(u));
-    setAccessToken(token);
-    setUser(u);
-  }, []);
-
-  const logout = useCallback(() => {
     localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN);
     localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
     localStorage.removeItem(STORAGE_KEYS.USER);
-    setAccessToken(null);
-    setUser(null);
+  } catch {
+    // Fallback for private browsing environments with restricted storage permissions
+  }
+}
+
+function loadInitialAuth(): { user: AuthUser | null; token: string | null } {
+  try {
+    const token = localStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
+    const rawUser = localStorage.getItem(STORAGE_KEYS.USER);
+
+    // Strict validation: BOTH token AND valid user JSON must exist
+    if (!token || !rawUser) {
+      clearAuthStorage();
+      return { user: null, token: null };
+    }
+
+    const parsed = JSON.parse(rawUser);
+    if (!parsed || typeof parsed !== "object" || !parsed.email || !parsed.role) {
+      clearAuthStorage();
+      return { user: null, token: null };
+    }
+
+    return { user: parsed, token };
+  } catch {
+    clearAuthStorage();
+    return { user: null, token: null };
+  }
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [authState, setAuthState] = useState<{ user: AuthUser | null; token: string | null }>(loadInitialAuth);
+
+  const login = useCallback((token: string, refreshToken: string, u: AuthUser) => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN,  token);
+      localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, refreshToken);
+      localStorage.setItem(STORAGE_KEYS.USER,          JSON.stringify(u));
+    } catch {
+      // Handle private storage quota errors
+    }
+    setAuthState({ user: u, token });
   }, []);
 
+  const logout = useCallback(() => {
+    clearAuthStorage();
+    setAuthState({ user: null, token: null });
+  }, []);
+
+  const updateUser = useCallback((partialUser: Partial<AuthUser>) => {
+    setAuthState((prev) => {
+      if (!prev.user) return prev;
+      const updatedUser = { ...prev.user, ...partialUser };
+      try {
+        localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(updatedUser));
+      } catch {
+        // Fallback for storage errors
+      }
+      return { ...prev, user: updatedUser };
+    });
+  }, []);
+
+  // Multi-tab synchronization: Sync authentication state across tabs
+  useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      if (
+        e.key === STORAGE_KEYS.ACCESS_TOKEN ||
+        e.key === STORAGE_KEYS.USER ||
+        e.key === STORAGE_KEYS.REFRESH_TOKEN ||
+        e.key === null
+      ) {
+        setAuthState(loadInitialAuth());
+      }
+    };
+
+    window.addEventListener("storage", handleStorageChange);
+    return () => window.removeEventListener("storage", handleStorageChange);
+  }, []);
+
+  const isAuthenticated = Boolean(authState.user && authState.token);
+
   return (
-    <AuthContext.Provider value={{ user, accessToken, isAuthenticated: !!user, login, logout }}>
+    <AuthContext.Provider
+      value={{
+        user: isAuthenticated ? authState.user : null,
+        accessToken: isAuthenticated ? authState.token : null,
+        isAuthenticated,
+        login,
+        logout,
+        updateUser,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

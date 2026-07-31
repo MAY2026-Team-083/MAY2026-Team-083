@@ -1,6 +1,8 @@
 import { http, HttpResponse } from "msw";
-import { mockWorkOrderSummary } from "../data/work-orders.data";
-import { workOrdersData } from "../data/work-orders.data";
+import { mockWorkOrderSummary, workOrdersData } from "../data/work-orders.data";
+import { WorkStatus } from "@/types/enums";
+import type { WorkOrder } from "@/modules/work-orders/types";
+import type { CreateWorkOrderPayload, VerifyWorkOrderPayload } from "@/modules/work-orders/schemas";
 
 export const workOrdersHandlers = [
   /* -----------------------------------------------------------------------
@@ -64,8 +66,7 @@ export const workOrdersHandlers = [
      Create a new work order (basic validation)
   ----------------------------------------------------------------------- */
   http.post("/api/v1/work-orders", async ({ request }) => {
-    const body = (await request.json()) as import("../../../modules/work-orders/schemas")
-      .CreateWorkOrderPayload;
+    const body = (await request.json()) as CreateWorkOrderPayload;
 
     if (!body.complaintId || !body.departmentId || !body.executionProviderId) {
       return HttpResponse.json(
@@ -79,8 +80,9 @@ export const workOrdersHandlers = [
       );
     }
 
-    const newWorkOrder = {
+    const newWorkOrder: WorkOrder = {
       id: `WO-100${workOrdersData.length + 1}`,
+      orderNumber: `WO-100${workOrdersData.length + 1}`,
       complaintId: body.complaintId,
       complaintTitle: "Title Mocked from Complaint ID",
       category: "General",
@@ -90,19 +92,19 @@ export const workOrdersHandlers = [
       executionProviderId: body.executionProviderId,
       workerName: "Mock Worker",
       priority: body.priority,
-      status: "PENDING",
+      status: WorkStatus.PENDING,
       deadline: body.deadline,
       scheduledDate: body.scheduledDate,
-      lastUpdated: new Date().toISOString(),
-      statusHistory: [
+      updatedAt: new Date().toISOString(),
+      timeline: [
         {
-          status: "PENDING",
+          status: WorkStatus.PENDING,
           updatedAt: new Date().toISOString(),
           updatedBy: "System",
           comment: "Work order created.",
         },
       ],
-    } as import("../../../modules/work-orders/types").WorkOrder;
+    };
 
     workOrdersData.push(newWorkOrder);
     return HttpResponse.json({ data: newWorkOrder }, { status: 201 });
@@ -121,15 +123,15 @@ export const workOrdersHandlers = [
       "https://placehold.co/600x400?text=Completion+Proof"
     );
 
-    workOrder.status = "COMPLETED";
-    if (!workOrder.statusHistory) workOrder.statusHistory = [];
-    workOrder.statusHistory.push({
-      status: "COMPLETED",
+    workOrder.status = WorkStatus.COMPLETED;
+    if (!workOrder.timeline) workOrder.timeline = [];
+    workOrder.timeline.push({
+      status: WorkStatus.COMPLETED,
       updatedAt: new Date().toISOString(),
       updatedBy: workOrder.workerName || "Worker",
       comment: "Completion proof uploaded. Work order marked as completed.",
     });
-    workOrder.lastUpdated = new Date().toISOString();
+    workOrder.updatedAt = new Date().toISOString();
 
     return HttpResponse.json({ data: workOrder }, { status: 200 });
   }),
@@ -139,8 +141,7 @@ export const workOrdersHandlers = [
   ----------------------------------------------------------------------- */
   http.patch("/api/v1/work-orders/:id/verify", async ({ params, request }) => {
     const { id } = params;
-    const body = (await request.json()) as import("../../../modules/work-orders/schemas")
-      .VerifyWorkOrderPayload;
+    const body = (await request.json()) as VerifyWorkOrderPayload;
 
     const workOrder = workOrdersData.find((wo) => wo.id === id);
     if (!workOrder) return new HttpResponse(null, { status: 404 });
@@ -153,20 +154,20 @@ export const workOrdersHandlers = [
       );
     }
 
-    let newStatus: import("../../../types/enums").WorkStatus;
+    let newStatus: WorkStatus;
     let comment = body.remarks || "";
 
     switch (body.action) {
       case "APPROVE":
-        newStatus = "CLOSED";
+        newStatus = WorkStatus.COMPLETED;
         comment = comment || "Work order verified and approved by officer.";
         break;
       case "RETURN_FOR_CORRECTION":
-        newStatus = "IN_PROGRESS";
+        newStatus = WorkStatus.IN_PROGRESS;
         comment = `Returned for correction: ${comment}`;
         break;
       case "REJECT":
-        newStatus = "CANCELLED";
+        newStatus = WorkStatus.CANCELLED;
         comment = `Rejected: ${comment}`;
         break;
       default:
@@ -179,14 +180,14 @@ export const workOrdersHandlers = [
     }
 
     workOrder.status = newStatus;
-    if (!workOrder.statusHistory) workOrder.statusHistory = [];
-    workOrder.statusHistory.push({
+    if (!workOrder.timeline) workOrder.timeline = [];
+    workOrder.timeline.push({
       status: newStatus,
       updatedAt: new Date().toISOString(),
       updatedBy: workOrder.officerName || "Officer",
       comment,
     });
-    workOrder.lastUpdated = new Date().toISOString();
+    workOrder.updatedAt = new Date().toISOString();
 
     return HttpResponse.json({ data: workOrder }, { status: 200 });
   }),
@@ -198,7 +199,7 @@ export const workOrdersHandlers = [
     const { id } = params;
     const workOrder = workOrdersData.find((wo) => wo.id === id);
     if (!workOrder) return new HttpResponse(null, { status: 404 });
-    const timeline = workOrder.statusHistory || [];
+    const timeline = workOrder.timeline || [];
     return HttpResponse.json({ data: timeline }, { status: 200 });
   }),
 

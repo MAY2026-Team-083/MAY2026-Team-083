@@ -1,4 +1,4 @@
-import React, { type HTMLAttributes } from "react";
+import { type HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
 /* -------------------------------------------------------------------------
@@ -59,7 +59,7 @@ export function Badge({
   ...props
 }: BadgeProps) {
   // Decide which styling system to use.
-  const useVariant = !!props["data-variant"] || variant !== "default";
+  const useVariant = ("data-variant" in props) || variant !== "default";
 
   // Base class differs between the two designs.
   const baseClass = useVariant

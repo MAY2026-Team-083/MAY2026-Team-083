@@ -1,171 +1,183 @@
-import type { ComplaintSummary } from "../types";
+import { useState } from "react";
+import type { ComplaintListItem } from "../types";
 import { ComplaintStatusBadge } from "./ComplaintStatusBadge";
+import { Priority } from "@/types/enums";
+import { Button } from "@/components/ui/Button";
 
 export interface ComplaintListTableProps {
-  /** The list of complaint summaries to display */
-  complaints: ComplaintSummary[];
-  /** Whether the table is currently fetching data */
+  complaints: ComplaintListItem[];
   loading?: boolean;
-  /** Callback fired when the 'View' action is triggered for a specific complaint */
   onView?: (complaintId: number) => void;
-  /** Optional callback for entire row clicks */
-  onRowClick?: (complaint: ComplaintSummary) => void;
+  onRowClick?: (complaint: ComplaintListItem) => void;
 }
 
-/**
- * Formats an ISO date string into a localized short date (e.g., "Jul 22, 2026").
- */
 const formatDate = (dateString: string | null): string => {
   if (!dateString) return "-";
   try {
-    return new Intl.DateTimeFormat("en-US", {
-      year: "numeric",
-      month: "short",
+    return new Intl.DateTimeFormat("en-IN", {
       day: "numeric",
+      month: "short",
+      year: "numeric",
     }).format(new Date(dateString));
   } catch {
-    return dateString; // fallback to raw string if parsing fails
+    return dateString;
   }
 };
 
-/**
- * Reusable table component for displaying a list of complaints.
- * Purely presentational; delegates all data fetching and pagination to the parent.
- */
+const PRIORITY_STYLES: Record<Priority, string> = {
+  [Priority.LOW]:      "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300",
+  [Priority.MEDIUM]:   "bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-bold",
+  [Priority.HIGH]:     "bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300 font-extrabold",
+  [Priority.CRITICAL]: "bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 font-black",
+};
+
 export function ComplaintListTable({
   complaints,
   loading = false,
   onView,
   onRowClick,
 }: ComplaintListTableProps) {
-  // ─── Loading State ────────────────────────────────────────────────────────
+  const [expandedId, setExpandedId] = useState<number | null>(null);
+
   if (loading) {
     return (
-      <div
-        className="w-full bg-surface rounded-lg border border-outline-variant overflow-hidden"
-        aria-busy="true"
-        aria-live="polite"
-      >
-        <div className="p-6 space-y-6">
-          {[...Array(5)].map((_, i) => (
-            // eslint-disable-next-line react/no-array-index-key
-            <div key={i} className="animate-pulse flex space-x-4 items-center">
-              <div className="h-4 bg-surface-variant rounded w-1/6"></div>
-              <div className="h-4 bg-surface-variant rounded w-2/6"></div>
-              <div className="h-4 bg-surface-variant rounded w-1/6"></div>
-              <div className="h-6 bg-surface-variant rounded-full w-24"></div>
-              <div className="h-4 bg-surface-variant rounded w-1/6"></div>
-            </div>
-          ))}
-        </div>
+      <div className="w-full bg-surface rounded-3xl border border-outline-variant/60 p-6 space-y-4 shadow-sm animate-pulse">
+        {[...Array(5)].map((_, i) => (
+          <div key={i} className="h-14 bg-surface-container-low rounded-2xl" />
+        ))}
       </div>
     );
   }
 
-  // ─── Empty State ──────────────────────────────────────────────────────────
   if (complaints.length === 0) {
     return (
-      <div className="w-full bg-surface rounded-lg border border-outline-variant p-12 text-center flex flex-col items-center justify-center">
-        <span
-          className="material-symbols-outlined text-5xl text-outline mb-4 opacity-50"
-          aria-hidden="true"
-        >
-          inbox
-        </span>
-        <h3 className="text-title-md font-semibold text-on-surface">No complaints found</h3>
-        <p className="text-body-md text-on-surface-variant mt-2 max-w-md">
-          There are currently no complaints matching your criteria. Try adjusting your filters or submitting a new complaint.
+      <div className="w-full bg-surface rounded-3xl border border-outline-variant/60 p-12 text-center flex flex-col items-center justify-center space-y-3">
+        <div className="w-14 h-14 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface-variant/50">
+          <span className="material-symbols-outlined text-[32px]">inbox</span>
+        </div>
+        <h3 className="text-title-md font-extrabold text-on-surface">No Complaints Found</h3>
+        <p className="text-body-sm text-on-surface-variant max-w-md">
+          There are currently no complaints matching your criteria. Try adjusting your search query or filters.
         </p>
       </div>
     );
   }
 
-  // ─── Data Table ───────────────────────────────────────────────────────────
   return (
-    <div className="w-full bg-surface rounded-lg border border-outline-variant overflow-hidden">
+    <div className="w-full bg-surface rounded-3xl border border-outline-variant/60 overflow-hidden shadow-sm">
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-body-sm text-on-surface whitespace-nowrap">
-          <thead className="bg-surface-container-lowest text-label-md text-on-surface-variant uppercase border-b border-outline-variant">
+        <table className="w-full text-left text-body-sm text-on-surface border-collapse">
+          <thead className="bg-surface-container-low text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider border-b border-outline-variant/50 sticky top-0 z-10">
             <tr>
-              <th scope="col" className="px-6 py-4 font-semibold tracking-wider">
-                Complaint ID
-              </th>
-              <th scope="col" className="px-6 py-4 font-semibold tracking-wider">
-                Title
-              </th>
-              <th scope="col" className="px-6 py-4 font-semibold tracking-wider">
-                Category
-              </th>
-              <th scope="col" className="px-6 py-4 font-semibold tracking-wider">
-                Status
-              </th>
-              <th scope="col" className="px-6 py-4 font-semibold tracking-wider">
-                Created
-              </th>
-              <th scope="col" className="px-6 py-4 font-semibold tracking-wider">
-                Updated
-              </th>
-              {onView && (
-                <th scope="col" className="px-6 py-4 font-semibold text-right tracking-wider">
-                  Actions
-                </th>
-              )}
+              <th scope="col" className="py-4 px-6">DOCKET ID</th>
+              <th scope="col" className="py-4 px-6">CATEGORY</th>
+              <th scope="col" className="py-4 px-6">LOCATION</th>
+              <th scope="col" className="py-4 px-6">STATUS</th>
+              <th scope="col" className="py-4 px-6">PRIORITY</th>
+              <th scope="col" className="py-4 px-6">LAST UPDATE</th>
+              <th scope="col" className="py-4 px-6 text-right">ACTION</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-outline-variant">
-            {complaints.map((complaint) => {
-              const isInteractive = Boolean(onRowClick || onView);
+
+          <tbody className="divide-y divide-outline-variant/30">
+            {complaints.map((c) => {
+              const isExpanded = expandedId === c.complaintId;
+
               return (
-                <tr
-                  key={complaint.complaintId}
-                  onClick={() => {
-                    if (onRowClick) onRowClick(complaint);
-                    else if (onView) onView(complaint.complaintId);
-                  }}
-                  className={`hover:bg-surface-container-low transition-colors ${
-                    isInteractive ? "cursor-pointer" : ""
-                  }`}
-                  tabIndex={isInteractive ? 0 : undefined}
-                  onKeyDown={(e) => {
-                    if ((e.key === "Enter" || e.key === " ") && isInteractive) {
-                      e.preventDefault();
-                      if (onRowClick) onRowClick(complaint);
-                      else if (onView) onView(complaint.complaintId);
-                    }
-                  }}
-                >
-                  <td className="px-6 py-4 font-medium text-primary">
-                    {complaint.docketNumber}
-                  </td>
-                  <td className="px-6 py-4 max-w-[200px] truncate" title={complaint.title}>
-                    {complaint.title}
-                  </td>
-                  <td className="px-6 py-4 text-on-surface-variant">
-                    {complaint.categoryId ? `Cat ${complaint.categoryId}` : "Uncategorized"}
-                  </td>
-                  <td className="px-6 py-4">
-                    <ComplaintStatusBadge status={complaint.status} />
-                  </td>
-                  <td className="px-6 py-4 text-on-surface-variant">
-                    {formatDate(complaint.submissionDate)}
-                  </td>
-                  <td className="px-6 py-4 text-on-surface-variant">
-                    {formatDate(complaint.resolutionDate)}
-                  </td>
-                  {onView && (
-                    <td className="px-6 py-4 text-right">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation(); // prevent row click from firing twice
-                          onView(complaint.complaintId);
-                        }}
-                        className="text-primary hover:text-on-primary-container text-label-md font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary rounded px-3 py-1.5"
-                        aria-label={`View details for complaint ${complaint.docketNumber}`}
-                      >
-                        View
-                      </button>
+                <tr key={c.complaintId} className="contents">
+                  {/* Primary Row */}
+                  <tr
+                    onClick={() => setExpandedId(isExpanded ? null : c.complaintId)}
+                    className={`transition-all cursor-pointer ${
+                      isExpanded
+                        ? "bg-surface-container-low/80 font-semibold"
+                        : "hover:bg-surface-container-low/40"
+                    }`}
+                  >
+                    {/* Docket Number */}
+                    <td className="py-4 px-6 font-extrabold text-blue-600 dark:text-blue-400 font-mono text-xs flex items-center gap-2">
+                      <span className="material-symbols-outlined text-[16px] text-on-surface-variant/60">
+                        {isExpanded ? "unfold_less" : "unfold_more"}
+                      </span>
+                      #{c.docketNumber}
                     </td>
+
+                    {/* Category */}
+                    <td className="py-4 px-6 font-bold text-xs text-on-surface">
+                      {c.category}
+                    </td>
+
+                    {/* Location */}
+                    <td className="py-4 px-6 text-on-surface-variant text-xs max-w-[220px] truncate" title={c.location}>
+                      {c.location}
+                    </td>
+
+                    {/* Status */}
+                    <td className="py-4 px-6">
+                      <ComplaintStatusBadge status={c.status} />
+                    </td>
+
+                    {/* Priority */}
+                    <td className="py-4 px-6">
+                      <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-wide ${PRIORITY_STYLES[c.priority]}`}>
+                        {c.priority}
+                      </span>
+                    </td>
+
+                    {/* Updated At */}
+                    <td className="py-4 px-6 text-xs text-on-surface-variant/80 font-semibold">
+                      {formatDate(c.updatedAt)}
+                    </td>
+
+                    {/* Action */}
+                    <td className="py-4 px-6 text-right" onClick={(e) => e.stopPropagation()}>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          if (onView) onView(c.complaintId);
+                          else if (onRowClick) onRowClick(c);
+                        }}
+                        className="border-outline-variant/60 text-primary font-bold text-xs h-8 px-3 rounded-xl hover:bg-surface-container"
+                      >
+                        View Details
+                      </Button>
+                    </td>
+                  </tr>
+
+                  {/* Inline Expanded Preview */}
+                  {isExpanded && (
+                    <tr className="bg-blue-50/40 dark:bg-slate-900/80 border-b-2 border-blue-500/40">
+                      <td colSpan={7} className="p-6">
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                          <div className="space-y-1">
+                            <span className="text-[10px] font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-wider block">
+                              LOCATION & DOCKET DETAILS
+                            </span>
+                            <p className="text-body-sm font-bold text-on-surface">
+                              {c.location}
+                            </p>
+                            <p className="text-xs text-on-surface-variant">
+                              Last updated on {formatDate(c.updatedAt)} • Ward 174 — HSR Layout
+                            </p>
+                          </div>
+
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="sm"
+                            onClick={() => {
+                              if (onView) onView(c.complaintId);
+                              else if (onRowClick) onRowClick(c);
+                            }}
+                            className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shrink-0"
+                          >
+                            Open Full Case View
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
                   )}
                 </tr>
               );

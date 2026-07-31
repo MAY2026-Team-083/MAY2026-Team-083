@@ -1,22 +1,115 @@
+import type { PaginationParams } from "@/types/api";
 import type { Priority, WorkStatus } from "@/types/enums";
 
-/** Row shape returned by GET /work-orders — used by dashboard recent-work-order tables. */
+/**
+ * Row returned by GET /work-orders.
+ * Used in tables and dashboard summaries.
+ */
 export interface WorkOrderListItem {
-  workOrderId:  number;
-  orderNumber:  string;
-  title:        string;
-  location:     string;
-  priority:     Priority;
-  status:       WorkStatus;
-  deadline:     string;
-  assignedTo?:  string;
+  workOrderId: number;
+  orderNumber: string;
+  title: string;
+  location: string;
+  priority: Priority;
+  status: WorkStatus;
+  deadline: string;
+  assignedTo?: string;
 }
 
-/** GET /work-orders/dashboard-summary — powers the Overview KPI row on officer + exec-provider dashboards. */
+/**
+ * Dashboard KPI response.
+ */
 export interface WorkOrderDashboardSummary {
-  assigned:          number;
-  dueToday:          number;
-  overdue:           number;
+  assigned: number;
+  dueToday: number;
+  overdue: number;
   completedThisWeek: number;
-  efficiencyPct:     number;
+  efficiencyPct: number;
+}
+
+/**
+ * Geographic location attached to a work order.
+ */
+export interface WorkOrderLocation {
+  address: string;
+  lat: number;
+  lng: number;
+}
+
+/**
+ * Completion evidence.
+ */
+export interface WorkOrderEvidence {
+  beforeImages: string[];
+  afterImages: string[];
+}
+
+/**
+ * Timeline/status history entry.
+ */
+export interface StatusUpdate {
+  status: WorkStatus;
+  updatedAt: string;
+  updatedBy: string;
+  comment?: string;
+}
+
+/**
+ * Full work order.
+ */
+export interface WorkOrder {
+  id: string;
+
+  // Human-readable work order number
+  orderNumber: string;
+
+  complaintId: number | string;
+
+  complaintTitle: string;
+
+  // Optional if backend doesn't expose it separately
+  title?: string;
+
+  category: string;
+
+  description?: string;
+
+  priority: Priority;
+
+  status: WorkStatus;
+
+  departmentId?: string;
+
+  departmentName: string;
+
+  executionProviderId?: string;
+
+  workerName: string;
+
+  officerName?: string;
+
+  scheduledDate?: string;
+
+  deadline: string;
+
+  location?: WorkOrderLocation;
+
+  evidence?: WorkOrderEvidence;
+
+  timeline?: StatusUpdate[];
+
+  createdAt?: string;
+
+  updatedAt?: string;
+}
+
+/**
+ * Query parameters for listing work orders.
+ */
+export interface WorkOrderFilterParams extends PaginationParams {
+  search?: string;
+  status?: WorkStatus;
+  priority?: Priority;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
 }

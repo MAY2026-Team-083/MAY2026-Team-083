@@ -4,9 +4,10 @@ import {
   type ListWorkOrdersParams,
   getWorkOrders,
 } from "../api";
-import { WorkOrderFilterParams } from "../types";
 
-/** Recent work orders for dashboard tables — full filterable list lives in the Work Orders List branch. */
+import type { WorkOrderFilterParams } from "../types";
+
+/** Recent work orders for dashboard tables */
 export function useRecentWorkOrders(
   params: ListWorkOrdersParams = { limit: 5 }
 ) {
@@ -16,7 +17,7 @@ export function useRecentWorkOrders(
   });
 }
 
-/** Dashboard‑summary KPI (used on officer / exec‑provider dashboards). */
+/** Dashboard KPIs */
 export function useWorkOrderDashboardSummary() {
   return useQuery({
     queryKey: ["work-orders", "dashboard-summary"],
@@ -24,11 +25,11 @@ export function useWorkOrderDashboardSummary() {
   });
 }
 
-/** Generic work‑order list hook – feature‑branch addition. */
-export const useWorkOrders = (params: WorkOrderFilterParams) => {
+/** Generic work-order list */
+export function useWorkOrders(params: WorkOrderFilterParams) {
   return useQuery({
     queryKey: ["work-orders", params],
     queryFn: () => getWorkOrders(params),
-    placeholderData: (prev) => prev,
+    placeholderData: (previousData) => previousData,
   });
-};
+}

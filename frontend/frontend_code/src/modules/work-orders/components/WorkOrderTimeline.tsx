@@ -27,7 +27,6 @@ export const WorkOrderTimeline: React.FC<{ workOrderId: string }> = ({ workOrder
   const getStatusColor = (status: WorkStatus) => {
     switch (status) {
       case WorkStatus.COMPLETED:
-      case WorkStatus.CLOSED:
         return "bg-green-100 text-green-800";
       case WorkStatus.CANCELLED:
         return "bg-red-100 text-red-800";

@@ -1,22 +1,20 @@
-/* Re‑export UI building blocks for the application.
- *
- * Existing core components (dev):
- *   - Card
- *   - Badge
- *   - Button
- *
- * New components added by the profile‑notifications‑ui feature:
- *   - Avatar
- *   - Input
- *   - Dropdown
- *
- * All components are exported from their individual files, allowing any
- * consumer to import them via:
- *   import { Card, Badge, Button, Avatar, Input, Dropdown } from "@/components/ui";
+/**
+ * Re‑export UI building blocks for the application.
+ * Mirrors src/components/ui/ specification in frontend_folder_structure.md (§ Section 121-137).
  */
-export * from "./Card";
-export * from "./Badge";
 export * from "./Button";
-export * from "./Avatar";
 export * from "./Input";
+export * from "./Textarea";
+export * from "./Select";
+export * from "./Badge";
+export * from "./Avatar";
+export * from "./Card";
+export * from "./Modal";
+export * from "./SlidePanel";
+export * from "./Tabs";
+export * from "./Tooltip";
 export * from "./Dropdown";
+export * from "./Switch";
+export * from "./Skeleton";
+export * from "./ProgressBar";
+export * from "./ThemeToggle";

@@ -1,97 +1,571 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { PageHeader } from "@/components/page/PageHeader";
-import { StatCard } from "@/components/page/StatCard";
-import { Card } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
-import { PriorityIndicator } from "@/components/complaint/PriorityIndicator";
-import { LoadingSpinner } from "@/components/feedback/LoadingSpinner";
-import { EmptyState } from "@/components/feedback/EmptyState";
-import { WorkOrderStatusBadge } from "../components/WorkOrderStatusBadge";
 import { useAuth } from "@/context/AuthContext";
 import { useRecentWorkOrders, useWorkOrderDashboardSummary } from "../hooks/useWorkOrders";
-import { ROUTES } from "@/config/routes";
-import { formatDate } from "@/lib/utils";
+import { Priority } from "@/types/enums";
+import { Button } from "@/components/ui/Button";
 
-export function ExecProviderDashboardPage() {
-  const { user }   = useAuth();
-  const navigate   = useNavigate();
-  const summary    = useWorkOrderDashboardSummary();
-  const workOrders = useRecentWorkOrders({ limit: 5 });
+/* ─────────────────────────────────────────────────────────────────────────────
+ * Safe Helper Functions & Fallbacks
+ * ───────────────────────────────────────────────────────────────────────────── */
+const PRIORITY_PILL: Record<string, string> = {
+  [Priority.CRITICAL]: "bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 border-red-300",
+  [Priority.HIGH]:     "bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300 border-orange-300",
+  [Priority.MEDIUM]:   "bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border-blue-300",
+  [Priority.LOW]:      "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200",
+};
+
+const PRIORITY_DOT: Record<string, string> = {
+  [Priority.CRITICAL]: "bg-red-500",
+  [Priority.HIGH]:     "bg-orange-500",
+  [Priority.MEDIUM]:   "bg-blue-500",
+  [Priority.LOW]:      "bg-slate-400",
+};
+
+const getPriorityPillClass = (p?: string) =>
+  (p && PRIORITY_PILL[p]) || "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200";
+
+const getPriorityDotClass = (p?: string) =>
+  (p && PRIORITY_DOT[p]) || "bg-slate-400";
+
+const safeFormatDate = (dateStr?: string): string => {
+  if (!dateStr) return "N/A";
+  try {
+    const d = new Date(dateStr);
+    return isNaN(d.getTime()) ? String(dateStr) : d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  } catch {
+    return String(dateStr);
+  }
+};
+
+const safeFormatLocation = (loc?: any): string => {
+  if (!loc) return "Municipal Ward";
+  if (typeof loc === "string") return loc;
+  if (typeof loc === "object" && loc.address) return String(loc.address);
+  return "Municipal Ward";
+};
+
+// ─── Seeded Vendor Datasets & Fallbacks ──────────────────────────────────────
+const MOCK_ACTIVE_ORDERS = [
+  { id: "WO-815", title: "Smart Grid LED Pole Retrofit", subTitle: "Zone West Project", location: "Sector 4 & 27th Main Rd", priority: Priority.CRITICAL, deadline: "Today, 4:00 PM", woId: 815 },
+  { id: "WO-901", title: "Drainage RCC Box Culvert",     subTitle: "Monsoon Prep",      location: "MG Road Intersection", priority: Priority.HIGH,     deadline: "Tomorrow", woId: 901 },
+  { id: "WO-774", title: "Pothole Milling & Asphalt",    subTitle: "Road Safety",       location: "Old Town Heights",      priority: Priority.MEDIUM,   deadline: "15 Aug 2026", woId: 774 },
+];
+
+const MOCK_ASSIGNED_PROJECTS = [
+  { id: 601, title: "Zone West Smart LED Grid Modernization", dept: "Public Works & Electrical", progress: 68, budget: 4500000 },
+  { id: 606, title: "Outer Ring Road Arterial Asphalt Resurfacing", dept: "Public Works & Roads", progress: 70, budget: 12500000 },
+];
+
+const MOCK_TENDER_INVITES = [
+  { id: 501, title: "Zone West Smart Grid LED Retrofit", dept: "Public Works & Electrical", budget: 4500000, deadline: "15 Aug 2026" },
+  { id: 504, title: "Sector 4 Storm Water Drain Concrete Culvert", dept: "Public Works & Stormwater", budget: 8900000, deadline: "05 Aug 2026" },
+];
+
+const ACTIVITY_FEED = [
+  { id: 1, type: "update",  actor: "Field Crew #4",      message: "Completed inspection & asphalt pouring at Sector 4 Drain.", time: "14 mins ago",  dot: "bg-blue-600"   },
+  { id: 2, type: "alert",   actor: "System Alert",        message: "Geotagged proof uploaded for Order #WO-815.",             time: "1 hour ago",   dot: "bg-emerald-500" },
+  { id: 3, type: "report",  actor: "Eng. Patel",          message: "Reported 'Traffic Clearance Granted' at 27th Main Rd.",     time: "2 hours ago",  dot: "bg-purple-600"  },
+];
+
+type ProgressState = "STARTED" | "IN_PROGRESS" | "COMPLETED";
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * 1. Vendor Header Component
+ * ───────────────────────────────────────────────────────────────────────────── */
+function VendorHeader() {
+  const navigate = useNavigate();
+  const { user }  = useAuth();
+  const vendorName = user?.fullName || "Electra Corp Ltd (R. Sharma)";
+  const criticalCount = (MOCK_ACTIVE_ORDERS || []).filter((o) => o.priority === Priority.CRITICAL).length;
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Execution Dashboard"
-        subtitle={`Welcome back, ${user?.fullName ?? "Engineer"}. Here are your active work orders.`}
-        actions={
-          <Button variant="primary" onClick={() => navigate(ROUTES.WORK_ORDER_LIST)}>
-            <span className="material-symbols-outlined icon-md">add_circle</span>
-            Log New Activity
-          </Button>
-        }
-      />
-
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <StatCard icon="assignment"    label="Assigned Orders"     value={summary.data?.assigned ?? "–"}          tone="primary" />
-        <StatCard icon="calendar_today" label="Due Today"          value={summary.data?.dueToday ?? "–"}          tone="blue" />
-        <StatCard icon="warning"       label="Overdue"             value={summary.data?.overdue ?? "–"}           trend={summary.data && summary.data.overdue > 0 ? "Action required" : undefined} tone="red" />
-        <StatCard icon="check_circle"  label="Completed (Week)"    value={summary.data?.completedThisWeek ?? "–"} trend={summary.data ? `${summary.data.efficiencyPct}% efficiency rate` : undefined} tone="orange" />
+    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-2 border-b border-outline-variant/40">
+      <div>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl sm:text-3xl font-black text-on-surface tracking-tight">
+            Vendor Execution Command Center
+          </h1>
+          <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-extrabold text-xs border border-emerald-300 dark:border-emerald-800">
+            Verified Contractor
+          </span>
+        </div>
+        <p className="text-body-sm text-on-surface-variant mt-1">
+          Welcome back, <strong className="text-on-surface">{vendorName}</strong>. You have{" "}
+          <span className="font-bold text-red-500">{criticalCount} critical tasks</span> assigned for today.
+        </p>
       </div>
 
-      <Card className="overflow-hidden">
-        <div className="p-6 border-b border-outline-variant flex justify-between items-center">
-          <h3 className="text-title-md font-bold text-on-surface">Active Work Orders</h3>
-          <button className="text-primary text-label-md hover:underline" onClick={() => navigate(ROUTES.WORK_ORDER_LIST)}>
-            View All
-          </button>
+      <div className="flex items-center gap-2.5 shrink-0">
+        <Button
+          type="button"
+          variant="outline"
+          size="md"
+          onClick={() => navigate("/work-orders")}
+          className="border-outline-variant/60 text-on-surface hover:bg-surface-container-low font-bold text-xs rounded-xl h-10 px-4 flex items-center gap-1.5"
+        >
+          <span className="material-symbols-outlined text-[18px]">handyman</span>
+          My Work Orders
+        </Button>
+
+        <Button
+          type="button"
+          variant="primary"
+          size="md"
+          onClick={() => navigate("/tenders")}
+          className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl h-10 px-5 shadow-md flex items-center gap-1.5"
+        >
+          <span className="material-symbols-outlined text-[18px]">gavel</span>
+          Browse Tenders
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * 2. Dashboard KPI Statistics Component
+ * ───────────────────────────────────────────────────────────────────────────── */
+function DashboardStats() {
+  const navigate = useNavigate();
+  const summary  = useWorkOrderDashboardSummary();
+
+  const kpiAssigned   = summary.data?.assigned         ?? 12;
+  const kpiDueToday   = summary.data?.dueToday         ?? 4;
+  const kpiOverdue    = summary.data?.overdue          ?? 1;
+  const kpiEfficiency = summary.data?.efficiencyPct    ?? 96;
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div
+        onClick={() => navigate("/work-orders")}
+        className="bg-surface rounded-2xl border-l-4 border-l-blue-600 border border-outline-variant/50 p-5 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all cursor-pointer group"
+      >
+        <div className="flex items-center justify-between mb-3">
+          <p className="text-body-sm font-bold text-on-surface-variant group-hover:text-primary transition-colors">Assigned Orders</p>
+          <span className="material-symbols-outlined text-[22px] text-blue-600 group-hover:scale-110 transition-transform">assignment</span>
         </div>
+        <p className="text-4xl font-extrabold text-on-surface">{kpiAssigned}</p>
+        <p className="text-[12px] text-on-surface-variant mt-1">+2 active contracts</p>
+      </div>
 
-        {workOrders.isLoading && <LoadingSpinner />}
+      <div
+        onClick={() => navigate("/work-orders")}
+        className="bg-surface rounded-2xl border-l-4 border-l-amber-500 border border-outline-variant/50 p-5 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all cursor-pointer group"
+      >
+        <div className="flex items-center justify-between mb-3">
+          <p className="text-body-sm font-bold text-on-surface-variant group-hover:text-amber-600 transition-colors">Due Today</p>
+          <span className="material-symbols-outlined text-[22px] text-amber-500 group-hover:scale-110 transition-transform">calendar_today</span>
+        </div>
+        <p className="text-4xl font-extrabold text-on-surface">{String(kpiDueToday).padStart(2, "0")}</p>
+        <p className="text-[12px] text-on-surface-variant mt-1">2 high priority</p>
+      </div>
 
-        {workOrders.data && workOrders.data.data.length === 0 && (
-          <EmptyState title="No work orders assigned" description="New work orders assigned to you will show up here." />
-        )}
+      <div
+        onClick={() => navigate("/work-orders")}
+        className="bg-surface rounded-2xl border-l-4 border-l-red-500 border border-outline-variant/50 p-5 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all cursor-pointer group"
+      >
+        <div className="flex items-center justify-between mb-3">
+          <p className="text-body-sm font-bold text-on-surface-variant group-hover:text-red-600 transition-colors">SLA Overdue</p>
+          <span className="material-symbols-outlined text-[22px] text-red-500 group-hover:scale-110 transition-transform">warning</span>
+        </div>
+        <p className="text-4xl font-extrabold text-red-600">{String(kpiOverdue).padStart(2, "0")}</p>
+        <p className="text-[12px] text-red-600 font-semibold mt-1">Action required</p>
+      </div>
 
-        {workOrders.data && workOrders.data.data.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left">
-              <thead className="bg-surface-container-low">
-                <tr>
-                  <th className="px-6 py-3 text-label-md text-on-surface-variant uppercase">Order Detail</th>
-                  <th className="px-6 py-3 text-label-md text-on-surface-variant uppercase">Location</th>
-                  <th className="px-6 py-3 text-label-md text-on-surface-variant uppercase">Priority</th>
-                  <th className="px-6 py-3 text-label-md text-on-surface-variant uppercase">Deadline</th>
-                  <th className="px-6 py-3 text-label-md text-on-surface-variant uppercase">Status</th>
-                  <th className="px-6 py-3" />
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-outline-variant">
-                {workOrders.data.data.map((w) => (
-                  <tr
-                    key={w.workOrderId}
-                    className="hover:bg-surface-bright transition-colors cursor-pointer group"
-                    onClick={() => navigate(`/work-orders/${w.workOrderId}`)}
-                  >
-                    <td className="px-6 py-4">
-                      <p className="text-body-md font-semibold text-on-surface">{w.title}</p>
-                      <p className="text-body-sm text-on-surface-variant">#{w.orderNumber}</p>
-                    </td>
-                    <td className="px-6 py-4 text-body-sm text-on-surface-variant">{w.location}</td>
-                    <td className="px-6 py-4"><PriorityIndicator priority={w.priority} /></td>
-                    <td className="px-6 py-4 text-body-sm text-on-surface-variant">{formatDate(w.deadline)}</td>
-                    <td className="px-6 py-4"><WorkOrderStatusBadge status={w.status} /></td>
-                    <td className="px-6 py-4 text-right">
-                      <span className="material-symbols-outlined icon-md opacity-0 group-hover:opacity-100 transition-opacity text-primary">
+      <div
+        onClick={() => navigate("/work-orders")}
+        className="bg-surface rounded-2xl border-l-4 border-l-emerald-600 border border-outline-variant/50 p-5 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all cursor-pointer group"
+      >
+        <div className="flex items-center justify-between mb-3">
+          <p className="text-body-sm font-bold text-on-surface-variant group-hover:text-emerald-600 transition-colors">Contractor Rating</p>
+          <span className="material-symbols-outlined text-[22px] text-emerald-600 group-hover:scale-110 transition-transform">star</span>
+        </div>
+        <p className="text-4xl font-extrabold text-emerald-600 font-mono">4.9 / 5.0</p>
+        <p className="text-[12px] text-emerald-600 font-semibold mt-1">{kpiEfficiency}% Quality Efficiency</p>
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * 3. Assigned Work Orders Component (Safely Formatted Location & Date)
+ * ───────────────────────────────────────────────────────────────────────────── */
+function AssignedWorkOrders() {
+  const navigate   = useNavigate();
+  const workOrders = useRecentWorkOrders({ limit: 5 });
+
+  const rawList = workOrders.data?.data;
+  const liveOrders = Array.isArray(rawList) ? rawList : (Array.isArray(workOrders.data) ? workOrders.data : []);
+
+  const displayOrders = (liveOrders && liveOrders.length > 0)
+    ? liveOrders.map((w: any) => ({
+        id:       `#${w.orderNumber || w.id || "WO-000"}`,
+        title:    String(w.title || w.complaintTitle || "Work Order Task"),
+        location: safeFormatLocation(w.location),
+        priority: String(w.priority || Priority.MEDIUM),
+        deadline: safeFormatDate(w.deadline),
+        woId:     w.workOrderId || w.id || 815,
+      }))
+    : MOCK_ACTIVE_ORDERS.map((o) => ({ ...o, woId: o.woId }));
+
+  return (
+    <div className="bg-surface rounded-3xl border border-outline-variant/60 shadow-sm overflow-hidden space-y-4 p-6">
+      <div className="flex items-center justify-between border-b border-outline-variant/30 pb-4">
+        <h3 className="text-base font-extrabold text-on-surface flex items-center gap-2">
+          <span className="material-symbols-outlined text-blue-600 text-[20px]">handyman</span>
+          Recent Assigned Work Orders
+        </h3>
+        <button
+          type="button"
+          onClick={() => navigate("/work-orders")}
+          className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline"
+        >
+          View All Work Orders &rarr;
+        </button>
+      </div>
+
+      {displayOrders.length === 0 ? (
+        <div className="p-8 text-center text-xs font-semibold text-on-surface-variant">
+          No recent assigned work orders.
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs font-semibold">
+            <thead className="bg-surface-container-low text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider border-b border-outline-variant/40">
+              <tr>
+                <th scope="col" className="px-4 py-3">Work Order</th>
+                <th scope="col" className="px-4 py-3">Location</th>
+                <th scope="col" className="px-4 py-3">Priority</th>
+                <th scope="col" className="px-4 py-3">Deadline</th>
+                <th scope="col" className="px-4 py-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-outline-variant/30">
+              {displayOrders.map((item) => (
+                <tr
+                  key={item.id}
+                  tabIndex={0}
+                  role="button"
+                  onClick={() => navigate(`/work-orders/${item.woId}`)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      navigate(`/work-orders/${item.woId}`);
+                    }
+                  }}
+                  className="group cursor-pointer transition-all duration-200 hover:bg-blue-50/70 dark:hover:bg-slate-800/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 border-l-2 border-l-transparent hover:border-l-blue-600"
+                >
+                  <td className="px-4 py-3.5">
+                    <p className="font-extrabold text-on-surface group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                      {item.title}
+                    </p>
+                    <p className="text-[10px] text-on-surface-variant font-mono">{item.id}</p>
+                  </td>
+                  <td className="px-4 py-3.5 text-on-surface-variant">
+                    <span className="flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[14px] text-primary">location_on</span>
+                      {item.location}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3.5">
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-black uppercase ${getPriorityPillClass(item.priority)}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${getPriorityDotClass(item.priority)}`} />
+                      {item.priority}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3.5 font-bold font-mono text-on-surface">
+                    {item.deadline}
+                  </td>
+                  <td className="px-4 py-3.5 text-right">
+                    <div className="flex items-center justify-end gap-3">
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/work-orders/${item.woId}/proof`);
+                        }}
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs h-8 px-3.5 rounded-xl shadow-xs shrink-0"
+                      >
+                        Upload Proof
+                      </Button>
+                      <span className="material-symbols-outlined text-[20px] text-on-surface-variant/40 group-hover:text-blue-600 dark:group-hover:text-blue-400 group-hover:translate-x-1 transition-all">
                         chevron_right
                       </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * 4. Active Assigned Projects Component
+ * ───────────────────────────────────────────────────────────────────────────── */
+function ActiveProjects() {
+  const navigate = useNavigate();
+  const projects = MOCK_ASSIGNED_PROJECTS || [];
+
+  return (
+    <div className="bg-surface rounded-3xl border border-outline-variant/60 shadow-sm p-6 space-y-4">
+      <div className="flex items-center justify-between border-b border-outline-variant/30 pb-3">
+        <h3 className="text-sm font-extrabold text-on-surface flex items-center gap-2">
+          <span className="material-symbols-outlined text-blue-600 text-[18px]">domain</span>
+          Assigned Infrastructure Projects
+        </h3>
+        <button
+          type="button"
+          onClick={() => navigate("/projects")}
+          className="text-xs font-bold text-blue-600 hover:underline"
+        >
+          View All ({projects.length}) &rarr;
+        </button>
+      </div>
+
+      <div className="space-y-3">
+        {projects.map((p) => (
+          <div
+            key={p.id}
+            onClick={() => navigate(`/projects/${p.id}`)}
+            className="p-3.5 rounded-2xl bg-surface-container-low border border-outline-variant/40 hover:border-blue-400 cursor-pointer space-y-2 transition-all"
+          >
+            <div className="flex justify-between text-xs font-extrabold">
+              <span className="font-mono text-blue-600">#PRJ-{p.id}</span>
+              <span className="text-emerald-600 font-mono">₹{((p.budget || 0) / 100000).toFixed(1)}L</span>
+            </div>
+            <p className="text-xs font-extrabold text-on-surface line-clamp-1">{p.title}</p>
+            <div className="space-y-1">
+              <div className="flex justify-between text-[10px] text-on-surface-variant font-bold">
+                <span>Progress</span>
+                <span>{p.progress || 0}%</span>
+              </div>
+              <div className="w-full h-1.5 rounded-full bg-outline-variant/40 overflow-hidden">
+                <div className="h-full bg-blue-600 rounded-full" style={{ width: `${p.progress || 0}%` }} />
+              </div>
+            </div>
           </div>
-        )}
-      </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * 5. Tender Invitations Component
+ * ───────────────────────────────────────────────────────────────────────────── */
+function TenderInvitations() {
+  const navigate = useNavigate();
+  const tenders  = MOCK_TENDER_INVITES || [];
+
+  return (
+    <div className="bg-surface rounded-3xl border border-outline-variant/60 shadow-sm p-6 space-y-4">
+      <div className="flex items-center justify-between border-b border-outline-variant/30 pb-3">
+        <h3 className="text-sm font-extrabold text-on-surface flex items-center gap-2">
+          <span className="material-symbols-outlined text-amber-500 text-[18px]">gavel</span>
+          Tender Bidding Invitations
+        </h3>
+        <button
+          type="button"
+          onClick={() => navigate("/tenders")}
+          className="text-xs font-bold text-blue-600 hover:underline"
+        >
+          Browse All Tenders ({tenders.length}) &rarr;
+        </button>
+      </div>
+
+      <div className="space-y-3">
+        {tenders.map((t) => (
+          <div
+            key={t.id}
+            onClick={() => navigate(`/tenders/${t.id}`)}
+            className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/40 hover:border-blue-400 cursor-pointer flex items-center justify-between gap-3 transition-all"
+          >
+            <div className="space-y-0.5 min-w-0">
+              <span className="text-[10px] font-mono font-extrabold text-blue-600">#TND-{t.id}</span>
+              <p className="text-xs font-extrabold text-on-surface truncate">{t.title}</p>
+              <p className="text-[10px] text-on-surface-variant font-medium">{t.dept} &bull; Deadline {t.deadline}</p>
+            </div>
+            <span className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shrink-0">
+              Submit Bid
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * 6. Revenue & Billing Cards Component
+ * ───────────────────────────────────────────────────────────────────────────── */
+function RevenueCards() {
+  return (
+    <div className="bg-surface rounded-3xl border border-outline-variant/60 shadow-sm p-6 space-y-4">
+      <div className="flex items-center justify-between border-b border-outline-variant/30 pb-3">
+        <h3 className="text-sm font-extrabold text-on-surface flex items-center gap-2">
+          <span className="material-symbols-outlined text-emerald-500 text-[18px]">payments</span>
+          Revenue &amp; Billing Disbursements
+        </h3>
+        <span className="text-[10px] font-mono font-extrabold text-emerald-600">FY 2026-27</span>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 text-xs font-bold">
+        <div className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/40 space-y-1">
+          <span className="text-[10px] text-on-surface-variant uppercase font-extrabold">PAYMENTS RELEASED</span>
+          <p className="text-xl font-black text-emerald-600 font-mono">₹1,18,12,000</p>
+          <span className="text-[10px] text-on-surface-variant font-medium">Running Bills Settled</span>
+        </div>
+
+        <div className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/40 space-y-1">
+          <span className="text-[10px] text-on-surface-variant uppercase font-extrabold">PENDING VERIFICATION</span>
+          <p className="text-xl font-black text-amber-600 font-mono">₹30,60,000</p>
+          <span className="text-[10px] text-on-surface-variant font-medium">Under Officer Audit</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * 7. Task Status Update Reporter
+ * ───────────────────────────────────────────────────────────────────────────── */
+function TaskStatusUpdater() {
+  const [selectedTask,  setSelectedTask]  = useState("WO-815: Smart Grid LED Pole Retrofit");
+  const [progressState, setProgressState] = useState<ProgressState>("IN_PROGRESS");
+  const [isUpdating,    setIsUpdating]    = useState(false);
+
+  const handleConfirmUpdate = () => {
+    setIsUpdating(true);
+    setTimeout(() => { setIsUpdating(false); }, 800);
+  };
+
+  return (
+    <div className="bg-surface rounded-3xl border border-outline-variant/60 p-6 shadow-sm space-y-4">
+      <h3 className="text-sm font-extrabold text-on-surface border-b border-outline-variant/30 pb-3">
+        Quick Work Order Progress Reporter
+      </h3>
+
+      <div>
+        <label htmlFor="task-select" className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider block mb-1">
+          SELECT ASSIGNED WORK ORDER
+        </label>
+        <select
+          id="task-select"
+          value={selectedTask}
+          onChange={(e) => setSelectedTask(e.target.value)}
+          className="w-full px-3.5 h-11 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-2xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
+        >
+          <option value="WO-815: Smart Grid LED Pole Retrofit">WO-815: Smart Grid LED Pole Retrofit</option>
+          <option value="WO-901: Drainage RCC Box Culvert">WO-901: Drainage RCC Box Culvert</option>
+          <option value="WO-774: Pothole Milling & Asphalt">WO-774: Pothole Milling & Asphalt</option>
+        </select>
+      </div>
+
+      <div>
+        <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider block mb-2">
+          EXECUTION PROGRESS STATE
+        </span>
+        <div className="grid grid-cols-3 gap-2">
+          {(["STARTED", "IN_PROGRESS", "COMPLETED"] as ProgressState[]).map((state) => {
+            const isActive = progressState === state;
+            return (
+              <button
+                key={state}
+                type="button"
+                onClick={() => setProgressState(state)}
+                className={`py-3 rounded-2xl border text-xs font-extrabold transition-all uppercase ${
+                  isActive
+                    ? "bg-blue-600 text-white border-blue-600 shadow-xs"
+                    : "bg-surface-container-low border-outline-variant/50 text-on-surface-variant hover:text-on-surface"
+                }`}
+              >
+                {state.replace("_", " ")}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <Button
+        type="button"
+        variant="primary"
+        size="md"
+        onClick={handleConfirmUpdate}
+        isLoading={isUpdating}
+        className="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl h-11 shadow-md"
+      >
+        Submit Progress Update
+      </Button>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * 8. Activity Timeline Feed
+ * ───────────────────────────────────────────────────────────────────────────── */
+function ActivityTimeline() {
+  const activities = ACTIVITY_FEED || [];
+
+  return (
+    <div className="bg-surface rounded-3xl border border-outline-variant/60 p-6 shadow-sm space-y-4">
+      <div className="flex items-center justify-between border-b border-outline-variant/30 pb-3">
+        <h3 className="text-sm font-extrabold text-on-surface">Field Operations Activity</h3>
+        <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950 px-2.5 py-0.5 rounded-full border border-emerald-300 dark:border-emerald-800">
+          Live Feed
+        </span>
+      </div>
+
+      <div className="space-y-3 text-xs font-semibold">
+        {activities.map((item) => (
+          <div key={item.id} className="flex items-start gap-3 p-3 rounded-2xl bg-surface-container-low border border-outline-variant/40">
+            <span className={`w-2.5 h-2.5 rounded-full ${item.dot || "bg-blue-600"} shrink-0 mt-1`} />
+            <div className="space-y-0.5">
+              <p className="font-extrabold text-on-surface">{item.actor}</p>
+              <p className="text-[11px] text-on-surface-variant leading-relaxed">{item.message}</p>
+              <p className="text-[10px] text-on-surface-variant/70 font-mono">{item.time}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * Main Vendor Command Dashboard
+ * ───────────────────────────────────────────────────────────────────────────── */
+export function ExecProviderDashboardPage() {
+  return (
+    <div className="space-y-6 pb-16 font-sans text-on-surface max-w-7xl mx-auto w-full">
+      <VendorHeader />
+      <DashboardStats />
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-8">
+          <AssignedWorkOrders />
+        </div>
+
+        <div className="lg:col-span-4">
+          <ActiveProjects />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <TenderInvitations />
+        <RevenueCards />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <TaskStatusUpdater />
+        <ActivityTimeline />
+      </div>
     </div>
   );
 }

@@ -21,6 +21,7 @@ import {
   markAsRead,
   markAllAsRead,
 } from "../api";
+import type { NotificationFilter, NotificationFilters } from "../types";
 
 /* -------------------------------------------------------------------------
  * Backward‑compatible helpers (dev branch)
@@ -49,12 +50,13 @@ export function useNotifications(filters: NotificationFilter) {
   });
 }
 
-/** Unread‑count hook – auto‑refetches every 30 s. */
-export function useUnreadNotificationCount() {
+/** Unread-count hook - auto-refetches every 30s. */
+export function useUnreadNotificationCount(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ["notifications", "unread-count"],
     queryFn: getUnreadCount,
-    refetchInterval: 30_000, // 30 seconds
+    refetchInterval: 30_000, // 30 seconds
+    enabled: options?.enabled ?? true,
   });
 }
 

@@ -126,7 +126,7 @@ export const CreateWorkOrderForm: React.FC = () => {
           <Button variant="outline" type="button" onClick={() => navigate(-1)} disabled={isPending}>
             Cancel
           </Button>
-          <Button variant="default" type="submit" disabled={isPending}>
+          <Button variant="primary" type="submit" disabled={isPending}>
             {isPending ? "Creating..." : "Create Work Order"}
           </Button>
         </div>

@@ -1,4 +1,4 @@
-﻿// Mirrors 04_LLD_and_Class_Diagram/CivicSaathi_class_diagram.md 00-enums.md
+// Mirrors 04_LLD_and_Class_Diagram/CivicSaathi_class_diagram.md 00-enums.md
 // These are the canonical enum values used across the entire frontend.
 
 export enum UserRole {
@@ -84,4 +84,55 @@ export enum ExportFormat {
 export enum Frequency {
   WEEKLY  = "WEEKLY",
   MONTHLY = "MONTHLY",
+  DAILY   = "DAILY",
+  BIWEEKLY= "BIWEEKLY",
+}
+
+export enum EvidenceType {
+  IMAGE    = "IMAGE",
+  VIDEO    = "VIDEO",
+  DOCUMENT = "DOCUMENT",
+  TEXT     = "TEXT",
+}
+
+export enum EvidenceRole {
+  CITIZEN_SUBMISSION = "CITIZEN_SUBMISSION",
+  OFFICER_INSPECTION = "OFFICER_INSPECTION",
+  WORKER_BEFORE      = "WORKER_BEFORE",
+  WORKER_AFTER       = "WORKER_AFTER",
+  VERIFICATION       = "VERIFICATION",
+}
+
+export enum AiVerdict {
+  MATCH     = "MATCH",
+  MISMATCH  = "MISMATCH",
+  UNCERTAIN = "UNCERTAIN",
+}
+
+export enum FinalDecision {
+  APPROVED        = "APPROVED",
+  REJECTED        = "REJECTED",
+  REWORK_REQUIRED = "REWORK_REQUIRED",
+}
+
+export enum TenderStatus {
+  DRAFT      = "DRAFT",
+  PUBLISHED  = "PUBLISHED",
+  EVALUATING = "EVALUATING",
+  AWARDED    = "AWARDED",
+  CLOSED     = "CLOSED",
+}
+
+export enum ProjectStatus {
+  PLANNED     = "PLANNED",
+  IN_PROGRESS = "IN_PROGRESS",
+  ON_HOLD     = "ON_HOLD",
+  COMPLETED   = "COMPLETED",
+  CANCELLED   = "CANCELLED",
+}
+
+export enum ExecutionType {
+  CONTRACTOR        = "CONTRACTOR",
+  INTERNAL_CREW    = "INTERNAL_CREW",
+  SPECIALIZED_VENDOR= "SPECIALIZED_VENDOR",
 }

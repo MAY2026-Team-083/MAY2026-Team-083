@@ -1,9 +1,15 @@
 import { z } from "zod";
+import { isValidPhoneNumber } from "@/lib/phoneValidation";
 import type { UpdateProfileRequest, ChangePasswordRequest } from "./types";
 
 export const updateProfileSchema = z.object({
   fullName: z.string().min(2, "Full name must be at least 2 characters").optional(),
-  phone: z.string().regex(/^\+?[1-9]\d{1,14}$/, "Invalid phone number format").optional(),
+  phone: z
+    .string()
+    .optional()
+    .refine((val) => isValidPhoneNumber(val), {
+      message: "Invalid phone number format (minimum 10 digits)",
+    }),
 }) satisfies z.ZodType<UpdateProfileRequest>;
 
 export const changePasswordSchema = z

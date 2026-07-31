@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { complaintsApi, type ListComplaintsParams } from "../api";
 
-/** Recent complaints for dashboard tables — full filterable list lives in the Complaints List branch. */
+/** Filterable list of complaints — used by ComplaintListPage and dashboard recent-complaint tables. */
 export function useRecentComplaints(params: ListComplaintsParams = { limit: 5 }) {
   return useQuery({
     queryKey: ["complaints", "recent", params],
