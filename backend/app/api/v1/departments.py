@@ -76,6 +76,14 @@ async def list_officers(
     return Envelope(data=data)
 
 
+@router.get("/options", response_model=Envelope[list[DepartmentResponse]])
+async def list_department_options(
+    current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+):
+    items, _ = await DepartmentService(db).list(PageParams(page=1, page_size=1000))
+    return Envelope(data=items)
+
+
 @router.delete(
     "/{department_id}/officers/{user_id}",
     status_code=status.HTTP_204_NO_CONTENT,
