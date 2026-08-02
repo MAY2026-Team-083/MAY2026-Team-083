@@ -98,3 +98,16 @@ async def test_list_complaints_scoped_to_citizen(client, db_session):
     body = resp.json()
     assert body["meta"]["totalItems"] == 1
     assert body["data"][0]["citizenId"] == citizen_a.user_id
+
+
+async def test_create_complaint_with_nonexistent_category_returns_useful_error(client, db_session):
+    citizen = await create_citizen(db_session)
+    body = {
+        "title": "Broken streetlight",
+        "description": "The streetlight on Main St has been out for a week.",
+        "categoryId": 999999,
+        "location": {"latitude": 12.9716, "longitude": 77.5946, "isGpsCaptured": True},
+    }
+    resp = await client.post("/api/v1/complaints", json=body, headers=make_headers(citizen.user_id, UserRole.CITIZEN))
+    assert resp.status_code in (404, 422), resp.text
+    assert "categor" in resp.json()["error"]["message"].lower()

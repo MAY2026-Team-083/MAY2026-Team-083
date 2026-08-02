@@ -128,3 +128,17 @@ async def test_work_order_batches(client, db_session):
         f"/api/v1/work-order-batches/{batch['batchId']}/work-orders/{work_order['workOrderId']}", headers=officer_headers
     )
     assert remove.status_code == 204
+
+
+async def test_create_work_order_with_nonexistent_execution_provider(client, db_session):
+    citizen = await create_citizen(db_session)
+    department = await create_department(db_session)
+    officer = await create_officer(db_session, department=department)
+    _, assignment = await _create_assigned_complaint(client, citizen, officer, department)
+
+    resp = await client.post(
+        f"/api/v1/assignments/{assignment['assignmentId']}/work-orders",
+        json={"executionProviderId": 999999},
+        headers=make_headers(officer.user_id, UserRole.DEPARTMENT_OFFICER),
+    )
+    assert resp.status_code in (404, 422), resp.text

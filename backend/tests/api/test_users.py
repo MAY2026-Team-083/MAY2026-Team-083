@@ -75,3 +75,14 @@ async def test_change_password_wrong_current_password(client, db_session):
         headers=make_headers(citizen.user_id, UserRole.CITIZEN),
     )
     assert resp.status_code == 401
+
+
+async def test_analyst_can_change_another_users_password(client, db_session):
+    citizen = await create_citizen(db_session, password="originalpass1")
+    analyst = await create_analyst(db_session)
+    resp = await client.patch(
+        f"/api/v1/users/{citizen.user_id}/password",
+        json={"currentPassword": "originalpass1", "newPassword": "brandnewpass1"},
+        headers=make_headers(analyst.user_id, UserRole.GOVERNMENT_ANALYST),
+    )
+    assert resp.status_code == 204, resp.text
