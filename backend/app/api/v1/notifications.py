@@ -1,10 +1,12 @@
 from fastapi import APIRouter, Depends, Query, status
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import CurrentUser, PageParams, get_current_user, get_db, page_params
 from app.core.pagination import build_meta
 from app.core.schemas import Envelope, ListEnvelope
 from app.db.enums import NotificationEvent
+from app.db.models.notification import Notification
 from app.schemas.notification import NotificationResponse
 from app.services.notification_service import NotificationService
 
@@ -42,6 +44,29 @@ async def mark_notification_read(
 
 @router.patch("/read-all", status_code=status.HTTP_204_NO_CONTENT)
 async def mark_all_notifications_read(
+    current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+):
+    await NotificationService(db).mark_all_read(requester=current_user)
+
+
+@router.get("/summary")
+async def get_notification_summary(current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    unread_count = await db.scalar(
+        select(func.count()).select_from(Notification).where(Notification.recipient_user_id == current_user.user_id, Notification.is_read.is_(False))
+    ) or 0
+    return Envelope(data={"unreadCount": int(unread_count), "byType": {}})
+
+
+@router.get("/unread-count")
+async def get_unread_count(current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    unread_count = await db.scalar(
+        select(func.count()).select_from(Notification).where(Notification.recipient_user_id == current_user.user_id, Notification.is_read.is_(False))
+    ) or 0
+    return Envelope(data={"count": int(unread_count)})
+
+
+@router.post("/mark-all-read", status_code=status.HTTP_204_NO_CONTENT)
+async def mark_all_notifications_read_compat(
     current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ):
     await NotificationService(db).mark_all_read(requester=current_user)
