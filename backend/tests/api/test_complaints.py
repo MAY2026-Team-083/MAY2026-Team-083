@@ -98,3 +98,30 @@ async def test_list_complaints_scoped_to_citizen(client, db_session):
     body = resp.json()
     assert body["meta"]["totalItems"] == 1
     assert body["data"][0]["citizenId"] == citizen_a.user_id
+
+
+async def test_list_my_complaints_endpoint(client, db_session):
+    citizen = await create_citizen(db_session, email="mya@example.com")
+    await _submit_complaint(client, citizen)
+    await _submit_complaint(client, await create_citizen(db_session, email="myb@example.com"))
+
+    resp = await client.get("/api/v1/complaints/my", headers=make_headers(citizen.user_id, UserRole.CITIZEN))
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["meta"]["totalItems"] == 1
+    assert body["data"][0]["citizenId"] == citizen.user_id
+
+
+async def test_put_complaint_updates_record(client, db_session):
+    citizen = await create_citizen(db_session, email="put@example.com")
+    created = (await _submit_complaint(client, citizen)).json()["data"]
+
+    resp = await client.put(
+        f"/api/v1/complaints/{created['complaintId']}",
+        json={"title": "Updated via PUT", "description": "Description updated", "categoryId": None},
+        headers=make_headers(citizen.user_id, UserRole.CITIZEN),
+    )
+
+    assert resp.status_code == 200
+    assert resp.json()["data"]["title"] == "Updated via PUT"
+    assert resp.json()["data"]["description"] == "Description updated"
