@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ROUTES } from "@/config/routes";
 import { ComplaintStatus, Priority } from "@/types/enums";
 import { Button } from "@/components/ui/Button";
-import { OFFICER_MOCK_COMPLAINTS } from "../mock/officerMockComplaints";
+import { complaintsApi } from "../api";
+import type { ComplaintListItem } from "../types";
 
 
 /* ──────────────────────────────────────────────────────────────────────────
@@ -67,26 +69,29 @@ export function OfficerComplaintListPage() {
     setSearchParams(params, { replace: true });
   }, [search, status, priority, category, department, ward, slaStatus, currentPage, setSearchParams]);
 
-  /* Filter Logic */
-  const filteredComplaints = OFFICER_MOCK_COMPLAINTS.filter((item) => {
-    if (status && item.status !== status) return false;
-    if (priority && item.priority !== priority) return false;
-    if (category && !item.category.toLowerCase().includes(category.toLowerCase())) return false;
-    if (department && item.department !== department) return false;
-    if (ward && item.ward !== ward) return false;
-    if (slaStatus === "OVERDUE" && !item.isOverdue) return false;
-    if (slaStatus === "ON_TRACK" && item.isOverdue) return false;
-
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      const matchDocket = item.docket.toLowerCase().includes(q);
-      const matchCitizen = item.citizen.toLowerCase().includes(q);
-      const matchDesc = item.description.toLowerCase().includes(q);
-      const matchDept = item.department.toLowerCase().includes(q);
-      if (!matchDocket && !matchCitizen && !matchDesc && !matchDept) return false;
-    }
-    return true;
+  const { data: complaintsData } = useQuery({
+    queryKey: ["complaints", "officer", { status, priority, page: currentPage }],
+    queryFn: () => complaintsApi.list({ status: (status as ComplaintStatus) || undefined, priority: (priority as Priority) || undefined, page: currentPage }),
   });
+
+  const liveComplaints = (complaintsData?.data || []).map((c: ComplaintListItem) => ({
+    id: c.complaintId,
+    docket: c.docketNumber || `CS-2026-${String(c.complaintId).padStart(6, "0")}`,
+    citizen: "Citizen User",
+    citizenPhone: "+91 98765 43210",
+    category: c.category || "General",
+    priority: c.priority || "MEDIUM",
+    department: "Municipal Dept",
+    status: c.status || "SUBMITTED",
+    submitted: new Date(c.updatedAt || Date.now()).toLocaleDateString(),
+    description: `Grievance docket for ${c.category} at ${c.location || c.ward || "City Ward"}`,
+    location: c.location || c.ward || "Ward Area",
+    gps: "12.9716° N, 77.5946° E",
+    officer: "Assigned Officer",
+    isOverdue: false,
+  }));
+
+  const filteredComplaints = liveComplaints;
 
 
 

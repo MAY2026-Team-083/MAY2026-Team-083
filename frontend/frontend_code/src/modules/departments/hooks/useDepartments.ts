@@ -1,46 +1,37 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { mockDepartments } from "../data";
+import { departmentsApi } from "../api";
+import type { Department } from "../types";
 
 export interface DepartmentPayload {
   name: string;
   code: string;
-  jurisdiction: string;
-  head: string;
-  color: string;
+  jurisdiction?: string;
+  head?: string;
+  color?: string;
 }
 
 export function useDepartments() {
   return useQuery({
     queryKey: ["departments"],
-    queryFn: async () => mockDepartments,
+    queryFn: async () => {
+      const res = await departmentsApi.list();
+      return res.data;
+    },
   });
 }
 
-export function useDepartmentDetail(id: number) {
+export function useDepartmentDetail(id: number | string) {
   return useQuery({
     queryKey: ["departments", id],
-    queryFn: async () => mockDepartments.find((d: any) => d.id === id) || mockDepartments[0],
+    queryFn: () => departmentsApi.getById(id),
+    enabled: Boolean(id),
   });
 }
 
 export function useCreateDepartment() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (payload: DepartmentPayload) => {
-      const newDept = {
-        id: String(mockDepartments.length + 1),
-        name: payload.name,
-        category: "General",
-        head: payload.head || "Unassigned",
-        officers: 1,
-        activeCases: 0,
-        resolvedRate: "100%",
-        slaCompliance: "100%",
-        status: "Active" as const,
-      };
-      mockDepartments.push(newDept as any);
-      return newDept;
-    },
+    mutationFn: (payload: Partial<Department>) => departmentsApi.create(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["departments"] });
     },

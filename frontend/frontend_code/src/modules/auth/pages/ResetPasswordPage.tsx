@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
+import { authApi } from "../api";
 import { ROUTES } from "@/config/routes";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -13,12 +14,15 @@ import { Input } from "@/components/ui/Input";
  */
 export function ResetPasswordPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const resetToken = searchParams.get("token") || "";
+
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!password || !confirmPassword) {
       toast.error("Please fill in both password fields.");
@@ -32,12 +36,20 @@ export function ResetPasswordPage() {
       toast.error("Password must be at least 8 characters long.");
       return;
     }
+    if (!resetToken) {
+      toast.error("Invalid or missing reset token.");
+      return;
+    }
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      await authApi.resetPassword({ resetToken, newPassword: password });
       toast.success("Password reset successfully! Please login with your new password.");
       navigate(ROUTES.LOGIN);
-    }, 600);
+    } catch (err: any) {
+      toast.error(err.response?.data?.detail || "Failed to reset password.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

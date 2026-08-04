@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // AnalyticsPage — Enterprise Municipal Business Intelligence Platform
-// Full Power BI / Grafana style dashboard powered by MSW APIs and React Query.
+// Full Power BI / Grafana style dashboard powered by FastAPI and React Query.
 // ─────────────────────────────────────────────────────────────────────────────
 import { useCallback, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";

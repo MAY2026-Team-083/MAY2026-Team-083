@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
-import { OPERATING_WARDS } from "@/mocks/data/wards.data";
+import { OPERATING_WARDS } from "@/constants/wards";
 import { isValidPhoneNumber } from "@/lib/phoneValidation";
 
 const SERVICE_CATEGORIES = [

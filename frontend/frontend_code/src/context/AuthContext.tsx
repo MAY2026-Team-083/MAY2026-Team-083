@@ -4,7 +4,7 @@ import { type UserRole } from "@/types/enums";
 
 export interface AuthUser {
   userId:   number;
-  fullName: string;
+  fullName: string | null;
   email:    string;
   role:     UserRole;
   status:   string;

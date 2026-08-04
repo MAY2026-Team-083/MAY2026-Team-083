@@ -1,13 +1,17 @@
 import { apiClient } from "@/lib/api-client";
-import type { Assignment, CreateAssignmentRequest, AssignmentFilterParams } from "./types";
+import type { Envelope } from "@/types/api";
+import type { Assignment, CreateAssignmentRequest, UpdateAssignmentRequest } from "./types";
 
 export const assignmentsApi = {
-  getAssignments: (params?: AssignmentFilterParams) =>
-    apiClient.get<Assignment[]>("/assignments", { params }).then((res) => res.data),
+  getAssignmentsForComplaint: (complaintId: number) =>
+    apiClient.get<Envelope<Assignment[]>>(`/complaints/${complaintId}/assignments`).then((res) => res.data.data),
 
-  getAssignmentById: (id: number) =>
-    apiClient.get<Assignment>(`/assignments/${id}`).then((res) => res.data),
+  createAssignment: (complaintId: number, body: CreateAssignmentRequest) =>
+    apiClient.post<Envelope<Assignment>>(`/complaints/${complaintId}/assignments`, body).then((res) => res.data.data),
 
-  createAssignment: (body: CreateAssignmentRequest) =>
-    apiClient.post<Assignment>("/assignments", body).then((res) => res.data),
+  updateAssignment: (assignmentId: number, body: UpdateAssignmentRequest) =>
+    apiClient.patch<Envelope<Assignment>>(`/assignments/${assignmentId}`, body).then((res) => res.data.data),
+
+  deleteAssignment: (assignmentId: number) =>
+    apiClient.delete(`/assignments/${assignmentId}`).then((res) => res.data),
 };

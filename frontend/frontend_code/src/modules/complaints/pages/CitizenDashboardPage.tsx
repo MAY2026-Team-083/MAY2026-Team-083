@@ -46,7 +46,7 @@ export function CitizenDashboardPage() {
         c.status === ComplaintStatus.ASSIGNED
     ) ?? complaints.data?.data[0];
 
-  const firstName = user?.fullName.split(" ")[0] ?? "Arjun";
+  const firstName = user?.fullName?.split(" ")[0] ?? "Citizen";
   const greeting  = getTimeGreeting();
 
   return (

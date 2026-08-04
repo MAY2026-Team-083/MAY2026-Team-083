@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { mockDepartments } from "../data";
+import { useDepartmentDetail } from "../hooks/useDepartments";
 import { AddOfficerPanel } from "../components/AddOfficerPanel";
 import { OfficerRosterTable } from "../components/OfficerRosterTable";
 
@@ -9,8 +9,8 @@ export function DepartmentDetailPage() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<"OVERVIEW" | "ROSTER" | "PERFORMANCE">("OVERVIEW");
 
-  const deptData = mockDepartments.find((entry) => entry.id === id) ?? mockDepartments[0];
-  const deptName = deptData?.name ?? "BBMP Roads & Infrastructure";
+  const { data: deptData } = useDepartmentDetail(id || 1);
+  const deptName = deptData?.name ?? "Department Detail";
 
   return (
     <div className="space-y-6 pb-12">
@@ -191,7 +191,7 @@ export function DepartmentDetailPage() {
             <p className="text-body-sm text-on-surface-variant">
               Current roster and workload distribution for this department.
             </p>
-            <OfficerRosterTable officers={deptData.officers} />
+            <OfficerRosterTable officers={(deptData as any)?.officers || []} />
           </div>
           <AddOfficerPanel departmentName={deptName} />
         </div>
@@ -204,7 +204,7 @@ export function DepartmentDetailPage() {
           <div className="bg-surface rounded-2xl border border-outline-variant/50 p-6 shadow-sm space-y-4">
             <h3 className="text-title-md font-extrabold text-on-surface">SLA Policies</h3>
             <div className="space-y-3">
-              {deptData.slaPolicies.map((policy) => (
+              {((deptData as any)?.slaPolicies || []).map((policy: any) => (
                 <div key={policy.id} className="p-4 rounded-xl bg-surface-container-low border border-outline-variant/40 space-y-1.5">
                   <div className="flex items-center justify-between">
                     <h4 className="font-bold text-on-surface text-body-md">{policy.category}</h4>
@@ -222,7 +222,7 @@ export function DepartmentDetailPage() {
           <div className="bg-surface rounded-2xl border border-outline-variant/50 p-6 shadow-sm space-y-4">
             <h3 className="text-title-md font-extrabold text-on-surface">Escalation Monitor</h3>
             <div className="space-y-3">
-              {deptData.escalations.map((item) => (
+              {((deptData as any)?.escalations || []).map((item: any) => (
                 <div key={item.id} className="p-4 rounded-xl bg-surface-container-low border border-outline-variant/40 space-y-1.5">
                   <div className="flex items-center justify-between">
                     <h4 className="font-bold text-on-surface text-body-md">{item.title}</h4>

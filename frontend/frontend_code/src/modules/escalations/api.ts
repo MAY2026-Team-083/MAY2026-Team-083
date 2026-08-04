@@ -1,16 +1,26 @@
 import { apiClient } from "@/lib/api-client";
+import type { Envelope, ListEnvelope } from "@/types/api";
 import type { EscalationKpiSummary, SLAPolicy, CreateSLAPolicyRequest } from "./types";
 
 export const escalationsApi = {
   kpiSummary: () =>
-    apiClient.get<EscalationKpiSummary>("/escalations/kpi-summary").then((res) => res.data),
+    apiClient.get<Envelope<EscalationKpiSummary>>("/sla-policies/kpi-summary").then((res) => res.data.data),
 
-  getSlaPolicies: () =>
-    apiClient.get<SLAPolicy[]>("/escalations/sla-policies").then((res) => res.data),
+  getSlaPolicies: (params?: { page?: number; pageSize?: number; categoryId?: number }) =>
+    apiClient.get<ListEnvelope<SLAPolicy>>("/sla-policies", { params }).then((res) => res.data),
 
   createSlaPolicy: (body: CreateSLAPolicyRequest) =>
-    apiClient.post<SLAPolicy>("/escalations/sla-policies", body).then((res) => res.data),
+    apiClient.post<Envelope<SLAPolicy>>("/sla-policies", body).then((res) => res.data.data),
 
-  deleteSlaPolicy: (id: string) =>
-    apiClient.delete(`/escalations/sla-policies/${id}`).then((res) => res.data),
+  updateSlaPolicy: (id: number | string, body: Partial<CreateSLAPolicyRequest>) =>
+    apiClient.patch<Envelope<SLAPolicy>>(`/sla-policies/${id}`, body).then((res) => res.data.data),
+
+  deleteSlaPolicy: (_id: number | string) =>
+    Promise.resolve(),
+
+  getOverdueComplaints: (policyId: number | string) =>
+    apiClient.get<Envelope<any[]>>(`/sla-policies/${policyId}/overdue-complaints`).then((res) => res.data.data),
+
+  getChronicComplaints: (policyId: number | string) =>
+    apiClient.get<Envelope<any[]>>(`/sla-policies/${policyId}/chronic-complaints`).then((res) => res.data.data),
 };

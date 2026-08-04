@@ -1,4 +1,4 @@
-﻿// Generic API response wrapper
+// Generic API response wrapper
 
 export interface ApiResponse<T> {
   data: T;
@@ -6,6 +6,8 @@ export interface ApiResponse<T> {
   success?: boolean;
   timestamp?: string;
 }
+
+export type Envelope<T> = ApiResponse<T>;
 
 export interface PaginationMeta {
   page: number;
@@ -18,6 +20,8 @@ export interface PaginatedResponse<T> {
   data: T[];
   meta: PaginationMeta;
 }
+
+export type ListEnvelope<T> = PaginatedResponse<T>;
 
 export interface ApiError {
   error: {

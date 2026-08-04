@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { createComplaintSchema, type CreateComplaintFormValues } from "../schemas";
 import { ComplaintWizardStepper } from "./ComplaintWizardStepper";
 import { ComplaintCategoryCard, CATEGORY_OPTIONS } from "./ComplaintCategoryCard";
-import { MUNICIPAL_WARDS } from "@/mocks/data/wards.data";
+import { MUNICIPAL_WARDS } from "@/constants/wards";
 import { Button } from "@/components/ui/Button";
 
 export interface ComplaintFormProps {
