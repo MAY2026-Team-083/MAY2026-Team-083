@@ -1,33 +1,30 @@
 import type { Priority, Severity } from "@/types/enums";
 
-/**
- * Representation of the `assignments` table per authoritative ERD.
- */
+export type AssignmentRole = "PRIMARY" | "SECONDARY";
+
 export interface Assignment {
   assignmentId: number;
   complaintId: number;
   departmentId: number;
-  assignedBy?: number | null;
+  role: AssignmentRole;
   priority: Priority;
   severity: Severity;
+  assignedBy?: number | null;
   assignedDate: string;
-  deadline?: string | null;
-  departmentName?: string;
-  officerName?: string;
+  completionDeadline?: string | null;
 }
 
 export interface CreateAssignmentRequest {
-  complaintId: number;
   departmentId: number;
-  assignedBy?: number;
+  role: AssignmentRole;
   priority: Priority;
   severity: Severity;
-  deadline?: string;
+  completionDeadline?: string | null;
 }
 
-export interface AssignmentFilterParams {
-  complaintId?: number;
+export interface UpdateAssignmentRequest {
   departmentId?: number;
-  page?: number;
-  pageSize?: number;
+  priority?: Priority;
+  severity?: Severity;
+  completionDeadline?: string | null;
 }

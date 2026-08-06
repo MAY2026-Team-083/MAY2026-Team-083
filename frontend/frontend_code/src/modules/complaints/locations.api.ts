@@ -1,0 +1,27 @@
+import { apiClient } from "@/lib/api-client";
+import type { Envelope } from "@/types/api";
+
+export interface LocationResponse {
+  locationId: number;
+  complaintId?: number;
+  latitude: number;
+  longitude: number;
+  address?: string;
+  ward?: string;
+  district?: string;
+  isGpsCaptured?: boolean;
+}
+
+export const locationsApi = {
+  getComplaintLocation: (complaintId: number) =>
+    apiClient.get<Envelope<LocationResponse>>(`/complaints/${complaintId}/location`).then((res) => res.data.data),
+
+  updateComplaintLocation: (complaintId: number, data: Partial<LocationResponse>) =>
+    apiClient.put<Envelope<LocationResponse>>(`/complaints/${complaintId}/location`, data).then((res) => res.data.data),
+
+  reverseGeocode: (latitude: number, longitude: number) =>
+    apiClient.post<Envelope<{ address: string; ward: string; district: string }>>("/locations/reverse-geocode", { latitude, longitude }).then((res) => res.data.data),
+
+  validateLocation: (ward: string, district: string) =>
+    apiClient.post<Envelope<{ valid: boolean; reason?: string }>>("/locations/validate", { ward, district }).then((res) => res.data.data),
+};

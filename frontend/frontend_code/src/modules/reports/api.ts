@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api-client";
+import type { Envelope, ListEnvelope } from "@/types/api";
 import type {
   AnalyticsKpiSummary,
   CategoryDistributionSlice,
@@ -8,36 +9,41 @@ import type {
   GenerateReportRequest,
   PriorityDistributionSlice,
   ReportHistoryFilters,
-  ReportHistoryResult,
   ReportSummary,
   ResolutionTrendPoint,
 } from "./types";
 
 export const reportsApi = {
-  kpiSummary: () =>
-    apiClient.get<AnalyticsKpiSummary>("/dashboards/kpi").then((res) => res.data),
+  kpiSummary: (params?: { departmentId?: number; dateFrom?: string; dateTo?: string }) =>
+    apiClient.get<Envelope<AnalyticsKpiSummary>>("/dashboards/kpi", { params }).then((res) => res.data.data),
 
-  complaintTrends: () =>
-    apiClient.get<ComplaintTrendPoint[]>("/analytics/complaint-trends").then((res) => res.data),
-
-  resolutionTrends: () =>
-    apiClient.get<ResolutionTrendPoint[]>("/analytics/resolution-trends").then((res) => res.data),
-
-  departmentPerformance: () =>
-    apiClient.get<DepartmentPerformance[]>("/analytics/department-performance").then((res) => res.data),
-
-  categoryDistribution: () =>
-    apiClient.get<CategoryDistributionSlice[]>("/analytics/category-distribution").then((res) => res.data),
-
-  priorityDistribution: () =>
-    apiClient.get<PriorityDistributionSlice[]>("/analytics/priority-distribution").then((res) => res.data),
+  complaintTrends: () => Promise.resolve([] as ComplaintTrendPoint[]),
+  resolutionTrends: () => Promise.resolve([] as ResolutionTrendPoint[]),
+  departmentPerformance: () => Promise.resolve([] as DepartmentPerformance[]),
+  categoryDistribution: () => Promise.resolve([] as CategoryDistributionSlice[]),
+  priorityDistribution: () => Promise.resolve([] as PriorityDistributionSlice[]),
 
   generateReport: (body: GenerateReportRequest) =>
-    apiClient.post<ReportSummary>("/reports", body).then((res) => res.data),
+    apiClient.post<Envelope<ReportSummary>>("/reports", body).then((res) => res.data.data),
 
-  reportHistory: (filters: ReportHistoryFilters) =>
-    apiClient.get<ReportHistoryResult>("/reports", { params: filters }).then((res) => res.data),
+  reportHistory: (filters?: ReportHistoryFilters) =>
+    apiClient.get<ListEnvelope<ReportSummary>>("/reports", { params: filters }).then((res) => res.data),
+
+  exportReport: (id: number | string) =>
+    apiClient.get(`/reports/${id}/export`, { responseType: "blob" }).then((res) => res.data),
 
   departmentOptions: () =>
-    apiClient.get<DepartmentOption[]>("/departments/options").then((res) => res.data),
+    apiClient.get<Envelope<DepartmentOption[]>>("/departments/options").then((res) => res.data.data),
+
+  listSchedules: () =>
+    apiClient.get<Envelope<any[]>>("/report-schedules").then((res) => res.data.data),
+
+  createSchedule: (body: any) =>
+    apiClient.post<Envelope<any>>("/report-schedules", body).then((res) => res.data.data),
+
+  updateSchedule: (id: number | string, body: any) =>
+    apiClient.patch<Envelope<any>>(`/report-schedules/${id}`, body).then((res) => res.data.data),
+
+  deleteSchedule: (id: number | string) =>
+    apiClient.delete(`/report-schedules/${id}`).then((res) => res.data),
 };

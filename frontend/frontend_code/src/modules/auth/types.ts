@@ -1,3 +1,5 @@
+import { UserRole } from "@/types/enums";
+
 export type AccountType = "citizen" | "execution-provider";
 
 export interface LoginRequest {
@@ -6,18 +8,34 @@ export interface LoginRequest {
   otp?: string;
 }
 
-export interface TokenPayload {
+export interface AuthUser {
+  userId: number;
+  fullName: string | null;
+  email: string;
+  role: UserRole;
+  status: string;
+  phoneNumber?: string;
+  address?: string;
+  ward?: string;
+  avatarUrl?: string;
+}
+
+export interface TokenPairData {
   accessToken: string;
   refreshToken: string;
-  expiresIn?: number;
+  expiresAt: string;
+  user: AuthUser;
 }
 
 export interface LoginResponse {
-  user: {
-    id: string;
-    email: string;
-    name: string;
-    role: string;
-  };
-  tokens: TokenPayload;
+  data: TokenPairData;
+}
+
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface ResetPasswordRequest {
+  resetToken: string;
+  newPassword: string;
 }

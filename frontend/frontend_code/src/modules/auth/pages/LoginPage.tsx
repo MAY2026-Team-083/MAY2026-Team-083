@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, type FormEvent } from "react";
 import { Link, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
+import { authApi } from "../api";
 import { ROUTES } from "@/config/routes";
 import { UserRole } from "@/types/enums";
 import { Button } from "@/components/ui/Button";
@@ -72,32 +73,35 @@ export function LoginPage() {
       }
     }
 
+    if (!password) {
+      setErrorMsg("Please enter your password.");
+      return;
+    }
+
     setIsSubmitting(true);
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    try {
+      const tokenData = await authApi.login({
+        email: email.trim(),
+        password,
+      });
 
-    const formattedName = email ? email.split("@")[0].replace(/\./g, " ") :
-      role === UserRole.DEPARTMENT_OFFICER ? "Officer Rajesh K." :
-      role === UserRole.EXECUTION_PROVIDER ? "Engineer R. Sharma" :
-      role === UserRole.GOVERNMENT_ANALYST ? "Analyst Dr. V. Rao" : "Citizen User";
+      login(tokenData.accessToken, tokenData.refreshToken, tokenData.user);
+      toast.success(`Logged in as ${tokenData.user.role.replace("_", " ")}`);
 
-    login("auth-token-prod", "refresh-token-prod", {
-      userId: 1,
-      fullName: formattedName,
-      email: email || `${role.toLowerCase()}@civicsaathi.gov`,
-      role: role,
-      status: "ACTIVE",
-    });
-
-    toast.success(`Logged in as ${role.replace("_", " ")}`);
-
-    setIsSubmitting(false);
-    const redirectTarget = getRedirectTarget();
-    if (redirectTarget) {
-      navigate(redirectTarget, { replace: true });
-    } else if (role === UserRole.GOVERNMENT_ANALYST) {
-      navigate(ROUTES.ANALYTICS, { replace: true });
-    } else {
-      navigate("/dashboard", { replace: true });
+      const redirectTarget = getRedirectTarget();
+      if (redirectTarget) {
+        navigate(redirectTarget, { replace: true });
+      } else if (tokenData.user.role === UserRole.GOVERNMENT_ANALYST) {
+        navigate(ROUTES.ANALYTICS, { replace: true });
+      } else {
+        navigate("/dashboard", { replace: true });
+      }
+    } catch (err: any) {
+      const detail = err.response?.data?.detail || "Invalid email or password. Please try again.";
+      setErrorMsg(detail);
+      toast.error(detail);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 

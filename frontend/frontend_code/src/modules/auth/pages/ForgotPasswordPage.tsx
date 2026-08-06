@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
+import { authApi } from "../api";
 import { ROUTES } from "@/config/routes";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -16,18 +17,22 @@ export function ForgotPasswordPage() {
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!email) {
       toast.error("Please enter your registered email address.");
       return;
     }
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      await authApi.forgotPassword({ email: email.trim() });
       setSubmitted(true);
       toast.success("Password reset link sent to your email!");
-    }, 600);
+    } catch (err: any) {
+      toast.error(err.response?.data?.detail || "Failed to process forgot password request.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

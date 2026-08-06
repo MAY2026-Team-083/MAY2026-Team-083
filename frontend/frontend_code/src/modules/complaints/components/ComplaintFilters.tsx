@@ -1,7 +1,7 @@
 import type { ChangeEvent } from "react";
 import { ComplaintStatus } from "@/types/enums";
 import type { ComplaintFilterParams } from "../types";
-import { MUNICIPAL_WARDS } from "@/mocks/data/wards.data";
+import { MUNICIPAL_WARDS } from "@/constants/wards";
 
 export interface ComplaintFiltersProps {
   /** The current active filters controlled by the parent component. */

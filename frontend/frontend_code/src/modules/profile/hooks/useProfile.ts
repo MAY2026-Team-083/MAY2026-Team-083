@@ -12,49 +12,44 @@ export function useProfile() {
 
 export function useUpdateProfile() {
   const queryClient = useQueryClient();
-  const { updateUser } = useAuth();
+  const { user, updateUser } = useAuth();
 
   return useMutation({
-    mutationFn: (request: UpdateProfileRequest) => updateProfile(request),
+    mutationFn: (request: UpdateProfileRequest) => {
+      if (!user?.userId) throw new Error("No authenticated user ID found.");
+      return updateProfile(user.userId, request);
+    },
 
     // Optimistic Update: Update React Query Cache & AuthContext immediately
     onMutate: async (newProfileData: UpdateProfileRequest) => {
-      // 1. Cancel any outgoing refetches so they don't overwrite optimistic update
       await queryClient.cancelQueries({ queryKey: ["profile"] });
       await queryClient.cancelQueries({ queryKey: ["me"] });
 
-      // 2. Snapshot previous value
-      const previousProfileResponse = queryClient.getQueryData<{ data: UserProfile }>(["profile"]);
+      const previousProfileResponse = queryClient.getQueryData<UserProfile>(["profile"]);
 
-      // 3. Optimistically update React Query cache
-      if (previousProfileResponse?.data) {
+      if (previousProfileResponse) {
         queryClient.setQueryData(["profile"], {
           ...previousProfileResponse,
-          data: {
-            ...previousProfileResponse.data,
-            ...newProfileData,
-          },
+          ...newProfileData,
         });
       }
 
-      // 4. Update AuthContext state & LocalStorage immediately
       updateUser(newProfileData);
-
-      // Return context with snapshotted previous profile for rollback
       return { previousProfileResponse };
     },
 
-    // If mutation fails, rollback to previous values
     onError: (_err, _newProfileData, context) => {
       if (context?.previousProfileResponse) {
         queryClient.setQueryData(["profile"], context.previousProfileResponse);
-        if (context.previousProfileResponse.data) {
-          updateUser(context.previousProfileResponse.data);
-        }
+        updateUser({
+          fullName: context.previousProfileResponse.fullName ?? undefined,
+          address: context.previousProfileResponse.address ?? undefined,
+          ward: context.previousProfileResponse.ward ?? undefined,
+          phone: context.previousProfileResponse.phoneNumber ?? undefined,
+        });
       }
     },
 
-    // Always refetch / settle after error or success to ensure server sync
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["profile"] });
       queryClient.invalidateQueries({ queryKey: ["me"] });
@@ -64,7 +59,11 @@ export function useUpdateProfile() {
 }
 
 export function useChangePassword() {
+  const { user } = useAuth();
   return useMutation({
-    mutationFn: (request: ChangePasswordRequest) => changePassword(request),
+    mutationFn: (request: ChangePasswordRequest) => {
+      if (!user?.userId) throw new Error("No authenticated user ID found.");
+      return changePassword(user.userId, request);
+    },
   });
 }

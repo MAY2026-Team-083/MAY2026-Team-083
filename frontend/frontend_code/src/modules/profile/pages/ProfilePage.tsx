@@ -13,7 +13,7 @@ import {
   type ChangePasswordFormValues,
 } from "../schemas";
 import { UserRole } from "@/types/enums";
-import { MUNICIPAL_WARDS, OPERATING_WARDS } from "@/mocks/data/wards.data";
+import { MUNICIPAL_WARDS, OPERATING_WARDS } from "@/constants/wards";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -810,7 +810,7 @@ export function ProfilePage() {
   const updateProfileMutation = useUpdateProfile();
   const changePasswordMutation = useChangePassword();
 
-  const profile = profileResponse?.data ?? authUser ?? null;
+  const profile = profileResponse ?? authUser ?? null;
 
   const onProfileUpdate = (values: UpdateProfileFormValues) => {
     updateProfileMutation.mutate(values, {
@@ -877,7 +877,7 @@ export function ProfilePage() {
         {/* ── LEFT COLUMN: Profile Side Card ─────────────────────── */}
         <div className="w-full lg:w-[30%] shrink-0">
           <ProfileSideCard
-            fullName={profile.fullName}
+            fullName={profile.fullName || ""}
             email={profile.email}
             phone={(profile as any).phone}
             role={profile.role}

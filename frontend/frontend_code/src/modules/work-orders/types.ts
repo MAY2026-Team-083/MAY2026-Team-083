@@ -107,6 +107,7 @@ export interface WorkOrder {
  * Query parameters for listing work orders.
  */
 export interface WorkOrderFilterParams extends PaginationParams {
+  limit?: number;
   search?: string;
   status?: WorkStatus;
   priority?: Priority;

@@ -290,9 +290,11 @@ The mock database is pre-seeded with accounts for all municipal roles. Use any o
 
 ---
 
-## 🌐 REST API Endpoint Registry
+## 🌐 REST API Endpoint Registry & Postman Testing
 
-All MSW API endpoints follow standardized REST conventions with `*/api/v1/...` routes:
+For automated API testing, complete endpoint inspection, and sequential workflow execution, refer to the official **[Postman API Testing Guide](docs/postman/README.md)** and collection assets located in [`docs/postman/`](docs/postman/).
+
+All 81 production FastAPI endpoints are fully covered (`/api/v1/...` and `/health`):
 
 ```
 AUTHENTICATION

@@ -66,11 +66,47 @@ async def list_complaints(
     return ListEnvelope(data=items, meta=build_meta(params=params, total_items=total))
 
 
+@router.get("/my", response_model=ListEnvelope[ComplaintResponse], dependencies=[Depends(require_roles(UserRole.CITIZEN))])
+async def list_my_complaints(
+    params: PageParams = Depends(page_params),
+    status_filter: ComplaintStatus | None = Query(default=None, alias="status"),
+    category_id: int | None = Query(default=None, alias="categoryId"),
+    ward: str | None = None,
+    date_from: datetime | None = Query(default=None, alias="dateFrom"),
+    date_to: datetime | None = Query(default=None, alias="dateTo"),
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    items, total = await ComplaintService(db).list_complaints(
+        requester=current_user,
+        params=params,
+        status=status_filter,
+        category_id=category_id,
+        ward=ward,
+        citizen_id=current_user.user_id,
+        department_id=None,
+        date_from=date_from,
+        date_to=date_to,
+    )
+    return ListEnvelope(data=items, meta=build_meta(params=params, total_items=total))
+
+
 @router.get("/{complaint_id}", response_model=Envelope[ComplaintResponse])
 async def get_complaint(
     complaint_id: int, current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ):
     data = await ComplaintService(db).get_complaint(complaint_id=complaint_id, requester=current_user)
+    return Envelope(data=data)
+
+
+@router.put("/{complaint_id}", response_model=Envelope[ComplaintResponse])
+async def replace_complaint(
+    complaint_id: int,
+    body: ComplaintUpdateRequest,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    data = await ComplaintService(db).update_complaint(complaint_id=complaint_id, requester=current_user, body=body)
     return Envelope(data=data)
 
 

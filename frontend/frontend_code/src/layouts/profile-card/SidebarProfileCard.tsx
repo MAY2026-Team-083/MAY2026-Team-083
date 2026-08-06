@@ -68,7 +68,7 @@ export function SidebarProfileCard({ isCollapsed }: SidebarProfileCardProps) {
       >
         {/* Avatar */}
         <ProfileAvatar
-          fullName={user.fullName}
+          fullName={user.fullName || ""}
           avatarUrl={user.avatarUrl}
           size={isCollapsed ? "sm" : "md"}
           presence={presence}
@@ -146,7 +146,7 @@ export function SidebarProfileCard({ isCollapsed }: SidebarProfileCardProps) {
 
           <div className="flex items-start gap-3">
             <ProfileAvatar
-              fullName={user.fullName}
+              fullName={user.fullName || ""}
               avatarUrl={user.avatarUrl}
               size="md"
               presence={presence}

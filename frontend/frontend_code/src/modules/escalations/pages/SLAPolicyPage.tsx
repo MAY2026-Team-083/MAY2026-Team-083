@@ -15,16 +15,8 @@ interface SlaPolicyItem {
   status: "Active" | "Draft";
 }
 
-const MOCK_POLICIES: SlaPolicyItem[] = [
-  { id: "sla-1", category: "BBMP Roads & Infrastructure", department: "BBMP Roads", priority: "P1 Critical", thresholdDays: 15, recurrenceCount: 3, recurrenceWindowDays: 180, createdBy: "Analyst Admin", status: "Active" },
-  { id: "sla-2", category: "BWSSB Water Main Leakage", department: "BWSSB Water", priority: "P1 Critical", thresholdDays: 7, recurrenceCount: 2, recurrenceWindowDays: 90, createdBy: "Analyst Admin", status: "Active" },
-  { id: "sla-3", category: "BESCOM Transformer & Grid Fault", department: "BESCOM Electricity", priority: "P1 Critical", thresholdDays: 5, recurrenceCount: 3, recurrenceWindowDays: 120, createdBy: "Analyst Admin", status: "Active" },
-  { id: "sla-4", category: "BBMP Public Sanitation Pileup", department: "BBMP Sanitation", priority: "P2 High", thresholdDays: 10, recurrenceCount: 4, recurrenceWindowDays: 180, createdBy: "Analyst Admin", status: "Active" },
-  { id: "sla-5", category: "Feeder Pillar & Street Lighting", department: "BESCOM Electricity", priority: "P2 High", thresholdDays: 7, recurrenceCount: 3, recurrenceWindowDays: 90, createdBy: "Analyst Admin", status: "Active" },
-];
-
 export function SLAPolicyPage() {
-  const { data: apiPolicies = [] } = useSlaPolicies();
+  const { data: rawApiPolicies } = useSlaPolicies();
   const createPolicyMutation = useCreateSlaPolicy();
   const deletePolicyMutation = useDeleteSlaPolicy();
 
@@ -40,19 +32,19 @@ export function SLAPolicyPage() {
   const [policyRecurrence, setPolicyRecurrence] = useState("3");
   const [policyWindow, setPolicyWindow] = useState("90");
 
-  const combinedPolicies: SlaPolicyItem[] = apiPolicies.length > 0
-    ? apiPolicies.map((p) => ({
-        id: p.id,
-        category: p.category,
-        department: p.department || "Public Works",
-        priority: "P1 Critical",
-        thresholdDays: p.thresholdDays,
-        recurrenceCount: p.recurrenceCount,
-        recurrenceWindowDays: p.recurrenceWindowDays,
-        createdBy: p.createdBy || "Analyst Admin",
-        status: "Active",
-      }))
-    : MOCK_POLICIES;
+  const apiPoliciesList = (rawApiPolicies as any)?.data ?? [];
+
+  const combinedPolicies: SlaPolicyItem[] = apiPoliciesList.map((p: any) => ({
+    id: String(p.policyId || p.id),
+    category: p.categoryName || p.category || "General Policy",
+    department: p.department || "Public Works",
+    priority: "P1 Critical",
+    thresholdDays: p.maxResolutionHours ? Math.round(p.maxResolutionHours / 24) : (p.thresholdDays || 7),
+    recurrenceCount: p.recurrenceThreshold || p.recurrenceCount || 3,
+    recurrenceWindowDays: p.recurrenceWindowDays || 90,
+    createdBy: "Analyst Admin",
+    status: "Active",
+  }));
 
   const handleDelete = (id: string) => {
     deletePolicyMutation.mutate(id, {

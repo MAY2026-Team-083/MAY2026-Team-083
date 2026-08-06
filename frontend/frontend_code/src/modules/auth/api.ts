@@ -1,60 +1,28 @@
-/*
-==========================================================
-BACKEND INTEGRATION — AUTH MODULE
-
-Purpose:
-User authentication, session lifecycle, token refresh, and password recovery.
-
-API:
-- POST /auth/login
-- POST /auth/logout
-- POST /auth/token/refresh
-- POST /auth/password/forgot
-- POST /auth/password/reset
-
-React Query:
-Handled via AuthContext login/logout methods and auth mutations.
-
-Request DTO:
-LoginRequest, RefreshTokenRequest, ForgotPasswordRequest, ResetPasswordRequest
-
-Response DTO:
-LoginResponse (user profile + JWT accessToken & refreshToken envelope)
-
-Expected Flow:
-1. Submit credentials -> recibir JWT token pair.
-2. Store accessToken in memory / localStorage.
-3. Automatically attach Bearer token to all subsequent API requests.
-
-Cache Updates:
-- Clear AuthContext state on logout.
-- Invalidate user query on token refresh.
-
-Authentication:
-Public for login/forgot/reset; Bearer token for authenticated session.
-
-Documentation:
-docs/Project_docs_offical/05_List_of_APIs_with_Interface/01-authentication-authorization-apis.md
-==========================================================
-*/
-
 import { apiClient } from "@/lib/api-client";
 import { API_ENDPOINTS } from "@/config/api-endpoints";
-import type { LoginRequest, LoginResponse } from "./types";
+import type { Envelope } from "@/types/api";
+import type { LoginRequest, TokenPairData, ForgotPasswordRequest, ResetPasswordRequest } from "./types";
 
 export const authApi = {
-  login: (data: LoginRequest) =>
-    apiClient.post<LoginResponse>(API_ENDPOINTS.AUTH.LOGIN, data),
+  login: async (data: LoginRequest): Promise<TokenPairData> => {
+    const response = await apiClient.post<Envelope<TokenPairData>>(API_ENDPOINTS.AUTH.LOGIN, data);
+    return response.data.data;
+  },
 
-  logout: () =>
-    apiClient.post(API_ENDPOINTS.AUTH.LOGOUT),
+  logout: async (): Promise<void> => {
+    await apiClient.post(API_ENDPOINTS.AUTH.LOGOUT);
+  },
 
-  refreshToken: (refreshToken: string) =>
-    apiClient.post<LoginResponse>(API_ENDPOINTS.AUTH.REFRESH, { refreshToken }),
+  refreshToken: async (refreshToken: string): Promise<TokenPairData> => {
+    const response = await apiClient.post<Envelope<TokenPairData>>(API_ENDPOINTS.AUTH.REFRESH, { refreshToken });
+    return response.data.data;
+  },
 
-  forgotPassword: (email: string) =>
-    apiClient.post(API_ENDPOINTS.AUTH.FORGOT_PASSWORD, { email }),
+  forgotPassword: async (data: ForgotPasswordRequest): Promise<void> => {
+    await apiClient.post(API_ENDPOINTS.AUTH.FORGOT_PASSWORD, data);
+  },
 
-  resetPassword: (token: string, newPassword: string) =>
-    apiClient.post(API_ENDPOINTS.AUTH.RESET_PASSWORD, { token, newPassword }),
+  resetPassword: async (data: ResetPasswordRequest): Promise<void> => {
+    await apiClient.post(API_ENDPOINTS.AUTH.RESET_PASSWORD, data);
+  },
 };

@@ -1,13 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { useAuth } from "@/context/AuthContext";
+import { apiClient } from "@/lib/api-client";
 import { isValidPhoneNumber } from "@/lib/phoneValidation";
-import { UserRole } from "@/types/enums";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
-import { MUNICIPAL_WARDS } from "@/mocks/data/wards.data";
+import { MUNICIPAL_WARDS } from "@/constants/wards";
 
 function checkPasswordStrength(password: string): { label: string; color: string; percent: number } {
   if (!password) return { label: "", color: "bg-slate-200", percent: 0 };
@@ -24,7 +23,6 @@ function checkPasswordStrength(password: string): { label: string; color: string
 }
 
 export function CitizenRegistrationForm() {
-  const { login } = useAuth();
   const navigate  = useNavigate();
 
   const [fullName, setFullName]               = useState("");
@@ -78,21 +76,25 @@ export function CitizenRegistrationForm() {
     }
 
     setIsSubmitting(true);
+    try {
+      await apiClient.post("/users/register", {
+        fullName: fullName.trim(),
+        email: email.trim().toLowerCase(),
+        phoneNumber: phone.trim(),
+        password,
+        ward,
+      });
 
-    // Simulate async registration delay
-    await new Promise((resolve) => setTimeout(resolve, 600));
-
-    login("citizen-token-prod", "citizen-refresh-token", {
-      userId: Math.floor(Math.random() * 1000) + 100,
-      fullName: fullName.trim(),
-      email: email.trim().toLowerCase(),
-      role: UserRole.CITIZEN,
-      status: "ACTIVE",
-    });
-
-    toast.success("Account created successfully! Welcome to CivicSaathi.");
-    setIsSubmitting(false);
-    navigate("/dashboard", { replace: true });
+      // Auto-login after successful registration or redirect to login
+      toast.success("Account created successfully! Please log in.");
+      navigate("/login", { replace: true });
+    } catch (err: any) {
+      const detail = err.response?.data?.detail || "Registration failed. Please try again.";
+      setErrorMsg(detail);
+      toast.error(detail);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (

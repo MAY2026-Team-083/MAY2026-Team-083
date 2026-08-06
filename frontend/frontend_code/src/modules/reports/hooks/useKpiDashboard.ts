@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { reportsApi } from "../api";
 
-export function useAnalyticsKpiSummary() {
+export function useAnalyticsKpiSummary(params?: { departmentId?: number; dateFrom?: string; dateTo?: string }) {
   return useQuery({
-    queryKey: ["reports", "kpi-summary"],
-    queryFn:  reportsApi.kpiSummary,
+    queryKey: ["reports", "kpi-summary", params],
+    queryFn: () => reportsApi.kpiSummary(params),
   });
 }
 

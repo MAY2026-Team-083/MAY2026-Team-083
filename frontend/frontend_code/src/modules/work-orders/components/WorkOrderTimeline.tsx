@@ -41,7 +41,7 @@ export const WorkOrderTimeline: React.FC<{ workOrderId: string }> = ({ workOrder
     <Card className="p-6">
       <h3 className="text-lg font-semibold mb-6 text-on-surface">Timeline</h3>
       <div className="relative border-l border-outline ml-3">
-        {timeline.map((event, idx) => (
+        {timeline.map((event: any, idx: number) => (
           <div key={idx} className="mb-6 ml-6 relative">
             <span className="absolute flex items-center justify-center w-6 h-6 bg-surface-variant rounded-full -left-9 ring-4 ring-surface">
               <div className="w-2.5 h-2.5 bg-primary rounded-full"></div>

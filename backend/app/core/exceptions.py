@@ -48,7 +48,7 @@ class BadRequestError(AppError):
 
 
 class PayloadTooLargeError(AppError):
-    status_code = status.HTTP_413_CONTENT_TOO_LARGE
+    status_code = getattr(status, "HTTP_413_CONTENT_TOO_LARGE", 413)
     code = "PAYLOAD_TOO_LARGE"
 
 
