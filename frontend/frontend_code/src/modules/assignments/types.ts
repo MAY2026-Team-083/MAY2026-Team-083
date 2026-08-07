@@ -1,6 +1,4 @@
-import type { Priority, Severity } from "@/types/enums";
-
-export type AssignmentRole = "PRIMARY" | "SECONDARY";
+import type { Priority, Severity, AssignmentRole } from "@/types/enums";
 
 export interface Assignment {
   assignmentId: number;

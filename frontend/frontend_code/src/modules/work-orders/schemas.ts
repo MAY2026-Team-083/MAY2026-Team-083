@@ -24,7 +24,7 @@ export const CreateWorkOrderSchema = z.object({
   }
 );
 
-export type CreateWorkOrderPayload = z.infer<typeof CreateWorkOrderSchema>;
+export type CreateWorkOrderFormValues = z.infer<typeof CreateWorkOrderSchema>;
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png"];

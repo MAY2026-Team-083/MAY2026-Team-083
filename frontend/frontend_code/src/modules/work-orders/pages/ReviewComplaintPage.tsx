@@ -2,12 +2,16 @@ import { useState, useEffect, type FormEvent } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useComplaintDetail } from "@/modules/complaints/hooks/useComplaintDetail";
+import { confirmComplaint } from "@/modules/complaints/api";
 import { ROUTES } from "@/config/routes";
 import { Button } from "@/components/ui/Button";
 import { useDepartments } from "@/modules/departments/hooks/useDepartments";
+import { useCreateAssignment } from "@/modules/assignments/hooks/useAssignments";
+import { AssignmentRole, Priority, ComplaintStatus } from "@/types/enums";
+
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-type Severity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+type UISeverity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
 interface ContractorOption {
   id: string;
@@ -34,7 +38,7 @@ const PRIORITIES = [
 ];
 
 // ─── Severity chip colours ────────────────────────────────────────────────────
-const SEVERITY_STYLES: Record<Severity, { active: string; dot: string }> = {
+const SEVERITY_STYLES: Record<UISeverity, { active: string; dot: string }> = {
   LOW:      { active: "border-emerald-600 bg-emerald-50 text-emerald-800", dot: "bg-emerald-500" },
   MEDIUM:   { active: "border-amber-500  bg-amber-50  text-amber-800",    dot: "bg-amber-400"  },
   HIGH:     { active: "border-blue-600   bg-blue-50   text-blue-800",     dot: "bg-blue-500"   },
@@ -51,11 +55,12 @@ export function ReviewComplaintPage() {
   const c = complaint.data;
 
   // Dispatch form state
-  const [severity,    setSeverity]    = useState<Severity>("HIGH");
+  const [severity,    setSeverity]    = useState<UISeverity>("HIGH");
   const [dispatchPri, setDispatchPri] = useState("2");
 
   const { data: dbDepartments = [], isLoading: loadingDepts } = useDepartments();
   const [department,  setDepartment]  = useState("");
+const createAssignmentMutation = useCreateAssignment();
 
   useEffect(() => {
     if (dbDepartments.length > 0 && !department) {
@@ -72,15 +77,65 @@ export function ReviewComplaintPage() {
   const [loading,     setLoading]     = useState(false);
   const [showReject,  setShowReject]  = useState(false);
 
-  const handleDispatch = (e: FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    // TODO: Connect complaint dispatch / work-order creation endpoint.
-    setTimeout(() => {
-      setLoading(false);
-      navigate(ROUTES.CREATE_WORK_ORDER);
-    }, 600);
-  };
+  const handleDispatch = async (e: FormEvent) => {
+  e.preventDefault();
+  setLoading(true);
+  try {
+    // Resolve department ID
+    const selectedDept = (dbDepartments as any[]).find(
+      (d) => ((d as any).departmentName || d.name) === department
+    );
+    const departmentId = selectedDept?.departmentId;
+    if (!departmentId) {
+      throw new Error("Department ID not found");
+    }
+
+    // Map priority
+    const priorityMap: Record<string, Priority> = {
+      "1": Priority.LOW,
+      "2": Priority.MEDIUM,
+      "3": Priority.HIGH,
+      "4": Priority.CRITICAL,
+    };
+    const mappedPriority = priorityMap[dispatchPri] || Priority.MEDIUM;
+
+    // Map severity to backend string enums locally
+    const severityMap: Record<UISeverity, string> = {
+      "LOW": "MINOR",
+      "MEDIUM": "MODERATE",
+      "HIGH": "SEVERE",
+      "CRITICAL": "HAZARDOUS",
+    };
+    const mappedSeverity = (severityMap[severity as UISeverity] || "MODERATE") as any;
+
+    // If the complaint is currently SUBMITTED or ACKNOWLEDGED, confirm it first to transition to CONFIRMED status
+    if (c?.status === ComplaintStatus.SUBMITTED || c?.status === ComplaintStatus.ACKNOWLEDGED) {
+      await confirmComplaint(numId);
+    }
+
+    // Create Assignment
+    const assignment = await createAssignmentMutation.mutateAsync({
+      complaintId: numId,
+      body: {
+        departmentId,
+        role: AssignmentRole.OWNER,
+        priority: mappedPriority,
+        severity: mappedSeverity,
+        completionDeadline: undefined,
+      },
+    });
+
+    toast.success("Assignment created successfully");
+    navigate(ROUTES.CREATE_WORK_ORDER, {
+      state: { complaintId: numId, assignmentId: assignment.assignmentId },
+    });
+  } catch (err) {
+    console.error(err);
+    toast.error((err as any).message ?? "Failed to create assignment");
+  } finally {
+    setLoading(false);
+  }
+};
 
   const handleReject = () => {
     toast.warning("Complaint rejected.");
@@ -288,7 +343,7 @@ export function ReviewComplaintPage() {
                 INCIDENT SEVERITY
               </p>
               <div className="grid grid-cols-4 gap-2">
-                {(["LOW", "MEDIUM", "HIGH", "CRITICAL"] as Severity[]).map((sev) => {
+                {(["LOW", "MEDIUM", "HIGH", "CRITICAL"] as UISeverity[]).map((sev) => {
                   const s = SEVERITY_STYLES[sev];
                   const isActive = severity === sev;
                   return (
