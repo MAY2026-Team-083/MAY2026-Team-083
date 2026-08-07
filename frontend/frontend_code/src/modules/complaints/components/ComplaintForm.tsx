@@ -6,6 +6,7 @@ import { ComplaintWizardStepper } from "./ComplaintWizardStepper";
 import { ComplaintCategoryCard, CATEGORY_OPTIONS } from "./ComplaintCategoryCard";
 import { MUNICIPAL_WARDS } from "@/constants/wards";
 import { Button } from "@/components/ui/Button";
+import { useCategories } from "../hooks/useComplaints";
 
 export interface ComplaintFormProps {
   initialValues?: Partial<CreateComplaintFormValues>;
@@ -57,7 +58,52 @@ export function ComplaintForm({
   const selectedCategoryId = watch("categoryId");
   const formValues = watch();
 
-  const selectedCategory = CATEGORY_OPTIONS.find((c) => c.id === selectedCategoryId) ?? CATEGORY_OPTIONS[0];
+  const { data: dbCategories = [] } = useCategories();
+
+  const CATEGORY_META: Record<string, { description: string; icon: string; iconBg: string; iconColor: string }> = {
+    "Waste Management": {
+      description: "Garbage collection, illegal dumping, overflowing bins.",
+      icon: "delete",
+      iconBg: "bg-blue-50",
+      iconColor: "text-blue-600",
+    },
+    "Roads & Footpaths": {
+      description: "Potholes, broken pavement, street signs, obstructions.",
+      icon: "view_kanban",
+      iconBg: "bg-blue-50",
+      iconColor: "text-blue-600",
+    },
+    "Water & Sewerage": {
+      description: "Leaking pipes, no water supply, open drains.",
+      icon: "water_drop",
+      iconBg: "bg-blue-50",
+      iconColor: "text-blue-600",
+    },
+    "Electricity & Lights": {
+      description: "Street light failure, hanging wires, power cuts.",
+      icon: "bolt",
+      iconBg: "bg-blue-50",
+      iconColor: "text-blue-600",
+    },
+  };
+
+  const categories = dbCategories.map((c) => {
+    const meta = CATEGORY_META[c.categoryName] || {
+      description: "Municipal complaint category.",
+      icon: "category",
+      iconBg: "bg-blue-50",
+      iconColor: "text-blue-600",
+    };
+    return {
+      id: c.categoryId,
+      title: c.categoryName,
+      ...meta,
+    };
+  });
+
+  const categoryOptions = categories.length > 0 ? categories : CATEGORY_OPTIONS;
+
+  const selectedCategory = categoryOptions.find((c) => c.id === selectedCategoryId) ?? categoryOptions[0];
 
   const handleNextStep = async () => {
     if (currentStep === 1) {
@@ -118,7 +164,7 @@ export function ComplaintForm({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {CATEGORY_OPTIONS.map((cat) => (
+              {categoryOptions.map((cat) => (
                 <ComplaintCategoryCard
                   key={cat.id}
                   category={cat}

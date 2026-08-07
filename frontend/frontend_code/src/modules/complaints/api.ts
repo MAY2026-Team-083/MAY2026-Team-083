@@ -57,7 +57,16 @@ export const confirmComplaint = (complaintId: number, remarks?: string) =>
 export const closeComplaint = (complaintId: number) =>
   apiClient.post<Envelope<{ complaintId: number; status: string }>>(`/complaints/${complaintId}/close`).then((res) => res.data.data);
 
+export interface CategoryResponse {
+  categoryId: number;
+  categoryName: string;
+}
+
+export const getCategories = () =>
+  apiClient.get<Envelope<CategoryResponse[]>>("/categories").then((res) => res.data.data);
+
 export const complaintsApi = {
+  getCategories,
   list: (params: ListComplaintsParams = {}) => {
     const { priority, ...rest } = params;
     const priorityParam = Array.isArray(priority) ? priority.join(",") : priority;

@@ -22,3 +22,11 @@ export function useOfficerDashboardSummary() {
     queryFn:  complaintsApi.officerDashboardSummary,
   });
 }
+
+export function useCategories() {
+  return useQuery({
+    queryKey: ["categories"],
+    queryFn: complaintsApi.getCategories,
+    staleTime: 24 * 60 * 60 * 1000,
+  });
+}
