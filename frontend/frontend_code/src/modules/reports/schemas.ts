@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ReportType, ExportFormat } from "@/types/enums";
+import { ReportType, ExportFormat, Frequency } from "@/types/enums";
 
 export const generateReportSchema = z.object({
   reportType: z.nativeEnum(ReportType),
@@ -10,7 +10,7 @@ export const generateReportSchema = z.object({
 
 export const scheduleSchema = z.object({
   name: z.string().min(2, "Schedule name is required"),
-  frequency: z.enum(["DAILY", "WEEKLY", "BIWEEKLY", "MONTHLY"]),
+  frequency: z.nativeEnum(Frequency),
   reportType: z.nativeEnum(ReportType),
   exportFormat: z.nativeEnum(ExportFormat),
   recipients: z.string().min(3, "At least one recipient email is required"),

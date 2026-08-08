@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import { UserRole, ComplaintStatus, Priority } from "@/types/enums";
+import { UserRole, ComplaintStatus, PriorityLevel } from "@/types/enums";
 import { ROUTES } from "@/config/routes";
 import { useRecentComplaints, useComplaintDashboardSummary } from "../hooks/useComplaints";
 import { OfficerComplaintListPage } from "./OfficerComplaintListPage";
@@ -335,9 +335,9 @@ export function ComplaintListPage() {
                     </td>
                     <td className="py-4 px-6">
                       <span className={`inline-flex items-center gap-1 text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
-                        c.priority === Priority.CRITICAL ? "bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300" :
-                        c.priority === Priority.HIGH     ? "bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300" :
-                        c.priority === Priority.MEDIUM   ? "bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300" :
+                        c.priority === PriorityLevel.CRITICAL ? "bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300" :
+                        c.priority === PriorityLevel.HIGH     ? "bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300" :
+                        c.priority === PriorityLevel.MEDIUM   ? "bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300" :
                         "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
                       }`}>
                         <span className="w-1.5 h-1.5 rounded-full bg-current" />

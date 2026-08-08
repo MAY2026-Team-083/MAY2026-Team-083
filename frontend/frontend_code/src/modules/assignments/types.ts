@@ -1,12 +1,12 @@
-import type { Priority, Severity, AssignmentRole } from "@/types/enums";
+import type { PriorityLevel, SeverityLevel, AssignmentRole } from "@/types/enums";
 
 export interface Assignment {
   assignmentId: number;
   complaintId: number;
   departmentId: number;
   role: AssignmentRole;
-  priority: Priority;
-  severity: Severity;
+  priority: PriorityLevel;
+  severity: SeverityLevel;
   assignedBy?: number | null;
   assignedDate: string;
   completionDeadline?: string | null;
@@ -15,14 +15,14 @@ export interface Assignment {
 export interface CreateAssignmentRequest {
   departmentId: number;
   role: AssignmentRole;
-  priority: Priority;
-  severity: Severity;
+  priority: PriorityLevel;
+  severity: SeverityLevel;
   completionDeadline?: string | null;
 }
 
 export interface UpdateAssignmentRequest {
   departmentId?: number;
-  priority?: Priority;
-  severity?: Severity;
+  priority?: PriorityLevel;
+  severity?: SeverityLevel;
   completionDeadline?: string | null;
 }

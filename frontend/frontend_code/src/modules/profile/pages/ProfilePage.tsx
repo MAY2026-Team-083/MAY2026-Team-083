@@ -66,6 +66,7 @@ function getRoleBadgeTone(role: UserRole): "blue" | "green" | "orange" | "purple
     case UserRole.DEPARTMENT_OFFICER: return "green";
     case UserRole.EXECUTION_PROVIDER: return "orange";
     case UserRole.GOVERNMENT_ANALYST: return "purple";
+    case UserRole.ADMIN:              return "blue";
   }
 }
 
@@ -75,6 +76,7 @@ function getRoleLabel(role: UserRole): string {
     case UserRole.DEPARTMENT_OFFICER: return "Department Officer";
     case UserRole.EXECUTION_PROVIDER: return "Execution Provider";
     case UserRole.GOVERNMENT_ANALYST: return "Government Analyst";
+    case UserRole.ADMIN:              return "System Administrator";
   }
 }
 

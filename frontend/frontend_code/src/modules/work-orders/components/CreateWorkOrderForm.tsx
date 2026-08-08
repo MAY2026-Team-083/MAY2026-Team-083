@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Card, Input } from "@/components/ui";
 import { CreateWorkOrderSchema, CreateWorkOrderFormValues } from "../schemas";
-import { Priority } from "@/types/enums";
+import { PriorityLevel } from "@/types/enums";
 import { useCreateWorkOrder } from "../hooks/useCreateWorkOrder";
 import { useNavigate } from "react-router-dom";
 
@@ -18,7 +18,7 @@ export const CreateWorkOrderForm: React.FC = () => {
   } = useForm<CreateWorkOrderFormValues>({
     resolver: zodResolver(CreateWorkOrderSchema),
     defaultValues: {
-      priority: Priority.MEDIUM,
+      priority: PriorityLevel.MEDIUM,
     },
   });
 
@@ -83,7 +83,7 @@ export const CreateWorkOrderForm: React.FC = () => {
             {...register("priority")}
             className={`w-full p-2 border rounded bg-surface text-on-surface ${errors.priority ? "border-red-500" : ""}`}
           >
-            {Object.values(Priority).map(p => (
+            {Object.values(PriorityLevel).map(p => (
               <option key={p} value={p}>{p}</option>
             ))}
           </select>

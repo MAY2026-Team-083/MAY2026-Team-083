@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ROUTES } from "@/config/routes";
-import { ComplaintStatus, Priority } from "@/types/enums";
+import { ComplaintStatus, PriorityLevel } from "@/types/enums";
 import { Button } from "@/components/ui/Button";
 import { complaintsApi } from "../api";
 import type { ComplaintListItem } from "../types";
@@ -44,7 +44,7 @@ export function OfficerComplaintListPage() {
   /* ── State ─────────────────────────────────────────────────────────── */
   const [search, setSearch]             = useState(searchParams.get("search") || "");
   const [status, setStatus]             = useState<string>(searchParams.get("status") || "");
-  const [priority, setPriority]         = useState<string>(searchParams.get("priority") || "");
+  const [priority, setPriorityLevel]         = useState<string>(searchParams.get("priority") || "");
   const [category, setCategory]         = useState<string>(searchParams.get("category") || "");
   const [department, setDepartment]     = useState<string>(searchParams.get("department") || "");
   const [ward, setWard]                 = useState<string>(searchParams.get("ward") || "");
@@ -71,7 +71,7 @@ export function OfficerComplaintListPage() {
 
   const { data: complaintsData } = useQuery({
     queryKey: ["complaints", "officer", { status, priority, page: currentPage }],
-    queryFn: () => complaintsApi.list({ status: (status as ComplaintStatus) || undefined, priority: (priority as Priority) || undefined, page: currentPage }),
+    queryFn: () => complaintsApi.list({ status: (status as ComplaintStatus) || undefined, priority: (priority as PriorityLevel) || undefined, page: currentPage }),
   });
 
   const liveComplaints = (complaintsData?.data || []).map((c: ComplaintListItem) => ({
@@ -125,7 +125,7 @@ export function OfficerComplaintListPage() {
   const handleClearFilters = () => {
     setSearch("");
     setStatus("");
-    setPriority("");
+    setPriorityLevel("");
     setCategory("");
     setDepartment("");
     setWard("");
@@ -206,7 +206,7 @@ export function OfficerComplaintListPage() {
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {/* KPI 1 — All Complaints */}
         <div
-          onClick={() => { setStatus(""); setPriority(""); setSlaStatus(""); }}
+          onClick={() => { setStatus(""); setPriorityLevel(""); setSlaStatus(""); }}
           className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-1 ${
             !status && !priority && !slaStatus
               ? "bg-blue-50/90 dark:bg-blue-950/60 border-blue-400 dark:border-blue-700 shadow-md scale-[1.02]"
@@ -225,7 +225,7 @@ export function OfficerComplaintListPage() {
 
         {/* KPI 2 — Open / Submitted */}
         <div
-          onClick={() => { setStatus(ComplaintStatus.SUBMITTED); setPriority(""); setSlaStatus(""); }}
+          onClick={() => { setStatus(ComplaintStatus.SUBMITTED); setPriorityLevel(""); setSlaStatus(""); }}
           className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-1 ${
             status === ComplaintStatus.SUBMITTED
               ? "bg-amber-50/90 dark:bg-amber-950/60 border-amber-400 dark:border-amber-700 shadow-md scale-[1.02]"
@@ -242,7 +242,7 @@ export function OfficerComplaintListPage() {
 
         {/* KPI 3 — In Progress */}
         <div
-          onClick={() => { setStatus(ComplaintStatus.IN_PROGRESS); setPriority(""); setSlaStatus(""); }}
+          onClick={() => { setStatus(ComplaintStatus.IN_PROGRESS); setPriorityLevel(""); setSlaStatus(""); }}
           className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-1 ${
             status === ComplaintStatus.IN_PROGRESS
               ? "bg-indigo-50/90 dark:bg-indigo-950/60 border-indigo-400 dark:border-indigo-700 shadow-md scale-[1.02]"
@@ -259,7 +259,7 @@ export function OfficerComplaintListPage() {
 
         {/* KPI 4 — Resolved */}
         <div
-          onClick={() => { setStatus(ComplaintStatus.RESOLVED); setPriority(""); setSlaStatus(""); }}
+          onClick={() => { setStatus(ComplaintStatus.RESOLVED); setPriorityLevel(""); setSlaStatus(""); }}
           className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-1 ${
             status === ComplaintStatus.RESOLVED
               ? "bg-emerald-50/90 dark:bg-emerald-950/60 border-emerald-400 dark:border-emerald-700 shadow-md scale-[1.02]"
@@ -276,7 +276,7 @@ export function OfficerComplaintListPage() {
 
         {/* KPI 5 — Overdue SLA */}
         <div
-          onClick={() => { setSlaStatus("OVERDUE"); setStatus(""); setPriority(""); }}
+          onClick={() => { setSlaStatus("OVERDUE"); setStatus(""); setPriorityLevel(""); }}
           className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-1 ${
             slaStatus === "OVERDUE"
               ? "bg-red-50/90 dark:bg-red-950/60 border-red-400 dark:border-red-700 shadow-md scale-[1.02]"
@@ -291,11 +291,11 @@ export function OfficerComplaintListPage() {
           <p className="text-[10px] font-bold text-red-600">Needs Escalation</p>
         </div>
 
-        {/* KPI 6 — Critical Priority */}
+        {/* KPI 6 — Critical PriorityLevel */}
         <div
-          onClick={() => { setPriority(Priority.CRITICAL); setStatus(""); setSlaStatus(""); }}
+          onClick={() => { setPriorityLevel(PriorityLevel.CRITICAL); setStatus(""); setSlaStatus(""); }}
           className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-1 ${
-            priority === Priority.CRITICAL
+            priority === PriorityLevel.CRITICAL
               ? "bg-purple-50/90 dark:bg-purple-950/60 border-purple-400 dark:border-purple-700 shadow-md scale-[1.02]"
               : "bg-surface border-outline-variant/60 hover:border-purple-300 hover:shadow-sm"
           }`}
@@ -319,7 +319,7 @@ export function OfficerComplaintListPage() {
             </span>
             <button
               type="button"
-              onClick={() => { setStatus(""); setPriority(""); setSlaStatus(""); setSearch(""); setDepartment(""); }}
+              onClick={() => { setStatus(""); setPriorityLevel(""); setSlaStatus(""); setSearch(""); setDepartment(""); }}
               className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all ${
                 !status && !priority && !slaStatus && !search
                   ? "bg-blue-600 text-white shadow-xs"
@@ -330,7 +330,7 @@ export function OfficerComplaintListPage() {
             </button>
             <button
               type="button"
-              onClick={() => { setStatus(ComplaintStatus.SUBMITTED); setPriority(""); setSlaStatus(""); }}
+              onClick={() => { setStatus(ComplaintStatus.SUBMITTED); setPriorityLevel(""); setSlaStatus(""); }}
               className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all ${
                 status === ComplaintStatus.SUBMITTED
                   ? "bg-amber-600 text-white shadow-xs"
@@ -341,7 +341,7 @@ export function OfficerComplaintListPage() {
             </button>
             <button
               type="button"
-              onClick={() => { setSlaStatus("OVERDUE"); setStatus(""); setPriority(""); }}
+              onClick={() => { setSlaStatus("OVERDUE"); setStatus(""); setPriorityLevel(""); }}
               className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all ${
                 slaStatus === "OVERDUE"
                   ? "bg-red-600 text-white shadow-xs"
@@ -352,7 +352,7 @@ export function OfficerComplaintListPage() {
             </button>
             <button
               type="button"
-              onClick={() => { setDepartment("BBMP Roads"); setStatus(""); setPriority(""); }}
+              onClick={() => { setDepartment("BBMP Roads"); setStatus(""); setPriorityLevel(""); }}
               className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all ${
                 department === "BBMP Roads"
                   ? "bg-indigo-600 text-white shadow-xs"
@@ -414,17 +414,17 @@ export function OfficerComplaintListPage() {
             <option value="CLOSED">Closed</option>
           </select>
 
-          {/* Priority Dropdown */}
+          {/* PriorityLevel Dropdown */}
           <select
             value={priority}
-            onChange={(e) => setPriority(e.target.value)}
+            onChange={(e) => setPriorityLevel(e.target.value)}
             className="px-3 py-2 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="">All Priorities</option>
-            <option value="LOW">Low Priority</option>
-            <option value="MEDIUM">Medium Priority</option>
-            <option value="HIGH">High Priority</option>
-            <option value="CRITICAL">Critical Priority</option>
+            <option value="LOW">Low PriorityLevel</option>
+            <option value="MEDIUM">Medium PriorityLevel</option>
+            <option value="HIGH">High PriorityLevel</option>
+            <option value="CRITICAL">Critical PriorityLevel</option>
           </select>
 
           {/* Department Dropdown */}
@@ -595,16 +595,16 @@ export function OfficerComplaintListPage() {
                           {item.category}
                         </td>
 
-                        {/* Priority */}
+                        {/* PriorityLevel */}
                         <td className="py-4 px-4">
                           <span className={`inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                            item.priority === Priority.CRITICAL ? "bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 border border-red-300" :
-                            item.priority === Priority.HIGH ? "bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300" :
-                            item.priority === Priority.MEDIUM ? "bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300" :
+                            item.priority === PriorityLevel.CRITICAL ? "bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 border border-red-300" :
+                            item.priority === PriorityLevel.HIGH ? "bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300" :
+                            item.priority === PriorityLevel.MEDIUM ? "bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300" :
                             "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
                           }`}>
                             <span className={`w-1.5 h-1.5 rounded-full ${
-                              item.priority === Priority.CRITICAL ? "bg-red-600 animate-ping" : "bg-current"
+                              item.priority === PriorityLevel.CRITICAL ? "bg-red-600 animate-ping" : "bg-current"
                             }`} />
                             {item.priority}
                           </span>

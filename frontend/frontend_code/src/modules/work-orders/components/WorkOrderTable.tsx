@@ -2,7 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { Badge, Button } from "@/components/ui";
 import { WorkOrder } from "../types";
-import { Priority } from "@/types/enums";
+import { PriorityLevel } from "@/types/enums";
 
 interface Props {
   workOrders: WorkOrder[];
@@ -11,12 +11,12 @@ interface Props {
 export const WorkOrderTable: React.FC<Props> = ({ workOrders }) => {
   const navigate = useNavigate();
 
-  const getPriorityColor = (priority: Priority) => {
+  const getPriorityColor = (priority: PriorityLevel) => {
     switch (priority) {
-      case Priority.CRITICAL: return "bg-red-500 text-white";
-      case Priority.HIGH: return "bg-orange-500 text-white";
-      case Priority.MEDIUM: return "bg-yellow-500 text-black";
-      case Priority.LOW: return "bg-green-500 text-white";
+      case PriorityLevel.CRITICAL: return "bg-red-500 text-white";
+      case PriorityLevel.HIGH: return "bg-orange-500 text-white";
+      case PriorityLevel.MEDIUM: return "bg-yellow-500 text-black";
+      case PriorityLevel.LOW: return "bg-green-500 text-white";
       default: return "bg-gray-500 text-white";
     }
   };

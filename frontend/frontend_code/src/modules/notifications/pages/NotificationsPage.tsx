@@ -2,7 +2,7 @@ import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
-import { NotificationType, UserRole } from "@/types/enums";
+import { NotificationEvent, UserRole } from "@/types/enums";
 import { ROUTES } from "@/config/routes";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -20,49 +20,49 @@ const EVENT_CONFIG: Record<
   string,
   { label: string; icon: string; color: string; bg: string; priority: "CRITICAL" | "HIGH" | "INFO" }
 > = {
-  [NotificationType.COMPLAINT_SUBMITTED]: {
+  [NotificationEvent.COMPLAINT_SUBMITTED]: {
     label: "Complaint Submitted",
     icon: "add_circle",
     color: "text-blue-600 dark:text-blue-400",
     bg: "bg-blue-50 dark:bg-blue-950/60 border-blue-200/60",
     priority: "INFO",
   },
-  [NotificationType.COMPLAINT_ASSIGNED]: {
+  [NotificationEvent.COMPLAINT_ASSIGNED]: {
     label: "Officer Assigned",
     icon: "badge",
     color: "text-indigo-600 dark:text-indigo-400",
     bg: "bg-indigo-50 dark:bg-indigo-950/60 border-indigo-200/60",
     priority: "INFO",
   },
-  [NotificationType.WORK_ORDER_CREATED]: {
+  [NotificationEvent.WORK_ORDER_CREATED]: {
     label: "Work Order Issued",
     icon: "handyman",
     color: "text-purple-600 dark:text-purple-400",
     bg: "bg-purple-50 dark:bg-purple-950/60 border-purple-200/60",
     priority: "HIGH",
   },
-  [NotificationType.PROGRESS_UPDATED]: {
+  [NotificationEvent.PROGRESS_UPDATED]: {
     label: "Work In Progress",
     icon: "trending_up",
     color: "text-amber-600 dark:text-amber-400",
     bg: "bg-amber-50 dark:bg-amber-950/60 border-amber-200/60",
     priority: "INFO",
   },
-  [NotificationType.COMPLAINT_VERIFIED]: {
+  [NotificationEvent.COMPLAINT_VERIFIED]: {
     label: "Quality Verified",
     icon: "verified",
     color: "text-emerald-600 dark:text-emerald-400",
     bg: "bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200/60",
     priority: "HIGH",
   },
-  [NotificationType.COMPLAINT_CLOSED]: {
+  [NotificationEvent.COMPLAINT_CLOSED]: {
     label: "Ticket Resolved",
     icon: "check_circle",
     color: "text-emerald-700 dark:text-emerald-300",
     bg: "bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200/60",
     priority: "INFO",
   },
-  [NotificationType.ESCALATION_GENERATED]: {
+  [NotificationEvent.ESCALATION_GENERATED]: {
     label: "SLA Escalation",
     icon: "warning",
     color: "text-red-600 dark:text-red-400",
@@ -91,7 +91,7 @@ const EXTENDED_ROLE_NOTIFICATIONS = [
   {
     notificationId: 201,
     workOrderId: 815,
-    eventType: NotificationType.WORK_ORDER_CREATED,
+    eventType: NotificationEvent.WORK_ORDER_CREATED,
     message: "New Work Order #WO-815 assigned for Smart Grid LED Pole Retrofit in Zone West.",
     isRead: false,
     sentAt: "2026-07-30T14:20:00Z",
@@ -101,7 +101,7 @@ const EXTENDED_ROLE_NOTIFICATIONS = [
   {
     notificationId: 202,
     workOrderId: 901,
-    eventType: NotificationType.PROGRESS_UPDATED,
+    eventType: NotificationEvent.PROGRESS_UPDATED,
     message: "Completion proof for Work Order #WO-901 approved by Officer Er. Priya Menon.",
     isRead: false,
     sentAt: "2026-07-30T10:05:00Z",
@@ -132,7 +132,7 @@ const EXTENDED_ROLE_NOTIFICATIONS = [
   {
     notificationId: 101,
     complaintId: 501,
-    eventType: NotificationType.ESCALATION_GENERATED,
+    eventType: NotificationEvent.ESCALATION_GENERATED,
     message: "Complaint CS-2026-000501 breached its 48h SLA threshold and was escalated to Senior Officer.",
     isRead: false,
     sentAt: "2026-07-30T14:20:00Z",
@@ -142,7 +142,7 @@ const EXTENDED_ROLE_NOTIFICATIONS = [
   {
     notificationId: 103,
     complaintId: 497,
-    eventType: NotificationType.COMPLAINT_ASSIGNED,
+    eventType: NotificationEvent.COMPLAINT_ASSIGNED,
     message: "Water leakage complaint CS-2026-000497 was assigned to BWSSB Water Supply Division.",
     isRead: false,
     sentAt: "2026-07-29T18:42:00Z",
@@ -183,26 +183,26 @@ export function NotificationsPage() {
         // Citizens see only grievance lifecycle updates; hide internal tenders, projects & work orders
         if (resType === "TENDER" || resType === "PROJECT" || resType === "WORK_ORDER") return false;
         return (
-          type === NotificationType.COMPLAINT_SUBMITTED ||
-          type === NotificationType.COMPLAINT_ASSIGNED ||
-          type === NotificationType.PROGRESS_UPDATED ||
-          type === NotificationType.COMPLAINT_VERIFIED ||
-          type === NotificationType.COMPLAINT_CLOSED
+          type === NotificationEvent.COMPLAINT_SUBMITTED ||
+          type === NotificationEvent.COMPLAINT_ASSIGNED ||
+          type === NotificationEvent.PROGRESS_UPDATED ||
+          type === NotificationEvent.COMPLAINT_VERIFIED ||
+          type === NotificationEvent.COMPLAINT_CLOSED
         );
       }
 
       if (user?.role === UserRole.EXECUTION_PROVIDER) {
         // Execution Providers see assigned Work Orders, Tenders, and Projects.
         // HIDE direct officer complaint assignments that lack a work order
-        if (resType === "COMPLAINT" && !n.workOrderId && type === NotificationType.COMPLAINT_ASSIGNED) {
+        if (resType === "COMPLAINT" && !n.workOrderId && type === NotificationEvent.COMPLAINT_ASSIGNED) {
           return false;
         }
-        if (type === NotificationType.ESCALATION_GENERATED) {
+        if (type === NotificationEvent.ESCALATION_GENERATED) {
           return false;
         }
         return (
-          type === NotificationType.WORK_ORDER_CREATED ||
-          type === NotificationType.PROGRESS_UPDATED ||
+          type === NotificationEvent.WORK_ORDER_CREATED ||
+          type === NotificationEvent.PROGRESS_UPDATED ||
           resType === "WORK_ORDER" ||
           resType === "TENDER" ||
           resType === "PROJECT" ||
@@ -214,8 +214,8 @@ export function NotificationsPage() {
       if (user?.role === UserRole.GOVERNMENT_ANALYST) {
         // Government Analysts see escalations, tenders, projects, and closed reports
         return (
-          type === NotificationType.ESCALATION_GENERATED ||
-          type === NotificationType.COMPLAINT_CLOSED ||
+          type === NotificationEvent.ESCALATION_GENERATED ||
+          type === NotificationEvent.COMPLAINT_CLOSED ||
           resType === "TENDER" ||
           resType === "PROJECT"
         );
@@ -276,7 +276,7 @@ export function NotificationsPage() {
 
     /* 2. VENDOR (EXECUTION PROVIDER) NAV RULES */
     if (user?.role === UserRole.EXECUTION_PROVIDER) {
-      if (workOrderId || resType === "WORK_ORDER" || type === NotificationType.WORK_ORDER_CREATED) {
+      if (workOrderId || resType === "WORK_ORDER" || type === NotificationEvent.WORK_ORDER_CREATED) {
         navigate(`/work-orders/${workOrderId || 815}`);
       } else if (tenderId || resType === "TENDER" || type === "TENDER_PUBLISHED") {
         navigate(`/tenders/${tenderId || 501}`);
@@ -293,9 +293,9 @@ export function NotificationsPage() {
       navigate(`/tenders/${tenderId || 501}`);
     } else if (resType === "PROJECT" || type === "PROJECT_INITIATED") {
       navigate(`/projects/${projectId || 601}`);
-    } else if (resType === "WORK_ORDER" || type === NotificationType.WORK_ORDER_CREATED) {
+    } else if (resType === "WORK_ORDER" || type === NotificationEvent.WORK_ORDER_CREATED) {
       navigate(`/work-orders/${workOrderId || 815}`);
-    } else if (type === NotificationType.ESCALATION_GENERATED) {
+    } else if (type === NotificationEvent.ESCALATION_GENERATED) {
       navigate(ROUTES.ESCALATIONS);
     } else if (complaintId) {
       navigate(`/complaints/${complaintId}`);
@@ -373,7 +373,7 @@ export function NotificationsPage() {
             <span className="material-symbols-outlined text-red-600 text-[20px]">warning</span>
           </div>
           <p className="text-3xl font-black text-red-600">
-            {roleFilteredNotifications.filter((n: any) => (n.eventType || n.type) === NotificationType.ESCALATION_GENERATED).length}
+            {roleFilteredNotifications.filter((n: any) => (n.eventType || n.type) === NotificationEvent.ESCALATION_GENERATED).length}
           </p>
         </div>
       </div>
@@ -415,13 +415,13 @@ export function NotificationsPage() {
             setFilters((f) => ({
               ...f,
               page: 1,
-              eventType: (e.target.value || undefined) as NotificationType | undefined,
+              eventType: (e.target.value || undefined) as NotificationEvent | undefined,
             }))
           }
           className="px-3 py-2 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
         >
           <option value="">All Event Categories</option>
-          {Object.values(NotificationType).map((type) => (
+          {Object.values(NotificationEvent).map((type) => (
             <option key={type} value={type}>
               {EVENT_CONFIG[type]?.label ?? type}
             </option>
@@ -451,7 +451,7 @@ export function NotificationsPage() {
           {roleFilteredNotifications.map((n: NotificationItem | any) => {
             const notifId     = n.notificationId || n.id;
             const type        = (n.eventType || n.type) as string;
-            const config      = EVENT_CONFIG[type] ?? EVENT_CONFIG[NotificationType.COMPLAINT_SUBMITTED];
+            const config      = EVENT_CONFIG[type] ?? EVENT_CONFIG[NotificationEvent.COMPLAINT_SUBMITTED];
             const refId       = n.resourceId || n.workOrderId || n.tenderId || n.projectId || n.complaintId || 1;
             const refPrefix   = n.resourceType || "CS";
 

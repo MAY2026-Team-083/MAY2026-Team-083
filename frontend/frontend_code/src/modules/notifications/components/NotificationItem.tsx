@@ -1,15 +1,15 @@
 import { cn, timeAgo } from "@/lib/utils";
-import { NotificationType } from "@/types/enums";
+import { NotificationEvent } from "@/types/enums";
 import type { NotificationItem as NotificationItemType } from "../types";
 
-const EVENT_META: Record<NotificationType, { icon: string; classes: string }> = {
-  [NotificationType.COMPLAINT_SUBMITTED]:  { icon: "assignment",   classes: "bg-primary/10 text-primary" },
-  [NotificationType.COMPLAINT_ASSIGNED]:   { icon: "person_add",   classes: "bg-blue-100 text-blue-700" },
-  [NotificationType.WORK_ORDER_CREATED]:   { icon: "construction", classes: "bg-blue-100 text-blue-700" },
-  [NotificationType.PROGRESS_UPDATED]:     { icon: "sync",         classes: "bg-orange-100 text-orange-700" },
-  [NotificationType.COMPLAINT_VERIFIED]:   { icon: "verified",     classes: "bg-green-100 text-green-700" },
-  [NotificationType.COMPLAINT_CLOSED]:     { icon: "check_circle", classes: "bg-green-100 text-green-700" },
-  [NotificationType.ESCALATION_GENERATED]: { icon: "warning",      classes: "bg-red-100 text-red-700" },
+const EVENT_META: Record<NotificationEvent, { icon: string; classes: string }> = {
+  [NotificationEvent.COMPLAINT_SUBMITTED]:  { icon: "assignment",   classes: "bg-primary/10 text-primary" },
+  [NotificationEvent.COMPLAINT_ASSIGNED]:   { icon: "person_add",   classes: "bg-blue-100 text-blue-700" },
+  [NotificationEvent.WORK_ORDER_CREATED]:   { icon: "construction", classes: "bg-blue-100 text-blue-700" },
+  [NotificationEvent.PROGRESS_UPDATED]:     { icon: "sync",         classes: "bg-orange-100 text-orange-700" },
+  [NotificationEvent.COMPLAINT_VERIFIED]:   { icon: "verified",     classes: "bg-green-100 text-green-700" },
+  [NotificationEvent.COMPLAINT_CLOSED]:     { icon: "check_circle", classes: "bg-green-100 text-green-700" },
+  [NotificationEvent.ESCALATION_GENERATED]: { icon: "warning",      classes: "bg-red-100 text-red-700" },
 };
 
 interface NotificationItemProps {

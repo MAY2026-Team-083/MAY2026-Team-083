@@ -1,5 +1,5 @@
 import type { PaginationParams } from "@/types/api";
-import type { Priority, WorkStatus } from "@/types/enums";
+import type { PriorityLevel, WorkStatus } from "@/types/enums";
 
 /**
  * Row returned by GET /work-orders.
@@ -10,7 +10,7 @@ export interface WorkOrderListItem {
   orderNumber: string;
   title: string;
   location: string;
-  priority: Priority;
+  priority: PriorityLevel;
   status: WorkStatus;
   deadline: string;
   assignedTo?: string;
@@ -74,7 +74,7 @@ export interface WorkOrder {
 
   description?: string;
 
-  priority: Priority;
+  priority: PriorityLevel;
 
   status: WorkStatus;
 
@@ -110,7 +110,7 @@ export interface WorkOrderFilterParams extends PaginationParams {
   limit?: number;
   search?: string;
   status?: WorkStatus;
-  priority?: Priority;
+  priority?: PriorityLevel;
   sortBy?: string;
   sortOrder?: "asc" | "desc";
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ComplaintListItem } from "../types";
 import { ComplaintStatusBadge } from "./ComplaintStatusBadge";
-import { Priority } from "@/types/enums";
+import { PriorityLevel } from "@/types/enums";
 import { Button } from "@/components/ui/Button";
 
 export interface ComplaintListTableProps {
@@ -24,11 +24,11 @@ const formatDate = (dateString: string | null): string => {
   }
 };
 
-const PRIORITY_STYLES: Record<Priority, string> = {
-  [Priority.LOW]:      "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300",
-  [Priority.MEDIUM]:   "bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-bold",
-  [Priority.HIGH]:     "bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300 font-extrabold",
-  [Priority.CRITICAL]: "bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 font-black",
+const PRIORITY_STYLES: Record<PriorityLevel, string> = {
+  [PriorityLevel.LOW]:      "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300",
+  [PriorityLevel.MEDIUM]:   "bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-bold",
+  [PriorityLevel.HIGH]:     "bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300 font-extrabold",
+  [PriorityLevel.CRITICAL]: "bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 font-black",
 };
 
 export function ComplaintListTable({

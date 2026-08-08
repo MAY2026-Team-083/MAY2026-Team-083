@@ -2,7 +2,7 @@ import React, { useState, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { useWorkOrders, useWorkOrderDashboardSummary } from "../hooks/useWorkOrders";
-import { WorkStatus, Priority, UserRole } from "@/types/enums";
+import { WorkStatus, PriorityLevel, UserRole } from "@/types/enums";
 import { ROUTES } from "@/config/routes";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/context/AuthContext";
@@ -22,7 +22,7 @@ interface RichWorkOrder {
   providerActiveJobs: number;
   providerAvgDays: number;
   status: WorkStatus | "VERIFICATION" | "OVERDUE";
-  priority: Priority;
+  priority: PriorityLevel;
   scheduled: string;
   deadline: string;
   overdueDays: number | null;
@@ -51,7 +51,7 @@ const RICH_MOCK_WORK_ORDERS: RichWorkOrder[] = [
     providerActiveJobs: 1,
     providerAvgDays: 1.4,
     status: WorkStatus.IN_PROGRESS,
-    priority: Priority.HIGH,
+    priority: PriorityLevel.HIGH,
     scheduled: "Jul 15, 2026",
     deadline: "Jul 18, 2026",
     overdueDays: null,
@@ -78,7 +78,7 @@ const RICH_MOCK_WORK_ORDERS: RichWorkOrder[] = [
     providerActiveJobs: 5,
     providerAvgDays: 2.3,
     status: WorkStatus.PENDING,
-    priority: Priority.CRITICAL,
+    priority: PriorityLevel.CRITICAL,
     scheduled: "Jul 12, 2026",
     deadline: "Jul 14, 2026",
     overdueDays: 3,
@@ -105,7 +105,7 @@ const RICH_MOCK_WORK_ORDERS: RichWorkOrder[] = [
     providerActiveJobs: 2,
     providerAvgDays: 1.9,
     status: WorkStatus.COMPLETED,
-    priority: Priority.LOW,
+    priority: PriorityLevel.LOW,
     scheduled: "Jul 10, 2026",
     deadline: "Jul 12, 2026",
     overdueDays: null,
@@ -132,7 +132,7 @@ const RICH_MOCK_WORK_ORDERS: RichWorkOrder[] = [
     providerActiveJobs: 1,
     providerAvgDays: 1.4,
     status: WorkStatus.IN_PROGRESS,
-    priority: Priority.MEDIUM,
+    priority: PriorityLevel.MEDIUM,
     scheduled: "Jul 16, 2026",
     deadline: "Jul 19, 2026",
     overdueDays: null,
@@ -159,7 +159,7 @@ const RICH_MOCK_WORK_ORDERS: RichWorkOrder[] = [
     providerActiveJobs: 2,
     providerAvgDays: 1.1,
     status: "VERIFICATION",
-    priority: Priority.HIGH,
+    priority: PriorityLevel.HIGH,
     scheduled: "Jul 17, 2026",
     deadline: "Jul 20, 2026",
     overdueDays: null,
@@ -186,7 +186,7 @@ const RICH_MOCK_WORK_ORDERS: RichWorkOrder[] = [
     providerActiveJobs: 5,
     providerAvgDays: 2.3,
     status: WorkStatus.IN_PROGRESS,
-    priority: Priority.MEDIUM,
+    priority: PriorityLevel.MEDIUM,
     scheduled: "Jul 17, 2026",
     deadline: "Jul 21, 2026",
     overdueDays: null,
@@ -213,7 +213,7 @@ const RICH_MOCK_WORK_ORDERS: RichWorkOrder[] = [
     providerActiveJobs: 3,
     providerAvgDays: 1.9,
     status: WorkStatus.PENDING,
-    priority: Priority.HIGH,
+    priority: PriorityLevel.HIGH,
     scheduled: "Jul 18, 2026",
     deadline: "Jul 22, 2026",
     overdueDays: null,
@@ -240,7 +240,7 @@ const RICH_MOCK_WORK_ORDERS: RichWorkOrder[] = [
     providerActiveJobs: 2,
     providerAvgDays: 1.9,
     status: WorkStatus.COMPLETED,
-    priority: Priority.LOW,
+    priority: PriorityLevel.LOW,
     scheduled: "Jul 14, 2026",
     deadline: "Jul 16, 2026",
     overdueDays: null,
@@ -268,7 +268,7 @@ export const WorkOrderListPage: React.FC = () => {
   const [activeChip, setActiveChip]         = useState(searchParams.get("chip") || "ALL");
   const [statusFilter, setStatusFilter]     = useState<string>(searchParams.get("status") || "");
   const [providerFilter, setProviderFilter] = useState<string>(searchParams.get("provider") || "");
-  const [priorityFilter, setPriorityFilter] = useState<string>(searchParams.get("priority") || "");
+  const [priorityFilter, setPriorityLevelFilter] = useState<string>(searchParams.get("priority") || "");
   const [overdueOnly, setOverdueOnly]       = useState<boolean>(searchParams.get("overdue") === "true");
   const [viewMode, setViewMode]             = useState<"table" | "card">("table");
   const [selectedIds, setSelectedIds]       = useState<string[]>([]);
@@ -285,35 +285,35 @@ export const WorkOrderListPage: React.FC = () => {
 
     if (chipKey === "ALL") {
       setStatusFilter("");
-      setPriorityFilter("");
+      setPriorityLevelFilter("");
       setOverdueOnly(false);
     } else if (chipKey === "ASSIGNED") {
       setStatusFilter(WorkStatus.SCHEDULED);
-      setPriorityFilter("");
+      setPriorityLevelFilter("");
       setOverdueOnly(false);
     } else if (chipKey === "IN_PROGRESS") {
       setStatusFilter(WorkStatus.IN_PROGRESS);
-      setPriorityFilter("");
+      setPriorityLevelFilter("");
       setOverdueOnly(false);
     } else if (chipKey === "PENDING") {
       setStatusFilter(WorkStatus.PENDING);
-      setPriorityFilter("");
+      setPriorityLevelFilter("");
       setOverdueOnly(false);
     } else if (chipKey === "VERIFICATION") {
       setStatusFilter("VERIFICATION");
-      setPriorityFilter("");
+      setPriorityLevelFilter("");
       setOverdueOnly(false);
     } else if (chipKey === "COMPLETED") {
       setStatusFilter(WorkStatus.COMPLETED);
-      setPriorityFilter("");
+      setPriorityLevelFilter("");
       setOverdueOnly(false);
     } else if (chipKey === "OVERDUE") {
       setStatusFilter("");
-      setPriorityFilter("");
+      setPriorityLevelFilter("");
       setOverdueOnly(true);
     } else if (chipKey === "HIGH_PRIORITY") {
       setStatusFilter("");
-      setPriorityFilter(Priority.HIGH);
+      setPriorityLevelFilter(PriorityLevel.HIGH);
       setOverdueOnly(false);
     }
   };
@@ -347,7 +347,7 @@ export const WorkOrderListPage: React.FC = () => {
     setActiveChip("ALL");
     setStatusFilter("");
     setProviderFilter("");
-    setPriorityFilter("");
+    setPriorityLevelFilter("");
     setOverdueOnly(false);
     setCurrentPage(1);
     toast.success("All work order filters reset");
@@ -581,7 +581,7 @@ export const WorkOrderListPage: React.FC = () => {
           { key: "VERIFICATION", label: "Awaiting Verification (8)" },
           { key: "COMPLETED", label: "Completed (142)" },
           { key: "OVERDUE", label: "Overdue SLA (5)" },
-          { key: "HIGH_PRIORITY", label: "High Priority" },
+          { key: "HIGH_PRIORITY", label: "High PriorityLevel" },
         ].map((chip) => {
           const isSelected = activeChip === chip.key && (chip.key !== "OVERDUE" || overdueOnly);
           return (
@@ -685,17 +685,17 @@ export const WorkOrderListPage: React.FC = () => {
             <option value="Rapid Response">Rapid Response</option>
           </select>
 
-          {/* Priority Dropdown */}
+          {/* PriorityLevel Dropdown */}
           <select
             value={priorityFilter}
-            onChange={(e) => { setPriorityFilter(e.target.value); setCurrentPage(1); }}
+            onChange={(e) => { setPriorityLevelFilter(e.target.value); setCurrentPage(1); }}
             className="px-3 py-2 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="">All Priorities</option>
-            <option value="CRITICAL">Critical Priority</option>
-            <option value="HIGH">High Priority</option>
-            <option value="MEDIUM">Medium Priority</option>
-            <option value="LOW">Low Priority</option>
+            <option value="CRITICAL">Critical PriorityLevel</option>
+            <option value="HIGH">High PriorityLevel</option>
+            <option value="MEDIUM">Medium PriorityLevel</option>
+            <option value="LOW">Low PriorityLevel</option>
           </select>
 
           {/* Overdue Only Toggle Button */}
@@ -903,14 +903,14 @@ export const WorkOrderListPage: React.FC = () => {
                           </div>
                         </td>
 
-                        {/* Priority */}
+                        {/* PriorityLevel */}
                         <td className="py-4 px-4">
                           <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
-                            wo.priority === Priority.CRITICAL ? "bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300" :
-                            wo.priority === Priority.HIGH     ? "bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300" :
+                            wo.priority === PriorityLevel.CRITICAL ? "bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300" :
+                            wo.priority === PriorityLevel.HIGH     ? "bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300" :
                             "bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300"
                           }`}>
-                            <span className={`w-1.5 h-1.5 rounded-full ${wo.priority === Priority.CRITICAL ? "bg-red-500 animate-ping" : "bg-current"}`} />
+                            <span className={`w-1.5 h-1.5 rounded-full ${wo.priority === PriorityLevel.CRITICAL ? "bg-red-500 animate-ping" : "bg-current"}`} />
                             {wo.priority}
                           </span>
                         </td>
@@ -1036,8 +1036,8 @@ export const WorkOrderListPage: React.FC = () => {
                     </span>
                   </div>
                   <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
-                    wo.priority === Priority.CRITICAL ? "bg-red-100 text-red-800" :
-                    wo.priority === Priority.HIGH ? "bg-orange-100 text-orange-800" :
+                    wo.priority === PriorityLevel.CRITICAL ? "bg-red-100 text-red-800" :
+                    wo.priority === PriorityLevel.HIGH ? "bg-orange-100 text-orange-800" :
                     "bg-blue-100 text-blue-800"
                   }`}>
                     {wo.priority}
