@@ -1,7 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Analytics API Layer — Axios calls for all BI endpoints
 // ─────────────────────────────────────────────────────────────────────────────
-import { apiClient } from "@/lib/api-client";
 import type {
   AiInsightsResponse,
   AnalyticsFilters,
@@ -22,104 +21,54 @@ import type {
   WardHeatmapResponse,
 } from "../types/analytics.types";
 
-const BASE = "/analytics";
-
-/** Build query params from filter object, omitting "ALL" defaults */
-function buildParams(filters: Partial<AnalyticsFilters>): Record<string, string> {
-  const params: Record<string, string> = {};
-  if (filters.dateRange)                    params.dateRange   = filters.dateRange;
-  if (filters.dateFrom)                     params.dateFrom    = filters.dateFrom;
-  if (filters.dateTo)                       params.dateTo      = filters.dateTo;
-  if (filters.department && filters.department !== "ALL") params.department = filters.department;
-  if (filters.ward       && filters.ward       !== "ALL") params.ward       = filters.ward;
-  if (filters.zone       && filters.zone       !== "ALL") params.zone       = filters.zone;
-  if (filters.category   && filters.category   !== "ALL") params.category   = filters.category;
-  if (filters.priority   && filters.priority   !== "ALL") params.priority   = filters.priority;
-  if (filters.status     && filters.status     !== "ALL") params.status     = filters.status;
-  if (filters.source     && filters.source     !== "ALL") params.source     = filters.source;
-  if (filters.slaStatus  && filters.slaStatus  !== "ALL") params.slaStatus  = filters.slaStatus;
-  if (filters.vendor     && filters.vendor     !== "ALL") params.vendor     = filters.vendor;
-  return params;
-}
+const ERR_UNAVAILABLE = "Service Unavailable: Analytics BI endpoints are not implemented.";
 
 export const analyticsApi = {
-  kpis: (filters: Partial<AnalyticsFilters> = {}) =>
-    apiClient
-      .get<AnalyticsKpiResponse>(`${BASE}/kpis`, { params: buildParams(filters) })
-      .then((r) => r.data),
+  kpis: (_filters: Partial<AnalyticsFilters> = {}): Promise<AnalyticsKpiResponse> =>
+    Promise.reject(new Error(ERR_UNAVAILABLE)),
 
-  complaintVolume: (filters: Partial<AnalyticsFilters> = {}) =>
-    apiClient
-      .get<ComplaintVolumeResponse>(`${BASE}/complaint-volume`, { params: buildParams(filters) })
-      .then((r) => r.data),
+  complaintVolume: (_filters: Partial<AnalyticsFilters> = {}): Promise<ComplaintVolumeResponse> =>
+    Promise.reject(new Error(ERR_UNAVAILABLE)),
 
-  categories: (filters: Partial<AnalyticsFilters> = {}) =>
-    apiClient
-      .get<CategoryDistributionResponse>(`${BASE}/categories`, { params: buildParams(filters) })
-      .then((r) => r.data),
+  categories: (_filters: Partial<AnalyticsFilters> = {}): Promise<CategoryDistributionResponse> =>
+    Promise.reject(new Error(ERR_UNAVAILABLE)),
 
-  departments: (filters: Partial<AnalyticsFilters> = {}) =>
-    apiClient
-      .get<DepartmentPerformanceResponse>(`${BASE}/departments`, { params: buildParams(filters) })
-      .then((r) => r.data),
+  departments: (_filters: Partial<AnalyticsFilters> = {}): Promise<DepartmentPerformanceResponse> =>
+    Promise.reject(new Error(ERR_UNAVAILABLE)),
 
-  vendors: (filters: Partial<AnalyticsFilters> = {}) =>
-    apiClient
-      .get<VendorLeaderboardResponse>(`${BASE}/vendors`, { params: buildParams(filters) })
-      .then((r) => r.data),
+  vendors: (_filters: Partial<AnalyticsFilters> = {}): Promise<VendorLeaderboardResponse> =>
+    Promise.reject(new Error(ERR_UNAVAILABLE)),
 
-  wards: (filters: Partial<AnalyticsFilters> = {}) =>
-    apiClient
-      .get<WardHeatmapResponse>(`${BASE}/wards`, { params: buildParams(filters) })
-      .then((r) => r.data),
+  wards: (_filters: Partial<AnalyticsFilters> = {}): Promise<WardHeatmapResponse> =>
+    Promise.reject(new Error(ERR_UNAVAILABLE)),
 
-  sla: (filters: Partial<AnalyticsFilters> = {}) =>
-    apiClient
-      .get<SlaGaugeResponse>(`${BASE}/sla`, { params: buildParams(filters) })
-      .then((r) => r.data),
+  sla: (_filters: Partial<AnalyticsFilters> = {}): Promise<SlaGaugeResponse> =>
+    Promise.reject(new Error(ERR_UNAVAILABLE)),
 
-  resolutionTrend: (filters: Partial<AnalyticsFilters> = {}) =>
-    apiClient
-      .get<ResolutionTrendResponse>(`${BASE}/resolution-trend`, { params: buildParams(filters) })
-      .then((r) => r.data),
+  resolutionTrend: (_filters: Partial<AnalyticsFilters> = {}): Promise<ResolutionTrendResponse> =>
+    Promise.reject(new Error(ERR_UNAVAILABLE)),
 
-  escalations: (filters: Partial<AnalyticsFilters> = {}) =>
-    apiClient
-      .get<EscalationTrendResponse>(`${BASE}/escalations`, { params: buildParams(filters) })
-      .then((r) => r.data),
+  escalations: (_filters: Partial<AnalyticsFilters> = {}): Promise<EscalationTrendResponse> =>
+    Promise.reject(new Error(ERR_UNAVAILABLE)),
 
-  insights: (filters: Partial<AnalyticsFilters> = {}) =>
-    apiClient
-      .get<AiInsightsResponse>(`${BASE}/insights`, { params: buildParams(filters) })
-      .then((r) => r.data),
+  insights: (_filters: Partial<AnalyticsFilters> = {}): Promise<AiInsightsResponse> =>
+    Promise.reject(new Error(ERR_UNAVAILABLE)),
 
-  budget: (filters: Partial<AnalyticsFilters> = {}) =>
-    apiClient
-      .get<BudgetAnalyticsResponse>(`${BASE}/budget`, { params: buildParams(filters) })
-      .then((r) => r.data),
+  budget: (_filters: Partial<AnalyticsFilters> = {}): Promise<BudgetAnalyticsResponse> =>
+    Promise.reject(new Error(ERR_UNAVAILABLE)),
 
-  revenue: (filters: Partial<AnalyticsFilters> = {}) =>
-    apiClient
-      .get<RevenueAnalyticsResponse>(`${BASE}/revenue`, { params: buildParams(filters) })
-      .then((r) => r.data),
+  revenue: (_filters: Partial<AnalyticsFilters> = {}): Promise<RevenueAnalyticsResponse> =>
+    Promise.reject(new Error(ERR_UNAVAILABLE)),
 
-  forecast: (filters: Partial<AnalyticsFilters> = {}) =>
-    apiClient
-      .get<ForecastAnalyticsResponse>(`${BASE}/forecast`, { params: buildParams(filters) })
-      .then((r) => r.data),
+  forecast: (_filters: Partial<AnalyticsFilters> = {}): Promise<ForecastAnalyticsResponse> =>
+    Promise.reject(new Error(ERR_UNAVAILABLE)),
 
-  map: (filters: Partial<AnalyticsFilters> = {}) =>
-    apiClient
-      .get<MapAnalyticsResponse>(`${BASE}/map`, { params: buildParams(filters) })
-      .then((r) => r.data),
+  map: (_filters: Partial<AnalyticsFilters> = {}): Promise<MapAnalyticsResponse> =>
+    Promise.reject(new Error(ERR_UNAVAILABLE)),
 
-  projects: (filters: Partial<AnalyticsFilters> = {}) =>
-    apiClient
-      .get<ProjectTimelineResponse>(`${BASE}/projects`, { params: buildParams(filters) })
-      .then((r) => r.data),
+  projects: (_filters: Partial<AnalyticsFilters> = {}): Promise<ProjectTimelineResponse> =>
+    Promise.reject(new Error(ERR_UNAVAILABLE)),
 
-  compare: (filters: Partial<AnalyticsFilters> = {}) =>
-    apiClient
-      .get<CompareAnalyticsResponse>(`${BASE}/compare`, { params: buildParams(filters) })
-      .then((r) => r.data),
+  compare: (_filters: Partial<AnalyticsFilters> = {}): Promise<CompareAnalyticsResponse> =>
+    Promise.reject(new Error(ERR_UNAVAILABLE)),
 };
