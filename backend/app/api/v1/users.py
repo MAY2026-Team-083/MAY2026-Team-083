@@ -27,6 +27,12 @@ async def get_me(current_user: CurrentUser = Depends(get_current_user), db: Asyn
     return Envelope(data=data)
 
 
+@router.get("/execution-providers")
+async def list_execution_providers(current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    data = await UserService(db).list_execution_providers()
+    return Envelope(data=data)
+
+
 @router.get("/{user_id}", response_model=Envelope[UserProfile])
 async def get_user(
     user_id: int, current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)

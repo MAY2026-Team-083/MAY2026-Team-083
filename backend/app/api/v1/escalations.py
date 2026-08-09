@@ -43,6 +43,28 @@ async def list_policies(
     return ListEnvelope(data=items, meta=build_meta(params=params, total_items=total))
 
 
+@router.get("/kpi-summary")
+async def get_escalation_kpi_summary(
+    current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+):
+    total = await db.scalar(select(func.count()).select_from(Complaint)) or 0
+    pending = await db.scalar(
+        select(func.count()).select_from(Complaint).where(Complaint.status.in_([ComplaintStatus.SUBMITTED, ComplaintStatus.CONFIRMED, ComplaintStatus.IN_PROGRESS, ComplaintStatus.ASSIGNED]))
+    ) or 0
+    in_progress = await db.scalar(select(func.count()).select_from(Complaint).where(Complaint.status == ComplaintStatus.IN_PROGRESS)) or 0
+    escalated = await db.scalar(select(func.count()).select_from(Complaint).where(Complaint.status == ComplaintStatus.REOPENED)) or 0
+    return Envelope(
+        data={
+            "totalComplaints": int(total),
+            "pendingComplaints": int(pending),
+            "inProgressComplaints": int(in_progress),
+            "regionalComplaints": 0,
+            "escalatedComplaints": int(escalated),
+            "escalatedTrend": "+0%",
+        }
+    )
+
+
 @router.get("/{policy_id}", response_model=Envelope[SLAPolicyResponse])
 async def get_policy(policy_id: int, _: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     data = await EscalationService(db).get(policy_id)
@@ -73,25 +95,3 @@ async def get_chronic_complaints(
 ):
     data = await EscalationService(db).get_chronic_complaints(policy_id=policy_id, requester=current_user)
     return Envelope(data=data)
-
-
-@router.get("/kpi-summary")
-async def get_escalation_kpi_summary(
-    current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
-):
-    total = await db.scalar(select(func.count()).select_from(Complaint)) or 0
-    pending = await db.scalar(
-        select(func.count()).select_from(Complaint).where(Complaint.status.in_([ComplaintStatus.SUBMITTED, ComplaintStatus.CONFIRMED, ComplaintStatus.IN_PROGRESS, ComplaintStatus.ASSIGNED]))
-    ) or 0
-    in_progress = await db.scalar(select(func.count()).select_from(Complaint).where(Complaint.status == ComplaintStatus.IN_PROGRESS)) or 0
-    escalated = await db.scalar(select(func.count()).select_from(Complaint).where(Complaint.status == ComplaintStatus.REOPENED)) or 0
-    return Envelope(
-        data={
-            "totalComplaints": int(total),
-            "pendingComplaints": int(pending),
-            "inProgressComplaints": int(in_progress),
-            "regionalComplaints": 0,
-            "escalatedComplaints": int(escalated),
-            "escalatedTrend": "+0%",
-        }
-    )

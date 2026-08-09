@@ -1,12 +1,14 @@
+import { apiClient } from "@/lib/api-client";
+import type { Envelope, ListEnvelope } from "@/types/api";
 import type { Tender, CreateTenderRequest, TenderFilterParams } from "./types";
 
 export const tendersApi = {
-  getTenders: (_params?: TenderFilterParams) =>
-    Promise.resolve<Tender[]>([]),
+  getTenders: (params?: TenderFilterParams) =>
+    apiClient.get<ListEnvelope<Tender>>("/tenders", { params }).then((res) => res.data.data),
 
-  getTenderById: (_id: number) =>
-    Promise.resolve<any>(null),
+  getTenderById: (id: number) =>
+    apiClient.get<Envelope<Tender>>(`/tenders/${id}`).then((res) => res.data.data),
 
-  createTender: (_body: CreateTenderRequest) =>
-    Promise.reject(new Error("Service Unavailable: Tender publication backend is not implemented.")),
+  createTender: (body: CreateTenderRequest) =>
+    apiClient.post<Envelope<Tender>>("/tenders", body).then((res) => res.data.data),
 };

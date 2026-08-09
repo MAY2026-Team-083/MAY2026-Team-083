@@ -1,6 +1,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Analytics API Layer — Axios calls for all BI endpoints
 // ─────────────────────────────────────────────────────────────────────────────
+import { apiClient } from "@/lib/api-client";
+import type { Envelope } from "@/types/api";
 import type {
   AiInsightsResponse,
   AnalyticsFilters,
@@ -21,54 +23,52 @@ import type {
   WardHeatmapResponse,
 } from "../types/analytics.types";
 
-const ERR_UNAVAILABLE = "Service Unavailable: Analytics BI endpoints are not implemented.";
-
 export const analyticsApi = {
-  kpis: (_filters: Partial<AnalyticsFilters> = {}): Promise<AnalyticsKpiResponse> =>
-    Promise.reject(new Error(ERR_UNAVAILABLE)),
+  kpis: (params: Partial<AnalyticsFilters> = {}): Promise<AnalyticsKpiResponse> =>
+    apiClient.get<Envelope<AnalyticsKpiResponse>>("/analytics/kpis", { params }).then((res) => res.data.data),
 
-  complaintVolume: (_filters: Partial<AnalyticsFilters> = {}): Promise<ComplaintVolumeResponse> =>
-    Promise.reject(new Error(ERR_UNAVAILABLE)),
+  complaintVolume: (params: Partial<AnalyticsFilters> = {}): Promise<ComplaintVolumeResponse> =>
+    apiClient.get<Envelope<ComplaintVolumeResponse>>("/analytics/complaint-volume", { params }).then((res) => res.data.data),
 
-  categories: (_filters: Partial<AnalyticsFilters> = {}): Promise<CategoryDistributionResponse> =>
-    Promise.reject(new Error(ERR_UNAVAILABLE)),
+  categories: (params: Partial<AnalyticsFilters> = {}): Promise<CategoryDistributionResponse> =>
+    apiClient.get<Envelope<CategoryDistributionResponse>>("/analytics/categories", { params }).then((res) => res.data.data),
 
-  departments: (_filters: Partial<AnalyticsFilters> = {}): Promise<DepartmentPerformanceResponse> =>
-    Promise.reject(new Error(ERR_UNAVAILABLE)),
+  departments: (params: Partial<AnalyticsFilters> = {}): Promise<DepartmentPerformanceResponse> =>
+    apiClient.get<Envelope<DepartmentPerformanceResponse>>("/analytics/departments", { params }).then((res) => res.data.data),
 
-  vendors: (_filters: Partial<AnalyticsFilters> = {}): Promise<VendorLeaderboardResponse> =>
-    Promise.reject(new Error(ERR_UNAVAILABLE)),
+  vendors: (params: Partial<AnalyticsFilters> = {}): Promise<VendorLeaderboardResponse> =>
+    apiClient.get<Envelope<VendorLeaderboardResponse>>("/analytics/vendors", { params }).then((res) => res.data.data),
 
-  wards: (_filters: Partial<AnalyticsFilters> = {}): Promise<WardHeatmapResponse> =>
-    Promise.reject(new Error(ERR_UNAVAILABLE)),
+  wards: (params: Partial<AnalyticsFilters> = {}): Promise<WardHeatmapResponse> =>
+    apiClient.get<Envelope<WardHeatmapResponse>>("/analytics/wards", { params }).then((res) => res.data.data),
 
-  sla: (_filters: Partial<AnalyticsFilters> = {}): Promise<SlaGaugeResponse> =>
-    Promise.reject(new Error(ERR_UNAVAILABLE)),
+  sla: (params: Partial<AnalyticsFilters> = {}): Promise<SlaGaugeResponse> =>
+    apiClient.get<Envelope<SlaGaugeResponse>>("/analytics/sla", { params }).then((res) => res.data.data),
 
-  resolutionTrend: (_filters: Partial<AnalyticsFilters> = {}): Promise<ResolutionTrendResponse> =>
-    Promise.reject(new Error(ERR_UNAVAILABLE)),
+  resolutionTrend: (params: Partial<AnalyticsFilters> = {}): Promise<ResolutionTrendResponse> =>
+    apiClient.get<Envelope<ResolutionTrendResponse>>("/analytics/resolution-trend", { params }).then((res) => res.data.data),
 
-  escalations: (_filters: Partial<AnalyticsFilters> = {}): Promise<EscalationTrendResponse> =>
-    Promise.reject(new Error(ERR_UNAVAILABLE)),
+  escalations: (params: Partial<AnalyticsFilters> = {}): Promise<EscalationTrendResponse> =>
+    apiClient.get<Envelope<EscalationTrendResponse>>("/analytics/escalations", { params }).then((res) => res.data.data),
 
-  insights: (_filters: Partial<AnalyticsFilters> = {}): Promise<AiInsightsResponse> =>
-    Promise.reject(new Error(ERR_UNAVAILABLE)),
+  insights: (params: Partial<AnalyticsFilters> = {}): Promise<AiInsightsResponse> =>
+    apiClient.get<Envelope<AiInsightsResponse>>("/analytics/insights", { params }).then((res) => res.data.data),
 
-  budget: (_filters: Partial<AnalyticsFilters> = {}): Promise<BudgetAnalyticsResponse> =>
-    Promise.reject(new Error(ERR_UNAVAILABLE)),
+  budget: (params: Partial<AnalyticsFilters> = {}): Promise<BudgetAnalyticsResponse> =>
+    apiClient.get<Envelope<BudgetAnalyticsResponse>>("/analytics/budget", { params }).then((res) => res.data.data),
 
-  revenue: (_filters: Partial<AnalyticsFilters> = {}): Promise<RevenueAnalyticsResponse> =>
-    Promise.reject(new Error(ERR_UNAVAILABLE)),
+  revenue: (params: Partial<AnalyticsFilters> = {}): Promise<RevenueAnalyticsResponse> =>
+    apiClient.get<Envelope<RevenueAnalyticsResponse>>("/analytics/revenue", { params }).then((res) => res.data.data),
 
-  forecast: (_filters: Partial<AnalyticsFilters> = {}): Promise<ForecastAnalyticsResponse> =>
-    Promise.reject(new Error(ERR_UNAVAILABLE)),
+  forecast: (params: Partial<AnalyticsFilters> = {}): Promise<ForecastAnalyticsResponse> =>
+    apiClient.get<Envelope<ForecastAnalyticsResponse>>("/analytics/forecast", { params }).then((res) => res.data.data),
 
-  map: (_filters: Partial<AnalyticsFilters> = {}): Promise<MapAnalyticsResponse> =>
-    Promise.reject(new Error(ERR_UNAVAILABLE)),
+  map: (params: Partial<AnalyticsFilters> = {}): Promise<MapAnalyticsResponse> =>
+    apiClient.get<Envelope<MapAnalyticsResponse>>("/analytics/map", { params }).then((res) => res.data.data),
 
-  projects: (_filters: Partial<AnalyticsFilters> = {}): Promise<ProjectTimelineResponse> =>
-    Promise.reject(new Error(ERR_UNAVAILABLE)),
+  projects: (params: Partial<AnalyticsFilters> = {}): Promise<ProjectTimelineResponse> =>
+    apiClient.get<Envelope<ProjectTimelineResponse>>("/analytics/projects", { params }).then((res) => res.data.data),
 
-  compare: (_filters: Partial<AnalyticsFilters> = {}): Promise<CompareAnalyticsResponse> =>
-    Promise.reject(new Error(ERR_UNAVAILABLE)),
+  compare: (params: Partial<AnalyticsFilters> = {}): Promise<CompareAnalyticsResponse> =>
+    apiClient.get<Envelope<CompareAnalyticsResponse>>("/analytics/compare", { params }).then((res) => res.data.data),
 };
