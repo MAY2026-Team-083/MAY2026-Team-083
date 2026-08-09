@@ -87,11 +87,30 @@ backend/
 | `notifications.py` | `10-notification-communication-apis.md` |
 | `reports.py` | `11-reporting-analytics-apis.md` |
 | `escalations.py`, `tenders.py` | `12-escalation-policy-management-apis.md` |
+| `ai.py` | *(no spec file — new Gemini AI feature, not part of the original 12-file catalogue)* |
 
 ### Intended layer rule
 
 `api → services → repositories → models` — routers parse input and check roles,
 services own transactions and business rules, repositories own queries.
+
+## AI endpoints (`app/api/v1/ai.py`)
+
+Gemini-backed, standalone (not wired into any existing complaint/verification
+flow), both requiring an authenticated user (no extra role restriction):
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/v1/ai/classify-department` | JSON `{ complaintMessage }` → best-matching department from the live `departments` table + confidence + reasoning |
+| `POST /api/v1/ai/verify-resolution` | multipart `complaint_message`, `clearance_message` (optional), `image_complaint`, `image_resolution` → resolution-confidence score + per-field (before photo / after photo / clearance message) observations |
+
+Requires `GEMINI_API_KEY` in `backend/.env` (see `app/core/config.py` —
+`gemini_classification_model`/`gemini_verification_model` default to the
+`-latest` model aliases; pinned `gemini-2.5-*` versions 404 as "no longer
+available to new users" for newer API keys despite still appearing in
+`models.list`). Manual testing guide with curl examples and specific
+scenarios worth trying:
+[`misc/api/GEMINI_AI_ENDPOINTS_MANUAL_TESTING.md`](../misc/api/GEMINI_AI_ENDPOINTS_MANUAL_TESTING.md).
 
 ## Notes
 
