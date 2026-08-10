@@ -61,10 +61,17 @@ export const workOrdersApi = {
       .get<Envelope<WorkOrder>>(`/work-orders/${id}`)
       .then((res) => res.data.data),
 
-  create: (assignmentId: number | string, payload: CreateWorkOrderPayload) =>
-    apiClient
-      .post<Envelope<WorkOrder>>(`/assignments/${assignmentId}/work-orders`, payload)
-      .then((res) => res.data.data),
+  create: (assignmentId: number | string, payload: CreateWorkOrderPayload) => {
+    const body = {
+      executionProviderId: Number(payload.executionProviderId),
+      scheduledDate: payload.scheduledDate,
+      completionDeadline: payload.completionDeadline,
+      instructions: payload.instructions,
+    };
+    return apiClient
+      .post<Envelope<WorkOrder>>(`/assignments/${assignmentId}/work-orders`, body)
+      .then((res) => res.data.data);
+  },
 
   update: (id: number | string, payload: UpdateWorkOrderPayload) =>
     apiClient

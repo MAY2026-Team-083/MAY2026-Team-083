@@ -1,6 +1,6 @@
 import { UserRole } from "@/types/enums";
 
-export type AccountType = "citizen" | "execution-provider";
+export type RegistrationTabType = "citizen" | "execution-provider";
 
 export interface LoginRequest {
   email: string;

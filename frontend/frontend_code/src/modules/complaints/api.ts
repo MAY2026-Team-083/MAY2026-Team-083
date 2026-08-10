@@ -1,6 +1,6 @@
 import { apiClient } from "@/lib/api-client";
 import type { PaginatedResponse, Envelope } from "@/types/api";
-import type { ComplaintStatus, Priority } from "@/types/enums";
+import type { ComplaintStatus, PriorityLevel } from "@/types/enums";
 import type {
   ComplaintDashboardSummary,
   ComplaintListItem,
@@ -16,7 +16,7 @@ export interface ListComplaintsParams {
   pageSize?:   number;
   search?:     string;
   status?:     ComplaintStatus;
-  priority?:   Priority | Priority[];
+  priority?:   PriorityLevel | PriorityLevel[];
   categoryId?: number;
   ward?:       string;
   citizenId?:  number;

@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { useOfficerDashboardSummary, useRecentComplaints } from "@/modules/complaints/hooks/useComplaints";
 import { ROUTES } from "@/config/routes";
-import { Priority } from "@/types/enums";
+import { PriorityLevel } from "@/types/enums";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 
@@ -41,9 +41,9 @@ export function OfficerDashboardPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const summary = useOfficerDashboardSummary();
-  const highPriorityComplaints = useRecentComplaints({
+  const highPriorityLevelComplaints = useRecentComplaints({
     limit: 5,
-    priority: [Priority.CRITICAL, Priority.HIGH],
+    priority: [PriorityLevel.CRITICAL, PriorityLevel.HIGH],
   });
 
   const officerName = user?.fullName ?? "Officer Rajesh K.";
@@ -251,12 +251,12 @@ export function OfficerDashboardPage() {
           </Card>
         </div>
 
-        {/* ── Right Column (30% - 3 cols): High Priority Queue ───────────── */}
+        {/* ── Right Column (30% - 3 cols): High PriorityLevel Queue ───────────── */}
         <div className="lg:col-span-3">
           <Card className="p-6 bg-surface rounded-2xl border border-outline-variant/50 shadow-sm space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-outline-variant/30">
               <h3 className="text-title-md font-bold text-on-surface">
-                High Priority
+                High PriorityLevel
               </h3>
               <span className="px-2.5 py-0.5 rounded-full bg-red-100 text-red-800 text-[10px] font-extrabold uppercase tracking-wide">
                 ACTION NEEDED
@@ -264,12 +264,12 @@ export function OfficerDashboardPage() {
             </div>
 
             <div className="space-y-3.5 divide-y divide-outline-variant/30">
-              {highPriorityComplaints.data?.data && highPriorityComplaints.data.data.length > 0 ? (
-                highPriorityComplaints.data.data.slice(0, 3).map((c, i) => (
+              {highPriorityLevelComplaints.data?.data && highPriorityLevelComplaints.data.data.length > 0 ? (
+                highPriorityLevelComplaints.data.data.slice(0, 3).map((c, i) => (
                   <div key={c.complaintId} className={`${i > 0 ? "pt-3.5" : ""} space-y-2`}>
                     <div className="flex items-center justify-between">
                       <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${
-                        c.priority === Priority.CRITICAL ? "bg-red-100 text-red-700" : "bg-orange-100 text-orange-700"
+                        c.priority === PriorityLevel.CRITICAL ? "bg-red-100 text-red-700" : "bg-orange-100 text-orange-700"
                       }`}>
                         &bull; {c.priority}
                       </span>
