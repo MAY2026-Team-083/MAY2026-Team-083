@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useComplaintDetail } from "@/modules/complaints/hooks/useComplaintDetail";
 import { ROUTES } from "@/config/routes";
 import { Button } from "@/components/ui/Button";
+import { useDepartments } from "@/modules/departments/hooks/useDepartments";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type Severity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
@@ -52,7 +53,20 @@ export function ReviewComplaintPage() {
   // Dispatch form state
   const [severity,    setSeverity]    = useState<Severity>("HIGH");
   const [dispatchPri, setDispatchPri] = useState("2");
-  const [department,  setDepartment]  = useState(DEPARTMENTS[0]);
+
+  const { data: dbDepartments = [], isLoading: loadingDepts } = useDepartments();
+  const [department,  setDepartment]  = useState("");
+
+  useEffect(() => {
+    if (dbDepartments.length > 0 && !department) {
+      setDepartment((dbDepartments[0] as any).departmentName || dbDepartments[0].name);
+    }
+  }, [dbDepartments, department]);
+
+  const departmentOptions = dbDepartments.length > 0
+    ? dbDepartments.map((d) => (d as any).departmentName || d.name)
+    : DEPARTMENTS;
+
   const [contractor,  setContractor]  = useState(CONTRACTORS[0].id);
   const [notes,       setNotes]       = useState("");
   const [loading,     setLoading]     = useState(false);
@@ -317,7 +331,9 @@ export function ReviewComplaintPage() {
                 ASSIGN DEPARTMENT
               </p>
               <div className="flex flex-wrap gap-2">
-                {DEPARTMENTS.map((dept) => (
+                {loadingDepts ? (
+                  <span className="text-[12px] text-on-surface-variant">Loading departments...</span>
+                ) : departmentOptions.map((dept) => (
                   <button
                     key={dept}
                     type="button"
