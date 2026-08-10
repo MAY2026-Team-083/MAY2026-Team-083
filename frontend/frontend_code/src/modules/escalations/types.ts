@@ -9,7 +9,7 @@ export interface EscalationKpiSummary {
 }
 
 export interface SLAPolicy {
-  id: string;
+  id: number;
   category: string;
   thresholdDays: number;
   recurrenceCount: number;
@@ -24,4 +24,17 @@ export interface CreateSLAPolicyRequest {
   recurrenceCount: number;
   recurrenceWindowDays: number;
   department: string;
+}
+
+export interface OverdueComplaintItem {
+  complaintId: number;
+  docketNumber: string;
+  daysOpen: number;
+  thresholdDays: number;
+}
+
+export interface ChronicComplaintItem {
+  rootDocketNumber: string;
+  occurrenceCount: number;
+  windowDays: number;
 }
