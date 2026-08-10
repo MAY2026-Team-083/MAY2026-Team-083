@@ -1,4 +1,4 @@
-import type { ExportFormat, Priority, ReportType } from "@/types/enums";
+import type { ExportFormat, PriorityLevel, ReportType } from "@/types/enums";
 
 /** GET /dashboards/kpi (see 11-reporting-analytics-apis.md) — Analytics page KPI row. */
 export interface AnalyticsKpiSummary {
@@ -44,7 +44,7 @@ export interface CategoryDistributionSlice {
 
 /** GET /analytics/priority-distribution — breakdown by Priority. */
 export interface PriorityDistributionSlice {
-  priority: Priority;
+  priority: PriorityLevel;
   count:    number;
   pct:      number;
 }

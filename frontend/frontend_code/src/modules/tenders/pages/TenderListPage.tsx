@@ -2,7 +2,8 @@ import React, { useState, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useTenders, useCreateTender } from "../hooks/useTenders";
-import { TenderStatus, UserRole } from "@/types/enums";
+import { UserRole } from "@/types/enums";
+import { TenderUiStatus } from "../types";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/context/AuthContext";
 import { SubmitBidModal } from "../components/SubmitBidModal";
@@ -17,7 +18,7 @@ interface RichTender {
   departmentIcon: string;
   budgetAmount: number;
   budgetCategory: string;
-  status: TenderStatus;
+  status: TenderUiStatus;
   closingDate: string;
   daysRemaining: number;
   biddersCount: number;
@@ -39,7 +40,7 @@ const RICH_MOCK_TENDERS: RichTender[] = [
     departmentIcon: "lightbulb",
     budgetAmount: 4500000,
     budgetCategory: "High Value Project",
-    status: TenderStatus.PUBLISHED,
+    status: TenderUiStatus.PUBLISHED,
     closingDate: "2026-08-15",
     daysRemaining: 16,
     biddersCount: 8,
@@ -59,7 +60,7 @@ const RICH_MOCK_TENDERS: RichTender[] = [
     departmentIcon: "water_drop",
     budgetAmount: 7200000,
     budgetCategory: "Major Infrastructure",
-    status: TenderStatus.EVALUATING,
+    status: TenderUiStatus.EVALUATING,
     closingDate: "2026-07-25",
     daysRemaining: 0,
     biddersCount: 5,
@@ -79,7 +80,7 @@ const RICH_MOCK_TENDERS: RichTender[] = [
     departmentIcon: "delete_sweep",
     budgetAmount: 3100000,
     budgetCategory: "Standard Contract",
-    status: TenderStatus.AWARDED,
+    status: TenderUiStatus.AWARDED,
     closingDate: "2026-06-20",
     daysRemaining: 0,
     biddersCount: 12,
@@ -99,7 +100,7 @@ const RICH_MOCK_TENDERS: RichTender[] = [
     departmentIcon: "foundation",
     budgetAmount: 8900000,
     budgetCategory: "Major Infrastructure",
-    status: TenderStatus.PUBLISHED,
+    status: TenderUiStatus.PUBLISHED,
     closingDate: "2026-08-05",
     daysRemaining: 6,
     biddersCount: 6,
@@ -119,7 +120,7 @@ const RICH_MOCK_TENDERS: RichTender[] = [
     departmentIcon: "park",
     budgetAmount: 2200000,
     budgetCategory: "Standard Contract",
-    status: TenderStatus.DRAFT,
+    status: TenderUiStatus.DRAFT,
     closingDate: "2026-08-30",
     daysRemaining: 31,
     biddersCount: 0,
@@ -139,7 +140,7 @@ const RICH_MOCK_TENDERS: RichTender[] = [
     departmentIcon: "engineering",
     budgetAmount: 12500000,
     budgetCategory: "Mega Infrastructure",
-    status: TenderStatus.PUBLISHED,
+    status: TenderUiStatus.PUBLISHED,
     closingDate: "2026-08-10",
     daysRemaining: 11,
     biddersCount: 14,
@@ -212,7 +213,7 @@ export function TenderListPage() {
   const [officerPhone, setOfficerPhone]         = useState("+91 98765 43210");
   const [techWeightage, setTechWeightage]       = useState("60");
   const [finWeightage, setFinWeightage]         = useState("40");
-  const [tenderStatus, setTenderStatus]         = useState<TenderStatus>(TenderStatus.PUBLISHED);
+  const [tenderStatus, setTenderUiStatus]         = useState<TenderUiStatus>(TenderUiStatus.PUBLISHED);
   const [internalNotes, setInternalNotes]       = useState("Priority project approved in City Council Q3 budget meeting.");
 
   /* Calculate Form Completion Percentage */
@@ -232,7 +233,7 @@ export function TenderListPage() {
         tenderId: t.tenderId,
         title: t.title || fallback.title,
         budgetAmount: t.budgetAmount || fallback.budgetAmount,
-        status: (t.status as TenderStatus) || fallback.status,
+        status: (t.status as TenderUiStatus) || fallback.status,
         departmentName: t.departmentName || fallback.departmentName,
         closingDate: t.closingDate || fallback.closingDate,
       };
@@ -245,15 +246,15 @@ export function TenderListPage() {
     if (chipKey === "ALL") {
       setStatusFilter("ALL");
     } else if (chipKey === "PUBLISHED") {
-      setStatusFilter(TenderStatus.PUBLISHED);
+      setStatusFilter(TenderUiStatus.PUBLISHED);
     } else if (chipKey === "EVALUATING") {
-      setStatusFilter(TenderStatus.EVALUATING);
+      setStatusFilter(TenderUiStatus.EVALUATING);
     } else if (chipKey === "AWARDED") {
-      setStatusFilter(TenderStatus.AWARDED);
+      setStatusFilter(TenderUiStatus.AWARDED);
     } else if (chipKey === "DRAFT") {
-      setStatusFilter(TenderStatus.DRAFT);
+      setStatusFilter(TenderUiStatus.DRAFT);
     } else if (chipKey === "CLOSING_SOON") {
-      setStatusFilter(TenderStatus.PUBLISHED);
+      setStatusFilter(TenderUiStatus.PUBLISHED);
     }
   };
 
@@ -328,9 +329,9 @@ export function TenderListPage() {
 
   /* Executive Metrics */
   const totalBudget = allTenders.reduce((sum, t) => sum + (t.budgetAmount || 0), 0);
-  const openCount = allTenders.filter((t) => t.status === TenderStatus.PUBLISHED).length;
-  const evalCount = allTenders.filter((t) => t.status === TenderStatus.EVALUATING).length;
-  const awardedCount = allTenders.filter((t) => t.status === TenderStatus.AWARDED).length;
+  const openCount = allTenders.filter((t) => t.status === TenderUiStatus.PUBLISHED).length;
+  const evalCount = allTenders.filter((t) => t.status === TenderUiStatus.EVALUATING).length;
+  const awardedCount = allTenders.filter((t) => t.status === TenderUiStatus.AWARDED).length;
 
   return (
     <div className="space-y-6 pb-16 font-sans text-on-surface max-w-7xl mx-auto w-full">
@@ -617,11 +618,11 @@ export function TenderListPage() {
             className="px-3 py-2 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="ALL">All Statuses</option>
-            <option value={TenderStatus.PUBLISHED}>Published / Open</option>
-            <option value={TenderStatus.EVALUATING}>Under Evaluation</option>
-            <option value={TenderStatus.AWARDED}>Awarded</option>
-            <option value={TenderStatus.DRAFT}>Draft</option>
-            <option value={TenderStatus.CLOSED}>Closed</option>
+            <option value={TenderUiStatus.PUBLISHED}>Published / Open</option>
+            <option value={TenderUiStatus.EVALUATING}>Under Evaluation</option>
+            <option value={TenderUiStatus.AWARDED}>Awarded</option>
+            <option value={TenderUiStatus.DRAFT}>Draft</option>
+            <option value={TenderUiStatus.CLOSED}>Closed</option>
           </select>
 
           {/* Department Dropdown */}
@@ -1125,11 +1126,11 @@ export function TenderListPage() {
                       </label>
                       <select
                         value={tenderStatus}
-                        onChange={(e) => setTenderStatus(e.target.value as TenderStatus)}
+                        onChange={(e) => setTenderUiStatus(e.target.value as TenderUiStatus)}
                         className="w-full px-3.5 h-11 rounded-2xl bg-surface-container-low border border-outline-variant/60 text-xs font-bold text-on-surface"
                       >
-                        <option value={TenderStatus.PUBLISHED}>PUBLISHED (Open Bids)</option>
-                        <option value={TenderStatus.DRAFT}>DRAFT (Internal Only)</option>
+                        <option value={TenderUiStatus.PUBLISHED}>PUBLISHED (Open Bids)</option>
+                        <option value={TenderUiStatus.DRAFT}>DRAFT (Internal Only)</option>
                       </select>
                     </div>
 
@@ -1337,9 +1338,9 @@ export function TenderListPage() {
                         {/* Status */}
                         <td className="py-4 px-4">
                           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wide ${
-                            t.status === TenderStatus.PUBLISHED  ? "bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300" :
-                            t.status === TenderStatus.EVALUATING ? "bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300" :
-                            t.status === TenderStatus.AWARDED    ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300" :
+                            t.status === TenderUiStatus.PUBLISHED  ? "bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300" :
+                            t.status === TenderUiStatus.EVALUATING ? "bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300" :
+                            t.status === TenderUiStatus.AWARDED    ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300" :
                             "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
                           }`}>
                             {t.status}
@@ -1363,7 +1364,7 @@ export function TenderListPage() {
                         {/* Contextual Action Button */}
                         <td className="py-4 px-5 text-right" onClick={(e) => e.stopPropagation()}>
                           {user?.role === UserRole.EXECUTION_PROVIDER ? (
-                            t.status === TenderStatus.PUBLISHED && !submittedBidIds.includes(t.tenderId) ? (
+                            t.status === TenderUiStatus.PUBLISHED && !submittedBidIds.includes(t.tenderId) ? (
                               <button
                                 type="button"
                                 onClick={() => setBiddingTender(t)}
@@ -1372,7 +1373,7 @@ export function TenderListPage() {
                                 <span className="material-symbols-outlined text-[16px]">gavel</span>
                                 Submit Bid
                               </button>
-                            ) : submittedBidIds.includes(t.tenderId) || t.status === TenderStatus.EVALUATING ? (
+                            ) : submittedBidIds.includes(t.tenderId) || t.status === TenderUiStatus.EVALUATING ? (
                               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300 font-extrabold text-xs border border-amber-300 dark:border-amber-800">
                                 Bid Submitted
                               </span>
@@ -1381,7 +1382,7 @@ export function TenderListPage() {
                                 to={`/tenders/${t.tenderId}`}
                                 className="inline-flex items-center gap-1 px-3 py-1 rounded-xl border border-outline-variant/60 text-primary font-bold text-xs hover:bg-surface-container transition-colors"
                               >
-                                {t.status === TenderStatus.AWARDED ? "Awarded" : "View Tender"} &rsaquo;
+                                {t.status === TenderUiStatus.AWARDED ? "Awarded" : "View Tender"} &rsaquo;
                               </Link>
                             )
                           ) : (
@@ -1389,9 +1390,9 @@ export function TenderListPage() {
                               to={`/tenders/${t.tenderId}`}
                               className="inline-flex items-center gap-1 px-3 py-1 rounded-xl border border-outline-variant/60 text-primary font-bold text-xs hover:bg-surface-container transition-colors"
                             >
-                              {t.status === TenderStatus.PUBLISHED ? "Review Bids" :
-                               t.status === TenderStatus.EVALUATING ? "Evaluate" :
-                               t.status === TenderStatus.AWARDED ? "Award" : "View"}
+                              {t.status === TenderUiStatus.PUBLISHED ? "Review Bids" :
+                               t.status === TenderUiStatus.EVALUATING ? "Evaluate" :
+                               t.status === TenderUiStatus.AWARDED ? "Award" : "View"}
                               &rsaquo;
                             </Link>
                           )}
@@ -1459,8 +1460,8 @@ export function TenderListPage() {
                   #TND-{t.tenderId}
                 </span>
                 <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
-                  t.status === TenderStatus.PUBLISHED ? "bg-blue-100 text-blue-800" :
-                  t.status === TenderStatus.AWARDED ? "bg-emerald-100 text-emerald-800" :
+                  t.status === TenderUiStatus.PUBLISHED ? "bg-blue-100 text-blue-800" :
+                  t.status === TenderUiStatus.AWARDED ? "bg-emerald-100 text-emerald-800" :
                   "bg-amber-100 text-amber-900"
                 }`}>
                   {t.status}

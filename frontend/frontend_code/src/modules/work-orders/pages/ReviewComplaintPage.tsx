@@ -7,7 +7,7 @@ import { ROUTES } from "@/config/routes";
 import { Button } from "@/components/ui/Button";
 import { useDepartments } from "@/modules/departments/hooks/useDepartments";
 import { useCreateAssignment } from "@/modules/assignments/hooks/useAssignments";
-import { AssignmentRole, Priority, ComplaintStatus } from "@/types/enums";
+import { AssignmentRole, PriorityLevel, SeverityLevel, ComplaintStatus } from "@/types/enums";
 
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -91,22 +91,22 @@ const createAssignmentMutation = useCreateAssignment();
     }
 
     // Map priority
-    const priorityMap: Record<string, Priority> = {
-      "1": Priority.LOW,
-      "2": Priority.MEDIUM,
-      "3": Priority.HIGH,
-      "4": Priority.CRITICAL,
+    const priorityMap: Record<string, PriorityLevel> = {
+      "1": PriorityLevel.LOW,
+      "2": PriorityLevel.MEDIUM,
+      "3": PriorityLevel.HIGH,
+      "4": PriorityLevel.CRITICAL,
     };
-    const mappedPriority = priorityMap[dispatchPri] || Priority.MEDIUM;
+    const mappedPriority = priorityMap[dispatchPri] || PriorityLevel.MEDIUM;
 
     // Map severity to backend string enums locally
-    const severityMap: Record<UISeverity, string> = {
-      "LOW": "MINOR",
-      "MEDIUM": "MODERATE",
-      "HIGH": "SEVERE",
-      "CRITICAL": "HAZARDOUS",
+    const severityMap: Record<UISeverity, SeverityLevel> = {
+      "LOW": SeverityLevel.MINOR,
+      "MEDIUM": SeverityLevel.MODERATE,
+      "HIGH": SeverityLevel.SEVERE,
+      "CRITICAL": SeverityLevel.HAZARDOUS,
     };
-    const mappedSeverity = (severityMap[severity as UISeverity] || "MODERATE") as any;
+    const mappedSeverity = severityMap[severity as UISeverity] || SeverityLevel.MODERATE;
 
     // If the complaint is currently SUBMITTED or ACKNOWLEDGED, confirm it first to transition to CONFIRMED status
     if (c?.status === ComplaintStatus.SUBMITTED || c?.status === ComplaintStatus.ACKNOWLEDGED) {
