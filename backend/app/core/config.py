@@ -39,5 +39,17 @@ class Settings(BaseSettings):
     reference_data_cache_ttl_seconds: int = 300
     dashboard_cache_ttl_seconds: int = 60
 
+    # Gemini API (see services/gemini_service.py) — read from GEMINI_API_KEY
+    # in backend/.env, same as every other setting here.
+    #
+    # Pinned versions like gemini-2.5-flash/-flash-lite are deprecated for
+    # new API keys/projects (confirmed via a live 404: "no longer available
+    # to new users") even though they still appear in models.list. The
+    # "-latest" aliases are Google-maintained pointers that always resolve
+    # to a currently-available model, so they're the safer default here.
+    gemini_api_key: str = ""
+    gemini_classification_model: str = "gemini-flash-lite-latest"
+    gemini_verification_model: str = "gemini-flash-latest"
+
 
 settings = Settings()

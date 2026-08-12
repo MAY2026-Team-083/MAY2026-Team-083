@@ -18,5 +18,9 @@ class DepartmentRepository(BaseRepository):
         )
         return list(result.all()), int(total or 0)
 
+    async def list_all(self) -> list[Department]:
+        result = await self.db.scalars(select(Department).order_by(Department.department_id))
+        return list(result.all())
+
     def add(self, department: Department) -> None:
         self.db.add(department)

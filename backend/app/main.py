@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1 import (
+    ai,
     analytics,
     assignments,
     auth,
@@ -51,6 +52,7 @@ for router_module in (
     notifications,
     reports,
     escalations,
+    ai,
     analytics,
     tenders,
 ):

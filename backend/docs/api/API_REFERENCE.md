@@ -207,6 +207,24 @@ Priority values: `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`. Severity values: `MINOR`, 
 
 ---
 
+## AI (`/api/v1/ai`) — Gemini-backed, not in the original 12-file API catalogue
+
+Standalone endpoints, not wired into any complaint/verification flow (see
+the "AI category suggestion"/"AI resolution scoring" placeholder rows below
+— those are a separate, still-unimplemented internal seam). Both require an
+authenticated user, no extra role restriction. Neither persists anything to
+the database.
+
+| Method & Path | Role | Description | Request Body | Response (`data`) |
+|---|---|---|---|---|
+| `POST /ai/classify-department` | Any | Classify a complaint against the live `departments` table. | `complaintMessage` | `{departmentId, departmentName, confidencePercentage, reasoning, matchedKnownDepartment}` |
+| `POST /ai/verify-resolution` | Any | Compare a citizen's "before" photo + complaint against an officer's "after" photo + clearance message. | multipart: `complaint_message`, `clearance_message?`, `image_complaint` (file), `image_resolution` (file) | `{confidencePercentage, observationMessage, beforePhoto: {isGenuine, missingOrUnclear}, afterPhoto: {...}, clearanceMessage: {...}}` |
+
+Requires `GEMINI_API_KEY` in `backend/.env`; see
+[`backend/README.md`](../../README.md#ai-endpoints-appapiv1aipy) and
+[`misc/api/GEMINI_AI_ENDPOINTS_MANUAL_TESTING.md`](../../../misc/api/GEMINI_AI_ENDPOINTS_MANUAL_TESTING.md)
+for setup and curl examples.
+
 ## Features not yet fully implemented
 
 These endpoints exist and respond with the documented shape, but the
