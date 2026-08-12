@@ -1,6 +1,6 @@
 import React from "react";
 import { Input, Select, Button } from "@/components/ui";
-import { Priority, WorkStatus } from "@/types/enums";
+import { PriorityLevel, WorkStatus } from "@/types/enums";
 
 import type { WorkOrderFilterParams } from "../types";
 
@@ -51,7 +51,7 @@ export const WorkOrderFilters: React.FC<Props> = ({
         onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
           onChange({
             priority: e.target.value
-              ? (e.target.value as Priority)
+              ? (e.target.value as PriorityLevel)
               : undefined,
           })
         }
@@ -59,7 +59,7 @@ export const WorkOrderFilters: React.FC<Props> = ({
       >
         <option value="">All Priorities</option>
 
-        {Object.values(Priority).map((priority) => (
+        {Object.values(PriorityLevel).map((priority) => (
           <option key={priority} value={priority}>
             {priority}
           </option>

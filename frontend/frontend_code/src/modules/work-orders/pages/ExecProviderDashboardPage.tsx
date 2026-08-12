@@ -2,30 +2,30 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useRecentWorkOrders, useWorkOrderDashboardSummary } from "../hooks/useWorkOrders";
-import { Priority } from "@/types/enums";
+import { PriorityLevel } from "@/types/enums";
 import { Button } from "@/components/ui/Button";
 
 /* ─────────────────────────────────────────────────────────────────────────────
  * Safe Helper Functions & Fallbacks
  * ───────────────────────────────────────────────────────────────────────────── */
 const PRIORITY_PILL: Record<string, string> = {
-  [Priority.CRITICAL]: "bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 border-red-300",
-  [Priority.HIGH]:     "bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300 border-orange-300",
-  [Priority.MEDIUM]:   "bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border-blue-300",
-  [Priority.LOW]:      "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200",
+  [PriorityLevel.CRITICAL]: "bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 border-red-300",
+  [PriorityLevel.HIGH]:     "bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300 border-orange-300",
+  [PriorityLevel.MEDIUM]:   "bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border-blue-300",
+  [PriorityLevel.LOW]:      "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200",
 };
 
 const PRIORITY_DOT: Record<string, string> = {
-  [Priority.CRITICAL]: "bg-red-500",
-  [Priority.HIGH]:     "bg-orange-500",
-  [Priority.MEDIUM]:   "bg-blue-500",
-  [Priority.LOW]:      "bg-slate-400",
+  [PriorityLevel.CRITICAL]: "bg-red-500",
+  [PriorityLevel.HIGH]:     "bg-orange-500",
+  [PriorityLevel.MEDIUM]:   "bg-blue-500",
+  [PriorityLevel.LOW]:      "bg-slate-400",
 };
 
-const getPriorityPillClass = (p?: string) =>
+const getPriorityLevelPillClass = (p?: string) =>
   (p && PRIORITY_PILL[p]) || "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200";
 
-const getPriorityDotClass = (p?: string) =>
+const getPriorityLevelDotClass = (p?: string) =>
   (p && PRIORITY_DOT[p]) || "bg-slate-400";
 
 const safeFormatDate = (dateStr?: string): string => {
@@ -47,9 +47,9 @@ const safeFormatLocation = (loc?: any): string => {
 
 // ─── Seeded Vendor Datasets & Fallbacks ──────────────────────────────────────
 const MOCK_ACTIVE_ORDERS = [
-  { id: "WO-815", title: "Smart Grid LED Pole Retrofit", subTitle: "Zone West Project", location: "Sector 4 & 27th Main Rd", priority: Priority.CRITICAL, deadline: "Today, 4:00 PM", woId: 815 },
-  { id: "WO-901", title: "Drainage RCC Box Culvert",     subTitle: "Monsoon Prep",      location: "MG Road Intersection", priority: Priority.HIGH,     deadline: "Tomorrow", woId: 901 },
-  { id: "WO-774", title: "Pothole Milling & Asphalt",    subTitle: "Road Safety",       location: "Old Town Heights",      priority: Priority.MEDIUM,   deadline: "15 Aug 2026", woId: 774 },
+  { id: "WO-815", title: "Smart Grid LED Pole Retrofit", subTitle: "Zone West Project", location: "Sector 4 & 27th Main Rd", priority: PriorityLevel.CRITICAL, deadline: "Today, 4:00 PM", woId: 815 },
+  { id: "WO-901", title: "Drainage RCC Box Culvert",     subTitle: "Monsoon Prep",      location: "MG Road Intersection", priority: PriorityLevel.HIGH,     deadline: "Tomorrow", woId: 901 },
+  { id: "WO-774", title: "Pothole Milling & Asphalt",    subTitle: "Road Safety",       location: "Old Town Heights",      priority: PriorityLevel.MEDIUM,   deadline: "15 Aug 2026", woId: 774 },
 ];
 
 const MOCK_ASSIGNED_PROJECTS = [
@@ -77,7 +77,7 @@ function VendorHeader() {
   const navigate = useNavigate();
   const { user }  = useAuth();
   const vendorName = user?.fullName || "Electra Corp Ltd (R. Sharma)";
-  const criticalCount = (MOCK_ACTIVE_ORDERS || []).filter((o) => o.priority === Priority.CRITICAL).length;
+  const criticalCount = (MOCK_ACTIVE_ORDERS || []).filter((o) => o.priority === PriorityLevel.CRITICAL).length;
 
   return (
     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-2 border-b border-outline-variant/40">
@@ -203,7 +203,7 @@ function AssignedWorkOrders() {
         id:       `#${w.orderNumber || w.id || "WO-000"}`,
         title:    String(w.title || w.complaintTitle || "Work Order Task"),
         location: safeFormatLocation(w.location),
-        priority: String(w.priority || Priority.MEDIUM),
+        priority: String(w.priority || PriorityLevel.MEDIUM),
         deadline: safeFormatDate(w.deadline),
         woId:     w.workOrderId || w.id || 815,
       }))
@@ -236,7 +236,7 @@ function AssignedWorkOrders() {
               <tr>
                 <th scope="col" className="px-4 py-3">Work Order</th>
                 <th scope="col" className="px-4 py-3">Location</th>
-                <th scope="col" className="px-4 py-3">Priority</th>
+                <th scope="col" className="px-4 py-3">PriorityLevel</th>
                 <th scope="col" className="px-4 py-3">Deadline</th>
                 <th scope="col" className="px-4 py-3 text-right">Action</th>
               </tr>
@@ -269,8 +269,8 @@ function AssignedWorkOrders() {
                     </span>
                   </td>
                   <td className="px-4 py-3.5">
-                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-black uppercase ${getPriorityPillClass(item.priority)}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${getPriorityDotClass(item.priority)}`} />
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-black uppercase ${getPriorityLevelPillClass(item.priority)}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${getPriorityLevelDotClass(item.priority)}`} />
                       {item.priority}
                     </span>
                   </td>

@@ -1,15 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createWorkOrder } from "../api";
-import { CreateWorkOrderPayload } from "../schemas";
+import { createWorkOrder, CreateWorkOrderPayload } from "../api";
 
 export const useCreateWorkOrder = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: { assignmentId: number; payload: CreateWorkOrderPayload } | (CreateWorkOrderPayload & { assignmentId?: number })) => {
-      const assignmentId = "assignmentId" in data && typeof data.assignmentId === "number" ? data.assignmentId : (data as any).assignmentId || 1;
-      const payload = "payload" in data && data.payload ? data.payload : data;
-      return createWorkOrder(assignmentId, payload as any);
+    mutationFn: (data: { assignmentId: number; payload: CreateWorkOrderPayload }) => {
+      return createWorkOrder(data.assignmentId, data.payload);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["work-orders"] });

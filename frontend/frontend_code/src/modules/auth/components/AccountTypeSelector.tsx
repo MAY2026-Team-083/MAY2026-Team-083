@@ -1,8 +1,8 @@
-import { type AccountType } from "../types";
+import { type RegistrationTabType } from "../types";
 
 interface AccountTypeSelectorProps {
-  value: AccountType;
-  onChange: (type: AccountType) => void;
+  value: RegistrationTabType;
+  onChange: (type: RegistrationTabType) => void;
 }
 
 export function AccountTypeSelector({ value, onChange }: AccountTypeSelectorProps) {

@@ -276,17 +276,16 @@ npm run lint
 
 ---
 
-## 🔑 Seeded Demo Login Credentials
+# 🔑 Demo Credentials
 
-The mock database is pre-seeded with accounts for all municipal roles. Use any of the credentials below on the Login page (`/login`):
+The backend database contains the following verified demo accounts (password: `password123`). Use them to log in via the `/login` page.
 
-| Role | Name | Email Address | Password | Default Target Route |
-|---|---|---|---|---|
-| **Citizen** | Citizen User | `citizen@civicsaathi.gov.in` | Any password (e.g. `password123`) | `/dashboard` (Citizen Dashboard) |
-| **Department Officer** | Suresh Kumar | `officer@civicsaathi.gov.in` | Any password (e.g. `password123`) | `/dashboard` (Officer Dashboard) |
-| **Execution Provider** | Apex InfraTech | `vendor@civicsaathi.gov.in` | Any password (e.g. `password123`) | `/dashboard` (Vendor Dashboard) |
-| **Government Analyst** | Dr. V. Rao | `analyst@civicsaathi.gov.in` | Any password (e.g. `password123`) | `/analytics` (BI Command Center) |
-| **Super Administrator** | CTO Admin | `admin@civicsaathi.gov.in` | Any password (e.g. `password123`) | `/analytics` |
+| Role               | Email                         | Password   | Expected Landing Page |
+|--------------------|------------------------------|------------|-----------------------|
+| Citizen            | `citizen@civicsaathi.gov.in` | `password123` | `/dashboard` (Citizen Dashboard) |
+| Department Officer | `officer@example.com`        | `password123` | `/dashboard` (Officer Dashboard) |
+| Execution Provider | `provider@example.com`       | `password123` | `/dashboard` (Vendor Dashboard) |
+| Government Analyst | `analyst@example.com`        | `password123` | `/analytics` (BI Command Center) |
 
 ---
 

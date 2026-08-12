@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { ROUTES } from "@/config/routes";
-import type { AccountType } from "../types";
+import type { RegistrationTabType } from "../types";
 import { AccountTypeSelector } from "../components/AccountTypeSelector";
 import { CitizenRegistrationForm } from "../components/CitizenRegistrationForm";
 import { ExecutionProviderRegistrationForm } from "../components/ExecutionProviderRegistrationForm";
@@ -10,10 +10,10 @@ export function RegisterPage() {
 
   // Read initial account type from URL param ?type=execution-provider or ?type=citizen
   const paramType = searchParams.get("type");
-  const activeType: AccountType =
+  const activeType: RegistrationTabType =
     paramType === "execution-provider" ? "execution-provider" : "citizen";
 
-  const handleTypeChange = (newType: AccountType) => {
+  const handleTypeChange = (newType: RegistrationTabType) => {
     setSearchParams({ type: newType });
   };
 

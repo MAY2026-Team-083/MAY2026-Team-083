@@ -2,8 +2,8 @@ import React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Card, Input } from "@/components/ui";
-import { CreateWorkOrderSchema, CreateWorkOrderPayload } from "../schemas";
-import { Priority } from "@/types/enums";
+import { CreateWorkOrderSchema, CreateWorkOrderFormValues } from "../schemas";
+import { PriorityLevel } from "@/types/enums";
 import { useCreateWorkOrder } from "../hooks/useCreateWorkOrder";
 import { useNavigate } from "react-router-dom";
 
@@ -15,16 +15,16 @@ export const CreateWorkOrderForm: React.FC = () => {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<CreateWorkOrderPayload>({
+  } = useForm<CreateWorkOrderFormValues>({
     resolver: zodResolver(CreateWorkOrderSchema),
     defaultValues: {
-      priority: Priority.MEDIUM,
+      priority: PriorityLevel.MEDIUM,
     },
   });
 
-  const onSubmit = async (data: CreateWorkOrderPayload) => {
+  const onSubmit = async (data: CreateWorkOrderFormValues) => {
     try {
-      await createWorkOrder(data);
+      await createWorkOrder(data as any);
       // In a real app we might show a toast here
       navigate("/work-orders");
     } catch (err) {
@@ -83,7 +83,7 @@ export const CreateWorkOrderForm: React.FC = () => {
             {...register("priority")}
             className={`w-full p-2 border rounded bg-surface text-on-surface ${errors.priority ? "border-red-500" : ""}`}
           >
-            {Object.values(Priority).map(p => (
+            {Object.values(PriorityLevel).map(p => (
               <option key={p} value={p}>{p}</option>
             ))}
           </select>
