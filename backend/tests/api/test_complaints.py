@@ -136,3 +136,20 @@ async def test_create_complaint_with_nonexistent_category_returns_useful_error(c
     resp = await client.post("/api/v1/complaints", json=body, headers=make_headers(citizen.user_id, UserRole.CITIZEN))
     assert resp.status_code in (404, 422), resp.text
     assert "categor" in resp.json()["error"]["message"].lower()
+
+
+async def test_officer_dashboard_summary(client, db_session):
+    officer_dept = await create_department(db_session)
+    officer = await create_officer(db_session, department=officer_dept)
+    headers = make_headers(officer.user_id, UserRole.DEPARTMENT_OFFICER)
+
+    # 1. Unauthenticated checks (Negative tests)
+    unauth = await client.get("/api/v1/complaints/officer-dashboard-summary")
+    assert unauth.status_code == 401
+
+    # 2. Authenticated checks
+    resp = await client.get("/api/v1/complaints/officer-dashboard-summary", headers=headers)
+    assert resp.status_code == 200
+    data = resp.json()["data"]
+    assert "pendingComplaints" in data
+    assert "overdueSla" in data

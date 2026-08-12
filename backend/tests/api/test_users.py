@@ -86,3 +86,23 @@ async def test_analyst_can_change_another_users_password(client, db_session):
         headers=make_headers(analyst.user_id, UserRole.GOVERNMENT_ANALYST),
     )
     assert resp.status_code == 204, resp.text
+
+
+async def test_list_execution_providers(client, db_session):
+    citizen = await create_citizen(db_session)
+    headers = make_headers(citizen.user_id, UserRole.CITIZEN)
+
+    # 1. Unauthenticated checks (Negative tests)
+    unauth = await client.get("/api/v1/users/execution-providers")
+    assert unauth.status_code == 401
+
+    # 2. Authenticated checks
+    resp = await client.get("/api/v1/users/execution-providers", headers=headers)
+    assert resp.status_code == 200
+    providers = resp.json()["data"]
+    assert isinstance(providers, list)
+    # The database has seed data or stub default return:
+    if len(providers) > 0:
+        assert "userId" in providers[0]
+        assert "providerId" in providers[0]
+        assert "organizationName" in providers[0]

@@ -142,3 +142,21 @@ async def test_create_work_order_with_nonexistent_execution_provider(client, db_
         headers=make_headers(officer.user_id, UserRole.DEPARTMENT_OFFICER),
     )
     assert resp.status_code in (404, 422), resp.text
+
+
+async def test_work_order_dashboard_summary(client, db_session):
+    provider = await create_provider(db_session)
+    headers = make_headers(provider.user_id, UserRole.EXECUTION_PROVIDER)
+
+    # 1. Unauthenticated checks (Negative tests)
+    unauth = await client.get("/api/v1/work-orders/dashboard-summary")
+    assert unauth.status_code == 401
+
+    # 2. Authenticated checks
+    resp = await client.get("/api/v1/work-orders/dashboard-summary", headers=headers)
+    assert resp.status_code == 200
+    data = resp.json()["data"]
+    assert "assigned" in data
+    assert "dueToday" in data
+    assert "overdue" in data
+    assert "efficiencyPct" in data

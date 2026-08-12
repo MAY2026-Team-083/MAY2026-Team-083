@@ -55,3 +55,58 @@ async def test_mark_read_and_mark_all_read(client, db_session):
 
     after = (await client.get("/api/v1/notifications", headers=headers, params={"isRead": "true"})).json()["data"]
     assert len(after) == 2
+
+
+async def test_notifications_summary_and_unread_count(client, db_session):
+    citizen = await create_citizen(db_session, email="summary_test@example.com")
+    headers = make_headers(citizen.user_id, UserRole.CITIZEN)
+
+    # 1. Unauthenticated checks (Negative tests)
+    summary_unauth = await client.get("/api/v1/notifications/summary")
+    assert summary_unauth.status_code == 401
+
+    count_unauth = await client.get("/api/v1/notifications/unread-count")
+
+    assert count_unauth.status_code == 401
+
+    # 2. Authenticated checks with 0 notifications
+    summary_resp = await client.get("/api/v1/notifications/summary", headers=headers)
+    assert summary_resp.status_code == 200
+    assert summary_resp.json()["data"]["unreadCount"] == 0
+
+    count_resp = await client.get("/api/v1/notifications/unread-count", headers=headers)
+    assert count_resp.status_code == 200
+    assert count_resp.json()["data"]["count"] == 0
+
+    # Seed notifications
+    await _seed_notification(db_session, citizen.user_id, "Notification 1")
+    await _seed_notification(db_session, citizen.user_id, "Notification 2")
+
+    # 3. Authenticated checks with 2 notifications
+    summary_resp2 = await client.get("/api/v1/notifications/summary", headers=headers)
+    assert summary_resp2.status_code == 200
+    assert summary_resp2.json()["data"]["unreadCount"] == 2
+
+    count_resp2 = await client.get("/api/v1/notifications/unread-count", headers=headers)
+    assert count_resp2.status_code == 200
+    assert count_resp2.json()["data"]["count"] == 2
+
+
+async def test_notifications_mark_all_read_compat(client, db_session):
+    citizen = await create_citizen(db_session, email="mark_all_test@example.com")
+    headers = make_headers(citizen.user_id, UserRole.CITIZEN)
+
+    # Unauthenticated check
+    unauth = await client.post("/api/v1/notifications/mark-all-read")
+    assert unauth.status_code == 401
+
+    # Seed
+    await _seed_notification(db_session, citizen.user_id, "Notification 1")
+
+    # Mark all read
+    mark_all = await client.post("/api/v1/notifications/mark-all-read", headers=headers)
+    assert mark_all.status_code == 204
+
+    # Verify count is 0
+    count_resp = await client.get("/api/v1/notifications/unread-count", headers=headers)
+    assert count_resp.json()["data"]["count"] == 0
