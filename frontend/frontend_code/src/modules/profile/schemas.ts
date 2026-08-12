@@ -4,12 +4,15 @@ import type { UpdateProfileRequest, ChangePasswordRequest } from "./types";
 
 export const updateProfileSchema = z.object({
   fullName: z.string().min(2, "Full name must be at least 2 characters").optional(),
-  phone: z
+  phoneNumber: z
     .string()
     .optional()
     .refine((val) => isValidPhoneNumber(val), {
       message: "Invalid phone number format (minimum 10 digits)",
     }),
+  address: z.string().optional(),
+  ward: z.string().optional(),
+  designation: z.string().optional(),
 }) satisfies z.ZodType<UpdateProfileRequest>;
 
 export const changePasswordSchema = z

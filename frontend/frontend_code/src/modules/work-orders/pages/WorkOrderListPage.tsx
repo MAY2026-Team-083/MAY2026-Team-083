@@ -10,33 +10,8 @@ import { useAuth } from "@/context/AuthContext";
 /* ─────────────────────────────────────────────────────────────────────────────
  * Rich Mock Work Orders Dataset (12 comprehensive records)
  * ───────────────────────────────────────────────────────────────────────────── */
-interface RichWorkOrder {
-  id: string;
-  complaintId: string;
-  provider: string;
-  providerCompany: string;
-  providerInitial: string;
-  providerColor: string;
-  providerRating: number;
-  providerSuccessRate: number;
-  providerActiveJobs: number;
-  providerAvgDays: number;
-  status: WorkStatus | "VERIFICATION" | "OVERDUE";
-  priority: PriorityLevel;
-  scheduled: string;
-  deadline: string;
-  overdueDays: number | null;
-  progressPct: number;
-  completedTasks: number;
-  totalTasks: number;
-  ward: string;
-  category: string;
-  officer: string;
-  instructions: string;
-  location: string;
-  updatedAt: string;
-  hasPhotoProof: boolean;
-}
+
+
 
 const RICH_MOCK_WORK_ORDERS: RichWorkOrder[] = [
   {
@@ -276,7 +251,12 @@ export const WorkOrderListPage: React.FC = () => {
   const [showInsightsPanel, setShowInsightsPanel] = useState<boolean>(false);
   const [currentPage, setCurrentPage]       = useState<number>(1);
 
-  const { isLoading } = useWorkOrders({});
+  const { data: workOrdersData, isLoading } = useWorkOrders({
+    workStatus: statusFilter as any || undefined,
+    overdue: overdueOnly || undefined,
+    page: currentPage,
+    pageSize: 20,
+  });
 
   /* Sync Quick Chips → Filters */
   const handleChipClick = (chipKey: string) => {
@@ -318,28 +298,49 @@ export const WorkOrderListPage: React.FC = () => {
     }
   };
 
-  /* Filter Math */
+  /* Map API work orders to display shape */
   const filteredWorkOrders = useMemo(() => {
-    return RICH_MOCK_WORK_ORDERS.filter((wo) => {
-      if (overdueOnly && !wo.overdueDays) return false;
-      if (statusFilter && wo.status !== statusFilter) return false;
-      if (priorityFilter && wo.priority !== priorityFilter) return false;
-      if (providerFilter && !wo.provider.toLowerCase().includes(providerFilter.toLowerCase())) return false;
-
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchId = wo.id.toLowerCase().includes(q);
-        const matchComplaint = wo.complaintId.toLowerCase().includes(q);
-        const matchProvider = wo.provider.toLowerCase().includes(q);
-        const matchOfficer = wo.officer.toLowerCase().includes(q);
-        const matchCategory = wo.category.toLowerCase().includes(q);
-        if (!matchId && !matchComplaint && !matchProvider && !matchOfficer && !matchCategory) {
-          return false;
+    const items = workOrdersData?.data ?? [];
+    return items
+      .filter((wo: any) => {
+        if (providerFilter && !String(wo.providerName ?? "").toLowerCase().includes(providerFilter.toLowerCase())) return false;
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase();
+          const matchId = String(wo.work_order_id ?? "").includes(q) || String(wo.docket_number ?? "").toLowerCase().includes(q);
+          const matchProvider = String(wo.providerName ?? wo.provider_name ?? "").toLowerCase().includes(q);
+          const matchCategory = String(wo.category ?? "").toLowerCase().includes(q);
+          if (!matchId && !matchProvider && !matchCategory) return false;
         }
-      }
-      return true;
-    });
-  }, [overdueOnly, statusFilter, priorityFilter, providerFilter, searchQuery]);
+        return true;
+      })
+      .map((wo: any) => ({
+        id: wo.docket_number ?? String(wo.work_order_id),
+        complaintId: wo.docket_number ?? "-",
+        provider: wo.providerName ?? wo.provider_name ?? "Unassigned",
+        providerCompany: wo.providerName ?? wo.provider_name ?? "N/A",
+        providerInitial: (wo.providerName ?? wo.provider_name ?? "?")[0]?.toUpperCase() ?? "?",
+        providerColor: "bg-blue-500",
+        providerRating: 4.5,
+        providerSuccessRate: 90,
+        providerActiveJobs: 1,
+        providerAvgDays: 2,
+        status: wo.work_status ?? wo.workStatus,
+        priority: wo.priority ?? "MEDIUM",
+        scheduled: wo.scheduled_date ?? wo.scheduledDate ?? "-",
+        deadline: wo.completion_deadline ?? wo.completionDeadline ?? "-",
+        overdueDays: wo.completion_deadline && new Date(wo.completion_deadline) < new Date() && wo.work_status !== "COMPLETED" ? 1 : null,
+        progressPct: wo.work_status === "COMPLETED" ? 100 : wo.work_status === "IN_PROGRESS" ? 50 : 0,
+        completedTasks: wo.work_status === "COMPLETED" ? 1 : 0,
+        totalTasks: 1,
+        ward: wo.location?.ward ?? wo.ward ?? "-",
+        category: wo.category ?? "-",
+        officer: "-",
+        instructions: wo.instructions ?? "-",
+        location: wo.location?.address ?? wo.location ?? "-",
+        updatedAt: wo.updated_at ?? wo.updatedAt ?? "-",
+        hasPhotoProof: false,
+      }));
+  }, [workOrdersData, providerFilter, searchQuery]);
 
   /* Reset Filters */
   const handleResetFilters = () => {

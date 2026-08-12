@@ -63,6 +63,15 @@ export interface ReportSummary {
   departmentId?: number;
 }
 
+export interface ReportResponseBackend {
+  reportId: number;
+  reportType: ReportType;
+  timePeriod?: string;
+  exportFormat?: ExportFormat;
+  generatedAt: string;
+  downloadUrl?: string | null;
+}
+
 /** POST /reports request body. */
 export interface GenerateReportRequest {
   reportType:    ReportType;
