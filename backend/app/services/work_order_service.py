@@ -90,13 +90,104 @@ class WorkOrderService:
 
         return _to_response(work_order)
 
+    async def _to_response_enriched(self, work_order: WorkOrder) -> WorkOrderResponse:
+        docket_number = None
+        title = None
+        category = None
+        description = None
+        location = None
+        complaint_id = None
+        priority = None
+        provider_name = None
+
+        if work_order.assignment_id:
+            assignment = await self.assignments.get_by_id(work_order.assignment_id)
+            if assignment:
+                complaint_id = assignment.complaint_id
+                priority = assignment.priority.value if hasattr(assignment.priority, 'value') else str(assignment.priority)
+                complaint = await self.complaints.get_by_id(assignment.complaint_id)
+                if complaint:
+                    docket_number = complaint.docket_number
+                    title = complaint.title
+                    description = complaint.description
+                    if hasattr(complaint, 'category') and complaint.category:
+                        category = complaint.category.name
+                    if hasattr(complaint, 'location') and complaint.location:
+                        location = complaint.location.address
+
+        if work_order.execution_provider_id:
+            provider = await self.users.get_provider(work_order.execution_provider_id)
+            if provider:
+                provider_name = provider.organization_name
+            else:
+                user = await self.users.get_by_id(work_order.execution_provider_id)
+                if user:
+                    provider_name = user.full_name
+
+        return WorkOrderResponse(
+            work_order_id=work_order.work_order_id,
+            assignment_id=work_order.assignment_id,
+            execution_provider_id=work_order.execution_provider_id,
+            work_order_batch_id=work_order.work_order_batch_id,
+            work_status=work_order.work_status,
+            scheduled_date=work_order.scheduled_date,
+            completion_deadline=work_order.completion_deadline,
+            instructions=work_order.instructions,
+            completed_at=work_order.completed_at,
+            docket_number=docket_number,
+            title=title,
+            category=category,
+            description=description,
+            location=location,
+            complaint_id=complaint_id,
+            priority=priority,
+            provider_name=provider_name,
+        )
+
+    async def get_dashboard_summary(self, requester: CurrentUser) -> dict:
+        from datetime import datetime
+        from sqlalchemy import func, select
+        now = datetime.utcnow()
+
+        total_assigned = await self.db.scalar(select(func.count()).select_from(WorkOrder).where(WorkOrder.work_status.in_([WorkStatus.SCHEDULED, WorkStatus.IN_PROGRESS]))) or 0
+        completed = await self.db.scalar(select(func.count()).select_from(WorkOrder).where(WorkOrder.work_status == WorkStatus.COMPLETED)) or 0
+        total_all = await self.db.scalar(select(func.count()).select_from(WorkOrder)) or 0
+
+        today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        today_end = now.replace(hour=23, minute=59, second=59, microsecond=999999)
+
+        due_today = await self.db.scalar(
+            select(func.count()).select_from(WorkOrder).where(
+                WorkOrder.completion_deadline >= today_start,
+                WorkOrder.completion_deadline <= today_end,
+                WorkOrder.work_status != WorkStatus.COMPLETED
+            )
+        ) or 0
+
+        overdue = await self.db.scalar(
+            select(func.count()).select_from(WorkOrder).where(
+                WorkOrder.completion_deadline < now,
+                WorkOrder.work_status != WorkStatus.COMPLETED
+            )
+        ) or 0
+
+        efficiency_pct = round((completed / total_all * 100), 1) if total_all else 100.0
+
+        return {
+            "assigned": int(total_assigned),
+            "dueToday": int(due_today),
+            "overdue": int(overdue),
+            "efficiencyPct": efficiency_pct,
+            "completedThisWeek": int(completed),
+        }
+
     async def get(self, *, work_order_id: int, requester: CurrentUser) -> WorkOrderResponse:
         work_order = await self.work_orders.get_by_id(work_order_id)
         if work_order is None:
             raise NotFoundError("Work order not found.")
         if requester.role == UserRole.EXECUTION_PROVIDER and work_order.execution_provider_id != requester.user_id:
             raise ForbiddenError("Not the assigned execution provider for this work order.")
-        return _to_response(work_order)
+        return await self._to_response_enriched(work_order)
 
     async def list_work_orders(
         self,
@@ -121,7 +212,10 @@ class WorkOrderService:
             overdue=overdue,
         )
         items, total = await self.work_orders.list(params, filters)
-        return [_to_response(w) for w in items], total
+        responses = []
+        for w in items:
+            responses.append(await self._to_response_enriched(w))
+        return responses, total
 
     async def update_work_order(
         self, *, work_order_id: int, requester: CurrentUser, body: WorkOrderUpdateRequest

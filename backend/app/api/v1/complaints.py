@@ -91,6 +91,56 @@ async def list_my_complaints(
     return ListEnvelope(data=items, meta=build_meta(params=params, total_items=total))
 
 
+@router.get("/dashboard-summary")
+async def get_complaint_dashboard_summary(
+    current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+):
+    total = await db.scalar(select(func.count()).select_from(Complaint)) or 0
+    resolved = await db.scalar(
+        select(func.count()).select_from(Complaint).where(Complaint.status.in_([ComplaintStatus.RESOLVED, ComplaintStatus.VERIFIED, ComplaintStatus.CLOSED]))
+    ) or 0
+    pending = await db.scalar(
+        select(func.count()).select_from(Complaint).where(Complaint.status.in_([ComplaintStatus.SUBMITTED, ComplaintStatus.CONFIRMED, ComplaintStatus.IN_PROGRESS, ComplaintStatus.ASSIGNED]))
+    ) or 0
+    in_progress = await db.scalar(select(func.count()).select_from(Complaint).where(Complaint.status == ComplaintStatus.IN_PROGRESS)) or 0
+    new_this_month = await db.scalar(
+        select(func.count()).select_from(Complaint).where(Complaint.submission_date >= datetime.utcnow().replace(day=1, hour=0, minute=0, second=0, microsecond=0))
+    ) or 0
+    resolution_rate_pct = round((resolved / total * 100), 2) if total else 0.0
+    avg_resolution_days = None
+    return Envelope(
+        data={
+            "total": int(total),
+            "resolved": int(resolved),
+            "inProgress": int(in_progress),
+            "pending": int(pending),
+            "newThisMonth": int(new_this_month),
+            "resolutionRatePct": resolution_rate_pct,
+            "avgResolutionDays": avg_resolution_days,
+        }
+    )
+
+
+@router.get("/officer-dashboard-summary")
+async def get_officer_dashboard_summary(
+    current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+):
+    pending = await db.scalar(
+        select(func.count()).select_from(Complaint).where(Complaint.status.in_([ComplaintStatus.SUBMITTED, ComplaintStatus.CONFIRMED, ComplaintStatus.IN_PROGRESS, ComplaintStatus.ASSIGNED]))
+    ) or 0
+    overdue_sla = 0
+    avg_resolution_days = None
+    return Envelope(
+        data={
+            "pendingComplaints": int(pending),
+            "pendingTrend": "+0%",
+            "overdueSla": int(overdue_sla),
+            "avgResolutionDays": avg_resolution_days,
+            "deptWorkloadPct": 0,
+        }
+    )
+
+
 @router.get("/{complaint_id}", response_model=Envelope[ComplaintResponse])
 async def get_complaint(
     complaint_id: int, current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
@@ -168,52 +218,3 @@ async def close_complaint(
     data = await VerificationService(db).close_complaint(complaint_id=complaint_id, requester=current_user)
     return Envelope(data=data)
 
-
-@router.get("/dashboard-summary")
-async def get_complaint_dashboard_summary(
-    current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
-):
-    total = await db.scalar(select(func.count()).select_from(Complaint)) or 0
-    resolved = await db.scalar(
-        select(func.count()).select_from(Complaint).where(Complaint.status.in_([ComplaintStatus.RESOLVED, ComplaintStatus.VERIFIED, ComplaintStatus.CLOSED]))
-    ) or 0
-    pending = await db.scalar(
-        select(func.count()).select_from(Complaint).where(Complaint.status.in_([ComplaintStatus.SUBMITTED, ComplaintStatus.CONFIRMED, ComplaintStatus.IN_PROGRESS, ComplaintStatus.ASSIGNED]))
-    ) or 0
-    in_progress = await db.scalar(select(func.count()).select_from(Complaint).where(Complaint.status == ComplaintStatus.IN_PROGRESS)) or 0
-    new_this_month = await db.scalar(
-        select(func.count()).select_from(Complaint).where(Complaint.submission_date >= datetime.utcnow().replace(day=1, hour=0, minute=0, second=0, microsecond=0))
-    ) or 0
-    resolution_rate_pct = round((resolved / total * 100), 2) if total else 0.0
-    avg_resolution_days = None
-    return Envelope(
-        data={
-            "total": int(total),
-            "resolved": int(resolved),
-            "inProgress": int(in_progress),
-            "pending": int(pending),
-            "newThisMonth": int(new_this_month),
-            "resolutionRatePct": resolution_rate_pct,
-            "avgResolutionDays": avg_resolution_days,
-        }
-    )
-
-
-@router.get("/officer-dashboard-summary")
-async def get_officer_dashboard_summary(
-    current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
-):
-    pending = await db.scalar(
-        select(func.count()).select_from(Complaint).where(Complaint.status.in_([ComplaintStatus.SUBMITTED, ComplaintStatus.CONFIRMED, ComplaintStatus.IN_PROGRESS, ComplaintStatus.ASSIGNED]))
-    ) or 0
-    overdue_sla = 0
-    avg_resolution_days = None
-    return Envelope(
-        data={
-            "pendingComplaints": int(pending),
-            "pendingTrend": "+0%",
-            "overdueSla": int(overdue_sla),
-            "avgResolutionDays": avg_resolution_days,
-            "deptWorkloadPct": 0,
-        }
-    )
