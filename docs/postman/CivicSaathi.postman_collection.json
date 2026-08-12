@@ -3690,7 +3690,7 @@
       ]
     },
     {
-      "name": "Milestone 4 True New APIs",
+      "name": "Milestone 4 — True New APIs",
       "item": [
         {
           "name": "POST /api/v1/ai/classify-department (Classify Department)",

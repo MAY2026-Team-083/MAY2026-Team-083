@@ -4208,9 +4208,12 @@ paths:
         - ai
       summary: Classify Department
       description: |-
-        Auto-classify a complaint message to suggest the best-matching department.
-        
-        **User Stories:** US-1.1 (AI-assisted department classification).
+        Auto-classify a complaint message to suggest the best-matching department. This API provides AI-driven backend support for complaint routing, automatically assisting the category-based routing flow.
+
+        **User Stories:**
+        - Primary: US 1.1 (Category-based Submission) - "As a complainant citizen, I want to submit a complaint by selecting an issue category, So that it is routed to the correct department."
+
+        *Note: This is a Milestone 4 implementation supporting US 1.1; the original Milestone 1 user story did not explicitly require AI/machine learning.*
       operationId: classify_department_api_v1_ai_classify_department_post
       security:
         - HTTPBearer: []
@@ -4246,9 +4249,13 @@ paths:
         - ai
       summary: Verify Resolution
       description: |-
-        AI-assisted verification of work order resolution from before/after photos and messages.
-        
-        **User Stories:** US-3.2 (AI resolution verification).
+        AI-assisted verification of work order resolution from before/after photos and messages. This endpoint evaluates resolution proof after field work has been completed.
+
+        **User Stories:**
+        - Primary: US 3.3 (Resolution Verification) - "As a Department Officer, I want to review complaints marked as resolved, So that only verified complaints are closed."
+        - Supporting: US 3.2 (Photographic Proof Upload) - "As a Ground-level Worker / Field Staff, I want to upload photographic proof after resolving a complaint, So that the work can be verified before the complaint is closed."
+
+        *Note: This is a Milestone 4 implementation supporting US 3.3 and US 3.2; the original Milestone 1 user stories did not explicitly require AI/machine learning.*
       operationId: verify_resolution_api_v1_ai_verify_resolution_post
       security:
         - HTTPBearer: []
@@ -4284,9 +4291,11 @@ paths:
         - work-orders
       summary: Get Work Order Dashboard Summary
       description: |-
-        Retrieve summary metrics for work orders assigned to the logged-in execution provider or officer.
+        Retrieve summary metrics (such as assigned, due today, overdue, and efficiency percentage) for work orders assigned to the logged-in execution provider or officer.
         
-        **User Stories:** US-3.1 (Provider dashboard).
+        **User Stories:**
+        - Primary: US 3.5 (Field Team Workload Monitoring) - "As a Department Officer, I want to monitor the workload of field teams, So that complaints can be distributed fairly and completed efficiently."
+        - Supporting: US 3.7 (Work Order Receipt) - "As a Ground-level Worker / Field Staff, I want to receive work orders assigned to my organisation, So that I can schedule my workforce and begin the assigned work."
       operationId: get_work_order_dashboard_summary_api_v1_work_orders_dashboard_summary_get
       security:
         - HTTPBearer: []
@@ -4310,9 +4319,12 @@ paths:
         - complaints
       summary: Get Officer Dashboard Summary
       description: |-
-        Fetch summary KPI metrics for municipal officers.
+        Fetch summary KPI metrics (such as pending complaints, overdue SLA complaints, and department workload) for municipal department officers.
         
-        **User Stories:** US-2.5 (Officer dashboard metrics).
+        **User Stories:**
+        - Primary: US 3.4 (Overdue Complaint Visibility) - "As a Department Officer, I want to view complaints that have exceeded the expected resolution time, So that I can take corrective action and prevent unnecessary delays."
+        - Supporting: US 3.5 (Field Team Workload Monitoring) - "As a Department Officer, I want to monitor the workload of field teams, So that complaints can be distributed fairly and completed efficiently."
+        - Supporting: US 4.7 (Department Performance Summary) - "As a Department Officer, I want to view department performance metrics such as pending, resolved, and overdue complaints, So that I can identify bottlenecks and improve service delivery."
       operationId: get_officer_dashboard_summary_api_v1_complaints_officer_dashboard_summary_get
       security:
         - HTTPBearer: []
@@ -4336,9 +4348,10 @@ paths:
         - complaints
       summary: List My Complaints
       description: |-
-        List complaints created specifically by the authenticated citizen.
+        List complaints created specifically by the authenticated citizen, enabling them to view their submission history and track progress.
         
-        **User Stories:** US-1.4 (Citizen views own complaints).
+        **User Stories:**
+        - Primary: US 1.4 (Status Visibility) - "As a complainant citizen, I want to view the current status of my complaint, So that I know its progress without contacting the authority."
       operationId: list_my_complaints_api_v1_complaints_my_get
       security:
         - HTTPBearer: []
@@ -4425,11 +4438,13 @@ paths:
     put:
       tags:
         - complaints
-      summary: Replace Complaint
+      summary: Update Complaint Details
       description: |-
-        Replace a complaint submission with new update details.
+        Edit the details (metadata such as title, description, or category_id) of an existing complaint. This allows updates prior to assignment or during review.
         
-        **User Stories:** US-1.1 (Citizen edits complaint).
+        **User Stories:**
+        - Primary: US 1.1 (Category-based Submission) - "As a complainant citizen, I want to submit a complaint by selecting an issue category, So that it is routed to the correct department."
+        - Supporting: US 1.4 (Status Visibility) - "As a complainant citizen, I want to view the current status of my complaint, So that I know its progress without contacting the authority."
       operationId: replace_complaint_api_v1_complaints__complaint_id__put
       security:
         - HTTPBearer: []
@@ -4470,11 +4485,14 @@ paths:
     post:
       tags:
         - notifications
-      summary: Mark All Notifications Read Compatibility
+      summary: Mark All Notifications Read
       description: |-
-        Mark all notifications for the authenticated user as read.
-        
-        **User Stories:** US-1.5 / US-2.7 (Clear notification feed).
+        Mark all notifications for the authenticated user as read. This API provides supporting infrastructure for the notification state management workflow, enabling status awareness.
+
+        **User Stories:**
+        - Supporting: US 1.5 (Status Notifications) - "As a complainant citizen, I want to receive notifications whenever my complaint status changes, So that I remain informed throughout the resolution process."
+
+        *Note: This endpoint provides technical state management support for the notification workflow rather than representing a new user story.*
       operationId: mark_all_notifications_read_compat_api_v1_notifications_mark_all_read_post
       security:
         - HTTPBearer: []
@@ -4494,9 +4512,10 @@ paths:
         - notifications
       summary: Get Notification Summary
       description: |-
-        Retrieve counts of unread notifications, potentially categorized by type.
+        Retrieve counts of unread notifications categorized by notification type. This supports notification visibility and status awareness.
         
-        **User Stories:** US-1.5 / US-2.7 (Unread counts).
+        **User Stories:**
+        - Primary: US 1.5 (Status Notifications) - "As a complainant citizen, I want to receive notifications whenever my complaint status changes, So that I remain informed throughout the resolution process."
       operationId: get_notification_summary_api_v1_notifications_summary_get
       security:
         - HTTPBearer: []
@@ -4520,9 +4539,10 @@ paths:
         - notifications
       summary: Get Unread Count
       description: |-
-        Retrieve the count of unread notifications for the authenticated user.
+        Retrieve the count of unread notifications for the authenticated user to support badge updates and status visibility.
         
-        **User Stories:** US-1.5 / US-2.7 (Badge updates).
+        **User Stories:**
+        - Primary: US 1.5 (Status Notifications) - "As a complainant citizen, I want to receive notifications whenever my complaint status changes, So that I remain informed throughout the resolution process."
       operationId: get_unread_count_api_v1_notifications_unread_count_get
       security:
         - HTTPBearer: []
@@ -4546,9 +4566,14 @@ paths:
         - users
       summary: List Execution Providers
       description: |-
-        Retrieve registered municipal execution contractors.
-        
-        **User Stories:** US-2.3 (Work order routing).
+        Retrieve registered municipal execution providers (contractors or teams) available for work-order assignment and coordination.
+
+        **User Stories:**
+        - Primary: US 3.7 (Work Order Receipt) - "As a Ground-level Worker / Field Staff, I want to receive work orders assigned to my organisation, So that I can schedule my workforce and begin the assigned work."
+        - Supporting: US 3.8 (Work Order Details & Location) - "As a Ground-level Worker / Field Staff, I want to view the precise location and details of each assigned work order, So that I can prepare the required tools and materials before visiting the site without any delay."
+        - Supporting: US 3.5 (Field Team Workload Monitoring) - "As a Department Officer, I want to monitor the workload of field teams, So that complaints can be distributed fairly and completed efficiently."
+
+        *Note: This endpoint serves as supporting backend functionality to list available execution providers for assignment, rather than introducing a new user role or story.*
       operationId: list_execution_providers_api_v1_users_execution_providers_get
       security:
         - HTTPBearer: []
