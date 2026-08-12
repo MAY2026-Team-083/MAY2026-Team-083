@@ -1,8 +1,10 @@
 import { useState, type FormEvent, type ChangeEvent } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ROUTES } from "@/config/routes";
 import { useCreateWorkOrder } from "../hooks/useCreateWorkOrder";
+import { workOrdersApi } from "../api";
 import { useComplaintDetail } from "@/modules/complaints/hooks/useComplaintDetail";
 import { Button } from "@/components/ui/Button";
 
@@ -110,8 +112,31 @@ export function CreateWorkOrderPage() {
 
   const createWorkOrderMutation = useCreateWorkOrder();
 
+  /* Fetch live execution providers */
+  const { data: liveProviders } = useQuery({
+    queryKey: ["execution-providers"],
+    queryFn: () => workOrdersApi.listExecutionProviders(),
+  });
+
+  /* Merge live providers with static fallback */
+  const providerOptions = (liveProviders && liveProviders.length > 0)
+    ? liveProviders.map((ep: any) => ({
+        id: String(ep.userId),
+        name: ep.organizationName || ep.fullName,
+        company: ep.organizationName || ep.fullName,
+        activeOrders: ep.currentWorkload ?? 0,
+        workloadPct: Math.min(ep.currentWorkload * 20, 100) ?? 0,
+        rating: 4.5,
+        successRate: 90,
+        avgDays: 2,
+        availability: (ep.currentWorkload ?? 0) < 3 ? "Available" : "Heavy Workload",
+        isRecommended: (ep.currentWorkload ?? 99) === 0,
+        avatarBg: "bg-blue-500/20 text-blue-400 border-blue-500/30",
+      }))
+    : PROVIDERS;
+
   /* Form State */
-  const [provider, setProvider] = useState("Team Beta (Civic Repairs Ltd)");
+  const [provider, setProvider] = useState(PROVIDERS[0].id);
   const [scheduledDate, setScheduledDate] = useState("2026-07-28T09:00");
   const [deadlineDate, setDeadlineDate] = useState("2026-07-30T18:00");
   const [instructions, setInstructions] = useState("");
@@ -136,7 +161,7 @@ export function CreateWorkOrderPage() {
     },
   ]);
 
-  const selectedProviderMeta = PROVIDERS.find((p) => p.id === provider) || PROVIDERS[0];
+  const selectedProviderMeta = providerOptions.find((p) => p.id === provider) || providerOptions[0];
 
   /* Calculate Duration & SLA */
   const start = new Date(scheduledDate).getTime();
@@ -172,14 +197,14 @@ export function CreateWorkOrderPage() {
     e.preventDefault();
     setIsSubmitting(true);
 
-    const providerIndex = PROVIDERS.findIndex((p) => p.id === provider);
-    const mockExecutionProviderId = providerIndex >= 0 ? providerIndex + 1 : 1;
+    // Use the provider id directly (it's the userId from the live API, or mock id)
+    const executionProviderId = parseInt(provider, 10) || 1;
 
     createWorkOrderMutation.mutate(
       {
         assignmentId,
         payload: {
-          executionProviderId: mockExecutionProviderId,
+          executionProviderId: executionProviderId,
           scheduledDate: new Date(scheduledDate).toISOString().split("Z")[0],
           completionDeadline: new Date(deadlineDate).toISOString().split("Z")[0],
           instructions: instructions || "Repair pothole near Landmark Mall entrance.",
@@ -368,12 +393,12 @@ export function CreateWorkOrderPage() {
                 <p className="text-xs text-on-surface-variant">Choose a contractor or municipal field unit for dispatch</p>
               </div>
               <span className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider">
-                {PROVIDERS.length} CONTRACTORS ACTIVE
+                {providerOptions.length} CONTRACTORS ACTIVE
               </span>
             </div>
 
             <div className="space-y-3">
-              {PROVIDERS.map((p) => {
+              {providerOptions.map((p) => {
                 const isSelected = provider === p.id;
                 return (
                   <div

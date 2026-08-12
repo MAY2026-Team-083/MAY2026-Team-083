@@ -13,5 +13,6 @@ export async function updateProfile(userId: number, request: UpdateProfileReques
 }
 
 export async function changePassword(userId: number, request: ChangePasswordRequest): Promise<void> {
-  await api.patch(`/users/${userId}/password`, request);
+  const { currentPassword, newPassword } = request;
+  await api.patch(`/users/${userId}/password`, { currentPassword, newPassword });
 }
