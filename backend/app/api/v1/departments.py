@@ -39,14 +39,6 @@ async def list_departments(
     return ListEnvelope(data=items, meta=build_meta(params=params, total_items=total))
 
 
-@router.get("/options", response_model=Envelope[list[DepartmentResponse]])
-async def list_department_options(
-    current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
-):
-    items, _ = await DepartmentService(db).list(PageParams(page=1, page_size=1000))
-    return Envelope(data=items)
-
-
 @router.get("/{department_id}", response_model=Envelope[DepartmentResponse])
 async def get_department(
     department_id: int, _: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
@@ -82,6 +74,14 @@ async def list_officers(
 ):
     data = await DepartmentService(db).list_officers(department_id, current_user)
     return Envelope(data=data)
+
+
+@router.get("/options", response_model=Envelope[list[DepartmentResponse]])
+async def list_department_options(
+    current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+):
+    items, _ = await DepartmentService(db).list(PageParams(page=1, page_size=1000))
+    return Envelope(data=items)
 
 
 @router.delete(

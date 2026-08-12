@@ -55,12 +55,13 @@ export interface NotificationSummary {
    ----------------------------------------------------------------------- */
 export interface Notification {
   notificationId: number;
-  complaintId?: number;
-  eventType: NotificationEvent;
-  channel: NotificationChannel;
+  userId: number;
+  type: NotificationEvent;
+  title: string;
   message: string;
   isRead: boolean;
-  sentAt: string;
+  relatedEntityId?: number; // e.g., Complaint ID or Work Order ID
+  createdAt: string;
 }
 
 /** Filter object for the new `getNotifications` endpoint. */

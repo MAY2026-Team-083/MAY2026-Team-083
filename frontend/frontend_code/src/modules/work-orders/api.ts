@@ -48,14 +48,13 @@ export const workOrdersApi = {
       .then((res) => res.data),
 
   dashboardSummary: () =>
-    apiClient
-      .get<Envelope<any>>("/work-orders/dashboard-summary")
-      .then((res) => res.data.data),
-
-  listExecutionProviders: () =>
-    apiClient
-      .get<Envelope<any[]>>("/users/execution-providers")
-      .then((res) => res.data.data),
+    Promise.resolve({
+      assigned: 0,
+      dueToday: 0,
+      overdue: 0,
+      efficiencyPct: 100,
+      completedThisWeek: 0,
+    }),
 
   getById: (id: number | string) =>
     apiClient

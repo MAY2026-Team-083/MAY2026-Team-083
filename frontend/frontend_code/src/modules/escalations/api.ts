@@ -1,6 +1,6 @@
 import { apiClient } from "@/lib/api-client";
 import type { Envelope, ListEnvelope } from "@/types/api";
-import type { EscalationKpiSummary, SLAPolicy, CreateSLAPolicyRequest, OverdueComplaintItem, ChronicComplaintItem } from "./types";
+import type { EscalationKpiSummary, SLAPolicy, CreateSLAPolicyRequest } from "./types";
 
 export const escalationsApi = {
   kpiSummary: () =>
@@ -19,8 +19,8 @@ export const escalationsApi = {
     Promise.resolve(),
 
   getOverdueComplaints: (policyId: number | string) =>
-    apiClient.get<Envelope<OverdueComplaintItem[]>>(`/sla-policies/${policyId}/overdue-complaints`).then((res) => res.data.data),
+    apiClient.get<Envelope<any[]>>(`/sla-policies/${policyId}/overdue-complaints`).then((res) => res.data.data),
 
   getChronicComplaints: (policyId: number | string) =>
-    apiClient.get<Envelope<ChronicComplaintItem[]>>(`/sla-policies/${policyId}/chronic-complaints`).then((res) => res.data.data),
+    apiClient.get<Envelope<any[]>>(`/sla-policies/${policyId}/chronic-complaints`).then((res) => res.data.data),
 };

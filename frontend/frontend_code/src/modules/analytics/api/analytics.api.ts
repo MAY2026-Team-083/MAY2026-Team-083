@@ -2,7 +2,6 @@
 // Analytics API Layer — Axios calls for all BI endpoints
 // ─────────────────────────────────────────────────────────────────────────────
 import { apiClient } from "@/lib/api-client";
-import type { Envelope } from "@/types/api";
 import type {
   AiInsightsResponse,
   AnalyticsFilters,
@@ -23,52 +22,104 @@ import type {
   WardHeatmapResponse,
 } from "../types/analytics.types";
 
+const BASE = "/analytics";
+
+/** Build query params from filter object, omitting "ALL" defaults */
+function buildParams(filters: Partial<AnalyticsFilters>): Record<string, string> {
+  const params: Record<string, string> = {};
+  if (filters.dateRange)                    params.dateRange   = filters.dateRange;
+  if (filters.dateFrom)                     params.dateFrom    = filters.dateFrom;
+  if (filters.dateTo)                       params.dateTo      = filters.dateTo;
+  if (filters.department && filters.department !== "ALL") params.department = filters.department;
+  if (filters.ward       && filters.ward       !== "ALL") params.ward       = filters.ward;
+  if (filters.zone       && filters.zone       !== "ALL") params.zone       = filters.zone;
+  if (filters.category   && filters.category   !== "ALL") params.category   = filters.category;
+  if (filters.priority   && filters.priority   !== "ALL") params.priority   = filters.priority;
+  if (filters.status     && filters.status     !== "ALL") params.status     = filters.status;
+  if (filters.source     && filters.source     !== "ALL") params.source     = filters.source;
+  if (filters.slaStatus  && filters.slaStatus  !== "ALL") params.slaStatus  = filters.slaStatus;
+  if (filters.vendor     && filters.vendor     !== "ALL") params.vendor     = filters.vendor;
+  return params;
+}
+
 export const analyticsApi = {
-  kpis: (params: Partial<AnalyticsFilters> = {}): Promise<AnalyticsKpiResponse> =>
-    apiClient.get<Envelope<AnalyticsKpiResponse>>("/analytics/kpis", { params }).then((res) => res.data.data),
+  kpis: (filters: Partial<AnalyticsFilters> = {}) =>
+    apiClient
+      .get<AnalyticsKpiResponse>(`${BASE}/kpis`, { params: buildParams(filters) })
+      .then((r) => r.data),
 
-  complaintVolume: (params: Partial<AnalyticsFilters> = {}): Promise<ComplaintVolumeResponse> =>
-    apiClient.get<Envelope<ComplaintVolumeResponse>>("/analytics/complaint-volume", { params }).then((res) => res.data.data),
+  complaintVolume: (filters: Partial<AnalyticsFilters> = {}) =>
+    apiClient
+      .get<ComplaintVolumeResponse>(`${BASE}/complaint-volume`, { params: buildParams(filters) })
+      .then((r) => r.data),
 
-  categories: (params: Partial<AnalyticsFilters> = {}): Promise<CategoryDistributionResponse> =>
-    apiClient.get<Envelope<CategoryDistributionResponse>>("/analytics/categories", { params }).then((res) => res.data.data),
+  categories: (filters: Partial<AnalyticsFilters> = {}) =>
+    apiClient
+      .get<CategoryDistributionResponse>(`${BASE}/categories`, { params: buildParams(filters) })
+      .then((r) => r.data),
 
-  departments: (params: Partial<AnalyticsFilters> = {}): Promise<DepartmentPerformanceResponse> =>
-    apiClient.get<Envelope<DepartmentPerformanceResponse>>("/analytics/departments", { params }).then((res) => res.data.data),
+  departments: (filters: Partial<AnalyticsFilters> = {}) =>
+    apiClient
+      .get<DepartmentPerformanceResponse>(`${BASE}/departments`, { params: buildParams(filters) })
+      .then((r) => r.data),
 
-  vendors: (params: Partial<AnalyticsFilters> = {}): Promise<VendorLeaderboardResponse> =>
-    apiClient.get<Envelope<VendorLeaderboardResponse>>("/analytics/vendors", { params }).then((res) => res.data.data),
+  vendors: (filters: Partial<AnalyticsFilters> = {}) =>
+    apiClient
+      .get<VendorLeaderboardResponse>(`${BASE}/vendors`, { params: buildParams(filters) })
+      .then((r) => r.data),
 
-  wards: (params: Partial<AnalyticsFilters> = {}): Promise<WardHeatmapResponse> =>
-    apiClient.get<Envelope<WardHeatmapResponse>>("/analytics/wards", { params }).then((res) => res.data.data),
+  wards: (filters: Partial<AnalyticsFilters> = {}) =>
+    apiClient
+      .get<WardHeatmapResponse>(`${BASE}/wards`, { params: buildParams(filters) })
+      .then((r) => r.data),
 
-  sla: (params: Partial<AnalyticsFilters> = {}): Promise<SlaGaugeResponse> =>
-    apiClient.get<Envelope<SlaGaugeResponse>>("/analytics/sla", { params }).then((res) => res.data.data),
+  sla: (filters: Partial<AnalyticsFilters> = {}) =>
+    apiClient
+      .get<SlaGaugeResponse>(`${BASE}/sla`, { params: buildParams(filters) })
+      .then((r) => r.data),
 
-  resolutionTrend: (params: Partial<AnalyticsFilters> = {}): Promise<ResolutionTrendResponse> =>
-    apiClient.get<Envelope<ResolutionTrendResponse>>("/analytics/resolution-trend", { params }).then((res) => res.data.data),
+  resolutionTrend: (filters: Partial<AnalyticsFilters> = {}) =>
+    apiClient
+      .get<ResolutionTrendResponse>(`${BASE}/resolution-trend`, { params: buildParams(filters) })
+      .then((r) => r.data),
 
-  escalations: (params: Partial<AnalyticsFilters> = {}): Promise<EscalationTrendResponse> =>
-    apiClient.get<Envelope<EscalationTrendResponse>>("/analytics/escalations", { params }).then((res) => res.data.data),
+  escalations: (filters: Partial<AnalyticsFilters> = {}) =>
+    apiClient
+      .get<EscalationTrendResponse>(`${BASE}/escalations`, { params: buildParams(filters) })
+      .then((r) => r.data),
 
-  insights: (params: Partial<AnalyticsFilters> = {}): Promise<AiInsightsResponse> =>
-    apiClient.get<Envelope<AiInsightsResponse>>("/analytics/insights", { params }).then((res) => res.data.data),
+  insights: (filters: Partial<AnalyticsFilters> = {}) =>
+    apiClient
+      .get<AiInsightsResponse>(`${BASE}/insights`, { params: buildParams(filters) })
+      .then((r) => r.data),
 
-  budget: (params: Partial<AnalyticsFilters> = {}): Promise<BudgetAnalyticsResponse> =>
-    apiClient.get<Envelope<BudgetAnalyticsResponse>>("/analytics/budget", { params }).then((res) => res.data.data),
+  budget: (filters: Partial<AnalyticsFilters> = {}) =>
+    apiClient
+      .get<BudgetAnalyticsResponse>(`${BASE}/budget`, { params: buildParams(filters) })
+      .then((r) => r.data),
 
-  revenue: (params: Partial<AnalyticsFilters> = {}): Promise<RevenueAnalyticsResponse> =>
-    apiClient.get<Envelope<RevenueAnalyticsResponse>>("/analytics/revenue", { params }).then((res) => res.data.data),
+  revenue: (filters: Partial<AnalyticsFilters> = {}) =>
+    apiClient
+      .get<RevenueAnalyticsResponse>(`${BASE}/revenue`, { params: buildParams(filters) })
+      .then((r) => r.data),
 
-  forecast: (params: Partial<AnalyticsFilters> = {}): Promise<ForecastAnalyticsResponse> =>
-    apiClient.get<Envelope<ForecastAnalyticsResponse>>("/analytics/forecast", { params }).then((res) => res.data.data),
+  forecast: (filters: Partial<AnalyticsFilters> = {}) =>
+    apiClient
+      .get<ForecastAnalyticsResponse>(`${BASE}/forecast`, { params: buildParams(filters) })
+      .then((r) => r.data),
 
-  map: (params: Partial<AnalyticsFilters> = {}): Promise<MapAnalyticsResponse> =>
-    apiClient.get<Envelope<MapAnalyticsResponse>>("/analytics/map", { params }).then((res) => res.data.data),
+  map: (filters: Partial<AnalyticsFilters> = {}) =>
+    apiClient
+      .get<MapAnalyticsResponse>(`${BASE}/map`, { params: buildParams(filters) })
+      .then((r) => r.data),
 
-  projects: (params: Partial<AnalyticsFilters> = {}): Promise<ProjectTimelineResponse> =>
-    apiClient.get<Envelope<ProjectTimelineResponse>>("/analytics/projects", { params }).then((res) => res.data.data),
+  projects: (filters: Partial<AnalyticsFilters> = {}) =>
+    apiClient
+      .get<ProjectTimelineResponse>(`${BASE}/projects`, { params: buildParams(filters) })
+      .then((r) => r.data),
 
-  compare: (params: Partial<AnalyticsFilters> = {}): Promise<CompareAnalyticsResponse> =>
-    apiClient.get<Envelope<CompareAnalyticsResponse>>("/analytics/compare", { params }).then((res) => res.data.data),
+  compare: (filters: Partial<AnalyticsFilters> = {}) =>
+    apiClient
+      .get<CompareAnalyticsResponse>(`${BASE}/compare`, { params: buildParams(filters) })
+      .then((r) => r.data),
 };

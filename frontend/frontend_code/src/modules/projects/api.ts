@@ -1,12 +1,13 @@
+import { apiClient } from "@/lib/api-client";
 import type { Project, CreateProjectRequest, ProjectFilterParams } from "./types";
 
 export const projectsApi = {
-  getProjects: (_params?: ProjectFilterParams) =>
-    Promise.resolve<Project[]>([]),
+  getProjects: (params?: ProjectFilterParams) =>
+    apiClient.get<Project[]>("/projects", { params }).then((res) => res.data),
 
-  getProjectById: (_id: number) =>
-    Promise.resolve<any>(null),
+  getProjectById: (id: number) =>
+    apiClient.get<Project>(`/projects/${id}`).then((res) => res.data),
 
-  createProject: (_body: CreateProjectRequest) =>
-    Promise.reject(new Error("Service Unavailable: Project creation backend is not implemented.")),
+  createProject: (body: CreateProjectRequest) =>
+    apiClient.post<Project>("/projects", body).then((res) => res.data),
 };

@@ -110,10 +110,7 @@ export interface WorkOrderFilterParams extends PaginationParams {
   limit?: number;
   search?: string;
   status?: WorkStatus;
-  workStatus?: WorkStatus;
   priority?: PriorityLevel;
-  executionProviderId?: number;
-  overdue?: boolean;
   sortBy?: string;
   sortOrder?: "asc" | "desc";
 }

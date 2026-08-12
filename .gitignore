@@ -20,6 +20,3 @@ backend/var/
 
 #user folder 
 misc/
-
-# Generated API Contract Validation Reports
-docs/integration_reports/

@@ -97,8 +97,6 @@ export interface ComplaintLocation {
   ward?: string | null;
   /** Optional district name */
   district?: string | null;
-  /** GPS captured flag */
-  isGpsCaptured?: boolean;
 }
 
 /** Evidence attached to a complaint – mirrors `evidence` table.

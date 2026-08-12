@@ -1,20 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { workOrdersApi } from "../api";
+import { verifyWorkOrder } from "../api";
 import { VerifyWorkOrderPayload } from "../schemas";
 
 export const useVerifyWorkOrder = (workOrderId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (payload: VerifyWorkOrderPayload) => {
-      if (payload.action === "RETURN_FOR_CORRECTION" || payload.action === "REJECT") {
-        return workOrdersApi.returnWorkOrder(workOrderId, {
-          remarks: payload.remarks || "Returned for correction",
-        });
-      }
-      return workOrdersApi.verify(workOrderId, { remarks: payload.remarks });
-    },
+    mutationFn: (payload: VerifyWorkOrderPayload) => verifyWorkOrder(workOrderId, payload),
     onSuccess: () => {
+      // Invalidate the specific work order and the list
       queryClient.invalidateQueries({ queryKey: ["work-order", workOrderId] });
       queryClient.invalidateQueries({ queryKey: ["work-orders"] });
     },

@@ -29,14 +29,6 @@ async def create_work_order(
     return Envelope(data=data)
 
 
-@router.get("/work-orders/dashboard-summary")
-async def get_work_order_dashboard_summary(
-    current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
-):
-    data = await WorkOrderService(db).get_dashboard_summary(requester=current_user)
-    return Envelope(data=data)
-
-
 @router.get("/work-orders/{work_order_id}", response_model=Envelope[WorkOrderResponse])
 async def get_work_order(
     work_order_id: int, current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)

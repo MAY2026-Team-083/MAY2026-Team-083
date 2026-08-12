@@ -27,14 +27,6 @@ class WorkOrderResponse(CamelModel):
     completion_deadline: datetime | None
     instructions: str | None
     completed_at: datetime | None
-    docket_number: str | None = None
-    title: str | None = None
-    category: str | None = None
-    description: str | None = None
-    location: str | None = None
-    complaint_id: int | None = None
-    priority: str | None = None
-    provider_name: str | None = None
 
 
 class WorkOrderBatchCreateRequest(CamelModel):

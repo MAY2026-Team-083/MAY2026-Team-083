@@ -2,7 +2,6 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1 import (
-    analytics,
     assignments,
     auth,
     categories,
@@ -13,7 +12,6 @@ from app.api.v1 import (
     media,
     notifications,
     reports,
-    tenders,
     users,
     work_order_batches,
     work_orders,
@@ -36,6 +34,8 @@ app.add_middleware(
 
 register_exception_handlers(app)
 
+# tenders.py (Tender/Project management) is intentionally NOT mounted here —
+# OUT-OF-CORE-FLOW, see misc/gaps/assumption_tobe_takecared.md.
 API_V1_PREFIX = "/api/v1"
 for router_module in (
     auth,
@@ -51,8 +51,6 @@ for router_module in (
     notifications,
     reports,
     escalations,
-    analytics,
-    tenders,
 ):
     app.include_router(router_module.router, prefix=API_V1_PREFIX)
 

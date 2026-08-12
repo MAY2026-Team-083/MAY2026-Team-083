@@ -11,7 +11,6 @@ import type {
   ReportHistoryFilters,
   ReportSummary,
   ResolutionTrendPoint,
-  ReportResponseBackend,
 } from "./types";
 
 export const reportsApi = {
@@ -28,7 +27,7 @@ export const reportsApi = {
     apiClient.post<Envelope<ReportSummary>>("/reports", body).then((res) => res.data.data),
 
   reportHistory: (filters?: ReportHistoryFilters) =>
-    apiClient.get<ListEnvelope<ReportResponseBackend>>("/reports", { params: filters }).then((res) => res.data),
+    apiClient.get<ListEnvelope<ReportSummary>>("/reports", { params: filters }).then((res) => res.data),
 
   exportReport: (id: number | string) =>
     apiClient.get(`/reports/${id}/export`, { responseType: "blob" }).then((res) => res.data),

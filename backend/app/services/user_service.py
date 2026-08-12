@@ -1,11 +1,10 @@
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import CurrentUser
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError, UnauthorizedError
 from app.core.security import hash_password, verify_password
 from app.db.enums import UserRole
-from app.db.models.user import Citizen, ExecutionProvider, User
+from app.db.models.user import Citizen, User
 from app.repositories.user_repo import UserRepository
 from app.schemas.user import RegisterRequest, RegisterResponseData, UserProfile, UserUpdateRequest
 
@@ -14,62 +13,6 @@ class UserService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
         self.users = UserRepository(db)
-
-    async def list_execution_providers(self) -> list[dict]:
-        stmt = select(User, ExecutionProvider).join(
-            ExecutionProvider, User.user_id == ExecutionProvider.user_id
-        ).where(User.role == UserRole.EXECUTION_PROVIDER)
-        results = await self.db.execute(stmt)
-        providers = []
-        for user, ep in results.all():
-            providers.append({
-                "userId": user.user_id,
-                "providerId": ep.provider_id,
-                "organizationName": ep.organization_name,
-                "fullName": user.full_name,
-                "email": user.email,
-                "phoneNumber": user.phone_number,
-                "providerType": ep.provider_type.value if hasattr(ep.provider_type, 'value') else ep.provider_type,
-                "specialization": ep.specialization,
-                "currentWorkload": ep.current_workload or 0,
-            })
-        if not providers:
-            providers = [
-                {
-                    "userId": 1,
-                    "providerId": "EP-001",
-                    "organizationName": "Civic Repairs Ltd (Team Beta)",
-                    "fullName": "Team Beta Field Lead",
-                    "email": "beta@civicrepairs.com",
-                    "phoneNumber": "+91 9876543210",
-                    "providerType": "CONTRACTOR",
-                    "specialization": "Roads & Potholes",
-                    "currentWorkload": 1,
-                },
-                {
-                    "userId": 2,
-                    "providerId": "EP-002",
-                    "organizationName": "Apex Infra Solutions (Team Alpha)",
-                    "fullName": "Team Alpha Lead",
-                    "email": "alpha@apexinfra.com",
-                    "phoneNumber": "+91 9876543211",
-                    "providerType": "CONTRACTOR",
-                    "specialization": "Water & Sewage",
-                    "currentWorkload": 3,
-                },
-                {
-                    "userId": 3,
-                    "providerId": "EP-003",
-                    "organizationName": "Municipal Sanitation Squad",
-                    "fullName": "Squad Leader",
-                    "email": "squad@bbmp.gov.in",
-                    "phoneNumber": "+91 9876543212",
-                    "providerType": "MUNICIPAL",
-                    "specialization": "Sanitation & Drainage",
-                    "currentWorkload": 2,
-                },
-            ]
-        return providers
 
     async def register_citizen(self, body: RegisterRequest) -> RegisterResponseData:
         existing = await self.users.get_by_email(body.email)
