@@ -1,2 +1,20 @@
-# OUT-OF-CORE-FLOW — intentionally not implemented or mounted in app/main.py.
-# See misc/gaps/assumption_tobe_takecared.md.
+from fastapi import APIRouter, Depends, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.deps import CurrentUser, get_current_user, get_db
+from app.core.schemas import Envelope, ListEnvelope
+from app.services.tender_service import TenderService
+
+router = APIRouter(prefix="/tenders", tags=["tenders"])
+
+
+@router.get("", response_model=ListEnvelope[dict])
+async def list_tenders(current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    items = await TenderService(db).list_tenders(current_user)
+    return ListEnvelope(data=items)
+
+
+@router.get("/{tender_id}", response_model=Envelope[dict])
+async def get_tender(tender_id: int, current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    data = await TenderService(db).get_tender(tender_id, current_user)
+    return Envelope(data=data)

@@ -1,4 +1,12 @@
-import type { ProjectStatus } from "@/types/enums";
+
+export enum ProjectUiStatus {
+  NOT_STARTED = "NOT_STARTED",
+  IN_PROGRESS = "IN_PROGRESS",
+  COMPLETED   = "COMPLETED",
+  ON_HOLD     = "ON_HOLD",
+  CANCELLED   = "CANCELLED",
+  PLANNED     = "PLANNED",
+}
 
 /**
  * Representation of the `projects` table per authoritative ERD.
@@ -12,7 +20,7 @@ export interface Project {
   departmentId?: number | null;
   departmentName?: string;
   projectName: string;
-  status: ProjectStatus;
+  status: ProjectUiStatus;
   progressPercentage: number;
   startDate?: string;
   targetCompletionDate?: string;
@@ -29,7 +37,7 @@ export interface CreateProjectRequest {
 
 export interface ProjectFilterParams {
   search?: string;
-  status?: ProjectStatus;
+  status?: ProjectUiStatus;
   departmentId?: number;
   page?: number;
   pageSize?: number;

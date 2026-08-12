@@ -1,15 +1,15 @@
 import { colors } from "@/theme/colors";
-import { Priority } from "@/types/enums";
+import { PriorityLevel } from "@/types/enums";
 
-const LABELS: Record<Priority, string> = {
-  [Priority.LOW]:      "Low",
-  [Priority.MEDIUM]:   "Medium",
-  [Priority.HIGH]:     "High",
-  [Priority.CRITICAL]: "Critical",
+const LABELS: Record<PriorityLevel, string> = {
+  [PriorityLevel.LOW]:      "Low",
+  [PriorityLevel.MEDIUM]:   "Medium",
+  [PriorityLevel.HIGH]:     "High",
+  [PriorityLevel.CRITICAL]: "Critical",
 };
 
 /** Colored dot + label — used for complaint and work-order priority across all role dashboards. */
-export function PriorityIndicator({ priority }: { priority: Priority }) {
+export function PriorityIndicator({ priority }: { priority: PriorityLevel }) {
   const tone = colors.priority[priority];
   return (
     <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase" style={{ color: tone.text }}>

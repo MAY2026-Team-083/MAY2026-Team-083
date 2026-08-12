@@ -1,4 +1,12 @@
-import type { TenderStatus } from "@/types/enums";
+
+export enum TenderUiStatus {
+  DRAFT = "DRAFT",
+  PUBLISHED = "PUBLISHED",
+  CLOSED = "CLOSED",
+  AWARDED = "AWARDED",
+  CANCELLED = "CANCELLED",
+  EVALUATING = "EVALUATING",
+}
 
 /**
  * Representation of the `tenders` table per authoritative ERD.
@@ -8,7 +16,7 @@ export interface Tender {
   createdBy: number;
   createdByName?: string;
   title: string;
-  status: TenderStatus;
+  status: TenderUiStatus;
   publishDate?: string | null;
   closingDate?: string | null;
   budgetAmount?: number;
@@ -26,7 +34,7 @@ export interface CreateTenderRequest {
 
 export interface TenderFilterParams {
   search?: string;
-  status?: TenderStatus;
+  status?: TenderUiStatus;
   page?: number;
   pageSize?: number;
 }

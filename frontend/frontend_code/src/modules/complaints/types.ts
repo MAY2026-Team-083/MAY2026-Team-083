@@ -1,4 +1,4 @@
-import type { ComplaintStatus, Priority, EvidenceType, EvidenceRole } from "@/types/enums";
+import type { ComplaintStatus, PriorityLevel, EvidenceType, EvidenceRole } from "@/types/enums";
 export type { ComplaintStatus, EvidenceType, EvidenceRole };
 
 /** Row shape returned by GET /complaints — used by dashboard recent-complaint tables. */
@@ -9,7 +9,7 @@ export interface ComplaintListItem {
   location:     string;
   ward:         string;
   status:       ComplaintStatus;
-  priority:     Priority;
+  priority:     PriorityLevel;
   updatedAt:    string;
 }
 
@@ -97,6 +97,8 @@ export interface ComplaintLocation {
   ward?: string | null;
   /** Optional district name */
   district?: string | null;
+  /** GPS captured flag */
+  isGpsCaptured?: boolean;
 }
 
 /** Evidence attached to a complaint – mirrors `evidence` table.
@@ -124,7 +126,7 @@ export interface ComplaintEvidence {
 }
 
 export interface Complaint extends ComplaintDetail {
-  priority: Priority;
+  priority: PriorityLevel;
 
   category: string;
 
@@ -149,7 +151,7 @@ export interface ComplaintFilterParams {
 
   status?: ComplaintStatus;
 
-  priority?: Priority;
+  priority?: PriorityLevel;
 
   categoryId?: number;
 
@@ -173,7 +175,7 @@ export interface CreateComplaintRequest {
 
   address?: string;
 
-  priority?: Priority;
+  priority?: PriorityLevel;
 }
 
 export interface UpdateComplaintRequest {
@@ -185,7 +187,7 @@ export interface UpdateComplaintRequest {
 
   status?: ComplaintStatus;
 
-  priority?: Priority;
+  priority?: PriorityLevel;
 }
 
 /** Officer complaint list row — richer than ComplaintListItem, includes officer, GPS, overdue flag. */
@@ -195,7 +197,7 @@ export interface ComplaintRowItem {
   citizen: string;
   citizenPhone: string;
   category: string;
-  priority: Priority;
+  priority: PriorityLevel;
   department: string;
   ward: string;
   status: ComplaintStatus;

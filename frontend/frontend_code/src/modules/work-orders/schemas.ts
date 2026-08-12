@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { Priority } from "@/types/enums";
+import { PriorityLevel } from "@/types/enums";
 
 export const CreateWorkOrderSchema = z.object({
   complaintId: z.string().min(1, "Complaint is required"),
   departmentId: z.string().min(1, "Department is required"),
   executionProviderId: z.string().min(1, "Assigned worker is required"),
-  priority: z.nativeEnum(Priority, {
+  priority: z.nativeEnum(PriorityLevel, {
     errorMap: () => ({ message: "Priority is required" }),
   }),
   instructions: z.string().optional(),
@@ -24,7 +24,7 @@ export const CreateWorkOrderSchema = z.object({
   }
 );
 
-export type CreateWorkOrderPayload = z.infer<typeof CreateWorkOrderSchema>;
+export type CreateWorkOrderFormValues = z.infer<typeof CreateWorkOrderSchema>;
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png"];

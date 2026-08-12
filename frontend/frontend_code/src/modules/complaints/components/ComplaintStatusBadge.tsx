@@ -7,6 +7,7 @@ interface ComplaintStatusBadgeProps {
 const STATUS_PRESENTATION: Record<ComplaintStatus, { label: string; className: string }> = {
   [ComplaintStatus.SUBMITTED]: { label: "Submitted", className: "bg-slate-100 text-slate-700" },
   [ComplaintStatus.ACKNOWLEDGED]: { label: "Acknowledged", className: "bg-blue-100 text-blue-700" },
+  [ComplaintStatus.UNDER_REVIEW]: { label: "Under Review", className: "bg-blue-100 text-blue-700" },
   [ComplaintStatus.CONFIRMED]: { label: "Confirmed", className: "bg-indigo-100 text-indigo-700" },
   [ComplaintStatus.ASSIGNED]: { label: "Assigned", className: "bg-violet-100 text-violet-700" },
   [ComplaintStatus.IN_PROGRESS]: { label: "In Progress", className: "bg-amber-100 text-amber-800" },

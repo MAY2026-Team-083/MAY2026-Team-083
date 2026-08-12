@@ -1,10 +1,12 @@
 import { useState, type FormEvent, type ChangeEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ROUTES } from "@/config/routes";
 import { useCreateWorkOrder } from "../hooks/useCreateWorkOrder";
+import { workOrdersApi } from "../api";
+import { useComplaintDetail } from "@/modules/complaints/hooks/useComplaintDetail";
 import { Button } from "@/components/ui/Button";
-import { Priority } from "@/types/enums";
 
 /* ─────────────────────────────────────────────────────────────────────────────
  * Provider Rich Metadata
@@ -100,10 +102,41 @@ interface AttachedFile {
 
 export function CreateWorkOrderPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const state = location.state as { complaintId?: number; assignmentId?: number } | undefined;
+  const complaintId = state?.complaintId || 1;
+  const assignmentId = state?.assignmentId || 1;
+
+  const { complaint } = useComplaintDetail(complaintId);
+  const c = complaint.data as any;
+
   const createWorkOrderMutation = useCreateWorkOrder();
 
+  /* Fetch live execution providers */
+  const { data: liveProviders } = useQuery({
+    queryKey: ["execution-providers"],
+    queryFn: () => workOrdersApi.listExecutionProviders(),
+  });
+
+  /* Merge live providers with static fallback */
+  const providerOptions = (liveProviders && liveProviders.length > 0)
+    ? liveProviders.map((ep: any) => ({
+        id: String(ep.userId),
+        name: ep.organizationName || ep.fullName,
+        company: ep.organizationName || ep.fullName,
+        activeOrders: ep.currentWorkload ?? 0,
+        workloadPct: Math.min(ep.currentWorkload * 20, 100) ?? 0,
+        rating: 4.5,
+        successRate: 90,
+        avgDays: 2,
+        availability: (ep.currentWorkload ?? 0) < 3 ? "Available" : "Heavy Workload",
+        isRecommended: (ep.currentWorkload ?? 99) === 0,
+        avatarBg: "bg-blue-500/20 text-blue-400 border-blue-500/30",
+      }))
+    : PROVIDERS;
+
   /* Form State */
-  const [provider, setProvider] = useState("Team Beta (Civic Repairs Ltd)");
+  const [provider, setProvider] = useState(PROVIDERS[0].id);
   const [scheduledDate, setScheduledDate] = useState("2026-07-28T09:00");
   const [deadlineDate, setDeadlineDate] = useState("2026-07-30T18:00");
   const [instructions, setInstructions] = useState("");
@@ -128,7 +161,7 @@ export function CreateWorkOrderPage() {
     },
   ]);
 
-  const selectedProviderMeta = PROVIDERS.find((p) => p.id === provider) || PROVIDERS[0];
+  const selectedProviderMeta = providerOptions.find((p) => p.id === provider) || providerOptions[0];
 
   /* Calculate Duration & SLA */
   const start = new Date(scheduledDate).getTime();
@@ -164,15 +197,18 @@ export function CreateWorkOrderPage() {
     e.preventDefault();
     setIsSubmitting(true);
 
+    // Use the provider id directly (it's the userId from the live API, or mock id)
+    const executionProviderId = parseInt(provider, 10) || 1;
+
     createWorkOrderMutation.mutate(
       {
-        complaintId: "1",
-        departmentId: "1",
-        executionProviderId: "10",
-        priority: Priority.HIGH,
-        scheduledDate: new Date(scheduledDate).toISOString(),
-        deadline: new Date(deadlineDate).toISOString(),
-        instructions: instructions || "Repair pothole near Landmark Mall entrance.",
+        assignmentId,
+        payload: {
+          executionProviderId: executionProviderId,
+          scheduledDate: new Date(scheduledDate).toISOString().split("Z")[0],
+          completionDeadline: new Date(deadlineDate).toISOString().split("Z")[0],
+          instructions: instructions || "Repair pothole near Landmark Mall entrance.",
+        },
       },
       {
         onSuccess: () => {
@@ -207,10 +243,10 @@ export function CreateWorkOrderPage() {
             <span>&rsaquo;</span>
             <button
               type="button"
-              onClick={() => navigate("/complaints/1")}
+              onClick={() => navigate(`/complaints/${complaintId}`)}
               className="hover:text-primary transition-colors font-mono font-bold text-blue-600 dark:text-blue-400"
             >
-              #CS-2026-000501
+              #{c?.docketNumber || "CS-2026-000501"}
             </button>
             <span>&rsaquo;</span>
             <span className="text-on-surface font-bold">New Work Order</span>
@@ -246,21 +282,21 @@ export function CreateWorkOrderPage() {
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 font-mono font-bold text-xs border border-blue-400/30">
-                CS-2026-000501
+                {c?.docketNumber || "CS-2026-000501"}
               </span>
               <span className="px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-300 font-black text-[10px] uppercase tracking-wider border border-red-500/30 flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-ping" />
                 HIGH PRIORITY
               </span>
               <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-extrabold text-[10px] uppercase border border-amber-500/30">
-                IN PROGRESS
+                {c?.status || "IN PROGRESS"}
               </span>
             </div>
             <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">
-              Deep Asphalt Cave-in &amp; Hazardous Pothole
+              {c?.title || "Deep Asphalt Cave-in & Hazardous Pothole"}
             </h2>
             <p className="text-xs sm:text-body-sm text-blue-200/90 max-w-3xl">
-              27th Main Rd, HSR Layout Sector 1, Bengaluru &bull; Ward 174 (HSR Layout) &bull; BBMP Roads Division
+              {c?.location?.address || "27th Main Rd, HSR Layout Sector 1, Bengaluru"} &bull; Ward {c?.location?.ward || "174 (HSR Layout)"}
             </p>
           </div>
 
@@ -277,19 +313,19 @@ export function CreateWorkOrderPage() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-white/10 relative z-10 text-xs font-semibold">
           <div className="flex items-center gap-2 text-blue-100">
             <span className="material-symbols-outlined text-[16px] text-blue-300">person</span>
-            <span>Citizen: <strong className="text-white">Rahul Singh</strong></span>
+            <span>Citizen ID: <strong className="text-white">{c?.citizenId || "Rahul Singh"}</strong></span>
           </div>
           <div className="flex items-center gap-2 text-blue-100">
             <span className="material-symbols-outlined text-[16px] text-blue-300">schedule</span>
-            <span>Reported: <strong className="text-white">Jul 28, 09:30 AM</strong></span>
+            <span>Reported: <strong className="text-white">{c?.submissionDate ? new Date(c.submissionDate).toLocaleString("en-IN", { dateStyle: "medium" }) : "Jul 28, 09:30 AM"}</strong></span>
           </div>
           <div className="flex items-center gap-2 text-blue-100">
             <span className="material-symbols-outlined text-[16px] text-blue-300">my_location</span>
-            <span>GPS: <strong className="text-white font-mono">12.9172° N, 77.6228° E</strong></span>
+            <span>GPS: <strong className="text-white font-mono">{c?.location?.latitude?.toString() || "12.9172"}° N, {c?.location?.longitude?.toString() || "77.6228"}° E</strong></span>
           </div>
           <div className="flex items-center gap-2 text-blue-100">
             <span className="material-symbols-outlined text-[16px] text-blue-300">corporate_fare</span>
-            <span>Dept: <strong className="text-white">BBMP Public Works</strong></span>
+            <span>Dept ID: <strong className="text-white">{c?.categoryId || "BBMP Public Works"}</strong></span>
           </div>
         </div>
       </div>
@@ -357,12 +393,12 @@ export function CreateWorkOrderPage() {
                 <p className="text-xs text-on-surface-variant">Choose a contractor or municipal field unit for dispatch</p>
               </div>
               <span className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider">
-                {PROVIDERS.length} CONTRACTORS ACTIVE
+                {providerOptions.length} CONTRACTORS ACTIVE
               </span>
             </div>
 
             <div className="space-y-3">
-              {PROVIDERS.map((p) => {
+              {providerOptions.map((p) => {
                 const isSelected = provider === p.id;
                 return (
                   <div

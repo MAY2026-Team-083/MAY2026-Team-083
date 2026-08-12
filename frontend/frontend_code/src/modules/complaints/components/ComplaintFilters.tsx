@@ -12,14 +12,10 @@ export interface ComplaintFiltersProps {
   onReset?: () => void;
 }
 
-const CATEGORY_OPTIONS = [
-  { id: 1, label: "Roads & Footpaths" },
-  { id: 2, label: "Waste Management" },
-  { id: 3, label: "Water & Sewerage" },
-  { id: 4, label: "Electricity & Lights" },
-];
+import { useCategories } from "../hooks/useComplaints";
 
 export function ComplaintFilters({ value, onChange, onReset }: ComplaintFiltersProps) {
+  const { data: dbCategories = [] } = useCategories();
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value: rawValue, type } = e.target;
     
@@ -123,9 +119,9 @@ export function ComplaintFilters({ value, onChange, onReset }: ComplaintFiltersP
             className="w-full px-3 py-2 text-body-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="">All Categories</option>
-            {CATEGORY_OPTIONS.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.label}
+            {dbCategories.map((cat) => (
+              <option key={cat.categoryId} value={cat.categoryId}>
+                {cat.categoryName}
               </option>
             ))}
           </select>

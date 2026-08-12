@@ -48,23 +48,31 @@ export const workOrdersApi = {
       .then((res) => res.data),
 
   dashboardSummary: () =>
-    Promise.resolve({
-      assigned: 0,
-      dueToday: 0,
-      overdue: 0,
-      efficiencyPct: 100,
-      completedThisWeek: 0,
-    }),
+    apiClient
+      .get<Envelope<any>>("/work-orders/dashboard-summary")
+      .then((res) => res.data.data),
+
+  listExecutionProviders: () =>
+    apiClient
+      .get<Envelope<any[]>>("/users/execution-providers")
+      .then((res) => res.data.data),
 
   getById: (id: number | string) =>
     apiClient
       .get<Envelope<WorkOrder>>(`/work-orders/${id}`)
       .then((res) => res.data.data),
 
-  create: (assignmentId: number | string, payload: CreateWorkOrderPayload) =>
-    apiClient
-      .post<Envelope<WorkOrder>>(`/assignments/${assignmentId}/work-orders`, payload)
-      .then((res) => res.data.data),
+  create: (assignmentId: number | string, payload: CreateWorkOrderPayload) => {
+    const body = {
+      executionProviderId: Number(payload.executionProviderId),
+      scheduledDate: payload.scheduledDate,
+      completionDeadline: payload.completionDeadline,
+      instructions: payload.instructions,
+    };
+    return apiClient
+      .post<Envelope<WorkOrder>>(`/assignments/${assignmentId}/work-orders`, body)
+      .then((res) => res.data.data);
+  },
 
   update: (id: number | string, payload: UpdateWorkOrderPayload) =>
     apiClient

@@ -2,7 +2,8 @@ import React, { useState, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useProjects, useCreateProject } from "../hooks/useProjects";
-import { ProjectStatus, Priority, UserRole } from "@/types/enums";
+import { PriorityLevel, UserRole } from "@/types/enums";
+import { ProjectUiStatus } from "../types";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/context/AuthContext";
 
@@ -22,8 +23,8 @@ interface RichProject {
   progressPercentage: number;
   completedMilestones: number;
   totalMilestones: number;
-  status: ProjectStatus | "DELAYED";
-  priority: Priority;
+  status: ProjectUiStatus | "DELAYED";
+  priority: PriorityLevel;
   currentPhase: string;
   startDate: string;
   targetCompletion: string;
@@ -48,8 +49,8 @@ const RICH_MOCK_PROJECTS: RichProject[] = [
     progressPercentage: 68,
     completedMilestones: 6,
     totalMilestones: 8,
-    status: ProjectStatus.IN_PROGRESS,
-    priority: Priority.HIGH,
+    status: ProjectUiStatus.IN_PROGRESS,
+    priority: PriorityLevel.HIGH,
     currentPhase: "Execution & SCADA Integration",
     startDate: "2026-05-10",
     targetCompletion: "2026-09-30",
@@ -72,8 +73,8 @@ const RICH_MOCK_PROJECTS: RichProject[] = [
     progressPercentage: 15,
     completedMilestones: 1,
     totalMilestones: 6,
-    status: ProjectStatus.PLANNED,
-    priority: Priority.MEDIUM,
+    status: ProjectUiStatus.PLANNED,
+    priority: PriorityLevel.MEDIUM,
     currentPhase: "Fleet Onboarding & Vendor Procurement",
     startDate: "2026-07-01",
     targetCompletion: "2026-11-15",
@@ -96,8 +97,8 @@ const RICH_MOCK_PROJECTS: RichProject[] = [
     progressPercentage: 96,
     completedMilestones: 9,
     totalMilestones: 9,
-    status: ProjectStatus.COMPLETED,
-    priority: Priority.CRITICAL,
+    status: ProjectUiStatus.COMPLETED,
+    priority: PriorityLevel.CRITICAL,
     startDate: "2026-02-15",
     targetCompletion: "2026-07-20",
     daysRemaining: 0,
@@ -121,7 +122,7 @@ const RICH_MOCK_PROJECTS: RichProject[] = [
     completedMilestones: 4,
     totalMilestones: 8,
     status: "DELAYED",
-    priority: Priority.HIGH,
+    priority: PriorityLevel.HIGH,
     currentPhase: "Excavation & Box Culvert Casting",
     startDate: "2026-04-01",
     targetCompletion: "2026-08-15",
@@ -144,8 +145,8 @@ const RICH_MOCK_PROJECTS: RichProject[] = [
     progressPercentage: 5,
     completedMilestones: 0,
     totalMilestones: 5,
-    status: ProjectStatus.PLANNED,
-    priority: Priority.LOW,
+    status: ProjectUiStatus.PLANNED,
+    priority: PriorityLevel.LOW,
     startDate: "2026-08-01",
     targetCompletion: "2026-12-30",
     daysRemaining: 153,
@@ -168,8 +169,8 @@ const RICH_MOCK_PROJECTS: RichProject[] = [
     progressPercentage: 70,
     completedMilestones: 7,
     totalMilestones: 10,
-    status: ProjectStatus.IN_PROGRESS,
-    priority: Priority.CRITICAL,
+    status: ProjectUiStatus.IN_PROGRESS,
+    priority: PriorityLevel.CRITICAL,
     startDate: "2026-03-20",
     targetCompletion: "2026-09-15",
     daysRemaining: 47,
@@ -235,7 +236,7 @@ export function ProjectListPage() {
   const [projectManager, setProjectManager]   = useState("Er. Priya Menon");
   const [supervisingEng, setSupervisingEng]   = useState("Eng. Rajesh Sharma");
   const [fieldInspector, setFieldInspector]   = useState("Er. Amit Patil");
-  const [priority, setPriority]               = useState<Priority>(Priority.HIGH);
+  const [priority, setPriorityLevel]               = useState<PriorityLevel>(PriorityLevel.HIGH);
   const [trafficDiversion, setTrafficDiversion] = useState(true);
   const [nightWorkPermitted, setNightWorkPermitted] = useState(true);
   const [envClearance, setEnvClearance]       = useState(true);
@@ -285,7 +286,7 @@ export function ProjectListPage() {
         projectId: p.projectId,
         projectName: p.projectName || fallback.projectName,
         progressPercentage: p.progressPercentage || fallback.progressPercentage,
-        status: (p.status as ProjectStatus) || fallback.status,
+        status: (p.status as ProjectUiStatus) || fallback.status,
         departmentName: p.departmentName || fallback.departmentName,
         teamName: p.teamName || fallback.teamName,
       };
@@ -298,11 +299,11 @@ export function ProjectListPage() {
     if (chipKey === "ALL") {
       setStatusFilter("ALL");
     } else if (chipKey === "IN_PROGRESS") {
-      setStatusFilter(ProjectStatus.IN_PROGRESS);
+      setStatusFilter(ProjectUiStatus.IN_PROGRESS);
     } else if (chipKey === "PLANNED") {
-      setStatusFilter(ProjectStatus.PLANNED);
+      setStatusFilter(ProjectUiStatus.PLANNED);
     } else if (chipKey === "COMPLETED") {
-      setStatusFilter(ProjectStatus.COMPLETED);
+      setStatusFilter(ProjectUiStatus.COMPLETED);
     } else if (chipKey === "DELAYED") {
       setStatusFilter("DELAYED");
     } else if (chipKey === "HIGH_BUDGET") {
@@ -380,9 +381,9 @@ export function ProjectListPage() {
 
   /* Executive Metrics */
   const totalBudget = allProjects.reduce((sum, p) => sum + (p.budgetAmount || 0), 0);
-  const activeCount = allProjects.filter((p) => p.status === ProjectStatus.IN_PROGRESS).length;
-  const plannedCount = allProjects.filter((p) => p.status === ProjectStatus.PLANNED).length;
-  const completedCount = allProjects.filter((p) => p.status === ProjectStatus.COMPLETED).length;
+  const activeCount = allProjects.filter((p) => p.status === ProjectUiStatus.IN_PROGRESS).length;
+  const plannedCount = allProjects.filter((p) => p.status === ProjectUiStatus.PLANNED).length;
+  const completedCount = allProjects.filter((p) => p.status === ProjectUiStatus.COMPLETED).length;
   const delayedCount = allProjects.filter((p) => p.status === "DELAYED").length;
 
   return (
@@ -676,9 +677,9 @@ export function ProjectListPage() {
             className="px-3 py-2 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="ALL">All Statuses</option>
-            <option value={ProjectStatus.IN_PROGRESS}>In Progress</option>
-            <option value={ProjectStatus.PLANNED}>Planned</option>
-            <option value={ProjectStatus.COMPLETED}>Completed</option>
+            <option value={ProjectUiStatus.IN_PROGRESS}>In Progress</option>
+            <option value={ProjectUiStatus.PLANNED}>Planned</option>
+            <option value={ProjectUiStatus.COMPLETED}>Completed</option>
             <option value="DELAYED">Delayed</option>
           </select>
 
@@ -1062,17 +1063,17 @@ export function ProjectListPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                       <label className="text-xs font-extrabold text-on-surface-variant uppercase tracking-wider block mb-1">
-                        Execution Priority
+                        Execution PriorityLevel
                       </label>
                       <select
                         value={priority}
-                        onChange={(e) => setPriority(e.target.value as Priority)}
+                        onChange={(e) => setPriorityLevel(e.target.value as PriorityLevel)}
                         className="w-full px-3.5 h-11 rounded-2xl bg-surface-container-low border border-outline-variant/60 text-xs font-bold text-on-surface"
                       >
-                        <option value={Priority.CRITICAL}>CRITICAL Priority</option>
-                        <option value={Priority.HIGH}>HIGH Priority</option>
-                        <option value={Priority.MEDIUM}>MEDIUM Priority</option>
-                        <option value={Priority.LOW}>LOW Priority</option>
+                        <option value={PriorityLevel.CRITICAL}>CRITICAL PriorityLevel</option>
+                        <option value={PriorityLevel.HIGH}>HIGH PriorityLevel</option>
+                        <option value={PriorityLevel.MEDIUM}>MEDIUM PriorityLevel</option>
+                        <option value={PriorityLevel.LOW}>LOW PriorityLevel</option>
                       </select>
                     </div>
 
@@ -1365,7 +1366,7 @@ export function ProjectListPage() {
                             <div className="w-full h-1.5 rounded-full bg-outline-variant/40 overflow-hidden">
                               <div
                                 className={`h-full rounded-full ${
-                                  p.status === ProjectStatus.COMPLETED ? "bg-emerald-500" :
+                                  p.status === ProjectUiStatus.COMPLETED ? "bg-emerald-500" :
                                   isDelayed ? "bg-red-500" : "bg-blue-600"
                                 }`}
                                 style={{ width: `${p.progressPercentage}%` }}
@@ -1390,8 +1391,8 @@ export function ProjectListPage() {
                         <td className="py-4 px-4">
                           <div className="space-y-0.5">
                             <span className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wide ${
-                              p.status === ProjectStatus.IN_PROGRESS ? "bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300" :
-                              p.status === ProjectStatus.COMPLETED   ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300" :
+                              p.status === ProjectUiStatus.IN_PROGRESS ? "bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300" :
+                              p.status === ProjectUiStatus.COMPLETED   ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300" :
                               isDelayed                              ? "bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300" :
                               "bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300"
                             }`}>
@@ -1410,9 +1411,9 @@ export function ProjectListPage() {
                             className="inline-flex items-center gap-1 px-3 py-1 rounded-xl border border-outline-variant/60 text-primary font-bold text-xs hover:bg-surface-container transition-colors"
                           >
                             {user?.role === UserRole.EXECUTION_PROVIDER ? (
-                              p.status === ProjectStatus.COMPLETED ? "View Project" : "Update Execution"
+                              p.status === ProjectUiStatus.COMPLETED ? "View Project" : "Update Execution"
                             ) : (
-                              p.status === ProjectStatus.COMPLETED ? "Inspect" : isDelayed ? "Escalate" : "Monitor"
+                              p.status === ProjectUiStatus.COMPLETED ? "Inspect" : isDelayed ? "Escalate" : "Monitor"
                             )}
                             &rarr;
                           </Link>
@@ -1479,8 +1480,8 @@ export function ProjectListPage() {
                   #PRJ-{p.projectId}
                 </span>
                 <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
-                  p.status === ProjectStatus.IN_PROGRESS ? "bg-blue-100 text-blue-800" :
-                  p.status === ProjectStatus.COMPLETED ? "bg-emerald-100 text-emerald-800" :
+                  p.status === ProjectUiStatus.IN_PROGRESS ? "bg-blue-100 text-blue-800" :
+                  p.status === ProjectUiStatus.COMPLETED ? "bg-emerald-100 text-emerald-800" :
                   "bg-amber-100 text-amber-900"
                 }`}>
                   {p.status}

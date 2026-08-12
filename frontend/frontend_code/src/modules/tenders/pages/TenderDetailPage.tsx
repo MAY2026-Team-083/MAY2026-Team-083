@@ -2,7 +2,8 @@ import { useState, useMemo } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useTenderDetail } from "../hooks/useTenders";
-import { TenderStatus, UserRole } from "@/types/enums";
+import { UserRole } from "@/types/enums";
+import { TenderUiStatus } from "../types";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/context/AuthContext";
 import { SubmitBidModal } from "../components/SubmitBidModal";
@@ -19,7 +20,7 @@ const DETAILED_MOCK_TENDERS: Record<number, any> = {
     budgetAmount: 4500000,
     emdAmount: 90000,
     tenderFee: 5000,
-    status: TenderStatus.PUBLISHED,
+    status: TenderUiStatus.PUBLISHED,
     publishDate: "2026-07-01",
     closingDate: "2026-08-15",
     daysRemaining: 16,
@@ -48,7 +49,7 @@ const DETAILED_MOCK_TENDERS: Record<number, any> = {
     budgetAmount: 7200000,
     emdAmount: 144000,
     tenderFee: 10000,
-    status: TenderStatus.EVALUATING,
+    status: TenderUiStatus.EVALUATING,
     publishDate: "2026-06-15",
     closingDate: "2026-07-25",
     daysRemaining: 0,
@@ -91,7 +92,7 @@ export function TenderDetailPage() {
       tenderId: apiTender.tenderId || numericId,
       title: apiTender.title || fallback.title,
       budgetAmount: apiTender.budgetAmount || fallback.budgetAmount,
-      status: (apiTender.status as TenderStatus) || fallback.status,
+      status: (apiTender.status as TenderUiStatus) || fallback.status,
       departmentName: apiTender.departmentName || fallback.departmentName,
       publishDate: apiTender.publishDate || fallback.publishDate,
       closingDate: apiTender.closingDate || fallback.closingDate,
@@ -130,7 +131,7 @@ export function TenderDetailPage() {
     );
   }
 
-  const isClosed = tender.status === TenderStatus.CLOSED || tender.status === TenderStatus.AWARDED;
+  const isClosed = tender.status === TenderUiStatus.CLOSED || tender.status === TenderUiStatus.AWARDED;
 
   return (
     <div className="space-y-6 pb-20 font-sans text-on-surface max-w-7xl mx-auto w-full">
@@ -153,9 +154,9 @@ export function TenderDetailPage() {
                 #TND-{tender.tenderId}
               </span>
               <span className={`px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider ${
-                tender.status === TenderStatus.PUBLISHED  ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300" :
-                tender.status === TenderStatus.EVALUATING ? "bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300" :
-                tender.status === TenderStatus.AWARDED    ? "bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300" :
+                tender.status === TenderUiStatus.PUBLISHED  ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300" :
+                tender.status === TenderUiStatus.EVALUATING ? "bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300" :
+                tender.status === TenderUiStatus.AWARDED    ? "bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300" :
                 "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
               }`}>
                 {tender.status}
@@ -205,13 +206,13 @@ export function TenderDetailPage() {
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-1.5 text-xs font-extrabold">
             {[
               { stage: "Draft", active: false, done: true },
-              { stage: "Published", active: tender.status === TenderStatus.PUBLISHED, done: true },
+              { stage: "Published", active: tender.status === TenderUiStatus.PUBLISHED, done: true },
               { stage: "Clarification", active: false, done: true },
-              { stage: "Bid Submission", active: tender.status === TenderStatus.PUBLISHED, done: true },
-              { stage: "Evaluation", active: tender.status === TenderStatus.EVALUATING, done: tender.status === TenderStatus.AWARDED },
-              { stage: "Awarded", active: tender.status === TenderStatus.AWARDED, done: tender.status === TenderStatus.AWARDED },
+              { stage: "Bid Submission", active: tender.status === TenderUiStatus.PUBLISHED, done: true },
+              { stage: "Evaluation", active: tender.status === TenderUiStatus.EVALUATING, done: tender.status === TenderUiStatus.AWARDED },
+              { stage: "Awarded", active: tender.status === TenderUiStatus.AWARDED, done: tender.status === TenderUiStatus.AWARDED },
               { stage: "Contract Signed", active: false, done: false },
-              { stage: "Closed", active: tender.status === TenderStatus.CLOSED, done: false },
+              { stage: "Closed", active: tender.status === TenderUiStatus.CLOSED, done: false },
             ].map((step, idx) => (
               <div
                 key={step.stage}
@@ -515,7 +516,7 @@ export function TenderDetailPage() {
             </h3>
             <div className="space-y-2">
               {user?.role === UserRole.EXECUTION_PROVIDER ? (
-                hasSubmittedBid || tender.status === TenderStatus.EVALUATING ? (
+                hasSubmittedBid || tender.status === TenderUiStatus.EVALUATING ? (
                   <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 text-center space-y-1">
                     <span className="text-[10px] font-black uppercase text-amber-800 dark:text-amber-300 tracking-wider flex items-center justify-center gap-1">
                       <span className="material-symbols-outlined text-[14px]">task_alt</span>
@@ -523,7 +524,7 @@ export function TenderDetailPage() {
                     </span>
                     <p className="text-xs font-bold text-on-surface">Under Evaluation Committee Audit</p>
                   </div>
-                ) : tender.status === TenderStatus.PUBLISHED ? (
+                ) : tender.status === TenderUiStatus.PUBLISHED ? (
                   <Button
                     type="button"
                     variant="primary"

@@ -2,7 +2,8 @@ import { useState, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
 import { toast } from "sonner";
 import { useProjectDetail } from "../hooks/useProjects";
-import { ProjectStatus, UserRole } from "@/types/enums";
+import { UserRole } from "@/types/enums";
+import { ProjectUiStatus } from "../types";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/context/AuthContext";
 
@@ -22,7 +23,7 @@ const DETAILED_MOCK_PROJECTS: Record<number, any> = {
     progressPercentage: 68,
     completedMilestones: 6,
     totalMilestones: 8,
-    status: ProjectStatus.IN_PROGRESS,
+    status: ProjectUiStatus.IN_PROGRESS,
     priority: "HIGH",
     currentPhase: "Execution & SCADA Integration",
     startDate: "2026-05-10",
@@ -52,7 +53,7 @@ const DETAILED_MOCK_PROJECTS: Record<number, any> = {
     progressPercentage: 15,
     completedMilestones: 1,
     totalMilestones: 6,
-    status: ProjectStatus.PLANNED,
+    status: ProjectUiStatus.PLANNED,
     priority: "MEDIUM",
     currentPhase: "Fleet Onboarding & Vendor Procurement",
     startDate: "2026-07-01",
@@ -99,7 +100,7 @@ export function ProjectDetailPage() {
       projectId: apiProject.projectId || numericId,
       projectName: apiProject.projectName || fallback.projectName,
       progressPercentage: apiProject.progressPercentage || fallback.progressPercentage,
-      status: (apiProject.status as ProjectStatus) || fallback.status,
+      status: (apiProject.status as ProjectUiStatus) || fallback.status,
       departmentName: apiProject.departmentName || fallback.departmentName,
       teamName: apiProject.teamName || fallback.teamName,
       targetCompletionDate: apiProject.targetCompletionDate || fallback.targetCompletionDate,
@@ -165,8 +166,8 @@ export function ProjectDetailPage() {
                 #PRJ-{project.projectId}
               </span>
               <span className={`px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider ${
-                project.status === ProjectStatus.IN_PROGRESS ? "bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300" :
-                project.status === ProjectStatus.COMPLETED   ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300" :
+                project.status === ProjectUiStatus.IN_PROGRESS ? "bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300" :
+                project.status === ProjectUiStatus.COMPLETED   ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300" :
                 "bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300"
               }`}>
                 {project.status}
@@ -220,10 +221,10 @@ export function ProjectDetailPage() {
             {[
               { stage: "Tender Awarded", active: false, done: true },
               { stage: "Site Preparation", active: false, done: true },
-              { stage: "Execution", active: project.status === ProjectStatus.IN_PROGRESS, done: true },
+              { stage: "Execution", active: project.status === ProjectUiStatus.IN_PROGRESS, done: true },
               { stage: "Field Inspection", active: false, done: false },
               { stage: "Testing & QA", active: false, done: false },
-              { stage: "Final Handover", active: project.status === ProjectStatus.COMPLETED, done: false },
+              { stage: "Final Handover", active: project.status === ProjectUiStatus.COMPLETED, done: false },
             ].map((step, idx) => (
               <div
                 key={step.stage}

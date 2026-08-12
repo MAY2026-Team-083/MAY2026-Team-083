@@ -45,7 +45,7 @@ export function useUpdateProfile() {
           fullName: context.previousProfileResponse.fullName ?? undefined,
           address: context.previousProfileResponse.address ?? undefined,
           ward: context.previousProfileResponse.ward ?? undefined,
-          phone: context.previousProfileResponse.phoneNumber ?? undefined,
+          phoneNumber: context.previousProfileResponse.phoneNumber ?? undefined,
         });
       }
     },

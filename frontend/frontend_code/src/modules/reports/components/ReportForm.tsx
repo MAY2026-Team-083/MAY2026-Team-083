@@ -8,14 +8,14 @@ import { ExportFormat, ReportType } from "@/types/enums";
 import type { DepartmentOption, GenerateReportRequest } from "../types";
 
 export const REPORT_TYPE_LABELS: Record<ReportType, string> = {
+  [ReportType.KPI_DASHBOARD]:          "KPI Dashboard",
+  [ReportType.COMPLAINT_SUMMARY]:      "Complaint Summary",
   [ReportType.DEPARTMENT_PERFORMANCE]: "Department Performance",
-  [ReportType.COMPLAINT_VOLUME]:       "Complaint Volume",
-  [ReportType.SLA_COMPLIANCE]:         "SLA Compliance",
-  [ReportType.CATEGORY_BREAKDOWN]:     "Category Breakdown",
   [ReportType.WARD_ANALYSIS]:          "Ward Analysis",
-  [ReportType.OFFICER_WORKLOAD]:       "Officer Workload",
-  [ReportType.RESOLUTION_TIME_TRENDS]: "Resolution Time Trends",
-  [ReportType.OVERDUE_SUMMARY]:        "Overdue Summary",
+  [ReportType.TREND_REPORT]:           "Trend Report",
+  [ReportType.SLA_COMPLIANCE]:         "SLA Compliance",
+  [ReportType.ACCOUNTABILITY_REPORT]:  "Accountability Report",
+  [ReportType.CHRONIC_ISSUE_REPORT]:   "Chronic Issue Report",
 };
 
 interface ReportFormProps {

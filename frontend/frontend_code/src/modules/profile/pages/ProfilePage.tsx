@@ -66,6 +66,7 @@ function getRoleBadgeTone(role: UserRole): "blue" | "green" | "orange" | "purple
     case UserRole.DEPARTMENT_OFFICER: return "green";
     case UserRole.EXECUTION_PROVIDER: return "orange";
     case UserRole.GOVERNMENT_ANALYST: return "purple";
+    case UserRole.ADMIN:              return "blue";
   }
 }
 
@@ -75,6 +76,7 @@ function getRoleLabel(role: UserRole): string {
     case UserRole.DEPARTMENT_OFFICER: return "Department Officer";
     case UserRole.EXECUTION_PROVIDER: return "Execution Provider";
     case UserRole.GOVERNMENT_ANALYST: return "Government Analyst";
+    case UserRole.ADMIN:              return "System Administrator";
   }
 }
 
@@ -258,9 +260,10 @@ interface PersonalInfoCardProps {
   role: UserRole;
   defaultValues: {
     fullName: string;
-    phone:    string;
+    phoneNumber: string;
     address?: string;
     ward?:    string;
+    designation?: string;
   };
   isPending: boolean;
   onSubmit: (values: UpdateProfileFormValues) => void;
@@ -283,10 +286,7 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
   }, [defaultValues, reset]);
 
   // Role-aware extra local fields
-  const [address,          setAddress]          = useState(defaultValues.address ?? "123, 4th Cross, Koramangala, Bengaluru");
-  const [ward,             setWard]             = useState(defaultValues.ward ?? MUNICIPAL_WARDS[0]);
   const [department,       setDepartment]       = useState("Public Works Department");
-  const [designation,      setDesignation]      = useState("Field Officer");
   const [officePhone,      setOfficePhone]      = useState("+91 80 2356 7890");
   const [companyName,      setCompanyName]      = useState("Apex Infra Pvt Ltd");
   const [licenseNo,        setLicenseNo]        = useState("MUNI-LIC-2026-889");
@@ -324,12 +324,12 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
             <Input
               id="profile-phone"
               type="tel"
-              {...register("phone")}
+              {...register("phoneNumber")}
               placeholder="+91 98765 43210"
               className="h-11 text-body-md rounded-xl"
             />
-            {errors.phone && (
-              <p className="text-caption text-error mt-1">{errors.phone.message}</p>
+            {errors.phoneNumber && (
+              <p className="text-caption text-error mt-1">{errors.phoneNumber.message}</p>
             )}
           </div>
         </div>
@@ -344,8 +344,7 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
               <Input
                 id="profile-address"
                 type="text"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
+                {...register("address")}
                 placeholder="123, 4th Cross, Koramangala, Bengaluru"
                 className="h-11 text-body-md rounded-xl"
               />
@@ -357,8 +356,7 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
               </label>
               <Select
                 id="profile-ward"
-                value={ward}
-                onChange={(e) => setWard(e.target.value)}
+                {...register("ward")}
                 className="h-11 text-body-md rounded-xl"
               >
                 {MUNICIPAL_WARDS.map((w) => (
@@ -396,8 +394,7 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
                 <Input
                   id="profile-desig"
                   type="text"
-                  value={designation}
-                  onChange={(e) => setDesignation(e.target.value)}
+                  {...register("designation")}
                   placeholder="Senior Field Officer"
                   className="h-11 text-body-md rounded-xl"
                 />
@@ -498,8 +495,7 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
                 <Input
                   id="profile-analyst-desig"
                   type="text"
-                  value={designation}
-                  onChange={(e) => setDesignation(e.target.value)}
+                  {...register("designation")}
                   placeholder="Senior Data Analyst"
                   className="h-11 text-body-md rounded-xl"
                 />
@@ -879,7 +875,7 @@ export function ProfilePage() {
           <ProfileSideCard
             fullName={profile.fullName || ""}
             email={profile.email}
-            phone={(profile as any).phone}
+            phone={profile.phoneNumber ?? undefined}
             role={profile.role}
             status={profile.status}
             userId={profile.userId}
@@ -897,7 +893,10 @@ export function ProfilePage() {
             role={profile.role}
             defaultValues={{
               fullName: profile.fullName ?? "",
-              phone:    formatPhoneNumber((profile as any).phone ?? "+91 98765 43210"),
+              phoneNumber: formatPhoneNumber(profile.phoneNumber ?? "+91 98765 43210"),
+              address: profile.address ?? "",
+              ward: profile.ward ?? "",
+              designation: profile.designation ?? "",
             }}
             isPending={updateProfileMutation.isPending}
             onSubmit={onProfileUpdate}

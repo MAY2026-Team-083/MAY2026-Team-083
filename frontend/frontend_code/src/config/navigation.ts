@@ -51,4 +51,10 @@ export const NAV_CONFIG: Record<UserRole, NavItem[]> = {
     { label: "Notifications",icon: "notifications",  to: ROUTES.NOTIFICATIONS, badge: "notifications" },
     { label: "Profile",      icon: "person",         to: ROUTES.PROFILE },
   ],
+
+  [UserRole.ADMIN]: [
+    { label: "Dashboard",    icon: "dashboard",     to: ROUTES.CITIZEN_DASHBOARD },
+    { label: "Notifications",icon: "notifications", to: ROUTES.NOTIFICATIONS, badge: "notifications" },
+    { label: "Profile",      icon: "person",        to: ROUTES.PROFILE },
+  ],
 };

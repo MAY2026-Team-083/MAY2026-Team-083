@@ -1,6 +1,6 @@
 import { apiClient } from "@/lib/api-client";
 import type { PaginatedResponse, Envelope } from "@/types/api";
-import type { ComplaintStatus, Priority } from "@/types/enums";
+import type { ComplaintStatus, PriorityLevel } from "@/types/enums";
 import type {
   ComplaintDashboardSummary,
   ComplaintListItem,
@@ -16,7 +16,7 @@ export interface ListComplaintsParams {
   pageSize?:   number;
   search?:     string;
   status?:     ComplaintStatus;
-  priority?:   Priority | Priority[];
+  priority?:   PriorityLevel | PriorityLevel[];
   categoryId?: number;
   ward?:       string;
   citizenId?:  number;
@@ -57,7 +57,16 @@ export const confirmComplaint = (complaintId: number, remarks?: string) =>
 export const closeComplaint = (complaintId: number) =>
   apiClient.post<Envelope<{ complaintId: number; status: string }>>(`/complaints/${complaintId}/close`).then((res) => res.data.data);
 
+export interface CategoryResponse {
+  categoryId: number;
+  categoryName: string;
+}
+
+export const getCategories = () =>
+  apiClient.get<Envelope<CategoryResponse[]>>("/categories").then((res) => res.data.data);
+
 export const complaintsApi = {
+  getCategories,
   list: (params: ListComplaintsParams = {}) => {
     const { priority, ...rest } = params;
     const priorityParam = Array.isArray(priority) ? priority.join(",") : priority;

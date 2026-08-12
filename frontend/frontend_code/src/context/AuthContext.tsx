@@ -8,9 +8,10 @@ export interface AuthUser {
   email:    string;
   role:     UserRole;
   status:   string;
-  phone?:   string;
-  address?: string;
-  ward?:    string;
+  phoneNumber?: string;
+  address?: string | null;
+  ward?:    string | null;
+  designation?: string | null;
   avatarUrl?: string;
 }
 

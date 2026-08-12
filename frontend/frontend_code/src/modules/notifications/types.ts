@@ -9,10 +9,8 @@
    • Imports the shared pagination type from `@/types/api`.
    ──────────────────────────────────────────────────────────────────────── */
 
-import type { NotificationType } from "@/types/enums";
+import type { NotificationEvent, NotificationChannel } from "@/types/enums";
 import type { PaginationParams } from "@/types/api";
-
-export type NotificationChannel = "EMAIL" | "SMS" | "PUSH" | "IN_APP";
 
 /* -------------------------------------------------------------------------
    Legacy API shape (used by older parts of the app)
@@ -20,7 +18,7 @@ export type NotificationChannel = "EMAIL" | "SMS" | "PUSH" | "IN_APP";
 export interface NotificationItem {
   notificationId: number;
   complaintId?: number;
-  eventType: NotificationType;
+  eventType: NotificationEvent;
   channel: NotificationChannel;
   message: string;
   isRead: boolean;
@@ -30,7 +28,7 @@ export interface NotificationItem {
 /** GET /notifications query params (legacy). */
 export interface NotificationFilters {
   isRead?: boolean;
-  eventType?: NotificationType;
+  eventType?: NotificationEvent;
   page?: number;
   pageSize?: number;
 }
@@ -49,7 +47,7 @@ export interface NotificationListResult {
 /** GET /notifications/summary – unread total + breakdown by event type. */
 export interface NotificationSummary {
   unreadCount: number;
-  byType: Partial<Record<NotificationType, number>>;
+  byType: Partial<Record<NotificationEvent, number>>;
 }
 
 /* -------------------------------------------------------------------------
@@ -57,17 +55,16 @@ export interface NotificationSummary {
    ----------------------------------------------------------------------- */
 export interface Notification {
   notificationId: number;
-  userId: number;
-  type: NotificationType;
-  title: string;
+  complaintId?: number;
+  eventType: NotificationEvent;
+  channel: NotificationChannel;
   message: string;
   isRead: boolean;
-  relatedEntityId?: number; // e.g., Complaint ID or Work Order ID
-  createdAt: string;
+  sentAt: string;
 }
 
 /** Filter object for the new `getNotifications` endpoint. */
 export interface NotificationFilter extends PaginationParams {
   unreadOnly?: boolean;
-  eventType?: NotificationType;
+  eventType?: NotificationEvent;
 }
