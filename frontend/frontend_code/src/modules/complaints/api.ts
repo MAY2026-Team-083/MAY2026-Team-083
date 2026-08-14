@@ -65,6 +65,14 @@ export interface CategoryResponse {
 export const getCategories = () =>
   apiClient.get<Envelope<CategoryResponse[]>>("/categories").then((res) => res.data.data);
 
+/** Upload media evidence for a complaint. */
+export const uploadComplaintMedia = (complaintId: number, formData: FormData) =>
+  apiClient
+    .post<Envelope<any>>(`/complaints/${complaintId}/media`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    })
+    .then((res) => res.data.data);
+
 export const complaintsApi = {
   getCategories,
   list: (params: ListComplaintsParams = {}) => {
@@ -96,4 +104,5 @@ export const complaintsApi = {
   reopenComplaint,
   confirmComplaint,
   closeComplaint,
+  uploadComplaintMedia,
 };
