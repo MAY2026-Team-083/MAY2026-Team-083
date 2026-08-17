@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Integer, Numeric, String, Text, func
+from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Index, Integer, Numeric, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -21,6 +21,9 @@ class ComplaintCategory(Base):
 
 class Complaint(Base):
     __tablename__ = "complaints"
+    __table_args__ = (
+        Index("idx_complaints_citizen_status", "citizen_id", "status"),
+    )
 
     complaint_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     docket_number: Mapped[str] = mapped_column(String, unique=True, nullable=False)
