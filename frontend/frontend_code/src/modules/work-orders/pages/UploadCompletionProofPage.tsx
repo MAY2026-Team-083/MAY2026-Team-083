@@ -1,9 +1,11 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useWorkOrderDetail } from "../hooks/useWorkOrderDetail";
 import { useUploadCompletionProof } from "../hooks/useUploadCompletionProof";
 import { Button } from "@/components/ui/Button";
+
+const DRAFT_STORAGE_PREFIX = "civicsaathi_wo_proof_draft_";
 
 export const UploadCompletionProofPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -24,6 +26,22 @@ export const UploadCompletionProofPage: React.FC = () => {
     "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600&auto=format&fit=crop&q=70",
   ]);
 
+  // Load saved draft on mount
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(`${DRAFT_STORAGE_PREFIX}${woId}`);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.remarks !== undefined) setRemarks(parsed.remarks);
+        if (parsed.areaBarricaded !== undefined) setAreaBarricaded(parsed.areaBarricaded);
+        if (parsed.safetyEquipment !== undefined) setSafetyEquipment(parsed.safetyEquipment);
+        if (parsed.debrisCleared !== undefined) setDebrisCleared(parsed.debrisCleared);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [woId]);
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       const newFiles = Array.from(e.target.files);
@@ -39,7 +57,19 @@ export const UploadCompletionProofPage: React.FC = () => {
   };
 
   const handleSaveDraft = () => {
-    toast.success("Draft saved successfully.");
+    try {
+      const draftData = {
+        remarks,
+        areaBarricaded,
+        safetyEquipment,
+        debrisCleared,
+        savedAt: new Date().toISOString(),
+      };
+      localStorage.setItem(`${DRAFT_STORAGE_PREFIX}${woId}`, JSON.stringify(draftData));
+      toast.success("Draft saved successfully.");
+    } catch {
+      toast.error("Failed to save draft.");
+    }
   };
 
   const handleSubmitProof = async (e: React.FormEvent) => {
@@ -54,6 +84,11 @@ export const UploadCompletionProofPage: React.FC = () => {
       }
 
       await uploadProof(formData);
+      try {
+        localStorage.removeItem(`${DRAFT_STORAGE_PREFIX}${woId}`);
+      } catch {
+        // Ignore storage clear errors
+      }
       toast.success("Completion proof submitted successfully!");
       navigate(`/work-orders/${woId}`);
     } catch (err: any) {
