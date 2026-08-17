@@ -7,6 +7,7 @@ from app.api.deps import CurrentUser, PageParams
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
 from app.db.enums import AssignmentRole, ComplaintStatus, UserRole
 from app.db.models.complaint import Complaint, ComplaintLocation, ComplaintStatusHistory
+from app.repositories.category_repo import CategoryRepository
 from app.repositories.complaint_repo import ComplaintFilters, ComplaintRepository
 from app.schemas.complaint import (
     ComplaintConfirmRequest,
@@ -52,6 +53,7 @@ class ComplaintService:
     def __init__(self, db: AsyncSession, *, suggester: CategorySuggester | None = None) -> None:
         self.db = db
         self.complaints = ComplaintRepository(db)
+        self.categories = CategoryRepository(db)
         self.suggester = suggester or NoOpCategorySuggester()
 
     async def _assert_can_view(self, complaint: Complaint, requester: CurrentUser) -> None:
@@ -78,6 +80,11 @@ class ComplaintService:
         return (await self.db.scalar(stmt)) is not None
 
     async def create_complaint(self, *, citizen_id: int, body: ComplaintCreateRequest) -> ComplaintResponse:
+        if body.category_id is not None:
+            category = await self.categories.get_by_id(body.category_id)
+            if category is None:
+                raise NotFoundError("Category not found.")
+
         category_id, confidence = await self.suggester.suggest(title=body.title, description=body.description)
 
         complaint = Complaint(

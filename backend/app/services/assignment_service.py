@@ -58,6 +58,14 @@ class AssignmentService:
         if not is_first_assignment and body.role == AssignmentRole.OWNER:
             raise ConflictError("This complaint already has an OWNER assignment.")
 
+        if requester.role == UserRole.DEPARTMENT_OFFICER:
+            officer = await self.users.get_officer(requester.user_id)
+            if officer is None or (
+                officer.department_id != body.department_id
+                and not any(a.department_id == officer.department_id for a in existing)
+            ):
+                raise ForbiddenError("Only an officer in the target or assigned department may perform this action.")
+
         assignment = Assignment(
             complaint_id=complaint_id,
             department_id=body.department_id,
@@ -100,7 +108,10 @@ class AssignmentService:
             raise NotFoundError("Assignment not found.")
         await self._assert_officer_in_department(requester, assignment.department_id)
 
-        if body.department_id is not None:
+        if body.department_id is not None and body.department_id != assignment.department_id:
+            existing = await self.assignments.list_for_complaint(assignment.complaint_id)
+            if any(a.department_id == body.department_id and a.assignment_id != assignment_id for a in existing):
+                raise ConflictError("This department is already assigned to this complaint.")
             assignment.department_id = body.department_id
         if body.priority is not None:
             assignment.priority = body.priority
