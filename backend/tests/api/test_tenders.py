@@ -50,4 +50,4 @@ async def test_get_nonexistent_tender_returns_not_found(client, db_session):
 
     resp = await client.get("/api/v1/tenders/999999", headers=headers)
     assert resp.status_code == 404
-    assert "Tender not found." in resp.json()["detail"]["message"]
+    assert "Tender not found." in resp.json()["error"]["message"]

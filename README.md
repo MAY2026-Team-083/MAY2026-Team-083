@@ -274,6 +274,14 @@ Audit code style and linting rules:
 npm run lint
 ```
 
+### 6. Run Backend Integration Tests (PostgreSQL)
+Start the reproducible test database container and run backend tests:
+```bash
+docker compose -f backend/docker-compose.test.yml up -d
+cd backend
+uv run pytest
+```
+
 ---
 
 # 🔑 Demo Credentials

@@ -162,7 +162,7 @@ async def test_create_work_order_wrong_department_officer_forbidden(client, db_s
         headers=make_headers(officer_b.user_id, UserRole.DEPARTMENT_OFFICER),
     )
     assert resp.status_code == 403, resp.text
-    assert "Only an officer in the owning department" in resp.json()["detail"]["message"]
+    assert "Only an officer in the owning department" in resp.json()["error"]["message"]
 
 
 async def test_create_work_order_non_officer_role_forbidden(client, db_session):
@@ -192,4 +192,4 @@ async def test_create_work_order_nonexistent_assignment_not_found(client, db_ses
         headers=make_headers(officer.user_id, UserRole.DEPARTMENT_OFFICER),
     )
     assert resp.status_code == 404
-    assert "Assignment not found." in resp.json()["detail"]["message"]
+    assert "Assignment not found." in resp.json()["error"]["message"]
