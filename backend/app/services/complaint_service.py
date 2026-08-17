@@ -30,6 +30,8 @@ def _to_response(complaint: Complaint) -> ComplaintResponse:
         parent_ticket_number=complaint.parent_ticket_number,
         citizen_id=complaint.citizen_id,
         category_id=complaint.category_id,
+        ai_recommended_category=complaint.ai_recommended_category,
+        ai_category_confidence=complaint.ai_category_confidence,
         title=complaint.title,
         description=complaint.description,
         status=complaint.status,

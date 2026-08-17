@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 
 from pydantic import Field
 
@@ -44,6 +45,8 @@ class ComplaintResponse(CamelModel):
     parent_ticket_number: str | None
     citizen_id: int
     category_id: int | None
+    ai_recommended_category: int | None = None
+    ai_category_confidence: Decimal | float | None = None
     title: str | None
     description: str | None
     status: ComplaintStatus
