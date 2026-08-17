@@ -45,4 +45,5 @@ class TenderService:
         for t in tenders:
             if t["tenderId"] == tender_id:
                 return t
-        return tenders[0]
+        from app.core.exceptions import NotFoundError
+        raise NotFoundError("Tender not found.")
