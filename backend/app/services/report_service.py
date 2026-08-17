@@ -214,11 +214,11 @@ class ReportService:
 
         overdue_count = await self.db.scalar(
             select(func.count())
-            .select_from(Complaint)
-            .join(SLAPolicy, SLAPolicy.category_id == Complaint.category_id)
+            .select_from(subq)
+            .join(SLAPolicy, SLAPolicy.category_id == subq.c.category_id)
             .where(
-                Complaint.status.notin_([ComplaintStatus.CLOSED, ComplaintStatus.REJECTED]),
-                func.extract("epoch", utc_now_naive() - Complaint.submission_date) / 86400.0 > SLAPolicy.threshold_days,
+                subq.c.status.notin_([ComplaintStatus.CLOSED, ComplaintStatus.REJECTED]),
+                func.extract("epoch", utc_now_naive() - subq.c.submission_date) / 86400.0 > SLAPolicy.threshold_days,
             )
         )
 

@@ -152,27 +152,62 @@ class WorkOrderService:
     async def get_dashboard_summary(self, requester: CurrentUser) -> dict:
         from datetime import datetime
         from sqlalchemy import func, select
+        from app.db.enums import UserRole
+        from app.db.models.assignment import Assignment
+
         now = datetime.utcnow()
 
-        total_assigned = await self.db.scalar(select(func.count()).select_from(WorkOrder).where(WorkOrder.work_status.in_([WorkStatus.SCHEDULED, WorkStatus.IN_PROGRESS]))) or 0
-        completed = await self.db.scalar(select(func.count()).select_from(WorkOrder).where(WorkOrder.work_status == WorkStatus.COMPLETED)) or 0
-        total_all = await self.db.scalar(select(func.count()).select_from(WorkOrder)) or 0
+        department_id = None
+        execution_provider_id = None
+        if requester.role == UserRole.EXECUTION_PROVIDER:
+            execution_provider_id = requester.user_id
+        elif requester.role == UserRole.DEPARTMENT_OFFICER:
+            officer = await self.users.get_officer(requester.user_id)
+            department_id = officer.department_id if officer else None
+
+        stmt = select(WorkOrder)
+        if department_id is not None:
+            stmt = stmt.join(Assignment, Assignment.assignment_id == WorkOrder.assignment_id).where(
+                Assignment.department_id == department_id
+            )
+        if execution_provider_id is not None:
+            stmt = stmt.where(WorkOrder.execution_provider_id == execution_provider_id)
+
+        subq = stmt.subquery()
+
+        total_assigned = await self.db.scalar(
+            select(func.count())
+            .select_from(subq)
+            .where(subq.c.work_status.in_([WorkStatus.SCHEDULED, WorkStatus.IN_PROGRESS]))
+        ) or 0
+
+        completed = await self.db.scalar(
+            select(func.count())
+            .select_from(subq)
+            .where(subq.c.work_status == WorkStatus.COMPLETED)
+        ) or 0
+
+        total_all = await self.db.scalar(select(func.count()).select_from(subq)) or 0
 
         today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
         today_end = now.replace(hour=23, minute=59, second=59, microsecond=999999)
 
         due_today = await self.db.scalar(
-            select(func.count()).select_from(WorkOrder).where(
-                WorkOrder.completion_deadline >= today_start,
-                WorkOrder.completion_deadline <= today_end,
-                WorkOrder.work_status != WorkStatus.COMPLETED
+            select(func.count())
+            .select_from(subq)
+            .where(
+                subq.c.completion_deadline >= today_start,
+                subq.c.completion_deadline <= today_end,
+                subq.c.work_status != WorkStatus.COMPLETED,
             )
         ) or 0
 
         overdue = await self.db.scalar(
-            select(func.count()).select_from(WorkOrder).where(
-                WorkOrder.completion_deadline < now,
-                WorkOrder.work_status != WorkStatus.COMPLETED
+            select(func.count())
+            .select_from(subq)
+            .where(
+                subq.c.completion_deadline < now,
+                subq.c.work_status != WorkStatus.COMPLETED,
             )
         ) or 0
 

@@ -142,17 +142,50 @@ async def get_complaint_dashboard_summary(
 async def get_officer_dashboard_summary(
     current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ):
+    from app.core.security import utc_now_naive
+    from app.db.models.assignment import Assignment
+    from app.db.models.policy import SLAPolicy
+    from app.repositories.user_repo import UserRepository
+
+    department_id = None
+    if current_user.role == UserRole.DEPARTMENT_OFFICER:
+        officer = await UserRepository(db).get_officer(current_user.user_id)
+        if officer:
+            department_id = officer.department_id
+
+    stmt = select(Complaint)
+    if department_id is not None:
+        stmt = stmt.join(Assignment, Assignment.complaint_id == Complaint.complaint_id).where(
+            Assignment.department_id == department_id
+        )
+    subq = stmt.subquery()
+
     pending = await db.scalar(
-        select(func.count()).select_from(Complaint).where(Complaint.status.in_([ComplaintStatus.SUBMITTED, ComplaintStatus.CONFIRMED, ComplaintStatus.IN_PROGRESS, ComplaintStatus.ASSIGNED]))
+        select(func.count())
+        .select_from(subq)
+        .where(subq.c.status.in_([ComplaintStatus.SUBMITTED, ComplaintStatus.CONFIRMED, ComplaintStatus.IN_PROGRESS, ComplaintStatus.ASSIGNED]))
     ) or 0
-    overdue_sla = 0
-    avg_resolution_days = None
+
+    overdue_sla = await db.scalar(
+        select(func.count())
+        .select_from(subq)
+        .join(SLAPolicy, SLAPolicy.category_id == subq.c.category_id)
+        .where(
+            subq.c.status.notin_([ComplaintStatus.CLOSED, ComplaintStatus.REJECTED]),
+            func.extract("epoch", utc_now_naive() - subq.c.submission_date) / 86400.0 > SLAPolicy.threshold_days,
+        )
+    ) or 0
+
+    avg_resolution_days = await db.scalar(
+        select(func.avg(func.extract("epoch", subq.c.resolution_date - subq.c.submission_date) / 86400.0))
+    )
+
     return Envelope(
         data={
             "pendingComplaints": int(pending),
             "pendingTrend": "+0%",
             "overdueSla": int(overdue_sla),
-            "avgResolutionDays": avg_resolution_days,
+            "avgResolutionDays": float(avg_resolution_days) if avg_resolution_days is not None else None,
             "deptWorkloadPct": 0,
         }
     )
