@@ -206,4 +206,5 @@ class UserService:
             raise UnauthorizedError("Current password is incorrect.")
 
         user.password_hash = hash_password(new_password)
+        user.must_change_password = False
         await self.users.commit()

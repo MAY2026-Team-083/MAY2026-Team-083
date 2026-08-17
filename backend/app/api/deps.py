@@ -14,7 +14,15 @@ from app.db.enums import AccountStatus, UserRole
 from app.db.models.user import User
 from app.db.session import get_db
 
-__all__ = ["get_db", "page_params", "PageParams", "CurrentUser", "get_current_user", "require_roles"]
+__all__ = [
+    "get_db",
+    "page_params",
+    "PageParams",
+    "CurrentUser",
+    "get_current_user",
+    "get_current_user_unrestricted",
+    "require_roles",
+]
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -25,9 +33,10 @@ class CurrentUser:
     role: UserRole
     status: AccountStatus
     session_id: str | None
+    must_change_password: bool = False
 
 
-async def get_current_user(
+async def get_current_user_unrestricted(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
     db: AsyncSession = Depends(get_db),
 ) -> CurrentUser:
@@ -57,7 +66,18 @@ async def get_current_user(
         role=UserRole(user.role),
         status=AccountStatus(user.status),
         session_id=payload.get("sid"),
+        must_change_password=user.must_change_password,
     )
+
+
+async def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
+    db: AsyncSession = Depends(get_db),
+) -> CurrentUser:
+    current_user = await get_current_user_unrestricted(credentials, db)
+    if current_user.must_change_password:
+        raise ForbiddenError("Password change required before accessing protected resources.")
+    return current_user
 
 
 def require_roles(*roles: UserRole) -> Callable[[CurrentUser], CurrentUser]:

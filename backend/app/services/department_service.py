@@ -106,6 +106,7 @@ class DepartmentService:
             phone_number=body.phone_number,
             password_hash=hash_password(body.temporary_password),
             role=UserRole.DEPARTMENT_OFFICER,
+            must_change_password=True,
         )
         self.users.add(user)
         await self.users.flush()

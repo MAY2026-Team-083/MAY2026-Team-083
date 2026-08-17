@@ -23,6 +23,7 @@ class User(Base):
     status: Mapped[AccountStatus] = mapped_column(
         _pg_enum(AccountStatus, "account_status"), nullable=False, default=AccountStatus.ACTIVE
     )
+    must_change_password: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
 
 

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import CurrentUser, get_current_user, get_db
+from app.api.deps import CurrentUser, get_current_user, get_current_user_unrestricted, get_db
 from app.core.schemas import Envelope
 from app.schemas.auth import (
     AuthUser,
@@ -23,7 +23,7 @@ async def login(body: LoginRequest, db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-async def logout(current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def logout(current_user: CurrentUser = Depends(get_current_user_unrestricted), db: AsyncSession = Depends(get_db)):
     await AuthService(db).logout(session_id=current_user.session_id)
 
 

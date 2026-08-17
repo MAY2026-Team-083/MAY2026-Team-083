@@ -88,6 +88,11 @@ export function LoginPage() {
       login(tokenData.accessToken, tokenData.refreshToken, tokenData.user);
       toast.success(`Logged in as ${tokenData.user.role.replace("_", " ")}`);
 
+      if (tokenData.user.mustChangePassword) {
+        navigate(ROUTES.SET_PASSWORD, { replace: true });
+        return;
+      }
+
       const redirectTarget = getRedirectTarget();
       if (redirectTarget) {
         navigate(redirectTarget, { replace: true });
