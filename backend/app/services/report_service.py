@@ -1,38 +1,39 @@
 from __future__ import annotations
 
+import asyncio
 import csv
 import io
+import logging
 from datetime import datetime, timedelta
+from pathlib import Path
+import uuid
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import CurrentUser, PageParams
 from app.core.cache import dashboard_cache, invalidate_prefix
-from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
+from app.core.config import _BACKEND_DIR
+from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError, ValidationAppError
 from app.core.security import utc_now_naive
-from app.db.enums import ComplaintStatus, Frequency, ReportType, UserRole
+from app.db.enums import ComplaintStatus, ExportFormat, Frequency, JobStatus, ReportType, UserRole
 from app.db.models.complaint import Complaint
-from app.db.models.report import Report, ReportSchedule
+from app.db.models.report import Report, ReportJob, ReportSchedule
 from app.repositories.report_repo import ReportRepository
 from app.repositories.user_repo import UserRepository
 from app.schemas.report import (
     CategoryCount,
     KpiDashboardResponseData,
     ReportCreateRequest,
+    ReportJobResponse,
     ReportResponse,
     ReportScheduleCreateRequest,
     ReportScheduleResponse,
     ReportScheduleUpdateRequest,
 )
 
-# Department officers can generate their own-department reports per the docs,
-# but `reports.generated_by` is a NOT NULL FK to government_analysts — an
-# officer has no government_analysts row, so the live schema cannot actually
-# record an officer-generated report. GOVERNMENT_ANALYST-only for the
-# persisted /reports flow is the schema-consistent reading; see
-# misc/gaps/assumption_tobe_takecared.md. GET /dashboards/kpi is unaffected
-# (computed on read, nothing to persist) and does support officers.
+logger = logging.getLogger(__name__)
+
 _DEPARTMENT_SCOPED_REPORT_TYPES = {ReportType.DEPARTMENT_PERFORMANCE, ReportType.SLA_COMPLIANCE}
 
 _FREQUENCY_DAYS = {
@@ -41,6 +42,118 @@ _FREQUENCY_DAYS = {
     Frequency.MONTHLY: 30,
     Frequency.QUARTERLY: 90,
 }
+
+
+def _parse_export_format(fmt: str | ExportFormat | None) -> ExportFormat:
+    if fmt is None:
+        return ExportFormat.CSV
+    if isinstance(fmt, ExportFormat):
+        return fmt
+    val = str(fmt).strip().upper()
+    try:
+        return ExportFormat(val)
+    except ValueError:
+        raise ValidationAppError(f"Unsupported export format: '{fmt}'. Supported formats: CSV, PDF, XLSX.")
+
+
+def _render_csv(report: Report, rows: list[list[str]]) -> tuple[bytes, str, str]:
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(["reportId", "reportType", "timePeriod", "exportFormat", "generatedAt"])
+    for row in rows:
+        writer.writerow(row)
+    return buffer.getvalue().encode("utf-8"), "text/csv", f"report-{report.report_id}.csv"
+
+
+def _render_pdf(report: Report, rows: list[list[str]]) -> tuple[bytes, str, str]:
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import letter
+    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=letter, leftMargin=36, rightMargin=36, topMargin=36, bottomMargin=36)
+    styles = getSampleStyleSheet()
+    story = []
+
+    story.append(Paragraph(f"<b>CivicSaathi Executive Report #{report.report_id}</b>", styles["Heading1"]))
+    story.append(Spacer(1, 10))
+    story.append(
+        Paragraph(
+            f"<b>Type:</b> {report.report_type.value} &nbsp;|&nbsp; "
+            f"<b>Period:</b> {report.time_period or 'N/A'} &nbsp;|&nbsp; "
+            f"<b>Generated:</b> {report.created_at}",
+            styles["Normal"],
+        )
+    )
+    story.append(Spacer(1, 15))
+
+    table_data = [["Report ID", "Report Type", "Time Period", "Export Format", "Generated At"]]
+    for row in rows:
+        table_data.append(row)
+
+    t = Table(table_data)
+    t.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1E3A8A")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.whitesmoke),
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                ("FONTSIZE", (0, 0), (-1, 0), 10),
+                ("BOTTOMPADDING", (0, 0), (-1, 0), 8),
+                ("BACKGROUND", (0, 1), (-1, -1), colors.HexColor("#F3F4F6")),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+            ]
+        )
+    )
+    story.append(t)
+
+    doc.build(story)
+    return buffer.getvalue(), "application/pdf", f"report-{report.report_id}.pdf"
+
+
+def _render_xlsx(report: Report, rows: list[list[str]]) -> tuple[bytes, str, str]:
+    import openpyxl
+    from openpyxl.styles import Font, PatternFill
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Report Summary"
+
+    headers = ["reportId", "reportType", "timePeriod", "exportFormat", "generatedAt"]
+    ws.append(headers)
+
+    header_font = Font(bold=True, color="FFFFFF")
+    header_fill = PatternFill(start_color="1E3A8A", end_color="1E3A8A", fill_type="solid")
+    for col_idx in range(1, len(headers) + 1):
+        cell = ws.cell(row=1, column=col_idx)
+        cell.font = header_font
+        cell.fill = header_fill
+
+    for row in rows:
+        ws.append(row)
+
+    for col in ws.columns:
+        max_len = max(len(str(cell.value or "")) for cell in col)
+        col_letter = openpyxl.utils.get_column_letter(col[0].column)
+        ws.column_dimensions[col_letter].width = max(max_len + 4, 14)
+
+    buffer = io.BytesIO()
+    wb.save(buffer)
+    return (
+        buffer.getvalue(),
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        f"report-{report.report_id}.xlsx",
+    )
+
+
+def _render_format(report: Report, fmt: ExportFormat, rows: list[list[str]]) -> tuple[bytes, str, str]:
+    if fmt == ExportFormat.PDF:
+        return _render_pdf(report, rows)
+    elif fmt == ExportFormat.XLSX:
+        return _render_xlsx(report, rows)
+    else:
+        return _render_csv(report, rows)
 
 
 def _to_response(report: Report, *, download_url: str | None) -> ReportResponse:
@@ -64,6 +177,20 @@ def _to_schedule_response(schedule: ReportSchedule) -> ReportScheduleResponse:
     )
 
 
+def _to_job_response(job: ReportJob) -> ReportJobResponse:
+    download_url = f"/api/v1/reports/jobs/{job.job_id}/download" if job.status == JobStatus.COMPLETED else None
+    return ReportJobResponse(
+        job_id=job.job_id,
+        report_id=job.report_id,
+        export_format=job.export_format,
+        status=job.status,
+        error_message=job.error_message,
+        created_at=job.created_at,
+        completed_at=job.completed_at,
+        download_url=download_url,
+    )
+
+
 class ReportService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -78,17 +205,17 @@ class ReportService:
                 "government_analysts row — see misc/gaps/assumption_tobe_takecared.md)."
             )
 
+        export_fmt = _parse_export_format(body.export_format)
+
         report = Report(
             generated_by=requester.user_id,
             report_type=body.report_type,
             time_period=body.time_period,
-            export_format=body.export_format,
+            export_format=export_fmt,
         )
         self.reports.add(report)
         await self.reports.commit()
 
-        # Generated synchronously — no Celery/Redis job runner in this
-        # project (see misc/gaps/assumption_tobe_takecared.md).
         download_url = f"/api/v1/reports/{report.report_id}/export"
         return _to_response(report, download_url=download_url)
 
@@ -108,25 +235,155 @@ class ReportService:
         items, total = await self.reports.list(params, report_type=report_type, date_from=date_from, date_to=date_to)
         return [_to_response(r, download_url=f"/api/v1/reports/{r.report_id}/export") for r in items], total
 
-    async def export(self, *, report_id: int, requester: CurrentUser) -> tuple[bytes, str, str]:
-        """Returns (content, content_type, filename). Only CSV rendering is
-        actually implemented (stdlib `csv`, no extra dependency) — PDF/XLSX
-        rendering needs a templating/rendering library not included in this
-        build, so all formats currently export the same CSV summary. See
-        misc/gaps/assumption_tobe_takecared.md."""
+    async def export(
+        self, *, report_id: int, requester: CurrentUser, export_format: str | ExportFormat | None = None
+    ) -> tuple[bytes, str, str]:
+        """Returns (content_bytes, content_type, filename) for CSV, PDF, or XLSX format."""
         if await self.users.get_analyst(requester.user_id) is None:
             raise ForbiddenError("Only a government analyst can export reports.")
         report = await self.reports.get_by_id(report_id)
         if report is None:
             raise NotFoundError("Report not found.")
 
-        buffer = io.StringIO()
-        writer = csv.writer(buffer)
-        writer.writerow(["reportId", "reportType", "timePeriod", "exportFormat", "generatedAt"])
-        writer.writerow(
-            [report.report_id, report.report_type.value, report.time_period, report.export_format, report.created_at]
+        fmt = _parse_export_format(export_format) if export_format is not None else (report.export_format or ExportFormat.CSV)
+        rows = [
+            [
+                str(report.report_id),
+                report.report_type.value,
+                str(report.time_period or ""),
+                fmt.value,
+                str(report.created_at),
+            ]
+        ]
+        return _render_format(report, fmt, rows)
+
+    async def create_job(
+        self, *, report_id: int, requester: CurrentUser, export_format: str | ExportFormat
+    ) -> ReportJobResponse:
+        if await self.users.get_analyst(requester.user_id) is None:
+            raise ForbiddenError("Only a government analyst can create report jobs.")
+        report = await self.reports.get_by_id(report_id)
+        if report is None:
+            raise NotFoundError("Report not found.")
+
+        fmt = _parse_export_format(export_format)
+        job_id = str(uuid.uuid4())
+
+        job = ReportJob(
+            job_id=job_id,
+            report_id=report_id,
+            requester_user_id=requester.user_id,
+            export_format=fmt,
+            status=JobStatus.PENDING,
         )
-        return buffer.getvalue().encode("utf-8"), "text/csv", f"report-{report_id}.csv"
+        self.reports.add_job(job)
+        await self.reports.commit()
+
+        # Background processing task
+        asyncio.create_task(self._process_job(job_id=job_id))
+
+        return _to_job_response(job)
+
+    async def _process_job(self, job_id: str) -> None:
+        from app.db.session import AsyncSessionLocal
+
+        async with AsyncSessionLocal() as db:
+            repo = ReportRepository(db)
+            job = await repo.get_job_by_id(job_id)
+            if job is None:
+                return
+
+            try:
+                job.status = JobStatus.PROCESSING
+                await db.commit()
+
+                report = await repo.get_by_id(job.report_id)
+                if report is None:
+                    job.status = JobStatus.FAILED
+                    job.error_message = "Associated report not found."
+                    job.completed_at = utc_now_naive()
+                    await db.commit()
+                    return
+
+                rows = [
+                    [
+                        str(report.report_id),
+                        report.report_type.value,
+                        str(report.time_period or ""),
+                        job.export_format.value,
+                        str(report.created_at),
+                    ]
+                ]
+                content, content_type, filename = _render_format(report, job.export_format, rows)
+
+                reports_dir = _BACKEND_DIR / "var" / "reports"
+                reports_dir.mkdir(parents=True, exist_ok=True)
+                file_path = reports_dir / f"{job_id}.{job.export_format.value.lower()}"
+
+                with open(file_path, "wb") as f:
+                    f.write(content)
+
+                job.status = JobStatus.COMPLETED
+                job.file_path = str(file_path)
+                job.completed_at = utc_now_naive()
+                await db.commit()
+
+            except Exception as e:
+                logger.error(f"Error processing report job {job_id}: {e}")
+                job.status = JobStatus.FAILED
+                job.error_message = "Report generation failed during processing."
+                job.completed_at = utc_now_naive()
+                await db.commit()
+
+    async def get_job_status(self, *, job_id: str, requester: CurrentUser) -> ReportJobResponse:
+        if await self.users.get_analyst(requester.user_id) is None:
+            raise ForbiddenError("Only a government analyst can view report jobs.")
+        job = await self.reports.get_job_by_id(job_id)
+        if job is None:
+            raise NotFoundError("Report job not found.")
+        if job.requester_user_id != requester.user_id:
+            raise ForbiddenError("Not authorized to view this report job.")
+        return _to_job_response(job)
+
+    async def download_job_file(self, *, job_id: str, requester: CurrentUser) -> tuple[bytes, str, str]:
+        if await self.users.get_analyst(requester.user_id) is None:
+            raise ForbiddenError("Only a government analyst can download report files.")
+        job = await self.reports.get_job_by_id(job_id)
+        if job is None:
+            raise NotFoundError("Report job not found.")
+        if job.requester_user_id != requester.user_id:
+            raise ForbiddenError("Not authorized to download this report job.")
+        if job.status != JobStatus.COMPLETED:
+            raise ConflictError(f"Report job status is '{job.status.value}', not COMPLETED.")
+
+        report = await self.reports.get_by_id(job.report_id)
+        if report is None:
+            raise NotFoundError("Associated report not found.")
+
+        rows = [
+            [
+                str(report.report_id),
+                report.report_type.value,
+                str(report.time_period or ""),
+                job.export_format.value,
+                str(report.created_at),
+            ]
+        ]
+
+        if job.file_path and Path(job.file_path).exists():
+            ext = job.export_format.value.lower()
+            content_types = {
+                "csv": "text/csv",
+                "pdf": "application/pdf",
+                "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            }
+            content_type = content_types.get(ext, "application/octet-stream")
+            filename = f"report-{job.report_id}.{ext}"
+            with open(job.file_path, "rb") as f:
+                content = f.read()
+            return content, content_type, filename
+
+        return _render_format(report, job.export_format, rows)
 
     async def create_schedule(self, *, body: ReportScheduleCreateRequest) -> ReportScheduleResponse:
         if await self.reports.get_by_id(body.report_id) is None:
@@ -147,14 +404,12 @@ class ReportService:
         schedule = await self.reports.get_schedule(schedule_id)
         if schedule is None:
             raise NotFoundError("Report schedule not found.")
-
         if body.frequency is not None:
             schedule.frequency = body.frequency
         if body.enabled is not None:
             schedule.next_run = (
                 utc_now_naive() + timedelta(days=_FREQUENCY_DAYS.get(schedule.frequency, 7)) if body.enabled else None
             )
-
         await self.reports.commit()
         return _to_schedule_response(schedule)
 
@@ -193,9 +448,6 @@ class ReportService:
         if date_to is not None:
             stmt = stmt.where(Complaint.submission_date <= date_to)
 
-        # Subquery + `.c.<column>` access below (rather than referencing
-        # `Complaint.<column>` directly alongside `select_from(subq)`) avoids
-        # accidentally cross-joining the `complaints` table back in.
         subq = stmt.subquery()
 
         total_complaints = await self.db.scalar(select(func.count()).select_from(subq))

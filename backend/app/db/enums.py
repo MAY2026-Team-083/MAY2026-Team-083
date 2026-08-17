@@ -128,6 +128,13 @@ class ExportFormat(str, Enum):
     XLSX = "XLSX"
 
 
+class JobStatus(str, Enum):
+    PENDING = "PENDING"
+    PROCESSING = "PROCESSING"
+    COMPLETED = "COMPLETED"
+    FAILED = "FAILED"
+
+
 class Frequency(str, Enum):
     DAILY = "DAILY"
     WEEKLY = "WEEKLY"

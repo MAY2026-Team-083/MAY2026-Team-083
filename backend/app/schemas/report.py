@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from app.core.schemas import CamelModel
-from app.db.enums import ExportFormat, Frequency, ReportType
+from app.db.enums import ExportFormat, Frequency, JobStatus, ReportType
 
 
 class ReportCreateRequest(CamelModel):
@@ -17,10 +17,22 @@ class ReportResponse(CamelModel):
     time_period: str | None
     export_format: ExportFormat | None
     generated_at: datetime
-    # Generated synchronously (see misc/gaps/assumption_tobe_takecared.md — no
-    # Celery/Redis job runner in this project), so this is always populated
-    # immediately rather than polled for.
     download_url: str | None
+
+
+class ReportJobCreateRequest(CamelModel):
+    export_format: ExportFormat = ExportFormat.CSV
+
+
+class ReportJobResponse(CamelModel):
+    job_id: str
+    report_id: int
+    export_format: ExportFormat
+    status: JobStatus
+    error_message: str | None = None
+    created_at: datetime
+    completed_at: datetime | None = None
+    download_url: str | None = None
 
 
 class ReportScheduleCreateRequest(CamelModel):
@@ -39,8 +51,6 @@ class ReportScheduleResponse(CamelModel):
     report_id: int
     frequency: Frequency
     next_run: datetime | None
-    # `enabled` has no backing DB column (report_schedules only has next_run) —
-    # derived as `next_run is not None`. See misc/gaps/assumption_tobe_takecared.md.
     enabled: bool
 
 

@@ -151,6 +151,18 @@ GEOCODING_TIMEOUT_SECONDS=5.0
 - When `GEOCODING_API_KEY` is present or `GEOCODING_PROVIDER=google`, requests are sent to the Google Maps Geocoding API and parsed into `{address, ward, district}`.
 - If credentials are omitted or network/rate-limiting errors occur, the service gracefully falls back to `NullGeocoder` without crashing or throwing internal 500 errors.
 
+## Report Exports & Asynchronous Jobs (`app/services/report_service.py`)
+
+Supports CSV, PDF, and XLSX export formats for administrative reporting, alongside asynchronous background job generation.
+
+### Synchronous Export
+- `GET /api/v1/reports/{id}/export?format=CSV|PDF|XLSX`: Returns generated report file attachment directly (`text/csv`, `application/pdf`, `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`).
+
+### Asynchronous Job Workflow
+1. **Create Job**: `POST /api/v1/reports/{id}/jobs` with `{ "exportFormat": "PDF" }` → Returns `202 Accepted` with `{ jobId, status: "PENDING", exportFormat: "PDF" }`.
+2. **Query Status**: `GET /api/v1/reports/jobs/{jobId}` → Returns status (`PENDING` → `PROCESSING` → `COMPLETED` / `FAILED`) and `downloadUrl` when ready.
+3. **Secure Download**: `GET /api/v1/reports/jobs/{jobId}/download` → Returns generated report file attachment. Enforces role authorization and requester ownership checks.
+
 ## Notes
 
 - The schema (22 tables, 20 enums) already exists in Supabase and matches
