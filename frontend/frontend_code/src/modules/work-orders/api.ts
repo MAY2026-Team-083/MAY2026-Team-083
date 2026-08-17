@@ -2,6 +2,7 @@ import { apiClient } from "@/lib/api-client";
 import type { PaginatedResponse, Envelope } from "@/types/api";
 import type {
   WorkOrder,
+  WorkOrderResponse,
   WorkOrderFilterParams,
   WorkOrderListItem,
   StatusUpdate,
@@ -59,7 +60,7 @@ export const workOrdersApi = {
 
   getById: (id: number | string) =>
     apiClient
-      .get<Envelope<WorkOrder>>(`/work-orders/${id}`)
+      .get<Envelope<WorkOrderResponse>>(`/work-orders/${id}`)
       .then((res) => res.data.data),
 
   create: (assignmentId: number | string, payload: CreateWorkOrderPayload) => {
@@ -70,13 +71,13 @@ export const workOrdersApi = {
       instructions: payload.instructions,
     };
     return apiClient
-      .post<Envelope<WorkOrder>>(`/assignments/${assignmentId}/work-orders`, body)
+      .post<Envelope<WorkOrderResponse>>(`/assignments/${assignmentId}/work-orders`, body)
       .then((res) => res.data.data);
   },
 
   update: (id: number | string, payload: UpdateWorkOrderPayload) =>
     apiClient
-      .patch<Envelope<WorkOrder>>(`/work-orders/${id}`, payload)
+      .patch<Envelope<WorkOrderResponse>>(`/work-orders/${id}`, payload)
       .then((res) => res.data.data),
 
   uploadCompletionProof: (id: number | string, formData: FormData) =>

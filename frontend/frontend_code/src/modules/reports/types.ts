@@ -2,14 +2,18 @@ import type { ExportFormat, PriorityLevel, ReportType } from "@/types/enums";
 
 /** GET /dashboards/kpi (see 11-reporting-analytics-apis.md) — Analytics page KPI row. */
 export interface AnalyticsKpiSummary {
-  totalComplaints:     number;
-  resolvedThisPeriod:  number;
-  resolutionRatePct:   number;
-  resolutionRateTrend: string;
-  avgResolutionDays:   number;
-  avgResolutionTrend:  string;
-  overdueCount:        number;
-  overdueTrend:        string;
+  totalComplaints: number;
+  resolvedThisPeriod: number;
+  avgResolutionDays?: number | null;
+  overdueCount: number;
+  byCategory?: Array<{ categoryId: number; count: number }>;
+}
+
+export interface AnalyticsKpiSummaryUI extends AnalyticsKpiSummary {
+  resolutionRatePct?: number;
+  resolutionRateTrend?: string;
+  avgResolutionTrend?: string;
+  overdueTrend?: string;
 }
 
 /** GET /analytics/complaint-trends — Complaint Volume Trends line chart. */
@@ -53,13 +57,16 @@ export type ReportStatus = "READY" | "GENERATING" | "FAILED";
 
 /** POST /reports response · GET /reports/{reportId} · one row of GET /reports. */
 export interface ReportSummary {
-  reportId:     number;
-  reportType:   ReportType;
-  timePeriod:   string;
-  exportFormat: ExportFormat;
-  status:       ReportStatus;
-  generatedAt:  string;
-  downloadUrl:  string | null;
+  reportId: number;
+  reportType: ReportType;
+  timePeriod?: string | null;
+  exportFormat?: ExportFormat | null;
+  generatedAt: string;
+  downloadUrl?: string | null;
+}
+
+export interface ReportSummaryUI extends ReportSummary {
+  status?: ReportStatus;
   departmentId?: number;
 }
 
@@ -80,6 +87,12 @@ export interface GenerateReportRequest {
   departmentId?: number;
 }
 
+export interface CreateReportScheduleRequest {
+  reportId: number;
+  frequency: string;
+  enabled?: boolean;
+}
+
 /** GET /reports query params. */
 export interface ReportHistoryFilters {
   reportType?:   ReportType;
@@ -95,8 +108,10 @@ export interface ReportHistoryResult {
   meta: { page: number; pageSize: number; total: number };
 }
 
-/** Minimal department option for the Reports filter bar — mirrors DepartmentPerformance's identity fields. */
 export interface DepartmentOption {
   departmentId: number;
-  name:         string;
+  departmentName: string;
+  description?: string | null;
+  email?: string | null;
+  contactNumber?: string | null;
 }

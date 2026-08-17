@@ -6,6 +6,7 @@ import type {
   ComplaintListItem,
   OfficerDashboardSummary,
   ComplaintDetail,
+  ComplaintResponse,
   ComplaintTimelineEvent,
 } from "./types";
 import type { CreateComplaintRequest, UpdateComplaintRequest, ReopenComplaintRequest } from "./schemas";
@@ -29,7 +30,7 @@ export interface ListComplaintsParams {
 
 /** Fetch a single complaint by its identifier. */
 export const getComplaintById = (complaintId: number) =>
-  apiClient.get<Envelope<ComplaintDetail>>(`/complaints/${complaintId}`).then((res) => res.data.data);
+  apiClient.get<Envelope<ComplaintResponse>>(`/complaints/${complaintId}`).then((res) => res.data.data);
 
 /** Fetch the status‑change history for a complaint. */
 export const getComplaintHistory = (complaintId: number) =>
@@ -38,20 +39,20 @@ export const getComplaintHistory = (complaintId: number) =>
     .then((res) => res.data.data);
 
 /** Create a new complaint. */
-export const createComplaint = (request: CreateComplaintRequest) =>
-  apiClient.post<Envelope<ComplaintDetail>>("/complaints", request).then((res) => res.data.data);
+export const createComplaint = (data: CreateComplaintRequest) =>
+  apiClient.post<Envelope<ComplaintResponse>>("/complaints", data).then((res) => res.data.data);
 
 /** Update an existing complaint. */
 export const updateComplaint = (complaintId: number, request: UpdateComplaintRequest) =>
-  apiClient.patch<Envelope<ComplaintDetail>>(`/complaints/${complaintId}`, request).then((res) => res.data.data);
+  apiClient.patch<Envelope<ComplaintResponse>>(`/complaints/${complaintId}`, request).then((res) => res.data.data);
 
 /** Reopen a closed complaint. */
 export const reopenComplaint = (complaintId: number, request: ReopenComplaintRequest) =>
-  apiClient.post<Envelope<ComplaintDetail>>(`/complaints/${complaintId}/reopen`, request).then((res) => res.data.data);
+  apiClient.post<Envelope<ComplaintResponse>>(`/complaints/${complaintId}/reopen`, request).then((res) => res.data.data);
 
 /** Confirm a submitted complaint (Officer). */
 export const confirmComplaint = (complaintId: number, remarks?: string) =>
-  apiClient.post<Envelope<ComplaintDetail>>(`/complaints/${complaintId}/confirm`, { remarks }).then((res) => res.data.data);
+  apiClient.post<Envelope<ComplaintResponse>>(`/complaints/${complaintId}/confirm`, { remarks }).then((res) => res.data.data);
 
 /** Close a verified complaint (Officer). */
 export const closeComplaint = (complaintId: number) =>
@@ -65,10 +66,10 @@ export interface CategoryResponse {
 export const getCategories = () =>
   apiClient.get<Envelope<CategoryResponse[]>>("/categories").then((res) => res.data.data);
 
-/** Upload media evidence for a complaint. */
+/** Upload attachments (photos, videos, audio, PDF) for a complaint. */
 export const uploadComplaintMedia = (complaintId: number, formData: FormData) =>
   apiClient
-    .post<Envelope<any>>(`/complaints/${complaintId}/media`, formData, {
+    .post<Envelope<MediaResponse[]>>(`/complaints/${complaintId}/media`, formData, {
       headers: { "Content-Type": "multipart/form-data" },
     })
     .then((res) => res.data.data);
@@ -79,7 +80,7 @@ export const complaintsApi = {
     const { priority, ...rest } = params;
     const priorityParam = Array.isArray(priority) ? priority.join(",") : priority;
     return apiClient
-      .get<PaginatedResponse<ComplaintListItem>>("/complaints", {
+      .get<PaginatedResponse<ComplaintResponse>>("/complaints", {
         params: { ...rest, priority: priorityParam },
       })
       .then((res) => res.data);
@@ -87,7 +88,7 @@ export const complaintsApi = {
 
   listMy: (params: ListComplaintsParams = {}) => {
     return apiClient
-      .get<PaginatedResponse<ComplaintListItem>>("/complaints/my", { params })
+      .get<PaginatedResponse<ComplaintResponse>>("/complaints/my", { params })
       .then((res) => res.data);
   },
 
