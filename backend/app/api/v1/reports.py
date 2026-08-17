@@ -8,8 +8,11 @@ from app.core.pagination import build_meta
 from app.core.schemas import Envelope, ListEnvelope
 from app.db.enums import ReportType, UserRole
 from app.schemas.report import (
+    CategoryCount,
     KpiDashboardResponseData,
     ReportCreateRequest,
+    ReportJobCreateRequest,
+    ReportJobResponse,
     ReportResponse,
     ReportScheduleCreateRequest,
     ReportScheduleResponse,
@@ -58,9 +61,61 @@ async def list_reports(
 
 @router.get("/reports/{report_id}/export")
 async def export_report(
-    report_id: int, current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+    report_id: int,
+    export_format: str | None = Query(default=None, alias="format"),
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
-    content, content_type, filename = await ReportService(db).export(report_id=report_id, requester=current_user)
+    content, content_type, filename = await ReportService(db).export(
+        report_id=report_id, requester=current_user, export_format=export_format
+    )
+    return Response(
+        content=content, media_type=content_type, headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+    )
+
+
+@router.post(
+    "/reports/{report_id}/jobs",
+    status_code=status.HTTP_202_ACCEPTED,
+    response_model=Envelope[ReportJobResponse],
+    dependencies=[Depends(require_roles(UserRole.GOVERNMENT_ANALYST))],
+)
+async def create_report_job(
+    report_id: int,
+    body: ReportJobCreateRequest,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    data = await ReportService(db).create_job(
+        report_id=report_id, requester=current_user, export_format=body.export_format
+    )
+    return Envelope(data=data)
+
+
+@router.get(
+    "/reports/jobs/{job_id}",
+    response_model=Envelope[ReportJobResponse],
+    dependencies=[Depends(require_roles(UserRole.GOVERNMENT_ANALYST))],
+)
+async def get_report_job_status(
+    job_id: str,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    data = await ReportService(db).get_job_status(job_id=job_id, requester=current_user)
+    return Envelope(data=data)
+
+
+@router.get(
+    "/reports/jobs/{job_id}/download",
+    dependencies=[Depends(require_roles(UserRole.GOVERNMENT_ANALYST))],
+)
+async def download_report_job(
+    job_id: str,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    content, content_type, filename = await ReportService(db).download_job_file(job_id=job_id, requester=current_user)
     return Response(
         content=content, media_type=content_type, headers={"Content-Disposition": f'attachment; filename="{filename}"'}
     )

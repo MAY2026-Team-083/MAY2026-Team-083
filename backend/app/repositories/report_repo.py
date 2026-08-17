@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 
 from app.core.pagination import PageParams
 from app.db.enums import ReportType
-from app.db.models.report import Report, ReportSchedule
+from app.db.models.report import Report, ReportJob, ReportSchedule
 from app.repositories.base import BaseRepository
 
 
@@ -53,3 +53,9 @@ class ReportRepository(BaseRepository):
 
     async def delete_schedule(self, schedule: ReportSchedule) -> None:
         await self.db.delete(schedule)
+
+    async def get_job_by_id(self, job_id: str) -> ReportJob | None:
+        return await self.db.scalar(select(ReportJob).where(ReportJob.job_id == job_id))
+
+    def add_job(self, job: ReportJob) -> None:
+        self.db.add(job)

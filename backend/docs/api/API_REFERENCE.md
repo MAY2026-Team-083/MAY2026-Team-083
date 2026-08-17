@@ -181,7 +181,10 @@ Priority values: `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`. Severity values: `MINOR`, 
 | `POST /reports` | `GOVERNMENT_ANALYST` | Generate a report. Runs synchronously — the download is ready immediately, there's no "generating" state to poll for. | `reportType`, `timePeriod`, `exportFormat` (`PDF\|CSV\|XLSX`), `departmentId?` | `ReportResponse` |
 | `GET /reports/{id}` | `GOVERNMENT_ANALYST` | Get a single report's metadata. | — | `ReportResponse` |
 | `GET /reports` | `GOVERNMENT_ANALYST` | List generated reports (paginated). | query: `reportType?`, `dateFrom?`, `dateTo?` | `ReportResponse[]` |
-| `GET /reports/{id}/export` | `GOVERNMENT_ANALYST` | Download the report file. **Currently always returns CSV content regardless of the requested `exportFormat`** — PDF/XLSX rendering isn't implemented yet. | — | raw file download, not an envelope |
+| `GET /reports/{id}/export` | `GOVERNMENT_ANALYST` | Download the report file. Supports `?format=CSV\|PDF\|XLSX`. Returns native PDF, Excel workbook, or CSV file. | query: `format?` | raw file download (`text/csv`, `application/pdf`, `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`) |
+| `POST /reports/{id}/jobs` | `GOVERNMENT_ANALYST` | Request asynchronous report generation. | `exportFormat` (`CSV\|PDF\|XLSX`) | `ReportJobResponse` (`202 Accepted`) |
+| `GET /reports/jobs/{job_id}` | `GOVERNMENT_ANALYST` | Query status of an asynchronous report generation job. Enforces requester ownership check. | — | `ReportJobResponse` |
+| `GET /reports/jobs/{job_id}/download` | `GOVERNMENT_ANALYST` | Securely download completed report file. Enforces requester ownership check. | — | raw file download |
 | `POST /report-schedules` | `GOVERNMENT_ANALYST` | Schedule a report to regenerate on a recurring basis. | `reportId`, `frequency` (`DAILY\|WEEKLY\|MONTHLY\|QUARTERLY`), `enabled` (default true) | `ReportScheduleResponse` |
 | `GET /report-schedules` | `GOVERNMENT_ANALYST` | List all report schedules (flat array, not paginated). | — | `ReportScheduleResponse[]` |
 | `PATCH /report-schedules/{id}` | `GOVERNMENT_ANALYST` | Update a schedule's frequency or enabled state. | `frequency?`, `enabled?` | `ReportScheduleResponse` |
@@ -237,8 +240,8 @@ underlying capability is a placeholder rather than a real implementation:
 | AI category suggestion | happens internally during `POST /complaints` | Always produces no suggestion; not connected to a real classification model |
 | AI resolution scoring | happens internally during `POST /work-orders/{id}/completion-proof` | Always produces no score; not connected to a real image-comparison model |
 | Forced password change for new officers | `POST /departments/{id}/officers` | The temporary password works indefinitely; officers are never prompted to change it on first login |
-| Async report generation | `POST /reports` | Runs synchronously in the request; there is no "pending" state to poll for |
-| PDF/XLSX report export | `GET /reports/{id}/export` | Always returns CSV content regardless of the requested export format |
+| Async report generation | `POST /reports/{id}/jobs` | Implemented; provides asynchronous job status tracking (`PENDING` → `PROCESSING` → `COMPLETED` / `FAILED`) and secure download |
+| PDF/XLSX report export | `GET /reports/{id}/export` | Implemented; generates native PDF (ReportLab), Excel workbook (OpenPyXL), and CSV exports |
 | Escalation notifications for chronic complaints | `GET /sla-policies/{id}/chronic-complaints` | Read-only; does not create an `ESCALATION_GENERATED` notification on its own |
 | Email/SMS notification delivery | all notification-producing actions | Notifications are only ever delivered via the `IN_APP` channel |
 | Guest citizen submissions | not available | Only registered citizens can submit complaints; there is no anonymous/guest submission path |
