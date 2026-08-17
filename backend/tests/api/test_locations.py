@@ -62,3 +62,28 @@ async def test_validate_location(client, db_session):
         headers=make_headers(citizen.user_id, UserRole.CITIZEN),
     )
     assert bad.json()["data"]["valid"] is False
+
+
+async def test_reverse_geocode_endpoint_with_active_provider(client, db_session, monkeypatch):
+    """Verify POST /api/v1/locations/reverse-geocode contract compatibility with active provider."""
+    from app.services.geocoding import GeocodeResult, Geocoder
+
+    class MockActiveGeocoder(Geocoder):
+        async def reverse_geocode(self, *, latitude, longitude) -> GeocodeResult:
+            return GeocodeResult(address="123 Main St, Bengaluru", ward="Ward 12", district="Bengaluru Urban")
+
+    monkeypatch.setattr("app.api.v1.locations.get_geocoder", lambda: MockActiveGeocoder())
+
+    citizen = await create_citizen(db_session)
+    resp = await client.post(
+        "/api/v1/locations/reverse-geocode",
+        json={"latitude": 12.9716, "longitude": 77.5946},
+        headers=make_headers(citizen.user_id, UserRole.CITIZEN),
+    )
+    assert resp.status_code == 200
+    data = resp.json()["data"]
+    assert data == {
+        "address": "123 Main St, Bengaluru",
+        "ward": "Ward 12",
+        "district": "Bengaluru Urban",
+    }
