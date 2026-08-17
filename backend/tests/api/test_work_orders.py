@@ -142,3 +142,54 @@ async def test_create_work_order_with_nonexistent_execution_provider(client, db_
         headers=make_headers(officer.user_id, UserRole.DEPARTMENT_OFFICER),
     )
     assert resp.status_code in (404, 422), resp.text
+
+
+async def test_create_work_order_wrong_department_officer_forbidden(client, db_session):
+    dept_a = await create_department(db_session, name="Dept A")
+    dept_b = await create_department(db_session, name="Dept B")
+    officer_a = await create_officer(db_session, department=dept_a, email="officera@example.com")
+    officer_b = await create_officer(db_session, department=dept_b, email="officerb@example.com")
+    citizen = await create_citizen(db_session, email="citizen2@example.com")
+    provider = await create_provider(db_session, email="provider2@example.com")
+
+    # Complaint and assignment belong to Dept A (officer_a)
+    _, assignment = await _create_assigned_complaint(client, citizen, officer_a, dept_a)
+
+    # Officer B (Dept B) attempts to create a work order for Dept A's assignment
+    resp = await client.post(
+        f"/api/v1/assignments/{assignment['assignmentId']}/work-orders",
+        json={"executionProviderId": provider.user_id, "instructions": "Unauthorized dispatch attempt"},
+        headers=make_headers(officer_b.user_id, UserRole.DEPARTMENT_OFFICER),
+    )
+    assert resp.status_code == 403, resp.text
+    assert "Only an officer in the owning department" in resp.json()["detail"]["message"]
+
+
+async def test_create_work_order_non_officer_role_forbidden(client, db_session):
+    dept = await create_department(db_session, name="Sanitation Dept")
+    officer = await create_officer(db_session, department=dept, email="officer_sanitation@example.com")
+    citizen = await create_citizen(db_session, email="citizen3@example.com")
+    provider = await create_provider(db_session, email="provider3@example.com")
+
+    _, assignment = await _create_assigned_complaint(client, citizen, officer, dept)
+
+    # Citizen attempts to create work order directly
+    resp = await client.post(
+        f"/api/v1/assignments/{assignment['assignmentId']}/work-orders",
+        json={"executionProviderId": provider.user_id},
+        headers=make_headers(citizen.user_id, UserRole.CITIZEN),
+    )
+    assert resp.status_code == 403
+
+
+async def test_create_work_order_nonexistent_assignment_not_found(client, db_session):
+    dept = await create_department(db_session, name="Water Dept")
+    officer = await create_officer(db_session, department=dept, email="officer_water@example.com")
+
+    resp = await client.post(
+        "/api/v1/assignments/999999/work-orders",
+        json={"executionProviderId": 1},
+        headers=make_headers(officer.user_id, UserRole.DEPARTMENT_OFFICER),
+    )
+    assert resp.status_code == 404
+    assert "Assignment not found." in resp.json()["detail"]["message"]
