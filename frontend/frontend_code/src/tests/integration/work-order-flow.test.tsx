@@ -169,4 +169,30 @@ describe("ReviewComplaintPage — Work Order Dispatch Integration", () => {
       expect(mockNavigate).not.toHaveBeenCalledWith(ROUTES.CREATE_WORK_ORDER, expect.anything());
     });
   });
+
+  it("Test 4 — Empty provider response: displays empty state and disables dispatch button", async () => {
+    mockListExecutionProviders.mockResolvedValue([]);
+
+    renderWithProviders(<ReviewComplaintPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText("No execution providers available.")).toBeInTheDocument();
+    });
+
+    const dispatchBtn = screen.getByRole("button", { name: /Approve and Dispatch/i });
+    expect(dispatchBtn).toBeDisabled();
+  });
+
+  it("Test 5 — Provider API failure: displays error state and disables dispatch button", async () => {
+    mockListExecutionProviders.mockRejectedValue(new Error("Service Unavailable"));
+
+    renderWithProviders(<ReviewComplaintPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Failed to load execution providers. Please try again.")).toBeInTheDocument();
+    });
+
+    const dispatchBtn = screen.getByRole("button", { name: /Approve and Dispatch/i });
+    expect(dispatchBtn).toBeDisabled();
+  });
 });

@@ -24,12 +24,6 @@ interface ContractorOption {
   workload: string;
 }
 
-const CONTRACTORS: ContractorOption[] = [
-  { id: "1", name: "Elite Roadworks Ltd.", rating: 4.8, availability: "Available Now", busy: false, workload: "3 active" },
-  { id: "2", name: "Metro Infra Solutions", rating: 4.2, availability: "Busy (2 Jobs)", busy: true, workload: "5 active" },
-  { id: "3", name: "City Maintenance Squad", rating: 3.9, availability: "Available Now", busy: false, workload: "1 active" },
-];
-
 const DEPARTMENTS = ["Public Works (PWD)", "Traffic Police", "Water & Sewage"];
 
 const PRIORITIES = [
@@ -65,7 +59,7 @@ export function ReviewComplaintPage() {
   const createAssignmentMutation = useCreateAssignment();
 
   /* Fetch live execution providers */
-  const { data: liveProviders } = useQuery({
+  const { data: liveProviders, isLoading: loadingProviders, isError: providersError } = useQuery({
     queryKey: ["execution-providers"],
     queryFn: () => workOrdersApi.listExecutionProviders(),
   });
@@ -79,13 +73,15 @@ export function ReviewComplaintPage() {
         busy: (ep.currentWorkload ?? 0) >= 3,
         workload: `${ep.currentWorkload ?? 0} active`,
       }))
-    : CONTRACTORS;
+    : [];
 
   const [contractor, setContractor] = useState<string>("");
 
   useEffect(() => {
     if (contractorOptions.length > 0 && (!contractor || !contractorOptions.some(c => c.id === contractor))) {
       setContractor(contractorOptions[0].id);
+    } else if (contractorOptions.length === 0) {
+      setContractor("");
     }
   }, [contractorOptions, contractor]);
 
@@ -163,6 +159,8 @@ export function ReviewComplaintPage() {
     }
   };
 
+  const isDispatchDisabled = loading || loadingProviders || contractorOptions.length === 0 || !contractor;
+
   const handleReject = () => {
     toast.warning("Complaint rejected.");
     navigate(ROUTES.COMPLAINT_LIST);
@@ -208,7 +206,8 @@ export function ReviewComplaintPage() {
             size="md"
             onClick={handleDispatch}
             isLoading={loading}
-            className="h-10 px-5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md flex items-center gap-1.5"
+            disabled={isDispatchDisabled}
+            className="h-10 px-5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none"
           >
             <span className="material-symbols-outlined text-[18px]">bolt</span>
             Approve and Dispatch
@@ -437,48 +436,61 @@ export function ReviewComplaintPage() {
                 EXECUTION TEAM (CONTRACTOR)
               </p>
               <div className="space-y-2.5">
-                {contractorOptions.map((ct) => {
-                  const isSelected = contractor === ct.id;
-                  return (
-                    <label
-                      key={ct.id}
-                      className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
-                        isSelected
-                          ? "border-blue-600 bg-blue-50/40 ring-1 ring-blue-500/30"
-                          : "border-outline-variant/40 hover:bg-surface-container-low"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="contractor"
-                        value={ct.id}
-                        checked={isSelected}
-                        onChange={() => setContractor(ct.id)}
-                        className="w-4 h-4 accent-blue-600"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="text-body-sm font-bold text-on-surface truncate">{ct.name}</p>
-                          <span className="text-[10px] font-semibold text-on-surface-variant shrink-0">Load</span>
+                {loadingProviders ? (
+                  <p className="text-xs text-on-surface-variant p-3 bg-surface-container-low rounded-xl">
+                    Loading execution providers...
+                  </p>
+                ) : providersError ? (
+                  <p className="text-xs text-red-600 p-3 bg-red-50 border border-red-200 rounded-xl font-medium">
+                    Failed to load execution providers. Please try again.
+                  </p>
+                ) : contractorOptions.length === 0 ? (
+                  <p className="text-xs text-amber-800 p-3 bg-amber-50 border border-amber-200 rounded-xl font-medium">
+                    No execution providers available.
+                  </p>
+                ) : (
+                  contractorOptions.map((ct) => {
+                    const isSelected = contractor === ct.id;
+                    return (
+                      <label
+                        key={ct.id}
+                        className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
+                          isSelected
+                            ? "border-blue-600 bg-blue-50/40 ring-1 ring-blue-500/30"
+                            : "border-outline-variant/40 hover:bg-surface-container-low"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="contractor"
+                          value={ct.id}
+                          checked={isSelected}
+                          onChange={() => setContractor(ct.id)}
+                          className="w-4 h-4 accent-blue-600"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-body-sm font-bold text-on-surface truncate">{ct.name}</p>
+                            <span className="text-[10px] font-semibold text-on-surface-variant shrink-0">Load</span>
+                          </div>
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className="text-[11px] text-amber-600 font-bold">★ {ct.rating}</span>
+                            <span className="text-[11px] text-on-surface-variant">•</span>
+                            <span className={`text-[11px] font-semibold ${ct.busy ? "text-orange-600" : "text-emerald-700"}`}>
+                              {ct.availability}
+                            </span>
+                          </div>
+                          {/* Workload bar */}
+                          <div className="mt-1.5 h-1.5 rounded-full bg-outline-variant/30 overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${ct.busy ? "bg-orange-400 w-[65%]" : "bg-emerald-500 w-[30%]"}`}
+                            />
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2 mt-1">
-                          <span className="text-[11px] text-amber-600 font-bold">★ {ct.rating}</span>
-                          <span className="text-[11px] text-on-surface-variant">•</span>
-                          <span className={`text-[11px] font-semibold ${ct.busy ? "text-orange-600" : "text-emerald-700"}`}>
-                            {ct.availability}
-                          </span>
-                        </div>
-                        {/* Workload bar */}
-                        <div className="mt-1.5 h-1.5 rounded-full bg-outline-variant/30 overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${ct.busy ? "bg-orange-400 w-[65%]" : "bg-emerald-500 w-[30%]"}`}
-                          />
-                        </div>
-                      </div>
-                    </label>
-                  );
-                })}
-                {/* TODO: Connect contractor availability endpoint. */}
+                      </label>
+                    );
+                  })
+                )}
               </div>
             </div>
 
@@ -503,7 +515,8 @@ export function ReviewComplaintPage() {
               variant="primary"
               size="lg"
               isLoading={loading}
-              className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white font-extrabold rounded-xl shadow-md tracking-wide flex items-center justify-center gap-2 text-base"
+              disabled={isDispatchDisabled}
+              className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white font-extrabold rounded-xl shadow-md tracking-wide flex items-center justify-center gap-2 text-base disabled:opacity-50 disabled:pointer-events-none"
             >
               <span className="material-symbols-outlined text-[20px]">send</span>
               Confirm &amp; Dispatch Team
