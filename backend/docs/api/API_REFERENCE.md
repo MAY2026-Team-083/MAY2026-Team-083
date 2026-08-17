@@ -106,7 +106,7 @@ Complaint status values: `SUBMITTED`, `ACKNOWLEDGED`, `UNDER_REVIEW`,
 |---|---|---|---|---|
 | `GET /complaints/{id}/location` | Any (ownership) | Get a complaint's location. | — | `LocationResponse` |
 | `PUT /complaints/{id}/location` | Any (ownership) | Set/update a complaint's location. | `latitude`, `longitude`, `address?`, `ward?`, `district?`, `isGpsCaptured` | `LocationResponse` |
-| `POST /locations/reverse-geocode` | Any | Look up address/ward/district from coordinates. **Currently a stub — always returns null values**, no real geocoding provider is wired up yet. | `latitude`, `longitude` | `{address, ward, district}` |
+| `POST /locations/reverse-geocode` | Any | Look up address/ward/district from coordinates. Uses Google Maps Reverse Geocoding when `GEOCODING_API_KEY` is configured; gracefully falls back to null fields when unconfigured. | `latitude`, `longitude` | `{address, ward, district}` |
 | `POST /locations/validate` | Any | Check whether a ward/district pair is valid. **Currently only checks the fields are non-empty**, no real administrative-boundary list is checked against. | `ward`, `district` | `{valid, reason?}` |
 
 `LocationResponse`: `{locationId, complaintId, latitude, longitude, address, ward, district, isGpsCaptured}`.
@@ -232,7 +232,7 @@ underlying capability is a placeholder rather than a real implementation:
 
 | Feature | Where | Current behavior |
 |---|---|---|
-| Reverse geocoding | `POST /locations/reverse-geocode` | Always returns null address/ward/district; not connected to a real geocoding provider |
+| Reverse geocoding | `POST /locations/reverse-geocode` | Configurable Google Maps API integration; gracefully returns null fields when `GEOCODING_API_KEY` is not present |
 | Location validation | `POST /locations/validate` | Only checks fields are non-empty; not checked against a real administrative-boundary list |
 | AI category suggestion | happens internally during `POST /complaints` | Always produces no suggestion; not connected to a real classification model |
 | AI resolution scoring | happens internally during `POST /work-orders/{id}/completion-proof` | Always produces no score; not connected to a real image-comparison model |

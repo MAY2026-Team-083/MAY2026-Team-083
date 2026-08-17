@@ -135,6 +135,22 @@ available to new users" for newer API keys despite still appearing in
 scenarios worth trying:
 [`misc/api/GEMINI_AI_ENDPOINTS_MANUAL_TESTING.md`](../misc/api/GEMINI_AI_ENDPOINTS_MANUAL_TESTING.md).
 
+## Reverse Geocoding Integration (`app/services/geocoding.py`)
+
+Google Maps-backed reverse geocoding for `POST /api/v1/locations/reverse-geocode`.
+
+Configured via `backend/.env`:
+
+```env
+GEOCODING_PROVIDER=google
+GEOCODING_API_KEY=your_google_maps_api_key_here
+GEOCODING_API_URL=https://maps.googleapis.com/maps/api/geocode/json
+GEOCODING_TIMEOUT_SECONDS=5.0
+```
+
+- When `GEOCODING_API_KEY` is present or `GEOCODING_PROVIDER=google`, requests are sent to the Google Maps Geocoding API and parsed into `{address, ward, district}`.
+- If credentials are omitted or network/rate-limiting errors occur, the service gracefully falls back to `NullGeocoder` without crashing or throwing internal 500 errors.
+
 ## Notes
 
 - The schema (22 tables, 20 enums) already exists in Supabase and matches
