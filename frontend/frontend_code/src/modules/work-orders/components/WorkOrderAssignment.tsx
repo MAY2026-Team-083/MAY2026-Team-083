@@ -27,7 +27,11 @@ export const WorkOrderAssignment: React.FC<{ workOrder: WorkOrder }> = ({ workOr
         </div>
         <div>
           <span className="text-sm text-on-surface-variant block mb-1">Deadline</span>
-          <span className="text-on-surface">{new Date(workOrder.deadline).toLocaleDateString()}</span>
+          <span className="text-on-surface">
+            {workOrder.deadline || workOrder.completionDeadline
+              ? new Date(workOrder.deadline || workOrder.completionDeadline || "").toLocaleDateString()
+              : "No Deadline"}
+          </span>
         </div>
       </div>
     </Card>

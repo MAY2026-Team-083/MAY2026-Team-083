@@ -292,7 +292,7 @@ export function CitizenDashboardPage() {
                           <div className="flex items-center gap-3">
                             <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-200/40">
                               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                                {CATEGORY_ICONS[c.category] ?? "assignment"}
+                                {CATEGORY_ICONS[c.category ?? ""] ?? "assignment"}
                               </span>
                             </div>
                             <span className="text-body-sm font-bold text-on-surface group-hover:text-primary transition-colors">
@@ -301,13 +301,13 @@ export function CitizenDashboardPage() {
                           </div>
                         </td>
                         <td className="px-6 py-4 text-body-sm text-on-surface-variant">
-                          {c.location}
+                          {typeof c.location === "string" ? c.location : (c.location as any)?.address}
                         </td>
                         <td className="px-6 py-4">
                           <ComplaintStatusBadge status={c.status} />
                         </td>
                         <td className="px-6 py-4 text-body-sm text-on-surface-variant/80 font-medium">
-                          {timeAgo(c.updatedAt)}
+                          {timeAgo(c.updatedAt || c.submissionDate)}
                         </td>
                         <td className="px-4 py-4 text-right">
                           <span

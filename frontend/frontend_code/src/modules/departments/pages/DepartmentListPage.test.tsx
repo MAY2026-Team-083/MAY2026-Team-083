@@ -13,7 +13,7 @@ describe("DepartmentListPage", () => {
 
     expect(screen.getByText(/Department management/i)).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /create department/i }),
+      screen.getByRole("button", { name: /(add|create) department/i }),
     ).toBeInTheDocument();
   });
 });

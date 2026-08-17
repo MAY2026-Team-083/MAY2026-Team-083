@@ -29,6 +29,8 @@ export interface CreateSLAPolicyRequest {
   thresholdDays: number;
   recurrenceCount?: number;
   recurrenceWindowDays?: number;
+  category?: string;
+  department?: string;
 }
 
 export interface OverdueComplaintItem {

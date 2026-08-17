@@ -45,8 +45,8 @@ export type ListWorkOrdersParams = WorkOrderFilterParams;
 export const workOrdersApi = {
   list: (params: WorkOrderFilterParams = {}) =>
     apiClient
-      .get<PaginatedResponse<WorkOrderListItem>>("/work-orders", { params })
-      .then((res) => res.data),
+      .get<PaginatedResponse<WorkOrderResponse>>("/work-orders", { params })
+      .then((res) => res.data as unknown as PaginatedResponse<WorkOrderListItem>),
 
   dashboardSummary: () =>
     apiClient
@@ -61,7 +61,7 @@ export const workOrdersApi = {
   getById: (id: number | string) =>
     apiClient
       .get<Envelope<WorkOrderResponse>>(`/work-orders/${id}`)
-      .then((res) => res.data.data),
+      .then((res) => res.data.data as unknown as WorkOrder),
 
   create: (assignmentId: number | string, payload: CreateWorkOrderPayload) => {
     const body = {
@@ -72,13 +72,13 @@ export const workOrdersApi = {
     };
     return apiClient
       .post<Envelope<WorkOrderResponse>>(`/assignments/${assignmentId}/work-orders`, body)
-      .then((res) => res.data.data);
+      .then((res) => res.data.data as unknown as WorkOrder);
   },
 
   update: (id: number | string, payload: UpdateWorkOrderPayload) =>
     apiClient
       .patch<Envelope<WorkOrderResponse>>(`/work-orders/${id}`, payload)
-      .then((res) => res.data.data),
+      .then((res) => res.data.data as unknown as WorkOrder),
 
   uploadCompletionProof: (id: number | string, formData: FormData) =>
     apiClient
