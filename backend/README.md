@@ -26,6 +26,29 @@ uv run uvicorn app.main:app --reload
 
 Swagger UI: <http://127.0.0.1:8000/docs>
 
+## Testing & Integration Test Setup (PostgreSQL)
+
+Integration tests require PostgreSQL (SQLite is **not** used). The local test environment is powered by Docker Compose.
+
+### 1. Start the Test Database
+```bash
+docker compose -f docker-compose.test.yml up -d
+```
+- **Port**: `55432`
+- **Database**: `civicsaathi_test`
+- **Credentials**: `civicsaathi` / `civicsaathi`
+- **Image**: `postgres:16-alpine`
+
+### 2. Run Backend Integration Tests
+```bash
+uv run pytest
+```
+
+### 3. Stop / Reset Test Database
+```bash
+docker compose -f docker-compose.test.yml down
+```
+
 ## Structure
 
 ```

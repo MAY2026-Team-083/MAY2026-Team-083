@@ -1,0 +1,53 @@
+name: Backend Integration Tests
+
+on:
+  push:
+    branches: [ main, dev, 'feature/**' ]
+  pull_request:
+    branches: [ main, dev, 'feature/**' ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: civicsaathi
+          POSTGRES_PASSWORD: civicsaathi
+          POSTGRES_DB: civicsaathi_test
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U civicsaathi"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "latest"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: |
+          uv sync
+
+      - name: Run Backend Integration Tests
+        env:
+          DATABASE_URL: postgresql+asyncpg://civicsaathi:civicsaathi@localhost:55432/civicsaathi_test
+          JWT_SECRET: test-secret-do-not-use-in-production-32bytes
+          STORAGE_BACKEND: local
+        run: |
+          uv run pytest

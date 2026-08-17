@@ -83,16 +83,32 @@ _ENUM_TYPES: list[tuple[str, type]] = [
 
 @pytest_asyncio.fixture(scope="session")
 async def test_engine():
-    engine = create_async_engine(TEST_DATABASE_URL)
-    async with engine.begin() as conn:
-        await conn.execute(text("DROP SCHEMA public CASCADE"))
-        await conn.execute(text("CREATE SCHEMA public"))
-        for name, enum_cls in _ENUM_TYPES:
-            values = ", ".join(f"'{m.value}'" for m in enum_cls)
-            await conn.execute(text(f"CREATE TYPE {name} AS ENUM ({values})"))
-        await conn.run_sync(Base.metadata.create_all)
-    yield engine
-    await engine.dispose()
+    try:
+        engine = create_async_engine(TEST_DATABASE_URL)
+        async with engine.begin() as conn:
+            await conn.execute(text("DROP SCHEMA public CASCADE"))
+            await conn.execute(text("CREATE SCHEMA public"))
+            for name, enum_cls in _ENUM_TYPES:
+                values = ", ".join(f"'{m.value}'" for m in enum_cls)
+                await conn.execute(text(f"CREATE TYPE {name} AS ENUM ({values})"))
+            await conn.run_sync(Base.metadata.create_all)
+        yield engine
+        await engine.dispose()
+    except Exception as exc:
+        import pytest
+        pytest.exit(
+            f"\n\n======================================================================\n"
+            f"CRITICAL INFRASTRUCTURE FAILURE: Cannot connect to PostgreSQL database.\n"
+            f"Target URL: {TEST_DATABASE_URL}\n"
+            f"Original Exception: {exc.__class__.__name__}: {exc}\n\n"
+            f"HOW TO RESOLVE:\n"
+            f"1. Ensure Docker Desktop is running.\n"
+            f"2. Start the PostgreSQL test database container:\n"
+            f"     docker compose -f backend/docker-compose.test.yml up -d\n"
+            f"3. Re-run `uv run pytest`.\n"
+            f"======================================================================\n",
+            returncode=1,
+        )
 
 
 @pytest_asyncio.fixture
