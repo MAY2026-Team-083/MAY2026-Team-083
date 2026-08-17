@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import func, select
@@ -95,17 +95,34 @@ async def list_my_complaints(
 async def get_complaint_dashboard_summary(
     current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ):
-    total = await db.scalar(select(func.count()).select_from(Complaint)) or 0
-    resolved = await db.scalar(
-        select(func.count()).select_from(Complaint).where(Complaint.status.in_([ComplaintStatus.RESOLVED, ComplaintStatus.VERIFIED, ComplaintStatus.CLOSED]))
-    ) or 0
-    pending = await db.scalar(
-        select(func.count()).select_from(Complaint).where(Complaint.status.in_([ComplaintStatus.SUBMITTED, ComplaintStatus.CONFIRMED, ComplaintStatus.IN_PROGRESS, ComplaintStatus.ASSIGNED]))
-    ) or 0
-    in_progress = await db.scalar(select(func.count()).select_from(Complaint).where(Complaint.status == ComplaintStatus.IN_PROGRESS)) or 0
-    new_this_month = await db.scalar(
-        select(func.count()).select_from(Complaint).where(Complaint.submission_date >= datetime.utcnow().replace(day=1, hour=0, minute=0, second=0, microsecond=0))
-    ) or 0
+    now = datetime.now(timezone.utc)
+    start_of_month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0).replace(tzinfo=None)
+
+    stmt = select(
+        func.count().label("total"),
+        func.count()
+        .filter(
+            Complaint.status.in_([ComplaintStatus.RESOLVED, ComplaintStatus.VERIFIED, ComplaintStatus.CLOSED])
+        )
+        .label("resolved"),
+        func.count()
+        .filter(
+            Complaint.status.in_([ComplaintStatus.SUBMITTED, ComplaintStatus.CONFIRMED, ComplaintStatus.IN_PROGRESS, ComplaintStatus.ASSIGNED])
+        )
+        .label("pending"),
+        func.count().filter(Complaint.status == ComplaintStatus.IN_PROGRESS).label("in_progress"),
+        func.count().filter(Complaint.submission_date >= start_of_month).label("new_this_month"),
+    ).select_from(Complaint)
+
+    row = (await db.execute(stmt)).one()
+    total, resolved, pending, in_progress, new_this_month = (
+        row.total or 0,
+        row.resolved or 0,
+        row.pending or 0,
+        row.in_progress or 0,
+        row.new_this_month or 0,
+    )
+
     resolution_rate_pct = round((resolved / total * 100), 2) if total else 0.0
     avg_resolution_days = None
     return Envelope(
