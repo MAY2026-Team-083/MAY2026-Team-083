@@ -24,6 +24,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { ROUTES } from "@/config/routes";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { useAuth } from "@/context/AuthContext";
+import { changePassword } from "@/modules/profile/api";
 
 /* ─── Types ─────────────────────────────────────────────────────────────── */
 
@@ -173,6 +175,7 @@ interface PasswordFormProps {
 }
 
 function PasswordForm({ onSuccess }: PasswordFormProps) {
+  const { user } = useAuth();
   const [tempPassword,    setTempPassword]    = useState("");
   const [newPassword,     setNewPassword]     = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -208,14 +211,24 @@ function PasswordForm({ onSuccess }: PasswordFormProps) {
 
     setIsSubmitting(true);
 
-    // TODO: Replace this block with a real API call when the backend
-    // exposes a "change-temporary-password" endpoint.
-    // Example:
-    //   await authApi.changeTemporaryPassword({ tempPassword, newPassword });
-    await new Promise((resolve) => setTimeout(resolve, 800)); // simulated network delay
-
-    setIsSubmitting(false);
-    onSuccess();
+    try {
+      if (!user?.userId) {
+        throw new Error("User session not found. Please log in first.");
+      }
+      await changePassword(user.userId, {
+        currentPassword: tempPassword,
+        newPassword,
+      });
+      setIsSubmitting(false);
+      onSuccess();
+    } catch (err: any) {
+      setIsSubmitting(false);
+      const message =
+        err?.response?.data?.error?.message ||
+        err?.message ||
+        "Failed to set new password. Please check your temporary password.";
+      setErrorMsg(message);
+    }
   };
 
   return (
