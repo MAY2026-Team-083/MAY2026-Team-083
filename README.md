@@ -1,11 +1,10 @@
 # CivicSaathi — Municipal Grievance Redressal & BI Platform
 
 [![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg)](https://github.com/MAY2026-Team-083/civicsaathi)
-[![TypeScript](https://img.shields.io/badge/TypeScript-0%20Errors-blue.svg)](https://www.typescriptlang.org/)
-[![React](https://img.shields.io/badge/React-19.1-61dafb.svg)](https://react.dev/)
-[![Vite](https://img.shields.io/badge/Vite-6.0-646cff.svg)](https://vitejs.dev/)
-[![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-3.4-38bdf8.svg)](https://tailwindcss.com/)
-[![MSW](https://img.shields.io/badge/MSW-2.0-ff69b4.svg)](https://mswjs.io/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.5-blue.svg)](https://www.typescriptlang.org/)
+[![React](https://img.shields.io/badge/React-18.3-61dafb.svg)](https://react.dev/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688.svg)](https://fastapi.tiangolo.com/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1.svg)](https://www.postgresql.org/)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 CivicSaathi is a **production-grade, enterprise municipal governance platform** designed for urban local bodies (such as BBMP, BWSSB, and BESCOM). It bridges the gap between citizens, municipal departments, private execution contractors, and city analysts by streamlining grievance reporting, work order dispatching, tender bidding, contract execution, and real-time operations intelligence.
@@ -104,16 +103,17 @@ CivicSaathi delivers a unified, 4-portal digital governance system powered by a 
 
 | Layer | Technologies Used |
 |---|---|
-| **Frontend Framework** | React 19.1, TypeScript 5.8, Vite 6.0 |
-| **Styling & Design System** | Tailwind CSS 3.4, Vanilla CSS Design Tokens (`globals.css`), Google Material Symbols |
-| **State Management & Caching** | TanStack React Query 5.66 (Server State), React Context (Auth State) |
-| **Routing** | React Router DOM 7.1 with Protected Route Guards & Role-Based Access Control |
-| **API Integration & Mocking** | Axios 1.7, Mock Service Worker (MSW) 2.7 (REST API Interception) |
-| **Visualization & Mapping** | Recharts 2.15, Leaflet 1.9, React-Leaflet 5.0 |
-| **Form Management & Validation** | React Hook Form 7.54, Zod 3.24 |
+| **Frontend Framework** | React 18.3, TypeScript 5.5, Vite 8.1 |
+| **Styling & Design System** | Tailwind CSS 3.4, Vanilla CSS (`globals.css`) |
+| **State Management & Querying** | TanStack React Query 5.51 (Server State), React Context (Auth State) |
+| **Routing** | React Router DOM 6.30 with Role-Based Access Control |
+| **API Integration** | Axios 1.7 (Live REST API Client calling FastAPI backend at `/api/v1`) |
+| **Visualization & Mapping** | Recharts 2.12, Leaflet |
+| **Form Management & Validation** | React Hook Form 7.82, Zod 3.25 |
 | **UI Components & Feedback** | Lucide React, Sonner (Toast Alerts) |
-| **Backend (Design & Prototype)** | Python 3.12, FastAPI, Uvicorn, Pydantic |
-| **Build & Tooling** | Vite, PostCSS, Autoprefixer, ESLint, TypeScript Compiler (`tsc`) |
+| **Backend API** | Python 3.13, FastAPI 0.115, Uvicorn, Pydantic v2 |
+| **Database & ORM** | Async SQLAlchemy 2.0, PostgreSQL 16 (Docker Compose / Supabase) |
+| **Package & Env Management** | `uv` (Backend Python manager), `npm` (Frontend package manager) |
 
 ---
 
@@ -121,22 +121,23 @@ CivicSaathi delivers a unified, 4-portal digital governance system powered by a 
 
 ```mermaid
 flowchart TD
-    A["Citizen / Officer / Vendor / Analyst"] -->|"HTTP Request"| B["React 19 Frontend (Vite)"]
-    B -->|"React Router"| C["Role Guard / Auth Context"]
-    C -->|"Axios API Client"| D["MSW Mock Service Worker"]
-    D -->|"Match API Route"| E["MSW Handlers"]
-    E -->|"Read / Write"| F["In-Memory Relational Datasets"]
-    F -->|"Return Data"| D
-    D -->|"JSON Response"| B
-    B -->|"React Query Cache"| G["Interactive UI Components and Charts"]
+    A["Citizen / Officer / Vendor / Analyst"] -->|"HTTP / UI Interaction"| B["React 18 Frontend (Vite)"]
+    B -->|"React Router Guards"| C["Auth Context & Session"]
+    C -->|"Axios API Client (VITE_API_BASE_URL)"| D["FastAPI Backend Server (Port 8000)"]
+    D -->|"Router / Dependency Injection"| E["Service Layer & Business Rules"]
+    E -->|"Async SQLAlchemy ORM"| F["PostgreSQL Database (Docker / Supabase)"]
+    F -->|"Query Result"| E
+    E -->|"JSON Envelope Response"| D
+    D -->|"HTTP JSON Response"| C
+    C -->|"React Query Cache"| G["Interactive UI Components & Visualizations"]
 ```
 
 ### Data Flow Lifecycle:
-1. **Citizen Submission**: Citizen submits grievance via `POST /api/v1/complaints` $\rightarrow$ Ticket created with status `SUBMITTED` & Docket ID generated.
+1. **Citizen Submission**: Citizen submits grievance via `POST /api/v1/complaints` $\rightarrow$ FastAPI creates ticket with status `SUBMITTED` & generates unique Docket ID (`CS-YYYY-XXXXXX`).
 2. **Officer Triage**: Officer reviews queue via `GET /api/v1/complaints` $\rightarrow$ Dispatches Work Order via `POST /api/v1/work-orders` $\rightarrow$ Status transitions to `ASSIGNED` / `IN_PROGRESS`.
 3. **Vendor Execution**: Vendor updates progress via `PATCH /api/v1/work-orders/:id` $\rightarrow$ Uploads completion proof photo $\rightarrow$ Status moves to `RESOLVED`.
 4. **Verification & Closure**: Officer verifies proof $\rightarrow$ Status moves to `VERIFIED` $\rightarrow$ Citizen signoff transitions status to `CLOSED`.
-5. **Analytics Ingestion**: All status events flow into the BI Analytics Engine (`GET /api/v1/analytics/*`), updating live KPIs, radar scorecards, and ward heatmaps.
+5. **Analytics Ingestion**: Status events flow into the BI Analytics Engine (`GET /api/v1/complaints/dashboard-summary`, `/dashboards/kpi`), updating live KPIs, radar scorecards, and ward heatmaps.
 
 ---
 
@@ -144,50 +145,36 @@ flowchart TD
 
 ```
 MAY2026-Team-083/
-├── .github/                   # CI/CD workflows and GitHub templates
-├── backend/                   # Python FastAPI prototype backend
-│   ├── app/                    # FastAPI application code (routers, services, etc.)
-│   └── uploads/               # Geotagged evidence uploads directory
+├── .github/                   # CI/CD workflows (PostgreSQL service integration tests)
+├── backend/                   # FastAPI + SQLAlchemy async backend
+│   ├── app/                   # FastAPI application (api/v1, services, repositories, models)
+│   ├── tests/                 # Pytest async integration suite (PostgreSQL)
+│   ├── docker-compose.test.yml# Reproducible PostgreSQL 16 test container
+│   ├── pyproject.toml         # Python dependencies managed via uv
+│   └── README.md              # Backend setup and schema architecture
 ├── docs/                      # Technical documentation & Design artifacts
 │   ├── ERD/                   # Entity Relationship Diagrams
 │   ├── class_diagram/         # System Class Diagrams
 │   └── Project_docs_offical/  # API Specifications & LLD documentation
 └── frontend/
-    └── frontend_code/         # Primary React 19 + TypeScript Application
+    └── frontend_code/         # Primary React + TypeScript Frontend Application
         ├── public/            # Static assets and favicon
         ├── src/
-        │   ├── assets/        # Visual icons and graphic assets
-        │   ├── components/    # Reusable atomic UI components
-        │   │   ├── feedback/  # Loading spinners, Empty states, Error boundaries
-        │   │   └── ui/        # Buttons, Inputs, Cards, Badges, Modals, Tabs
-        │   ├── config/        # Route constants & app configuration
-        │   ├── context/       # AuthContext & Session state provider
-        │   ├── hooks/         # Shared React hooks (debounce, theme, storage)
+        │   ├── components/    # Reusable atomic UI components (feedback, ui)
+        │   ├── config/        # App configuration & route constants
+        │   ├── context/       # AuthContext, ThemeContext, NotificationContext
+        │   ├── hooks/         # Custom React hooks (debounce, theme, storage)
         │   ├── layouts/       # AppShell, AppSidebar, TopNavbar, PublicLayout
-        │   ├── lib/           # Axios apiClient & utility helper functions
-        │   ├── mocks/         # MSW Data Layer
-        │   │   ├── data/      # Relational datasets (complaints, tenders, bids, etc.)
-        │   │   ├── handlers/  # MSW REST API route handlers
-        │   │   └── browser.ts # MSW worker setup
-        │   ├── modules/       # Domain Feature Modules
-        │   │   ├── analytics/    # BI Dashboard, Widget Registry, Widgets, Charts
-        │   │   ├── assignments/  # Field officer assignment management
-        │   │   ├── auth/         # Login, Register, Password Recovery pages
-        │   │   ├── complaints/   # Grievance filing, list, detail, public tracker
-        │   │   ├── dashboard/    # Role-based dashboard router & cards
-        │   │   ├── departments/  # Municipal department scorecards
-        │   │   ├── escalations/  # SLA breach monitor & policy creator
-        │   │   ├── notifications/# Role-specific notification feeds
-        │   │   ├── profile/      # User account settings
-        │   │   ├── projects/     # Infrastructure project gantt timelines
-        │   │   ├── reports/      # On-demand report builder & schedules
-        │   │   ├── tenders/      # Tender directory & vendor bid forms
-        │   │   └── work-orders/  # Field work order queue & execution
+        │   ├── lib/           # Axios apiClient, date-utils, query-client
+        │   ├── modules/       # Domain Feature Modules (analytics, complaints, etc.)
+        │   ├── pages/         # Page level components & routing views
         │   ├── styles/        # Global CSS variables & Tailwind directives
-        │   ├── types/         # TypeScript enums & API type interfaces
+        │   ├── test/          # Vitest test setup and handlers
+        │   ├── tests/         # Integration test suite (Vitest + React Testing Library)
+        │   ├── types/         # TypeScript enums & API DTO interfaces
         │   ├── App.tsx        # Main application root component
-        │   ├── main.tsx       # Application entry point with React Query & MSW
-        │   └── router.tsx     # React Router routing tree with RoleGuard
+        │   ├── main.tsx       # Application entry point
+        │   └── router.tsx     # React Router tree with RoleGuard
         ├── package.json       # Dependencies & scripts
         ├── tsconfig.json      # TypeScript compiler configuration
         └── vite.config.ts     # Vite bundler configuration
@@ -200,7 +187,9 @@ MAY2026-Team-083/
 ### Prerequisites
 - **Node.js**: `v20.x` or higher
 - **npm**: `v10.x` or higher
-- **Python**: `3.10` or higher (optional, for backend prototype)
+- **Python**: `3.11` or higher
+- **uv**: `0.5` or higher (Fast Python package installer)
+- **Docker**: For running local PostgreSQL test container
 
 ### Step 1: Clone Repository
 ```bash
@@ -208,78 +197,69 @@ git clone https://github.com/MAY2026-Team-083/civicsaathi.git
 cd MAY2026-Team-083
 ```
 
-### Step 2: Setup & Install Frontend
+### Step 2: Setup & Run FastAPI Backend
+In a terminal window, start the PostgreSQL database and FastAPI backend:
+```bash
+# Start local PostgreSQL test container (Port 55432)
+docker compose -f backend/docker-compose.test.yml up -d
+
+cd backend
+cp .env.example .env
+uv sync
+uv run uvicorn app.main:app --reload --port 8000
+```
+- **Backend API Base URL**: `http://localhost:8000/api/v1`
+- **Interactive OpenAPI Documentation**: `http://localhost:8000/docs`
+
+### Step 3: Setup & Run Frontend Application
+In a separate terminal window, start the React dev server:
 ```bash
 cd frontend/frontend_code
 npm install
+cp .env.example .env.local
+npm run dev
 ```
-
-### Step 3: Configure Environment Variables
-Copy the example environment configuration file:
-```bash
-cp .env.development .env.local
-```
-
-### Step 4 (Optional): Setup Python FastAPI Backend
-If running the Python backend prototype alongside MSW:
-```bash
-cd ../../backend
-python -m venv .venv
-# On Windows:
-.venv\Scripts\activate
-# On macOS/Linux:
-source .venv/bin/activate
-
-uv sync
-uv run uvicorn app.main:app --reload
-```
+- **Frontend App URL**: `http://localhost:5173`
+- Environment variable `VITE_API_BASE_URL` in `.env.local` defaults to `http://localhost:8000/api/v1` to direct requests to the live FastAPI backend.
 
 ---
 
 ## 🚀 Running & Verification Commands
 
-Navigate to `frontend/frontend_code` directory to execute all development and verification tasks:
-
+### 1. Frontend Development Tasks
+Execute inside `frontend/frontend_code`:
 ```bash
 cd frontend/frontend_code
-```
 
-### 1. Start Development Server
-Starts the Vite dev server with MSW mock API worker active at `http://localhost:5173`:
-```bash
+# Start Vite dev server (http://localhost:5173)
 npm run dev
-```
 
-### 2. Run TypeScript Compilation Check
-Verifies strict type safety across all modules (**0 errors expected**):
-```bash
+# Run TypeScript compilation audit (0 errors expected)
 npx tsc --noEmit
-```
 
-### 3. Build Production Bundle
-Compiles and minifies the application into the `dist/` directory:
-```bash
+# Run Vitest test suite
+npm test
+
+# Run ESLint style audit
+npm run lint
+
+# Build production bundle
 npm run build
 ```
 
-### 4. Preview Production Build
-Locally serve the compiled production build from `dist/`:
+### 2. Backend Development & Testing Tasks
+Execute inside `backend`:
 ```bash
-npm run preview
-```
-
-### 5. Run ESLint Audit
-Audit code style and linting rules:
-```bash
-npm run lint
-```
-
-### 6. Run Backend Integration Tests (PostgreSQL)
-Start the reproducible test database container and run backend tests:
-```bash
-docker compose -f backend/docker-compose.test.yml up -d
 cd backend
+
+# Start PostgreSQL test database container
+docker compose -f docker-compose.test.yml up -d
+
+# Run full backend test suite (PostgreSQL integration)
 uv run pytest
+
+# Run API contract validator against frontend calls
+uv run python scripts/validate_contracts.py
 ```
 
 ---
