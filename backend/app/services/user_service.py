@@ -192,11 +192,17 @@ class UserService:
         return await self._build_profile(user)
 
     async def change_password(self, *, target_user_id: int, requester: CurrentUser, current_password: str, new_password: str) -> None:
-        if requester.user_id != target_user_id:
+        is_self = requester.user_id == target_user_id
+        is_analyst = requester.role == UserRole.GOVERNMENT_ANALYST
+
+        if not is_self and not is_analyst:
             raise ForbiddenError("Cannot change another user's password.")
 
         user = await self.users.get_by_id(target_user_id)
-        if user is None or user.password_hash is None or not verify_password(current_password, user.password_hash):
+        if user is None:
+            raise NotFoundError("User not found.")
+
+        if is_self and (user.password_hash is None or not verify_password(current_password, user.password_hash)):
             raise UnauthorizedError("Current password is incorrect.")
 
         user.password_hash = hash_password(new_password)

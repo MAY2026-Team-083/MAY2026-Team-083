@@ -60,6 +60,11 @@ class WorkOrderService:
         if complaint is None:
             raise NotFoundError("Complaint not found.")
 
+        if body.execution_provider_id is not None:
+            provider = await self.users.get_provider(body.execution_provider_id)
+            if provider is None:
+                raise NotFoundError("Execution provider not found.")
+
         work_order = WorkOrder(
             assignment_id=assignment_id,
             execution_provider_id=body.execution_provider_id,
