@@ -172,7 +172,7 @@ Priority values: `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`. Severity values: `MINOR`, 
 | `PATCH /notifications/{id}/read` | Any | Mark one notification as read. | — | `204 No Content` |
 | `PATCH /notifications/read-all` | Any | Mark all of the user's notifications as read. | — | `204 No Content` |
 
-`NotificationResponse`: `{notificationId, complaintId, eventType, channel, message, isRead, sentAt}`. Event types: `COMPLAINT_SUBMITTED`, `COMPLAINT_ASSIGNED`, `WORK_ORDER_CREATED`, `PROGRESS_UPDATED`, `COMPLAINT_VERIFIED`, `COMPLAINT_CLOSED`, `ESCALATION_GENERATED`. Channel is currently always `IN_APP` — no email/SMS gateway is configured yet.
+`NotificationResponse`: `{notificationId, complaintId, eventType, channel, message, isRead, deliveryStatus, deliveryAttempts, lastDeliveryError, sentAt}`. Event types: `COMPLAINT_SUBMITTED`, `COMPLAINT_ASSIGNED`, `WORK_ORDER_CREATED`, `PROGRESS_UPDATED`, `COMPLAINT_VERIFIED`, `COMPLAINT_CLOSED`, `ESCALATION_GENERATED`. Channels: `IN_APP`, `EMAIL`, `SMS`, `PUSH`. Delivery Statuses: `PENDING`, `PROCESSING`, `SENT`, `FAILED`.
 
 ## Reports & Dashboards
 

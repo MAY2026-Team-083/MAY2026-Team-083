@@ -57,5 +57,21 @@ class Settings(BaseSettings):
     geocoding_api_url: str = "https://maps.googleapis.com/maps/api/geocode/json"
     geocoding_timeout_seconds: float = 5.0
 
+    # Notification delivery gateways (see services/notification_gateway.py)
+    email_provider: str = "null"  # "smtp" | "mock" | "null"
+    email_host: str = ""
+    email_port: int = 587
+    email_username: str = ""
+    email_password: str = ""
+    email_from: str = "noreply@civicsaathi.gov.in"
+    email_use_tls: bool = True
+    email_timeout_seconds: float = 5.0
+
+    sms_provider: str = "null"  # "twilio" | "mock" | "null"
+    sms_account_sid: str = ""
+    sms_auth_token: str = ""
+    sms_from: str = ""
+    sms_timeout_seconds: float = 5.0
+
 
 settings = Settings()

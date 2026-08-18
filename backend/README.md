@@ -163,6 +163,35 @@ Supports CSV, PDF, and XLSX export formats for administrative reporting, alongsi
 2. **Query Status**: `GET /api/v1/reports/jobs/{jobId}` → Returns status (`PENDING` → `PROCESSING` → `COMPLETED` / `FAILED`) and `downloadUrl` when ready.
 3. **Secure Download**: `GET /api/v1/reports/jobs/{jobId}/download` → Returns generated report file attachment. Enforces role authorization and requester ownership checks.
 
+## Notification Delivery Gateways (`app/services/notification_gateway.py`)
+
+Extends notification events (`IN_APP`, `EMAIL`, `SMS`) with modular provider gateways, bounded retries, and persistent delivery tracking (`PENDING`, `SENT`, `FAILED`).
+
+### Configuration (`backend/.env`)
+
+```env
+# Email Gateway (SMTP)
+EMAIL_PROVIDER=smtp
+EMAIL_HOST=smtp.mailgun.org
+EMAIL_PORT=587
+EMAIL_USERNAME=postmaster@mg.civicsaathi.gov.in
+EMAIL_PASSWORD=your_smtp_password
+EMAIL_FROM=noreply@civicsaathi.gov.in
+EMAIL_USE_TLS=true
+EMAIL_TIMEOUT_SECONDS=5.0
+
+# SMS Gateway (Twilio)
+SMS_PROVIDER=twilio
+SMS_ACCOUNT_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+SMS_AUTH_TOKEN=your_twilio_auth_token
+SMS_FROM=+15550001111
+SMS_TIMEOUT_SECONDS=5.0
+```
+
+- **Unconfigured Behavior**: When provider settings are set to `"null"` or omitted, notifications default to `NullNotificationGateway()` without throwing errors or breaking primary civic workflows (complaint creation, work order dispatch, assignment).
+- **Delivery Flow & Concurrency**: `IN_APP` notifications persist and mark `SENT` immediately. `EMAIL` and `SMS` notifications persist `PENDING` records, resolve user contact info (`email`, `phone_number`), and atomically claim the delivery attempt via `UPDATE notifications SET delivery_status = 'PROCESSING', delivery_attempts = delivery_attempts + 1 WHERE notification_id = :id AND delivery_status = 'PENDING'`. The worker that updates exactly 1 row executes outbound delivery, performing up to 3 bounded retries for transient errors before transitioning to `SENT` or `FAILED`. Concurrent claims for the same notification return 0 updated rows and exit immediately to prevent duplicate sends.
+- **Crash & Operational Recovery**: If an application process crashes after committing `PROCESSING` state but before completing delivery, the record remains in `PROCESSING` state. In-process periodic crash recovery is NOT implemented in order to preserve the application's lightweight architecture; for production deployments, an external cron script or operational task may periodically reset stale `PROCESSING` records (e.g. > 5 minutes old) back to `PENDING` for re-execution.
+
 ## Notes
 
 - The schema (22 tables, 20 enums) already exists in Supabase and matches

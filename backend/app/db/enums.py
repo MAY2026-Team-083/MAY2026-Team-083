@@ -101,6 +101,13 @@ class NotificationChannel(str, Enum):
     IN_APP = "IN_APP"
 
 
+class DeliveryStatus(str, Enum):
+    PENDING = "PENDING"
+    PROCESSING = "PROCESSING"
+    SENT = "SENT"
+    FAILED = "FAILED"
+
+
 class NotificationEvent(str, Enum):
     COMPLAINT_SUBMITTED = "COMPLAINT_SUBMITTED"
     COMPLAINT_ASSIGNED = "COMPLAINT_ASSIGNED"
