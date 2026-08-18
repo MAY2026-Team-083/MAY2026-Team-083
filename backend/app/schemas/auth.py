@@ -17,6 +17,7 @@ class AuthUser(CamelModel):
     email: EmailStr
     role: UserRole
     status: AccountStatus
+    must_change_password: bool = False
 
 
 class TokenPairData(CamelModel):

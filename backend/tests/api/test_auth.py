@@ -1,4 +1,4 @@
-from tests.conftest import create_citizen, make_headers
+from tests.conftest import create_analyst, create_citizen, make_headers
 
 
 async def test_register_then_login(client):
@@ -99,3 +99,64 @@ async def test_forgot_and_reset_password(client, db_session):
 async def test_forgot_password_no_enumeration_for_unknown_email(client):
     resp = await client.post("/api/v1/auth/password/forgot", json={"email": "nobody@example.com"})
     assert resp.status_code == 202
+
+
+async def test_first_login_officer_flow(client, db_session):
+    from tests.conftest import create_department
+    department = await create_department(db_session)
+    analyst = await create_analyst(db_session, email="analyst1@example.com")
+    analyst_headers = make_headers(analyst.user_id, analyst.role)
+
+    # 1. Create officer via department API (marked with must_change_password=True)
+    resp = await client.post(
+        f"/api/v1/departments/{department.department_id}/officers",
+        json={
+            "fullName": "New Officer",
+            "email": "newofficer@example.com",
+            "phoneNumber": "+15559990000",
+            "employeeId": "EMP-9999",
+            "designation": "Inspector",
+            "temporaryPassword": "tempPassword123!",
+        },
+        headers=analyst_headers,
+    )
+    assert resp.status_code == 201
+
+    # 2. Login returns mustChangePassword = True in AuthUser schema
+    login_resp = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "newofficer@example.com", "password": "tempPassword123!"},
+    )
+    assert login_resp.status_code == 200
+    token_data = login_resp.json()["data"]
+    assert token_data["user"]["mustChangePassword"] is True
+
+    officer_token = token_data["accessToken"]
+    officer_id = token_data["user"]["userId"]
+    officer_headers = {"Authorization": f"Bearer {officer_token}"}
+
+    # 3. Accessing a protected endpoint before password change is denied (403 Forbidden)
+    protected_resp = await client.get("/api/v1/users/me", headers=officer_headers)
+    assert protected_resp.status_code == 403
+    assert "Password change required" in protected_resp.json()["error"]["message"]
+
+    # 4. Change password clears requirement
+    pwd_resp = await client.patch(
+        f"/api/v1/users/{officer_id}/password",
+        json={"currentPassword": "tempPassword123!", "newPassword": "newPassword123!"},
+        headers=officer_headers,
+    )
+    assert pwd_resp.status_code == 204
+
+    # 5. Protected endpoint access now succeeds
+    me_resp = await client.get("/api/v1/users/me", headers=officer_headers)
+    assert me_resp.status_code == 200
+    assert me_resp.json()["data"]["email"] == "newofficer@example.com"
+
+    # 6. Re-login / refresh reflects updated mustChangePassword=False
+    relogin_resp = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "newofficer@example.com", "password": "newPassword123!"},
+    )
+    assert relogin_resp.status_code == 200
+    assert relogin_resp.json()["data"]["user"]["mustChangePassword"] is False

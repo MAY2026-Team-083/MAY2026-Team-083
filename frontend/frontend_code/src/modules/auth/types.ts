@@ -14,6 +14,7 @@ export interface AuthUser {
   email: string;
   role: UserRole;
   status: string;
+  mustChangePassword?: boolean;
   phoneNumber?: string;
   address?: string;
   ward?: string;

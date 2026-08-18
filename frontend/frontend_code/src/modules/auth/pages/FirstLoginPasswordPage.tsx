@@ -175,7 +175,7 @@ interface PasswordFormProps {
 }
 
 function PasswordForm({ onSuccess }: PasswordFormProps) {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const [tempPassword,    setTempPassword]    = useState("");
   const [newPassword,     setNewPassword]     = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -219,6 +219,7 @@ function PasswordForm({ onSuccess }: PasswordFormProps) {
         currentPassword: tempPassword,
         newPassword,
       });
+      updateUser({ mustChangePassword: false });
       setIsSubmitting(false);
       onSuccess();
     } catch (err: any) {

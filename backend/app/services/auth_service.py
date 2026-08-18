@@ -33,6 +33,7 @@ def _to_auth_user(user: User) -> AuthUser:
         email=user.email,
         role=user.role,
         status=user.status,
+        must_change_password=user.must_change_password,
     )
 
 
@@ -127,5 +128,6 @@ class AuthService:
             raise BadRequestError("Reset token is invalid, expired, or already used.")
 
         user.password_hash = hash_password(new_password)
+        user.must_change_password = False
         await self.users.delete_all_sessions_for_user(user.user_id)
         await self.db.commit()

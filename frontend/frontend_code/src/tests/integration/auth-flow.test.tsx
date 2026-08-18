@@ -3,9 +3,10 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { FirstLoginPasswordPage } from "../../modules/auth/pages/FirstLoginPasswordPage";
 
-const { mockNavigate, mockChangePassword, mockAuthUser } = vi.hoisted(() => ({
+const { mockNavigate, mockChangePassword, mockAuthUser, mockUpdateUser } = vi.hoisted(() => ({
   mockNavigate: vi.fn(),
   mockChangePassword: vi.fn(),
+  mockUpdateUser: vi.fn(),
   mockAuthUser: { userId: 42, email: "user@example.com", role: "DEPARTMENT_OFFICER" },
 }));
 
@@ -21,6 +22,7 @@ vi.mock("@/context/AuthContext", () => ({
   useAuth: () => ({
     user: mockAuthUser,
     isAuthenticated: true,
+    updateUser: mockUpdateUser,
   }),
 }));
 
