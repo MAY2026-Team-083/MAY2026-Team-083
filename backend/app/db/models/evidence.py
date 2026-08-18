@@ -22,6 +22,9 @@ class Evidence(Base):
         _pg_enum(EvidenceRole, "evidence_role"), nullable=False, default=EvidenceRole.SUBMISSION
     )
     media_url: Mapped[str | None] = mapped_column(String, nullable=True)
+    content_type: Mapped[str | None] = mapped_column(
+        String, nullable=True, comment="MIME type of the stored file; NULL when evidence_type = TEXT"
+    )
     text_content: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Nullable in the DB, but the app enforces NOT NULL whenever
     # evidence_role == COMMENT (fix 8.6 in the ERD — DBML can't express

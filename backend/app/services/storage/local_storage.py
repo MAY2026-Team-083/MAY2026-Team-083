@@ -2,6 +2,7 @@ import uuid
 from pathlib import Path
 
 from app.core.config import settings
+from app.core.exceptions import NotFoundError
 from app.services.storage.base import StorageBackend
 
 
@@ -17,10 +18,15 @@ class LocalStorageBackend(StorageBackend):
         suffix = Path(filename).suffix
         stored_name = f"{uuid.uuid4().hex}{suffix}"
         (self._root / stored_name).write_bytes(content)
-        return f"/media/{stored_name}"
+        return stored_name
 
-    async def delete(self, url: str) -> None:
-        stored_name = url.rsplit("/", 1)[-1]
-        path = self._root / stored_name
+    async def load(self, key: str) -> bytes:
+        path = self._root / key
+        if not path.exists():
+            raise NotFoundError("Stored file not found.")
+        return path.read_bytes()
+
+    async def delete(self, key: str) -> None:
+        path = self._root / key
         if path.exists():
             path.unlink()

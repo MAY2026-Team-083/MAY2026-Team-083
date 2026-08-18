@@ -1,18 +1,53 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { ROUTES } from "@/config/routes";
 import { useCreateComplaint } from "../hooks/useSubmitComplaint";
 import { ComplaintForm } from "../components/ComplaintForm";
+import { mediaApi } from "../media.api";
 import type { CreateComplaintFormValues } from "../schemas";
+
+function mediaTypeForFile(file: File): string {
+  if (file.type.startsWith("image/")) return "IMAGE";
+  if (file.type.startsWith("video/")) return "VIDEO";
+  return "DOCUMENT";
+}
 
 export function SubmitComplaintPage() {
   const navigate = useNavigate();
   const createComplaintMutation = useCreateComplaint();
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number[]>([]);
 
-  const handleSubmit = (values: CreateComplaintFormValues) => {
+  const handleSubmit = (values: CreateComplaintFormValues, files: File[]) => {
     createComplaintMutation.mutate(values, {
-      onSuccess: (response) => {
-        const newComplaintId = response.complaintId.toString();
-        navigate(ROUTES.COMPLAINT_DETAIL.replace(":id", newComplaintId));
+      onSuccess: async (response) => {
+        const newComplaintId = response.complaintId;
+
+        if (files.length > 0) {
+          setUploadingMedia(true);
+          setUploadProgress(files.map(() => 0));
+
+          const results = await Promise.allSettled(
+            files.map((file, idx) =>
+              mediaApi.uploadMedia(newComplaintId, file, mediaTypeForFile(file), undefined, (percent) => {
+                setUploadProgress((prev) => {
+                  const next = [...prev];
+                  next[idx] = percent;
+                  return next;
+                });
+              }),
+            ),
+          );
+          setUploadingMedia(false);
+
+          const failedCount = results.filter((r) => r.status === "rejected").length;
+          if (failedCount > 0) {
+            toast.error(`${failedCount} of ${files.length} attachment(s) failed to upload.`);
+          }
+        }
+
+        navigate(ROUTES.COMPLAINT_DETAIL.replace(":id", newComplaintId.toString()));
       },
       onError: (error) => {
         console.error("Failed to submit complaint:", error);
@@ -24,7 +59,8 @@ export function SubmitComplaintPage() {
     navigate(ROUTES.COMPLAINT_LIST);
   };
 
-  const isSubmitting = createComplaintMutation.isPending || (createComplaintMutation as any).isLoading;
+  const isSubmitting =
+    createComplaintMutation.isPending || (createComplaintMutation as any).isLoading || uploadingMedia;
 
   return (
     <main className="space-y-6 max-w-4xl mx-auto w-full pb-10">
@@ -44,6 +80,8 @@ export function SubmitComplaintPage() {
           onSubmit={handleSubmit}
           onCancel={handleCancel}
           loading={isSubmitting}
+          uploadingMedia={uploadingMedia}
+          uploadProgress={uploadProgress}
         />
       </section>
     </main>

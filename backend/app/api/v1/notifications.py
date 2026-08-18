@@ -27,21 +27,6 @@ async def list_notifications(
     return ListEnvelope(data=items, meta=build_meta(params=params, total_items=total))
 
 
-@router.get("/{notification_id}", response_model=Envelope[NotificationResponse])
-async def get_notification(
-    notification_id: int, current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
-):
-    data = await NotificationService(db).get(notification_id=notification_id, requester=current_user)
-    return Envelope(data=data)
-
-
-@router.patch("/{notification_id}/read", status_code=status.HTTP_204_NO_CONTENT)
-async def mark_notification_read(
-    notification_id: int, current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
-):
-    await NotificationService(db).mark_read(notification_id=notification_id, requester=current_user)
-
-
 @router.patch("/read-all", status_code=status.HTTP_204_NO_CONTENT)
 async def mark_all_notifications_read(
     current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
@@ -70,3 +55,21 @@ async def mark_all_notifications_read_compat(
     current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ):
     await NotificationService(db).mark_all_read(requester=current_user)
+
+
+# Path-parameter routes must be registered last so their `{notification_id}`
+# segment doesn't shadow the literal routes above (e.g. "/unread-count" was
+# being matched here first and failing int validation with a 422).
+@router.get("/{notification_id}", response_model=Envelope[NotificationResponse])
+async def get_notification(
+    notification_id: int, current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+):
+    data = await NotificationService(db).get(notification_id=notification_id, requester=current_user)
+    return Envelope(data=data)
+
+
+@router.patch("/{notification_id}/read", status_code=status.HTTP_204_NO_CONTENT)
+async def mark_notification_read(
+    notification_id: int, current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+):
+    await NotificationService(db).mark_read(notification_id=notification_id, requester=current_user)
