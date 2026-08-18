@@ -62,12 +62,32 @@ List all image/video media for a complaint.
 
 ## GET /media/{mediaId}
 
-Fetch a single media item's metadata (the `mediaUrl` is used directly to fetch the file from
-object storage).
+Fetch a single media item's metadata (`mediaUrl` in the response points at
+`GET /media/{mediaId}/content`, below — the storage bucket is private, so there is no directly
+fetchable external URL).
 
 **Auth:** same rule as `GET /complaints/{complaintId}/media` on the parent complaint
 
 **Response — 200:** same shape as upload response
+
+**Traces to:** LLD `Media` · ERD `evidence`
+
+---
+
+## GET /media/{mediaId}/content
+
+Stream the raw file bytes for a media item, with the original `Content-Type`. Backed by
+`StorageBackend.load()` — fetches the full object (uploads are capped at 10 MB) from Supabase
+Storage or local disk, then serves it as a `StreamingResponse`. Since auth here is the same
+`Authorization: Bearer` scheme as the rest of the API, a plain `<img src>` cannot fetch this
+directly — clients must `fetch()` it with their auth header and render the response as a
+`blob:`/object URL.
+
+**Auth:** same rule as `GET /media/{mediaId}`
+
+**Response — 200:** raw binary body, `Content-Type` set to the stored file's MIME type
+
+**Errors:** `404` media not found
 
 **Traces to:** LLD `Media` · ERD `evidence`
 

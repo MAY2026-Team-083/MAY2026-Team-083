@@ -11,6 +11,8 @@ import { useCategories } from "../hooks/useComplaints";
 export interface ComplaintFormProps {
   initialValues?: Partial<CreateComplaintFormValues>;
   loading?: boolean;
+  uploadingMedia?: boolean;
+  uploadProgress?: number[];
   onSubmit: (values: CreateComplaintFormValues, files: File[]) => void;
   onCancel?: () => void;
 }
@@ -25,6 +27,8 @@ const WIZARD_STEPS = [
 export function ComplaintForm({
   initialValues,
   loading = false,
+  uploadingMedia = false,
+  uploadProgress = [],
   onSubmit,
   onCancel,
 }: ComplaintFormProps) {
@@ -517,6 +521,31 @@ export function ComplaintForm({
               </div>
             </div>
 
+            {uploadingMedia && selectedFiles.length > 0 && (
+              <div className="p-4 bg-surface-container-low rounded-xl border border-outline-variant/40 space-y-3">
+                <p className="text-body-sm font-semibold text-on-surface">
+                  Uploading {selectedFiles.length} attachment{selectedFiles.length > 1 ? "s" : ""}…
+                </p>
+                {selectedFiles.map((file, idx) => {
+                  const pct = uploadProgress[idx] ?? 0;
+                  return (
+                    <div key={`${file.name}-${idx}`} className="space-y-1">
+                      <div className="flex justify-between text-[11px] text-on-surface-variant">
+                        <span className="truncate max-w-[70%]">{file.name}</span>
+                        <span>{pct}%</span>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-outline-variant/30 overflow-hidden">
+                        <div
+                          className="h-full bg-blue-600 transition-all duration-200"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
             <div className="pt-4 flex items-center justify-between">
               <Button
                 type="button"
@@ -536,7 +565,7 @@ export function ComplaintForm({
                 isLoading={loading}
                 className="bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md h-11 px-8 rounded-xl flex items-center justify-center gap-2"
               >
-                {loading ? "Submitting..." : "Submit Complaint"}
+                {uploadingMedia ? "Uploading attachments..." : loading ? "Submitting..." : "Submit Complaint"}
               </Button>
             </div>
           </div>

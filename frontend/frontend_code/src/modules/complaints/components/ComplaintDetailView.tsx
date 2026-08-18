@@ -4,10 +4,11 @@ import { Link, useNavigate } from "react-router-dom";
 import type {
   ComplaintDetail,
   ComplaintTimelineEvent,
-  ComplaintEvidence,
   ComplaintLocation,
 } from "../types";
 import { ComplaintStatusBadge } from "./ComplaintStatusBadge";
+import { AuthenticatedMediaImage } from "./AuthenticatedMediaImage";
+import type { MediaResponse } from "../media.api";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { ROUTES } from "@/config/routes";
@@ -16,37 +17,9 @@ export interface ComplaintDetailViewProps {
   complaint?: ComplaintDetail;
   location?: ComplaintLocation;
   history?: ComplaintTimelineEvent[];
-  attachments?: ComplaintEvidence[];
+  media?: MediaResponse[];
   loading?: boolean;
-  onAttachmentClick?: (attachment: ComplaintEvidence) => void;
 }
-
-const SAMPLE_GALLERY = [
-  {
-    id: 1,
-    src: "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?w=800&auto=format&fit=crop&q=80",
-    thumb: "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?w=400&auto=format&fit=crop&q=60",
-    caption: "Deep asphalt cavity (approx 8cm depth) on main carriageway.",
-    timestamp: "Jul 10, 2026 • 10:30 AM",
-    uploadedBy: "Citizen (Geotag Verified)",
-  },
-  {
-    id: 2,
-    src: "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=800&auto=format&fit=crop&q=80",
-    thumb: "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=400&auto=format&fit=crop&q=60",
-    caption: "Traffic congestion caused during peak morning hours.",
-    timestamp: "Jul 11, 2026 • 09:15 AM",
-    uploadedBy: "Traffic Constable #402",
-  },
-  {
-    id: 3,
-    src: "https://images.unsplash.com/photo-1584467735871-8e85353a8413?w=800&auto=format&fit=crop&q=80",
-    thumb: "https://images.unsplash.com/photo-1584467735871-8e85353a8413?w=400&auto=format&fit=crop&q=60",
-    caption: "On-site survey & asphalt staging by BBMP Field Crew.",
-    timestamp: "Jul 14, 2026 • 11:00 AM",
-    uploadedBy: "BBMP Engineering Crew",
-  },
-];
 
 const NEARBY_COMPLAINTS = [
   { id: "CS-2026-4418", category: "Street Lighting Outage", ward: "Ward 174", status: "RESOLVED", distance: "120m away" },
@@ -57,9 +30,11 @@ export function ComplaintDetailView({
   complaint,
   location,
   history: _history,
+  media = [],
   loading = false,
 }: ComplaintDetailViewProps) {
   const navigate = useNavigate();
+  const photos = media.filter((m) => m.mediaType === "IMAGE" && m.mediaUrl);
 
   const [feedbackGiven, setFeedbackGiven]   = useState<string | null>(null);
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState<number | null>(null);
@@ -398,33 +373,42 @@ export function ComplaintDetailView({
             <div className="flex items-center justify-between">
               <h3 className="text-title-md font-extrabold text-on-surface flex items-center gap-2">
                 <span className="material-symbols-outlined text-blue-600 text-[20px]">photo_library</span>
-                Uploaded Site Photos ({SAMPLE_GALLERY.length})
+                Uploaded Site Photos ({photos.length})
               </h3>
-              <span className="text-xs font-semibold text-on-surface-variant">Click photo to enlarge &amp; inspect</span>
+              {photos.length > 0 && (
+                <span className="text-xs font-semibold text-on-surface-variant">Click photo to enlarge &amp; inspect</span>
+              )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              {SAMPLE_GALLERY.map((photo, idx) => (
-                <div
-                  key={photo.id}
-                  onClick={() => setSelectedPhotoIndex(idx)}
-                  className="relative rounded-2xl overflow-hidden border border-outline-variant/40 bg-slate-100 dark:bg-slate-800 group cursor-pointer aspect-video shadow-xs"
-                >
-                  <img
-                    src={photo.thumb}
-                    alt={photo.caption}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-3 flex flex-col justify-end text-white">
-                    <p className="text-xs font-bold line-clamp-1">{photo.caption}</p>
-                    <p className="text-[10px] text-white/80">{photo.timestamp}</p>
+            {photos.length === 0 ? (
+              <p className="text-body-sm text-on-surface-variant/70 py-6 text-center">
+                No photos have been uploaded for this complaint yet.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {photos.map((photo, idx) => (
+                  <div
+                    key={photo.mediaId}
+                    onClick={() => setSelectedPhotoIndex(idx)}
+                    className="relative rounded-2xl overflow-hidden border border-outline-variant/40 bg-slate-100 dark:bg-slate-800 group cursor-pointer aspect-video shadow-xs"
+                  >
+                    <AuthenticatedMediaImage
+                      mediaId={photo.mediaId}
+                      alt={`Evidence photo ${photo.mediaId}`}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-3 flex flex-col justify-end text-white">
+                      <p className="text-[10px] text-white/80">
+                        {new Date(photo.uploadedAt).toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                      <span className="material-symbols-outlined text-[16px]">zoom_in</span>
+                    </div>
                   </div>
-                  <div className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                    <span className="material-symbols-outlined text-[16px]">zoom_in</span>
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Full History Timeline */}
@@ -632,7 +616,7 @@ export function ComplaintDetailView({
       </div>
 
       {/* ── Photo Lightbox Modal ──────────────────────────────────────── */}
-      {selectedPhotoIndex !== null && (
+      {selectedPhotoIndex !== null && photos[selectedPhotoIndex] && (
         <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
           <button
             type="button"
@@ -643,15 +627,14 @@ export function ComplaintDetailView({
           </button>
 
           <div className="max-w-4xl w-full flex flex-col items-center space-y-4">
-            <img
-              src={SAMPLE_GALLERY[selectedPhotoIndex].src}
-              alt={SAMPLE_GALLERY[selectedPhotoIndex].caption}
+            <AuthenticatedMediaImage
+              mediaId={photos[selectedPhotoIndex].mediaId}
+              alt={`Evidence photo ${photos[selectedPhotoIndex].mediaId}`}
               className="max-h-[75vh] w-auto max-w-full rounded-2xl shadow-2xl object-contain"
             />
             <div className="text-center text-white space-y-1 bg-black/50 p-4 rounded-2xl max-w-lg">
-              <p className="text-body-md font-bold">{SAMPLE_GALLERY[selectedPhotoIndex].caption}</p>
               <p className="text-xs text-white/70">
-                {SAMPLE_GALLERY[selectedPhotoIndex].timestamp} • {SAMPLE_GALLERY[selectedPhotoIndex].uploadedBy}
+                {new Date(photos[selectedPhotoIndex].uploadedAt).toLocaleString()}
               </p>
             </div>
           </div>

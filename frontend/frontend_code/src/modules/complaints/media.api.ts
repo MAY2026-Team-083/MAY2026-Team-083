@@ -11,7 +11,13 @@ export interface MediaResponse {
 }
 
 export const mediaApi = {
-  uploadMedia: (complaintId: number, file: File, mediaType: string, remarks?: string) => {
+  uploadMedia: (
+    complaintId: number,
+    file: File,
+    mediaType: string,
+    remarks?: string,
+    onProgress?: (percent: number) => void,
+  ) => {
     const formData = new FormData();
     formData.append("file", file);
     formData.append("mediaType", mediaType);
@@ -19,6 +25,10 @@ export const mediaApi = {
     return apiClient
       .post<Envelope<MediaResponse>>(`/complaints/${complaintId}/media`, formData, {
         headers: { "Content-Type": "multipart/form-data" },
+        onUploadProgress: (event) => {
+          if (!onProgress || !event.total) return;
+          onProgress(Math.round((event.loaded / event.total) * 100));
+        },
       })
       .then((res) => res.data.data);
   },

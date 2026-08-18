@@ -33,6 +33,31 @@ async def test_upload_and_list_media(client, db_session):
     single = await client.get(f"/api/v1/media/{media_id}", headers=headers)
     assert single.status_code == 200
 
+    # Stream media content
+    content_resp = await client.get(f"/api/v1/media/{media_id}/content", headers=headers)
+    assert content_resp.status_code == 200
+    assert content_resp.content == b"fake-image-bytes"
+    assert content_resp.headers["content-type"] == "image/jpeg"
+
+
+async def test_get_media_content_forbidden_for_other_citizen(client, db_session):
+    citizen1 = await create_citizen(db_session, email="c1@example.com")
+    citizen2 = await create_citizen(db_session, email="c2@example.com")
+    complaint = await _submit_complaint(client, citizen1)
+
+    headers1 = make_headers(citizen1.user_id, UserRole.CITIZEN)
+    upload = await client.post(
+        f"/api/v1/complaints/{complaint['complaintId']}/media",
+        files={"file": ("photo.jpg", b"secret-bytes", "image/jpeg")},
+        data={"mediaType": "IMAGE"},
+        headers=headers1,
+    )
+    media_id = upload.json()["data"]["mediaId"]
+
+    headers2 = make_headers(citizen2.user_id, UserRole.CITIZEN)
+    content_resp = await client.get(f"/api/v1/media/{media_id}/content", headers=headers2)
+    assert content_resp.status_code == 403
+
 
 async def test_delete_media_while_submitted(client, db_session):
     citizen = await create_citizen(db_session)
