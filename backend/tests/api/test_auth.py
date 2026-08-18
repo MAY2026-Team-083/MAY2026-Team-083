@@ -113,13 +113,14 @@ async def test_first_login_officer_flow(client, db_session):
         json={
             "fullName": "New Officer",
             "email": "newofficer@example.com",
+            "phoneNumber": "+15559990000",
             "employeeId": "EMP-9999",
             "designation": "Inspector",
             "temporaryPassword": "tempPassword123!",
         },
         headers=analyst_headers,
     )
-    assert resp.status_code == 200
+    assert resp.status_code == 201
 
     # 2. Login returns mustChangePassword = True in AuthUser schema
     login_resp = await client.post(
@@ -150,7 +151,7 @@ async def test_first_login_officer_flow(client, db_session):
     # 5. Protected endpoint access now succeeds
     me_resp = await client.get("/api/v1/users/me", headers=officer_headers)
     assert me_resp.status_code == 200
-    assert me_resp.json()["data"]["mustChangePassword"] is False
+    assert me_resp.json()["data"]["email"] == "newofficer@example.com"
 
     # 6. Re-login / refresh reflects updated mustChangePassword=False
     relogin_resp = await client.post(
