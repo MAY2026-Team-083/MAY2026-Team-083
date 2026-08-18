@@ -4,7 +4,7 @@ from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Integer, String, fun
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
-from app.db.enums import NotificationChannel, NotificationEvent
+from app.db.enums import DeliveryStatus, NotificationChannel, NotificationEvent
 
 
 def _pg_enum(enum_cls: type, name: str):
@@ -25,4 +25,9 @@ class Notification(Base):
     )
     message: Mapped[str | None] = mapped_column(String, nullable=True)
     is_read: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    delivery_status: Mapped[DeliveryStatus] = mapped_column(
+        _pg_enum(DeliveryStatus, "delivery_status"), nullable=False, default=DeliveryStatus.SENT
+    )
+    delivery_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_delivery_error: Mapped[str | None] = mapped_column(String, nullable=True)
     sent_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
