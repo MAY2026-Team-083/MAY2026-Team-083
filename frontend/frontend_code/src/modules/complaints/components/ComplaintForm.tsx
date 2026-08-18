@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createComplaintSchema, type CreateComplaintFormValues } from "../schemas";
@@ -8,10 +8,15 @@ import { MUNICIPAL_WARDS } from "@/constants/wards";
 import { Button } from "@/components/ui/Button";
 import { useCategories } from "../hooks/useComplaints";
 
+const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB, matches the "up to 10MB" hint in the UI
+const ACCEPTED_FILE_TYPES = "image/jpeg,image/png,video/mp4";
+
 export interface ComplaintFormProps {
   initialValues?: Partial<CreateComplaintFormValues>;
   loading?: boolean;
-  onSubmit: (values: CreateComplaintFormValues) => void;
+  uploadingMedia?: boolean;
+  uploadProgress?: number[];
+  onSubmit: (values: CreateComplaintFormValues, files: File[]) => void;
   onCancel?: () => void;
 }
 
@@ -25,10 +30,30 @@ const WIZARD_STEPS = [
 export function ComplaintForm({
   initialValues,
   loading = false,
+  uploadingMedia = false,
+  uploadProgress = [],
   onSubmit,
   onCancel,
 }: ComplaintFormProps) {
   const [currentStep, setCurrentStep] = useState(1);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const addFiles = (incoming: FileList | File[]) => {
+    const files = Array.from(incoming);
+    const oversized = files.find((f) => f.size > MAX_FILE_SIZE_BYTES);
+    if (oversized) {
+      setFileError(`"${oversized.name}" exceeds the 10MB limit.`);
+      return;
+    }
+    setFileError(null);
+    setSelectedFiles((prev) => [...prev, ...files]);
+  };
+
+  const removeFile = (index: number) => {
+    setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
+  };
 
   const {
     register,
@@ -150,7 +175,7 @@ export function ComplaintForm({
         }}
       />
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <form onSubmit={handleSubmit((values) => onSubmit(values, selectedFiles))} noValidate>
         {/* ── STEP 1: Category Selection ─────────────────────────────── */}
         {currentStep === 1 && (
           <div className="bg-surface rounded-2xl border border-outline-variant/50 shadow-sm p-6 sm:p-8 space-y-6">
@@ -252,14 +277,69 @@ export function ComplaintForm({
                 <label className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
                   Photos &amp; Evidence (Optional)
                 </label>
-                <div className="border-2 border-dashed border-outline-variant/80 rounded-xl p-6 text-center hover:border-primary/60 transition-colors bg-surface-container-lowest cursor-pointer">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  accept={ACCEPTED_FILE_TYPES}
+                  disabled={loading}
+                  onChange={(e) => {
+                    if (e.target.files && e.target.files.length > 0) {
+                      addFiles(e.target.files);
+                    }
+                    e.target.value = "";
+                  }}
+                  className="hidden"
+                />
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => fileInputRef.current?.click()}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      fileInputRef.current?.click();
+                    }
+                  }}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                      addFiles(e.dataTransfer.files);
+                    }
+                  }}
+                  className="border-2 border-dashed border-outline-variant/80 rounded-xl p-6 text-center hover:border-primary/60 transition-colors bg-surface-container-lowest cursor-pointer"
+                >
                   <span className="material-symbols-outlined text-[32px] text-primary mb-1" aria-hidden="true">
                     add_a_photo
                   </span>
                   <p className="text-body-sm font-semibold text-on-surface">Click to upload photos or drag and drop</p>
                   <p className="text-[11px] text-on-surface-variant/70 mt-0.5">JPG, PNG or MP4 up to 10MB</p>
-                  {/* TODO: Connect image gallery backend upload service. */}
                 </div>
+
+                {fileError && <p className="text-[11px] text-error mt-1.5">{fileError}</p>}
+
+                {selectedFiles.length > 0 && (
+                  <ul className="mt-3 space-y-1.5">
+                    {selectedFiles.map((file, idx) => (
+                      <li
+                        key={`${file.name}-${idx}`}
+                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant/50 text-body-sm"
+                      >
+                        <span className="truncate text-on-surface">{file.name}</span>
+                        <button
+                          type="button"
+                          disabled={loading}
+                          onClick={() => removeFile(idx)}
+                          className="text-on-surface-variant hover:text-error shrink-0"
+                          aria-label={`Remove ${file.name}`}
+                        >
+                          <span className="material-symbols-outlined text-[18px]">close</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             </div>
 
@@ -352,7 +432,7 @@ export function ComplaintForm({
               </div>
 
               {/* GIS Map Placeholder */}
-              <div className="relative rounded-xl border border-outline-variant/60 bg-slate-100 p-6 text-center overflow-hidden min-h-[160px] flex flex-col items-center justify-center space-y-2">
+              <div className="relative rounded-xl border border-outline-variant/60 bg-slate-100 dark:bg-slate-900 p-6 text-center overflow-hidden min-h-[160px] flex flex-col items-center justify-center space-y-2">
                 <span className="material-symbols-outlined text-[36px] text-blue-600" aria-hidden="true">
                   map
                 </span>
@@ -454,6 +534,31 @@ export function ComplaintForm({
               </div>
             </div>
 
+            {uploadingMedia && selectedFiles.length > 0 && (
+              <div className="space-y-2.5 p-4 rounded-xl bg-surface-container-low border border-outline-variant/40">
+                <p className="text-body-sm font-semibold text-on-surface">
+                  Uploading {selectedFiles.length} attachment{selectedFiles.length > 1 ? "s" : ""}…
+                </p>
+                {selectedFiles.map((file, idx) => {
+                  const pct = uploadProgress[idx] ?? 0;
+                  return (
+                    <div key={`${file.name}-${idx}`} className="space-y-1">
+                      <div className="flex justify-between text-[11px] text-on-surface-variant">
+                        <span className="truncate max-w-[70%]">{file.name}</span>
+                        <span>{pct}%</span>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-outline-variant/30 overflow-hidden">
+                        <div
+                          className="h-full bg-blue-600 transition-all duration-200"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
             <div className="pt-4 flex items-center justify-between">
               <Button
                 type="button"
@@ -473,7 +578,7 @@ export function ComplaintForm({
                 isLoading={loading}
                 className="bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md h-11 px-8 rounded-xl flex items-center justify-center gap-2"
               >
-                {loading ? "Submitting..." : "Submit Complaint"}
+                {uploadingMedia ? "Uploading attachments..." : loading ? "Submitting..." : "Submit Complaint"}
               </Button>
             </div>
           </div>
