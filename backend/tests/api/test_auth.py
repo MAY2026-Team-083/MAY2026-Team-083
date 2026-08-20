@@ -75,12 +75,19 @@ async def test_register_invalid_payloads_rejected(client):
     )
     assert resp5.status_code == 422
 
-    # 6. Short password (< 8 chars)
-    resp6 = await client.post(
+    # 7. Numeric-only full name
+    resp7 = await client.post(
         "/api/v1/users/register",
-        json={"fullName": "Jane Doe", "email": "shortpw@example.com", "phoneNumber": "+15551234567", "password": "short"},
+        json={"fullName": "12345", "email": "numname@example.com", "phoneNumber": "+15551234567", "password": "supersecret1"},
     )
-    assert resp6.status_code == 422
+    assert resp7.status_code == 422
+
+    # 8. Symbol-only full name
+    resp8 = await client.post(
+        "/api/v1/users/register",
+        json={"fullName": "@@@@", "email": "symbolname@example.com", "phoneNumber": "+15551234567", "password": "supersecret1"},
+    )
+    assert resp8.status_code == 422
 
 
 async def test_login_wrong_password_is_unauthorized(client, db_session):

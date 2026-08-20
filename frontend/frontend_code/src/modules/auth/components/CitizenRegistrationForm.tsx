@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useState, useRef, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
-import { isValidPhoneNumber } from "@/lib/phoneValidation";
+import { isValidPhoneNumber, normalizePhoneNumber } from "@/lib/phoneValidation";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -23,7 +23,8 @@ function checkPasswordStrength(password: string): { label: string; color: string
 }
 
 export function CitizenRegistrationForm() {
-  const navigate  = useNavigate();
+  const navigate = useNavigate();
+  const isSubmittingRef = useRef(false);
 
   const [fullName, setFullName]               = useState("");
   const [email, setEmail]                     = useState("");
@@ -36,56 +37,104 @@ export function CitizenRegistrationForm() {
 
   const [isSubmitting, setIsSubmitting]       = useState(false);
   const [errorMsg, setErrorMsg]               = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors]         = useState<Record<string, string>>({});
 
   const passwordStrength = checkPasswordStrength(password);
 
+  const validateForm = (): boolean => {
+    const errors: Record<string, string> = {};
+    const trimmedName = fullName.trim();
+
+    // 1. Full Name Validation
+    if (!trimmedName) {
+      errors.fullName = "Please enter your full name.";
+    } else if (trimmedName.length < 2) {
+      errors.fullName = "Full name must be at least 2 characters long.";
+    } else if (!/[A-Za-z]/.test(trimmedName)) {
+      errors.fullName = "Full name must contain valid name letters.";
+    }
+
+    // 2. Email Validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      errors.email = "Please enter your email address.";
+    } else if (!emailRegex.test(trimmedEmail)) {
+      errors.email = "Please enter a valid email address (e.g. name@domain.com).";
+    }
+
+    // 3. Phone Number Validation
+    const trimmedPhone = phone.trim();
+    if (!trimmedPhone) {
+      errors.phone = "Please enter your phone number.";
+    } else if (!isValidPhoneNumber(trimmedPhone, true)) {
+      errors.phone = "Phone number must contain between 10 and 15 valid digits.";
+    }
+
+    // 4. Password Validation
+    if (!password) {
+      errors.password = "Please enter a password.";
+    } else if (password.length < 8) {
+      errors.password = "Password must be at least 8 characters long.";
+    }
+
+    // 5. Confirm Password Validation
+    if (!confirmPassword) {
+      errors.confirmPassword = "Please confirm your password.";
+    } else if (password !== confirmPassword) {
+      errors.confirmPassword = "Passwords do not match.";
+    }
+
+    // 6. Terms Checkbox Validation
+    if (!agreedToTerms) {
+      errors.terms = "You must agree to the Terms and Conditions to create an account.";
+    }
+
+    setFieldErrors(errors);
+
+    if (Object.keys(errors).length > 0) {
+      // Focus first invalid element
+      const firstKey = Object.keys(errors)[0];
+      const elemId =
+        firstKey === "fullName" ? "citizen-fullName" :
+        firstKey === "email" ? "citizen-email" :
+        firstKey === "phone" ? "citizen-phone" :
+        firstKey === "password" ? "citizen-password" :
+        firstKey === "confirmPassword" ? "citizen-confirmPassword" :
+        "citizen-agreedToTerms";
+
+      document.getElementById(elemId)?.focus();
+      return false;
+    }
+
+    return true;
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (isSubmittingRef.current || isSubmitting) return;
+
     setErrorMsg(null);
+    setFieldErrors({});
 
-    // Form validations
-    if (!fullName.trim() || fullName.trim().length < 2) {
-      setErrorMsg("Please enter your full name (minimum 2 characters).");
+    if (!validateForm()) {
+      setErrorMsg("Please correct the errors highlighted below before proceeding.");
       return;
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email.trim())) {
-      setErrorMsg("Please enter a valid email address (e.g. name@domain.com).");
-      return;
-    }
-
-    if (!phone.trim() || !isValidPhoneNumber(phone.trim(), true)) {
-      setErrorMsg("Please enter a valid phone number (minimum 10 digits).");
-      return;
-    }
-
-    if (!password || password.length < 8) {
-      setErrorMsg("Password must be at least 8 characters long.");
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setErrorMsg("Passwords do not match. Please verify your password confirmation.");
-      return;
-    }
-
-    if (!agreedToTerms) {
-      setErrorMsg("You must agree to the Terms and Conditions to create an account.");
-      return;
-    }
-
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
+
     try {
+      const normalizedPhone = normalizePhoneNumber(phone.trim());
       await apiClient.post("/users/register", {
         fullName: fullName.trim(),
         email: email.trim().toLowerCase(),
-        phoneNumber: phone.trim(),
+        phoneNumber: normalizedPhone,
         password,
         ward,
       });
 
-      // Auto-login after successful registration or redirect to login
       toast.success("Account created successfully! Please log in.");
       navigate("/login", { replace: true });
     } catch (err: any) {
@@ -99,6 +148,7 @@ export function CitizenRegistrationForm() {
       setErrorMsg(detail);
       toast.error(detail);
     } finally {
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -108,17 +158,17 @@ export function CitizenRegistrationForm() {
       {errorMsg && (
         <div
           role="alert"
-          className="p-3.5 rounded-xl bg-error-container text-on-error-container text-body-sm font-semibold flex items-center justify-between gap-2.5 animate-in fade-in duration-200"
+          className="p-3.5 rounded-xl bg-red-100 dark:bg-red-950/80 border border-red-300 dark:border-red-800 text-red-900 dark:text-red-200 text-body-sm font-semibold flex items-center justify-between gap-2.5 animate-in fade-in duration-200"
         >
           <div className="flex items-center gap-2.5">
-            <span className="material-symbols-outlined text-[20px] shrink-0">error</span>
+            <span className="material-symbols-outlined text-[20px] shrink-0 text-red-600 dark:text-red-400">error</span>
             <span>{errorMsg}</span>
           </div>
           {(errorMsg.toLowerCase().includes("already registered") || errorMsg.toLowerCase().includes("conflict")) && (
             <button
               type="button"
               onClick={() => navigate("/login")}
-              className="px-3 py-1 bg-primary text-on-primary rounded-lg text-xs font-bold shrink-0 hover:underline"
+              className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold shrink-0 transition-colors"
             >
               Log In &rsaquo;
             </button>
@@ -141,11 +191,20 @@ export function CitizenRegistrationForm() {
             required
             autoFocus
             value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
+            onChange={(e) => {
+              setFullName(e.target.value);
+              if (fieldErrors.fullName) setFieldErrors((prev) => ({ ...prev, fullName: "" }));
+            }}
             placeholder="e.g. Aarav Sharma"
-            className="pl-10 h-11 text-body-md rounded-xl"
+            className={`pl-10 h-11 text-body-md rounded-xl ${fieldErrors.fullName ? "border-red-500 focus:ring-red-500" : ""}`}
           />
         </div>
+        {fieldErrors.fullName && (
+          <p className="text-xs text-red-600 dark:text-red-400 font-semibold mt-1 flex items-center gap-1">
+            <span className="material-symbols-outlined text-[14px]">error</span>
+            {fieldErrors.fullName}
+          </p>
+        )}
       </div>
 
       {/* Email & Phone */}
@@ -163,11 +222,20 @@ export function CitizenRegistrationForm() {
               type="email"
               required
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: "" }));
+              }}
               placeholder="name@example.com"
-              className="pl-10 h-11 text-body-md rounded-xl"
+              className={`pl-10 h-11 text-body-md rounded-xl ${fieldErrors.email ? "border-red-500 focus:ring-red-500" : ""}`}
             />
           </div>
+          {fieldErrors.email && (
+            <p className="text-xs text-red-600 dark:text-red-400 font-semibold mt-1 flex items-center gap-1">
+              <span className="material-symbols-outlined text-[14px]">error</span>
+              {fieldErrors.email}
+            </p>
+          )}
         </div>
 
         <div>
@@ -183,18 +251,27 @@ export function CitizenRegistrationForm() {
               type="tel"
               required
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => {
+                setPhone(e.target.value);
+                if (fieldErrors.phone) setFieldErrors((prev) => ({ ...prev, phone: "" }));
+              }}
               placeholder="+91 98765 43210"
-              className="pl-10 h-11 text-body-md rounded-xl"
+              className={`pl-10 h-11 text-body-md rounded-xl ${fieldErrors.phone ? "border-red-500 focus:ring-red-500" : ""}`}
             />
           </div>
+          {fieldErrors.phone && (
+            <p className="text-xs text-red-600 dark:text-red-400 font-semibold mt-1 flex items-center gap-1">
+              <span className="material-symbols-outlined text-[14px]">error</span>
+              {fieldErrors.phone}
+            </p>
+          )}
         </div>
       </div>
 
       {/* Ward Selection */}
       <div>
         <label htmlFor="citizen-ward" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-          MUNICIPALITY WARD
+          MUNICIPALITY WARD <span className="text-error">*</span>
         </label>
         <div className="relative">
           <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none z-10" aria-hidden="true">
@@ -230,9 +307,12 @@ export function CitizenRegistrationForm() {
               type={showPassword ? "text" : "password"}
               required
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: "" }));
+              }}
               placeholder="Minimum 8 characters"
-              className="pl-10 pr-10 h-11 text-body-md rounded-xl"
+              className={`pl-10 pr-10 h-11 text-body-md rounded-xl ${fieldErrors.password ? "border-red-500 focus:ring-red-500" : ""}`}
             />
             <button
               type="button"
@@ -245,7 +325,13 @@ export function CitizenRegistrationForm() {
               </span>
             </button>
           </div>
-          {password && (
+          {fieldErrors.password && (
+            <p className="text-xs text-red-600 dark:text-red-400 font-semibold mt-1 flex items-center gap-1">
+              <span className="material-symbols-outlined text-[14px]">error</span>
+              {fieldErrors.password}
+            </p>
+          )}
+          {password && !fieldErrors.password && (
             <div className="mt-1.5 space-y-1">
               <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden">
                 <div className={`h-full ${passwordStrength.color} transition-all duration-300`} style={{ width: `${passwordStrength.percent}%` }} />
@@ -270,35 +356,55 @@ export function CitizenRegistrationForm() {
               type={showPassword ? "text" : "password"}
               required
               value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
+              onChange={(e) => {
+                setConfirmPassword(e.target.value);
+                if (fieldErrors.confirmPassword) setFieldErrors((prev) => ({ ...prev, confirmPassword: "" }));
+              }}
               placeholder="Re-enter password"
-              className="pl-10 h-11 text-body-md rounded-xl"
+              className={`pl-10 h-11 text-body-md rounded-xl ${fieldErrors.confirmPassword ? "border-red-500 focus:ring-red-500" : ""}`}
             />
           </div>
+          {fieldErrors.confirmPassword && (
+            <p className="text-xs text-red-600 dark:text-red-400 font-semibold mt-1 flex items-center gap-1">
+              <span className="material-symbols-outlined text-[14px]">error</span>
+              {fieldErrors.confirmPassword}
+            </p>
+          )}
         </div>
       </div>
 
       {/* Terms Agreement Checkbox */}
-      <div className="flex items-start gap-2 pt-1">
-        <input
-          type="checkbox"
-          id="citizen-agreedToTerms"
-          required
-          checked={agreedToTerms}
-          onChange={(e) => setAgreedToTerms(e.target.checked)}
-          className="rounded border-outline-variant text-primary focus:ring-primary h-4 w-4 mt-0.5 cursor-pointer"
-        />
-        <label htmlFor="citizen-agreedToTerms" className="text-body-sm text-on-surface-variant cursor-pointer select-none leading-tight">
-          I agree to the{" "}
-          <a href="#terms" onClick={(e) => e.preventDefault()} className="font-bold text-primary hover:underline">
-            Terms and Conditions
-          </a>{" "}
-          and the{" "}
-          <a href="#privacy" onClick={(e) => e.preventDefault()} className="font-bold text-primary hover:underline">
-            Privacy Policy
-          </a>{" "}
-          of CivicSaathi.
-        </label>
+      <div>
+        <div className="flex items-start gap-2 pt-1">
+          <input
+            type="checkbox"
+            id="citizen-agreedToTerms"
+            required
+            checked={agreedToTerms}
+            onChange={(e) => {
+              setAgreedToTerms(e.target.checked);
+              if (fieldErrors.terms) setFieldErrors((prev) => ({ ...prev, terms: "" }));
+            }}
+            className="rounded border-outline-variant text-primary focus:ring-primary h-4 w-4 mt-0.5 cursor-pointer"
+          />
+          <label htmlFor="citizen-agreedToTerms" className="text-body-sm text-on-surface-variant cursor-pointer select-none leading-tight">
+            I agree to the{" "}
+            <a href="#terms" onClick={(e) => e.preventDefault()} className="font-bold text-primary hover:underline">
+              Terms and Conditions
+            </a>{" "}
+            and the{" "}
+            <a href="#privacy" onClick={(e) => e.preventDefault()} className="font-bold text-primary hover:underline">
+              Privacy Policy
+            </a>{" "}
+            of CivicSaathi.
+          </label>
+        </div>
+        {fieldErrors.terms && (
+          <p className="text-xs text-red-600 dark:text-red-400 font-semibold mt-1 flex items-center gap-1">
+            <span className="material-symbols-outlined text-[14px]">error</span>
+            {fieldErrors.terms}
+          </p>
+        )}
       </div>
 
       {/* Register Button */}

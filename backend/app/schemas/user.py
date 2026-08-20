@@ -20,6 +20,8 @@ class RegisterRequest(CamelModel):
         trimmed = v.strip() if v else ""
         if not trimmed or len(trimmed) < 2:
             raise ValueError("Full name must be at least 2 non-whitespace characters long.")
+        if not any(c.isalpha() for c in trimmed):
+            raise ValueError("Full name must contain at least one valid name letter.")
         return trimmed
 
     @field_validator("phone_number")
