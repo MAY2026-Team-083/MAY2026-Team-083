@@ -51,9 +51,9 @@ class Settings(BaseSettings):
     gemini_verification_model: str = "gemini-flash-latest"
 
     # Reverse Geocoding provider (see services/geocoding.py)
-    geocoding_provider: str = "null"  # "google" | "null"
+    geocoding_provider: str = "nominatim"  # "nominatim" | "google" | "null"
     geocoding_api_key: str = ""
-    geocoding_api_url: str = "https://maps.googleapis.com/maps/api/geocode/json"
+    geocoding_api_url: str = "https://nominatim.openstreetmap.org/reverse"
     geocoding_timeout_seconds: float = 5.0
 
     # Notification delivery gateways (see services/notification_gateway.py)
