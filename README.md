@@ -191,6 +191,19 @@ MAY2026-Team-083/
 - **uv**: `0.5` or higher (Fast Python package installer)
 - **Docker**: For running local PostgreSQL test container
 
+### 🆓 Free-Service Matrix ($0/Month Guaranteed Configuration)
+
+CivicSaathi is preconfigured to use **Genuinely FREE Services ($0/month)**. No paid subscriptions, trial countdowns, or mandatory payment methods are required for development or client demonstrations.
+
+| Service | Provider | Recurring Cost | Published Free Quota / Limits | Default Setting |
+|---|---|---|---|---|
+| **Database** | Supabase PostgreSQL | **$0** | 500 MB DB storage (Supabase Free Plan) | `DATABASE_URL` (Live Supabase Pooler) |
+| **File Storage** | Supabase Storage | **$0** | 1 GB storage + 2 GB bandwidth (Private `evidence` Bucket) | `STORAGE_BACKEND=supabase` |
+| **AI / LLM** | Google Gemini API (`gemini-2.0-flash`) | **$0** | 15 RPM / 1,000,000 TPM via Google AI Studio | `GEMINI_API_KEY=` |
+| **Geocoding** | OpenStreetMap Nominatim | **$0** | Public API (1 req/sec max limit) | `GEOCODING_PROVIDER=nominatim` |
+| **Email Gateway** | Resend / Null Gateway | **$0** | 3,000 emails/month (100/day free) | `EMAIL_PROVIDER=null` (Optional) |
+| **SMS Gateway** | Null Gateway | **$0** | Disabled by default (Twilio uses trial credits) | `SMS_PROVIDER=null` (Disabled) |
+
 ### Step 1: Clone Repository
 ```bash
 git clone https://github.com/MAY2026-Team-083/civicsaathi.git

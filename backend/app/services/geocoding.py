@@ -159,11 +159,100 @@ class GoogleMapsGeocoder(Geocoder):
             return GeocodeResult(address=None, ward=None, district=None)
 
 
+class NominatimGeocoder(Geocoder):
+    """OpenStreetMap Nominatim Reverse Geocoding implementation ($0 / 100% Free)."""
+
+    def __init__(
+        self,
+        api_url: str = "https://nominatim.openstreetmap.org/reverse",
+        user_agent: str = "CivicSaathi/1.0 (civicsaathi@civicsaathi.gov.in)",
+        timeout_seconds: float = 5.0,
+        client: httpx.AsyncClient | None = None,
+    ) -> None:
+        self.api_url = api_url
+        self.user_agent = user_agent
+        self.timeout_seconds = timeout_seconds
+        self._client = client
+
+    def _parse_nominatim_response(self, data: dict[str, Any]) -> GeocodeResult:
+        if not isinstance(data, dict):
+            return GeocodeResult(address=None, ward=None, district=None)
+
+        address_str = data.get("display_name")
+        address_dict = data.get("address", {})
+
+        ward = None
+        district = None
+
+        if isinstance(address_dict, dict):
+            ward = (
+                address_dict.get("suburb")
+                or address_dict.get("quarter")
+                or address_dict.get("neighbourhood")
+                or address_dict.get("sublocality")
+            )
+            district = (
+                address_dict.get("city")
+                or address_dict.get("county")
+                or address_dict.get("state_district")
+                or address_dict.get("city_district")
+            )
+
+        return GeocodeResult(
+            address=str(address_str) if address_str else None,
+            ward=str(ward) if ward else None,
+            district=str(district) if district else None,
+        )
+
+    async def reverse_geocode(self, *, latitude: Decimal, longitude: Decimal) -> GeocodeResult:
+        try:
+            lat_f = float(latitude)
+            lng_f = float(longitude)
+        except (ValueError, TypeError):
+            return GeocodeResult(address=None, ward=None, district=None)
+
+        if not (-90.0 <= lat_f <= 90.0) or not (-180.0 <= lng_f <= 180.0):
+            return GeocodeResult(address=None, ward=None, district=None)
+
+        params = {
+            "lat": str(latitude),
+            "lon": str(longitude),
+            "format": "jsonv2",
+        }
+        headers = {
+            "User-Agent": self.user_agent,
+        }
+
+        try:
+            if self._client is not None:
+                response = await self._client.get(self.api_url, params=params, headers=headers, timeout=self.timeout_seconds)
+            else:
+                async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
+                    response = await client.get(self.api_url, params=params, headers=headers)
+
+            if response.status_code != 200:
+                logger.warning(f"Nominatim Geocoding API returned status code {response.status_code}")
+                return GeocodeResult(address=None, ward=None, district=None)
+
+            data = response.json()
+            return self._parse_nominatim_response(data)
+
+        except Exception as e:
+            logger.warning(f"Unexpected error in Nominatim reverse geocoding: {type(e).__name__}")
+            return GeocodeResult(address=None, ward=None, district=None)
+
+
 def get_geocoder() -> Geocoder:
-    if settings.geocoding_provider == "google" or bool(settings.geocoding_api_key):
+    provider = settings.geocoding_provider.lower()
+    if provider == "nominatim":
+        return NominatimGeocoder(
+            api_url=settings.geocoding_api_url if "nominatim" in settings.geocoding_api_url else "https://nominatim.openstreetmap.org/reverse",
+            timeout_seconds=settings.geocoding_timeout_seconds,
+        )
+    if provider == "google" or (provider == "null" and bool(settings.geocoding_api_key)):
         return GoogleMapsGeocoder(
             api_key=settings.geocoding_api_key,
-            api_url=settings.geocoding_api_url,
+            api_url=settings.geocoding_api_url if "googleapis" in settings.geocoding_api_url else "https://maps.googleapis.com/maps/api/geocode/json",
             timeout_seconds=settings.geocoding_timeout_seconds,
         )
     return NullGeocoder()
