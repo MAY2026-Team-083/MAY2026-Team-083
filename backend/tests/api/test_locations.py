@@ -36,7 +36,9 @@ async def test_update_location_while_submitted(client, db_session):
     assert body["isGpsCaptured"] is True
 
 
-async def test_reverse_geocode_returns_null_placeholder(client, db_session):
+async def test_reverse_geocode_returns_null_placeholder(client, db_session, monkeypatch):
+    monkeypatch.setattr("app.services.geocoding.settings.geocoding_provider", "null")
+    monkeypatch.setattr("app.services.geocoding.settings.geocoding_api_key", "")
     citizen = await create_citizen(db_session)
     resp = await client.post(
         "/api/v1/locations/reverse-geocode",
