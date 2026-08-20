@@ -26,8 +26,7 @@ class Settings(BaseSettings):
     refresh_token_ttl_days: int = 14
 
     # Media storage backend (see services/storage/)
-    storage_backend: str = "local"  # "local" | "supabase"
-    local_storage_dir: str = str(_BACKEND_DIR / "var" / "media")
+    storage_backend: str = "supabase"  # "supabase"
     supabase_url: str = ""
     supabase_service_key: str = ""
     supabase_storage_bucket: str = "evidence"
