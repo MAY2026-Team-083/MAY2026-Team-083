@@ -29,11 +29,17 @@ export function SubmitComplaintPage() {
           setUploadProgress(files.map(() => 0));
 
           const results = await Promise.allSettled(
-            files.map((file) => {
+            files.map((file, index) => {
               const formData = new FormData();
               formData.append("file", file);
               formData.append("mediaType", mediaTypeForFile(file));
-              return uploadComplaintMedia(newComplaintId, formData);
+              return uploadComplaintMedia(newComplaintId, formData, (percent) => {
+                setUploadProgress((prev) => {
+                  const next = [...prev];
+                  next[index] = percent;
+                  return next;
+                });
+              });
             }),
           );
           setUploadingMedia(false);

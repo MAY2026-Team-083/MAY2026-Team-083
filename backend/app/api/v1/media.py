@@ -57,8 +57,8 @@ async def get_media(
 async def get_media_content(
     media_id: int, current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ):
-    content, content_type = await MediaService(db).get_content(media_id=media_id, requester=current_user)
-    return StreamingResponse(io.BytesIO(content), media_type=content_type)
+    stream_gen, content_type = await MediaService(db).get_stream(media_id=media_id, requester=current_user)
+    return StreamingResponse(stream_gen, media_type=content_type)
 
 
 @router.delete("/media/{media_id}", status_code=status.HTTP_204_NO_CONTENT)

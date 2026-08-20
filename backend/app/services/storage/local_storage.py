@@ -1,5 +1,6 @@
 import uuid
 from pathlib import Path
+from typing import AsyncGenerator
 
 from app.core.config import settings
 from app.core.exceptions import NotFoundError
@@ -25,6 +26,14 @@ class LocalStorageBackend(StorageBackend):
         if not path.exists():
             raise NotFoundError("Stored file not found.")
         return path.read_bytes()
+
+    async def stream(self, key: str, chunk_size: int = 64 * 1024) -> AsyncGenerator[bytes, None]:
+        path = self._root / key
+        if not path.exists():
+            raise NotFoundError("Stored file not found.")
+        with open(path, "rb") as f:
+            while chunk := f.read(chunk_size):
+                yield chunk
 
     async def delete(self, key: str) -> None:
         path = self._root / key

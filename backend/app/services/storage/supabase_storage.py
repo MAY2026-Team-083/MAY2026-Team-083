@@ -1,5 +1,6 @@
 import uuid
 from pathlib import Path
+from typing import AsyncGenerator
 
 import httpx
 
@@ -12,7 +13,7 @@ class SupabaseStorageBackend(StorageBackend):
     """Supabase Storage-backed implementation, behind the same interface as
     LocalStorageBackend. Requires `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`.
     The bucket is assumed private: `save()`/`delete()` return/accept opaque
-    object keys (never a public URL), and `load()` downloads bytes through
+    object keys (never a public URL), and `load()`/`stream()` download bytes through
     the authenticated Storage API for the app to stream back to clients
     itself, after its own permission checks.
     """
@@ -33,6 +34,22 @@ class SupabaseStorageBackend(StorageBackend):
     def _object_url(self, key: str) -> str:
         return f"{self._base_url}/storage/v1/object/{self._bucket}/{key}"
 
+    def _is_missing_response(self, response: httpx.Response) -> bool:
+        if response.status_code == 404:
+            return True
+        try:
+            body = response.json()
+            status_code = str(body.get("statusCode", ""))
+            error_type = str(body.get("error", ""))
+            message = str(body.get("message", ""))
+            return (
+                status_code == "404"
+                or error_type == "not_found"
+                or message == "Object not found"
+            )
+        except (ValueError, AttributeError):
+            return False
+
     async def save(self, *, filename: str, content: bytes, content_type: str) -> str:
         suffix = Path(filename).suffix
         object_key = f"{uuid.uuid4().hex}{suffix}"
@@ -50,15 +67,37 @@ class SupabaseStorageBackend(StorageBackend):
         async with httpx.AsyncClient(timeout=30.0) as client:
             response = await client.get(self._object_url(key), headers=self._headers)
         if response.status_code >= 400:
-            try:
-                is_missing = response.json().get("statusCode") == "404"
-            except ValueError:
-                is_missing = False
-            if is_missing:
+            if self._is_missing_response(response):
                 raise NotFoundError("Stored file not found.")
             raise UpstreamServiceError(f"Supabase Storage download failed: {response.text}")
         return response.content
 
+    async def stream(self, key: str, chunk_size: int = 64 * 1024) -> AsyncGenerator[bytes, None]:
+        client = httpx.AsyncClient(timeout=30.0)
+        try:
+            req = client.build_request("GET", self._object_url(key), headers=self._headers)
+            response = await client.send(req, stream=True)
+            if response.status_code >= 400:
+                await response.aread()
+                if self._is_missing_response(response):
+                    await response.aclose()
+                    await client.aclose()
+                    raise NotFoundError("Stored file not found.")
+                err_text = response.text
+                await response.aclose()
+                await client.aclose()
+                raise UpstreamServiceError(f"Supabase Storage download failed: {err_text}")
+
+            try:
+                async for chunk in response.aiter_bytes(chunk_size=chunk_size):
+                    yield chunk
+            finally:
+                await response.aclose()
+        finally:
+            await client.aclose()
+
     async def delete(self, key: str) -> None:
         async with httpx.AsyncClient(timeout=30.0) as client:
-            await client.delete(self._object_url(key), headers=self._headers)
+            res = await client.delete(self._object_url(key), headers=self._headers)
+            if res.status_code in (401, 403):
+                raise UpstreamServiceError(f"Supabase Storage delete permission error: {res.text}")

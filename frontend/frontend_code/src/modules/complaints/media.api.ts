@@ -1,5 +1,6 @@
 import { apiClient } from "@/lib/api-client";
 import type { Envelope } from "@/types/api";
+import { uploadComplaintMedia } from "./api";
 
 export interface MediaResponse {
   mediaId: number;
@@ -22,15 +23,7 @@ export const mediaApi = {
     formData.append("file", file);
     formData.append("mediaType", mediaType);
     if (remarks) formData.append("remarks", remarks);
-    return apiClient
-      .post<Envelope<MediaResponse>>(`/complaints/${complaintId}/media`, formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-        onUploadProgress: (event) => {
-          if (!onProgress || !event.total) return;
-          onProgress(Math.round((event.loaded / event.total) * 100));
-        },
-      })
-      .then((res) => res.data.data);
+    return uploadComplaintMedia(complaintId, formData, onProgress);
   },
 
   listMediaForComplaint: (complaintId: number) =>

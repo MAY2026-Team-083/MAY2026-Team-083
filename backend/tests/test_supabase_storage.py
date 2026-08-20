@@ -29,6 +29,16 @@ class _FakeResponse:
             raise ValueError("no JSON body")
         return self._json_body
 
+    async def aread(self) -> bytes:
+        return self.content
+
+    async def aclose(self) -> None:
+        pass
+
+    async def aiter_bytes(self, chunk_size: int = 64 * 1024):
+        for i in range(0, len(self.content), chunk_size):
+            yield self.content[i : i + chunk_size]
+
 
 class _FakeAsyncClient:
     def __init__(self, response: _FakeResponse) -> None:
@@ -40,6 +50,17 @@ class _FakeAsyncClient:
 
     async def __aexit__(self, *exc_info) -> None:
         return None
+
+    async def aclose(self) -> None:
+        pass
+
+    def build_request(self, method: str, url: str, headers: dict):
+        return (method, url, headers)
+
+    async def send(self, req, stream: bool = False):
+        method, url, headers = req
+        self.calls.append((method, url, headers))
+        return self._response
 
     async def post(self, url: str, headers: dict, content: bytes) -> _FakeResponse:
         self.calls.append(("POST", url, headers))
@@ -94,7 +115,7 @@ async def test_load_returns_bytes() -> None:
     assert content == b"file-bytes"
 
 
-async def test_load_raises_not_found_on_missing_object() -> None:
+async def test_load_raises_not_found_on_missing_object_string_status() -> None:
     with patch("app.services.storage.supabase_storage.settings", _settings()):
         backend = SupabaseStorageBackend()
         response = _FakeResponse(
@@ -104,6 +125,58 @@ async def test_load_raises_not_found_on_missing_object() -> None:
         with patch("httpx.AsyncClient", return_value=fake_client):
             with pytest.raises(NotFoundError):
                 await backend.load("missing.jpg")
+
+
+async def test_load_raises_not_found_on_integer_status_code() -> None:
+    with patch("app.services.storage.supabase_storage.settings", _settings()):
+        backend = SupabaseStorageBackend()
+        # Integer 404 in statusCode field
+        response = _FakeResponse(
+            400, json_body={"statusCode": 404, "error": "not_found", "message": "Object not found"}
+        )
+        fake_client = _FakeAsyncClient(response)
+        with patch("httpx.AsyncClient", return_value=fake_client):
+            with pytest.raises(NotFoundError):
+                await backend.load("missing.jpg")
+
+
+async def test_load_raises_upstream_error_on_500() -> None:
+    with patch("app.services.storage.supabase_storage.settings", _settings()):
+        backend = SupabaseStorageBackend()
+        response = _FakeResponse(
+            500, text="Internal Server Error"
+        )
+        fake_client = _FakeAsyncClient(response)
+        with patch("httpx.AsyncClient", return_value=fake_client):
+            with pytest.raises(UpstreamServiceError):
+                await backend.load("missing.jpg")
+
+
+async def test_stream_returns_chunks() -> None:
+    with patch("app.services.storage.supabase_storage.settings", _settings()):
+        backend = SupabaseStorageBackend()
+        payload = b"chunk1_chunk2_chunk3"
+        fake_client = _FakeAsyncClient(_FakeResponse(200, content=payload))
+        with patch("httpx.AsyncClient", return_value=fake_client):
+            chunks = []
+            async for chunk in backend.stream("streamed.jpg", chunk_size=6):
+                chunks.append(chunk)
+
+    assert b"".join(chunks) == payload
+    assert len(chunks) > 1
+
+
+async def test_stream_raises_not_found_on_missing_object() -> None:
+    with patch("app.services.storage.supabase_storage.settings", _settings()):
+        backend = SupabaseStorageBackend()
+        response = _FakeResponse(
+            404, json_body={"statusCode": 404, "message": "Object not found"}
+        )
+        fake_client = _FakeAsyncClient(response)
+        with patch("httpx.AsyncClient", return_value=fake_client):
+            with pytest.raises(NotFoundError):
+                async for _ in backend.stream("missing.jpg"):
+                    pass
 
 
 async def test_delete_calls_object_endpoint() -> None:
