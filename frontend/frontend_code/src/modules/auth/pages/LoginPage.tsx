@@ -65,12 +65,15 @@ export function LoginPage() {
     if (e) e.preventDefault();
     setErrorMsg(null);
 
-    if (email.trim()) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(email.trim())) {
-        setErrorMsg("Please enter a valid email address.");
-        return;
-      }
+    if (!email.trim()) {
+      setErrorMsg("Please enter your email address.");
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      setErrorMsg("Please enter a valid email address.");
+      return;
     }
 
     if (!password) {
@@ -102,7 +105,10 @@ export function LoginPage() {
         navigate("/dashboard", { replace: true });
       }
     } catch (err: any) {
-      const detail = err.response?.data?.detail || "Invalid email or password. Please try again.";
+      const detail =
+        err.response?.data?.error?.message ||
+        err.response?.data?.detail ||
+        "Invalid email or password. Please try again.";
       setErrorMsg(detail);
       toast.error(detail);
     } finally {

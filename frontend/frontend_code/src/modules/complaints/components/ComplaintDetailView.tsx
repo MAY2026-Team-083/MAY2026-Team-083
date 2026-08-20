@@ -13,6 +13,11 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { ROUTES } from "@/config/routes";
 
+import { useAuth } from "@/context/AuthContext";
+import { UserRole, ComplaintStatus } from "@/types/enums";
+import { reportsApi } from "@/modules/reports/api";
+import { complaintsApi } from "../api";
+
 export interface ComplaintDetailViewProps {
   complaint?: ComplaintDetail;
   location?: ComplaintLocation;
@@ -29,16 +34,19 @@ const NEARBY_COMPLAINTS = [
 export function ComplaintDetailView({
   complaint,
   location,
-  history: _history,
+  history = [],
   media = [],
   loading = false,
 }: ComplaintDetailViewProps) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const photos = media.filter((m) => m.mediaType === "IMAGE" && m.mediaUrl);
 
   const [feedbackGiven, setFeedbackGiven]   = useState<string | null>(null);
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState<number | null>(null);
   const [copiedId, setCopiedId]             = useState(false);
+  const [isExporting, setIsExporting]       = useState(false);
+  const [isClosing, setIsClosing]           = useState(false);
 
   if (loading) {
     return (
@@ -78,8 +86,7 @@ export function ComplaintDetailView({
   const prevDocketId = Math.max(1, complaintNum - 1);
   const nextDocketId = complaintNum + 1;
 
-  const descriptionText = complaint.description?.trim() ||
-    "Major road surface cavity (approx 8cm depth) reported on the westbound lane of Main Road, Sector 4, near the Central Market entrance. Creates significant hazard for two-wheelers during night hours and causes traffic slowdown during peak morning hours. Immediate bitumen patching required.";
+  const descriptionText = complaint.description?.trim() || "No description provided.";
 
   const handleCopyDocket = () => {
     navigator.clipboard.writeText(docketNo);
@@ -93,12 +100,44 @@ export function ComplaintDetailView({
     toast.success("Public tracking link copied to clipboard!");
   };
 
-  const handleExportPDF = () => {
-    toast.info("Generating Case Summary PDF Report... Download will start automatically.");
+  const handleExportPDF = async () => {
+    if (!complaint?.complaintId) return;
+    setIsExporting(true);
+    toast.info("Generating Case Summary PDF Report...");
+    try {
+      const blob = await reportsApi.exportReport(complaint.complaintId);
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `complaint-${docketNo}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      toast.success("Case Summary PDF downloaded successfully!");
+    } catch {
+      toast.error("Failed to export PDF report.");
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleCloseComplaint = async () => {
+    if (!complaint?.complaintId) return;
+    setIsClosing(true);
+    try {
+      await complaintsApi.closeComplaint(complaint.complaintId);
+      toast.success(`Complaint #${docketNo} closed successfully.`);
+      navigate(ROUTES.COMPLAINT_LIST);
+    } catch {
+      toast.error("Failed to close complaint.");
+    } finally {
+      setIsClosing(false);
+    }
   };
 
   const handleContactDepartment = () => {
-    toast.info("Connecting to BBMP Roads & Footpaths Helpline: +91 80 2222 1188");
+    toast.info("Connecting to Department Helpline: +91 1800 11 2233");
   };
 
   const handleReportInaccurateUpdate = () => {
@@ -106,8 +145,17 @@ export function ComplaintDetailView({
   };
 
   const handleCopyCoords = () => {
-    navigator.clipboard.writeText("12.9172° N, 77.6228° E");
-    toast.success("GPS Coordinates (12.9172° N, 77.6228° E) copied!");
+    const locObj = typeof location === "object" && location ? location : undefined;
+    const compLoc = typeof complaint?.location === "object" ? complaint.location : undefined;
+    const lat = locObj?.latitude ?? compLoc?.latitude;
+    const lng = locObj?.longitude ?? compLoc?.longitude;
+    if (lat && lng) {
+      const coordsStr = `${lat}° N, ${lng}° E`;
+      navigator.clipboard.writeText(coordsStr);
+      toast.success(`GPS Coordinates (${coordsStr}) copied!`);
+    } else {
+      toast.info("Location coordinates not geotagged.");
+    }
   };
 
   return (
@@ -192,11 +240,26 @@ export function ComplaintDetailView({
             variant="outline"
             size="md"
             onClick={handleExportPDF}
+            isLoading={isExporting}
             className="h-10 px-3.5 border-outline-variant/60 text-on-surface hover:bg-surface-container-low font-bold text-xs rounded-xl flex items-center gap-1.5"
           >
             <span className="material-symbols-outlined text-[18px]">download</span>
             Export PDF
           </Button>
+
+          {user?.role === UserRole.DEPARTMENT_OFFICER && complaint.status === ComplaintStatus.VERIFIED && (
+            <Button
+              type="button"
+              variant="primary"
+              size="md"
+              onClick={handleCloseComplaint}
+              isLoading={isClosing}
+              className="h-10 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md flex items-center gap-1.5"
+            >
+              <span className="material-symbols-outlined text-[18px]">check_circle</span>
+              Close Complaint
+            </Button>
+          )}
 
           <Button
             type="button"
@@ -424,12 +487,18 @@ export function ComplaintDetailView({
             </div>
 
             <div className="space-y-6 relative border-l-2 border-outline-variant/40 ml-4 pl-6">
-              {[
-                { title: "Grievance Registered", actor: "Citizen (Mobile App)", time: "Jul 10, 2026 • 10:30 AM", status: "COMPLETED", remarks: "Complaint ticket #CS-2026-4421 generated with geotagged photo proof." },
-                { title: "Triage & Automated Routing", actor: "CivicSaathi AI Dispatch", time: "Jul 11, 2026 • 09:15 AM", status: "COMPLETED", remarks: "Categorized as Roads & Footpaths (High Priority). Assigned to BBMP Roads Ward 174." },
-                { title: "Officer Inspection Dispatched", actor: "Er. Priya Menon (AE)", time: "Jul 12, 2026 • 02:45 PM", status: "COMPLETED", remarks: "Work Order #WO-9021 issued to Apex Infra Tech for asphalt patch resurfacing." },
-                { title: "On-Site Staging & Repair Work", actor: "Apex Infra Field Crew", time: "Jul 14, 2026 • 11:00 AM", status: "IN_PROGRESS", remarks: "Material staging completed. Asphalt resurfacing actively underway." },
-              ].map((item, idx) => (
+              {(history && history.length > 0
+                ? history.map((item, idx) => ({
+                    title: (item as any).status || (item as any).title || "Status Updated",
+                    actor: (item as any).updatedBy || (item as any).actor || "System",
+                    time: (item as any).timestamp ? new Date((item as any).timestamp).toLocaleString() : (item as any).time || "Recently",
+                    status: idx === 0 ? "IN_PROGRESS" : "COMPLETED",
+                    remarks: (item as any).remarks || "Status change recorded.",
+                  }))
+                : [
+                    { title: "Grievance Registered", actor: "Citizen", time: new Date(complaint.createdAt || Date.now()).toLocaleString(), status: "COMPLETED", remarks: `Complaint ticket #${docketNo} registered.` },
+                  ]
+              ).map((item, idx) => (
                 <div key={idx} className="relative">
                   <div className={`absolute -left-[33px] top-0.5 w-4 h-4 rounded-full flex items-center justify-center text-white ${
                     item.status === "IN_PROGRESS" ? "bg-blue-600 ring-4 ring-blue-100 dark:ring-blue-900" : "bg-emerald-600"
@@ -444,9 +513,11 @@ export function ComplaintDetailView({
                       <span className="text-[10px] font-mono font-bold text-on-surface-variant/70">({item.actor})</span>
                     </div>
                     <p className="text-[11px] text-on-surface-variant/70 mt-0.5 font-semibold">{item.time}</p>
-                    <p className="text-body-sm text-on-surface-variant mt-1.5 p-3 rounded-xl bg-surface-container-low border border-outline-variant/30 leading-snug">
-                      "{item.remarks}"
-                    </p>
+                    {item.remarks && (
+                      <p className="text-body-sm text-on-surface-variant mt-1.5 p-3 rounded-xl bg-surface-container-low border border-outline-variant/30 leading-snug">
+                        "{item.remarks}"
+                      </p>
+                    )}
                   </div>
                 </div>
               ))}

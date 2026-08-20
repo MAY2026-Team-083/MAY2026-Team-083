@@ -23,6 +23,7 @@ export function DashboardRouter() {
     case UserRole.EXECUTION_PROVIDER:
       return <ExecProviderDashboardPage />;
     case UserRole.GOVERNMENT_ANALYST:
+    case UserRole.ADMIN:
       return <Navigate to={ROUTES.ANALYTICS} replace />;
   }
 }

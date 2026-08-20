@@ -39,6 +39,50 @@ async def test_register_duplicate_email_conflicts(client):
     assert second.json()["error"]["code"] == "CONFLICT"
 
 
+async def test_register_invalid_payloads_rejected(client):
+    # 1. Missing phone number
+    resp1 = await client.post(
+        "/api/v1/users/register",
+        json={"fullName": "Jane Doe", "email": "missingphone@example.com", "password": "supersecret1"},
+    )
+    assert resp1.status_code == 422
+
+    # 2. Empty phone number
+    resp2 = await client.post(
+        "/api/v1/users/register",
+        json={"fullName": "Jane Doe", "email": "emptyphone@example.com", "phoneNumber": "", "password": "supersecret1"},
+    )
+    assert resp2.status_code == 422
+
+    # 3. Whitespace phone number
+    resp3 = await client.post(
+        "/api/v1/users/register",
+        json={"fullName": "Jane Doe", "email": "spacephone@example.com", "phoneNumber": "   ", "password": "supersecret1"},
+    )
+    assert resp3.status_code == 422
+
+    # 4. Whitespace full name
+    resp4 = await client.post(
+        "/api/v1/users/register",
+        json={"fullName": "   ", "email": "spacename@example.com", "phoneNumber": "+15551234567", "password": "supersecret1"},
+    )
+    assert resp4.status_code == 422
+
+    # 5. Invalid email format
+    resp5 = await client.post(
+        "/api/v1/users/register",
+        json={"fullName": "Jane Doe", "email": "invalid-email", "phoneNumber": "+15551234567", "password": "supersecret1"},
+    )
+    assert resp5.status_code == 422
+
+    # 6. Short password (< 8 chars)
+    resp6 = await client.post(
+        "/api/v1/users/register",
+        json={"fullName": "Jane Doe", "email": "shortpw@example.com", "phoneNumber": "+15551234567", "password": "short"},
+    )
+    assert resp6.status_code == 422
+
+
 async def test_login_wrong_password_is_unauthorized(client, db_session):
     await create_citizen(db_session, email="wrongpw@example.com", password="correct-password")
     resp = await client.post(

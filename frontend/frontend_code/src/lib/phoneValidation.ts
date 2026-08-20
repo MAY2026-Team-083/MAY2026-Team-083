@@ -41,8 +41,8 @@ export function formatPhoneNumber(phone: string | undefined | null): string {
  * Accepts digits, spaces, hyphens, and leading '+'.
  * Stripped digits count must be between 10 and 15 digits (E.164 standard).
  */
-export function isValidPhoneNumber(phone: string | undefined | null): boolean {
-  if (!phone || phone.trim() === "") return true; // Optional field allows empty
+export function isValidPhoneNumber(phone: string | undefined | null, required = true): boolean {
+  if (!phone || phone.trim() === "") return !required;
   const digits = phone.replace(/\D/g, "");
   return digits.length >= 10 && digits.length <= 15;
 }

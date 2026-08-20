@@ -207,7 +207,7 @@ function AssignedWorkOrders() {
         deadline: safeFormatDate(w.deadline),
         woId:     w.workOrderId || w.id || 815,
       }))
-    : MOCK_ACTIVE_ORDERS.map((o) => ({ ...o, woId: o.woId }));
+    : [];
 
   return (
     <div className="bg-surface rounded-3xl border border-outline-variant/60 shadow-sm overflow-hidden space-y-4 p-6">

@@ -55,7 +55,7 @@ export function CitizenRegistrationForm() {
       return;
     }
 
-    if (!isValidPhoneNumber(phone.trim())) {
+    if (!phone.trim() || !isValidPhoneNumber(phone.trim(), true)) {
       setErrorMsg("Please enter a valid phone number (minimum 10 digits).");
       return;
     }
@@ -89,7 +89,13 @@ export function CitizenRegistrationForm() {
       toast.success("Account created successfully! Please log in.");
       navigate("/login", { replace: true });
     } catch (err: any) {
-      const detail = err.response?.data?.detail || "Registration failed. Please try again.";
+      const isConflict = err.response?.status === 409;
+      const detail =
+        err.response?.data?.error?.message ||
+        err.response?.data?.detail ||
+        (isConflict
+          ? "This email address is already registered."
+          : "Registration failed. Please try again.");
       setErrorMsg(detail);
       toast.error(detail);
     } finally {
@@ -102,10 +108,21 @@ export function CitizenRegistrationForm() {
       {errorMsg && (
         <div
           role="alert"
-          className="p-3.5 rounded-xl bg-error-container text-on-error-container text-body-sm font-semibold flex items-center gap-2.5 animate-in fade-in duration-200"
+          className="p-3.5 rounded-xl bg-error-container text-on-error-container text-body-sm font-semibold flex items-center justify-between gap-2.5 animate-in fade-in duration-200"
         >
-          <span className="material-symbols-outlined text-[20px] shrink-0">error</span>
-          <span>{errorMsg}</span>
+          <div className="flex items-center gap-2.5">
+            <span className="material-symbols-outlined text-[20px] shrink-0">error</span>
+            <span>{errorMsg}</span>
+          </div>
+          {(errorMsg.toLowerCase().includes("already registered") || errorMsg.toLowerCase().includes("conflict")) && (
+            <button
+              type="button"
+              onClick={() => navigate("/login")}
+              className="px-3 py-1 bg-primary text-on-primary rounded-lg text-xs font-bold shrink-0 hover:underline"
+            >
+              Log In &rsaquo;
+            </button>
+          )}
         </div>
       )}
 

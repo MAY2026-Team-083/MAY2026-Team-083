@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -26,7 +25,6 @@ export function ExecutionProviderRegistrationForm() {
   const [confirmPassword, setConfirmPassword]   = useState("");
   const [showPassword, setShowPassword]         = useState(false);
   const [agreedToTerms, setAgreedToTerms]       = useState(false);
-  const [submitted, setSubmitted]               = useState(false);
   const [isSubmitting, setIsSubmitting]         = useState(false);
   const [errorMsg, setErrorMsg]                 = useState<string | null>(null);
 
@@ -74,42 +72,19 @@ export function ExecutionProviderRegistrationForm() {
     }
 
     setIsSubmitting(true);
-    await new Promise((resolve) => setTimeout(resolve, 600));
-
+    setErrorMsg("Execution Provider contractor accounts are provisioned directly by Municipal Department Administrators during contract onboarding. Please contact your municipal department lead for account access.");
     setIsSubmitting(false);
-    setSubmitted(true);
-    toast.success("Application submitted for municipal verification.");
   };
-
-  if (submitted) {
-    return (
-      <div className="p-6 rounded-2xl bg-surface-container-low border border-outline-variant/60 text-center space-y-4 animate-in fade-in duration-300">
-        <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-600 mx-auto flex items-center justify-center border border-emerald-500/20 shadow-xs">
-          <span className="material-symbols-outlined text-[32px]">verified</span>
-        </div>
-        <h3 className="text-title-lg font-extrabold text-on-surface">Application Received</h3>
-        <p className="text-body-sm text-on-surface-variant max-w-sm mx-auto leading-relaxed">
-          Your Execution Provider registration has been logged under <strong>Pending Approval</strong>.
-          A municipal officer will review your organization license credentials before account activation.
-        </p>
-        <div className="pt-2">
-          <Button variant="outline" size="md" onClick={() => setSubmitted(false)} className="rounded-xl px-6 font-bold">
-            Register Another Organization
-          </Button>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       {/* Notice Banner */}
-      <div className="p-3.5 rounded-xl bg-blue-50/80 border border-blue-200 text-blue-900 text-body-sm flex items-start gap-2.5">
-        <span className="material-symbols-outlined text-[20px] text-blue-700 shrink-0 mt-0.5" aria-hidden="true">
+      <div className="p-3.5 rounded-xl bg-amber-50/90 border border-amber-200 text-amber-900 text-body-sm flex items-start gap-2.5">
+        <span className="material-symbols-outlined text-[20px] text-amber-700 shrink-0 mt-0.5" aria-hidden="true">
           info
         </span>
-        <p className="leading-snug font-medium">
-          Execution Provider accounts require municipal verification before activation.
+        <p className="leading-snug font-semibold">
+          Execution Provider contractor accounts are provisioned by Municipal Department Administrators during contract onboarding.
         </p>
       </div>
 
