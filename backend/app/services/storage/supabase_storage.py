@@ -10,8 +10,7 @@ from app.services.storage.base import StorageBackend
 
 
 class SupabaseStorageBackend(StorageBackend):
-    """Supabase Storage-backed implementation, behind the same interface as
-    LocalStorageBackend. Requires `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`.
+    """Supabase Storage-backed media implementation. Requires `SUPABASE_URL` and `SUPABASE_SERVICE_KEY`.
     The bucket is assumed private: `save()`/`delete()` return/accept opaque
     object keys (never a public URL), and `load()`/`stream()` download bytes through
     the authenticated Storage API for the app to stream back to clients

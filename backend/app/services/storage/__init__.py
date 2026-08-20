@@ -11,11 +11,7 @@ def get_storage_backend() -> StorageBackend:
         from app.services.storage.supabase_storage import SupabaseStorageBackend
 
         return SupabaseStorageBackend()
-    if backend_type == "local":
-        from app.services.storage.local_storage import LocalStorageBackend
 
-        return LocalStorageBackend()
     raise UpstreamServiceError(
-        f"Unsupported or unconfigured STORAGE_BACKEND='{settings.storage_backend}'. "
-        "CivicSaathi requires STORAGE_BACKEND=supabase."
+        "Only Supabase Storage is supported. Configure STORAGE_BACKEND=supabase."
     )
