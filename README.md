@@ -211,14 +211,19 @@ cd MAY2026-Team-083
 ```
 
 ### Step 2: Setup & Run FastAPI Backend
-In a terminal window, start the PostgreSQL database and FastAPI backend:
+In a terminal window, configure environment, run migrations, seed reference data, and start the FastAPI backend:
 ```bash
-# Start local PostgreSQL test container (Port 55432)
-docker compose -f backend/docker-compose.test.yml up -d
-
 cd backend
 cp .env.example .env
 uv sync
+
+# 1. Run database schema migrations
+uv run alembic upgrade head
+
+# 2. Seed required municipal reference data (Categories, Departments, SLA Policies)
+uv run python scripts/seed.py
+
+# 3. Start live FastAPI backend server (Port 8000)
 uv run uvicorn app.main:app --reload --port 8000
 ```
 - **Backend API Base URL**: `http://localhost:8000/api/v1`
