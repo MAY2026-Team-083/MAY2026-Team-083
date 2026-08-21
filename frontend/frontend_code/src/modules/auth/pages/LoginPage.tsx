@@ -8,26 +8,23 @@ import { UserRole } from "@/types/enums";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 
+interface FieldErrors {
+  email?: string;
+  password?: string;
+}
+
 export function LoginPage() {
   const { user, isAuthenticated, login } = useAuth();
   const navigate  = useNavigate();
   const location  = useLocation();
   const [searchParams] = useSearchParams();
 
-  const paramRole = searchParams.get("role");
-  const initialRole: UserRole =
-    paramRole === "DEPARTMENT_OFFICER" ? UserRole.DEPARTMENT_OFFICER :
-    paramRole === "EXECUTION_PROVIDER" ? UserRole.EXECUTION_PROVIDER :
-    paramRole === "GOVERNMENT_ANALYST" ? UserRole.GOVERNMENT_ANALYST :
-    UserRole.CITIZEN;
-
-  const [role, setRole]                 = useState<UserRole>(initialRole);
   const [email, setEmail]               = useState<string>("");
   const [password, setPassword]         = useState<string>("");
-  const [rememberMe, setRememberMe]     = useState<boolean>(false);
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg]         = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors]   = useState<FieldErrors>({});
 
   // Helper to extract full intended target URL (pathname + search + hash)
   const getRedirectTarget = useCallback((): string | null => {
@@ -47,39 +44,68 @@ export function LoginPage() {
     return (target && target !== ROUTES.LOGIN && target !== "/login") ? target : null;
   }, [location.state, searchParams]);
 
+  // Dynamic role-based dashboard router helper
+  const navigateToRoleDashboard = useCallback((role: UserRole | string) => {
+    const redirectTarget = getRedirectTarget();
+    if (redirectTarget) {
+      navigate(redirectTarget, { replace: true });
+      return;
+    }
+
+    if (role === UserRole.GOVERNMENT_ANALYST || role === "GOVERNMENT_ANALYST") {
+      navigate(ROUTES.ANALYTICS, { replace: true });
+    } else if (role === UserRole.EXECUTION_PROVIDER || role === "EXECUTION_PROVIDER") {
+      navigate(ROUTES.VENDOR_DASHBOARD || "/vendor/dashboard", { replace: true });
+    } else {
+      navigate("/dashboard", { replace: true });
+    }
+  }, [getRedirectTarget, navigate]);
+
   // Redirect already authenticated users
   useEffect(() => {
-    if (isAuthenticated) {
-      const target = getRedirectTarget();
-      if (target) {
-        navigate(target, { replace: true });
-      } else if (user?.role === UserRole.GOVERNMENT_ANALYST) {
-        navigate(ROUTES.ANALYTICS, { replace: true });
-      } else {
-        navigate("/dashboard", { replace: true });
+    if (isAuthenticated && user?.role) {
+      navigateToRoleDashboard(user.role);
+    }
+  }, [isAuthenticated, user, navigateToRoleDashboard]);
+
+  const validateForm = (): boolean => {
+    const errors: FieldErrors = {};
+    const trimmedEmail = email.trim();
+
+    if (!trimmedEmail) {
+      errors.email = "Please enter your registered email address.";
+    } else {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(trimmedEmail)) {
+        errors.email = "Please enter a valid email address format.";
       }
     }
-  }, [isAuthenticated, user, getRedirectTarget, navigate]);
+
+    if (!password) {
+      errors.password = "Please enter your password.";
+    }
+
+    setFieldErrors(errors);
+
+    const errorKeys = Object.keys(errors);
+    if (errorKeys.length > 0) {
+      const firstMsg = errors[errorKeys[0] as keyof FieldErrors] || "Please check your login details.";
+      setErrorMsg(firstMsg);
+      toast.error(firstMsg);
+
+      const firstId = errorKeys[0] === "email" ? "login-email" : "login-password";
+      document.getElementById(firstId)?.focus();
+      return false;
+    }
+
+    return true;
+  };
 
   const handleLogin = async (e?: FormEvent) => {
     if (e) e.preventDefault();
     setErrorMsg(null);
 
-    if (!email.trim()) {
-      setErrorMsg("Please enter your email address.");
-      return;
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email.trim())) {
-      setErrorMsg("Please enter a valid email address.");
-      return;
-    }
-
-    if (!password) {
-      setErrorMsg("Please enter your password.");
-      return;
-    }
+    if (!validateForm()) return;
 
     setIsSubmitting(true);
     try {
@@ -89,28 +115,27 @@ export function LoginPage() {
       });
 
       login(tokenData.accessToken, tokenData.refreshToken, tokenData.user);
-      toast.success(`Logged in as ${tokenData.user.role.replace("_", " ")}`);
+      toast.success("Login successful. Redirecting to your dashboard…");
 
       if (tokenData.user.mustChangePassword) {
         navigate(ROUTES.SET_PASSWORD, { replace: true });
         return;
       }
 
-      const redirectTarget = getRedirectTarget();
-      if (redirectTarget) {
-        navigate(redirectTarget, { replace: true });
-      } else if (tokenData.user.role === UserRole.GOVERNMENT_ANALYST) {
-        navigate(ROUTES.ANALYTICS, { replace: true });
-      } else {
-        navigate("/dashboard", { replace: true });
-      }
+      // Role is derived directly from backend database user record
+      navigateToRoleDashboard(tokenData.user.role);
     } catch (err: any) {
-      const detail =
-        err.response?.data?.error?.message ||
-        err.response?.data?.detail ||
-        "Invalid email or password. Please try again.";
-      setErrorMsg(detail);
-      toast.error(detail);
+      const status = err.response?.status;
+      if (status === 401 || status === 403) {
+        const authFailMsg = "Incorrect email address or password. Please check your credentials and try again.";
+        setErrorMsg(authFailMsg);
+        toast.error(authFailMsg);
+        setFieldErrors({ email: "Invalid credentials.", password: "Invalid credentials." });
+      } else {
+        const genMsg = err.response?.data?.error?.message || "Something went wrong while signing you in. Please try again.";
+        setErrorMsg(genMsg);
+        toast.error(genMsg);
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -119,7 +144,7 @@ export function LoginPage() {
   return (
     <div className="w-full bg-surface dark:bg-slate-900/95 backdrop-blur-xl rounded-3xl shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 border border-outline-variant/50 transition-all duration-300 animate-in fade-in zoom-in-95">
       {/* ========================================================================= */}
-      {/* LEFT PANEL – Blue Gradient Hero & Security Info (5 Cols on Desktop)       */}
+      {/* LEFT PANEL – Blue Gradient Hero & Security Info                           */}
       {/* ========================================================================= */}
       <div className="md:col-span-5 bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-900 dark:from-slate-950 dark:via-blue-950 dark:to-slate-900 text-white p-8 sm:p-10 flex flex-col justify-between relative overflow-hidden">
         {/* Background glow animations */}
@@ -157,7 +182,7 @@ export function LoginPage() {
           </h1>
 
           <p className="text-blue-100/90 text-body-sm sm:text-body-md leading-relaxed">
-            Access your role portal to manage complaints, field work orders, and real-time municipal analytics.
+            Access your secure portal to manage complaints, field work orders, and real-time municipal analytics.
           </p>
         </div>
 
@@ -182,7 +207,7 @@ export function LoginPage() {
       </div>
 
       {/* ========================================================================= */}
-      {/* RIGHT PANEL – Role Selector & Login Form (7 Cols on Desktop)              */}
+      {/* RIGHT PANEL – Login Form                                                  */}
       {/* ========================================================================= */}
       <div className="md:col-span-7 bg-surface dark:bg-slate-900 p-8 sm:p-10 flex flex-col justify-between">
         <div>
@@ -192,91 +217,85 @@ export function LoginPage() {
               Welcome Back
             </h2>
             <p className="text-body-sm text-on-surface-variant mt-1">
-              Select your role portal and enter your credentials.
+              Sign in to your CivicSaathi account to continue.
             </p>
-          </div>
-
-          {/* Segmented Role Selector */}
-          <div className="mb-6 p-1.5 rounded-2xl bg-surface-container-low dark:bg-slate-800/80 border border-outline-variant/60 grid grid-cols-4 gap-1 shadow-inner">
-            {[
-              { r: UserRole.CITIZEN, label: "Citizen", icon: "groups" },
-              { r: UserRole.DEPARTMENT_OFFICER, label: "Officer", icon: "assignment_ind" },
-              { r: UserRole.EXECUTION_PROVIDER, label: "Vendor", icon: "engineering" },
-              { r: UserRole.GOVERNMENT_ANALYST, label: "Analyst", icon: "analytics" },
-            ].map(({ r, label, icon }) => (
-              <button
-                key={r}
-                type="button"
-                onClick={() => setRole(r)}
-                className={`py-2 px-1.5 rounded-xl text-xs font-extrabold transition-all duration-200 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 select-none ${
-                  role === r
-                    ? "bg-blue-600 text-white shadow-md shadow-blue-500/20 scale-[1.02]"
-                    : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60"
-                }`}
-              >
-                <span className="material-symbols-outlined text-[16px]">{icon}</span>
-                <span>{label}</span>
-              </button>
-            ))}
           </div>
 
           {/* Login Form */}
           <form onSubmit={handleLogin} className="space-y-4" noValidate>
             {errorMsg && (
-              <div role="alert" className="p-3.5 rounded-xl bg-error-container text-on-error-container text-body-sm font-semibold flex items-center gap-2.5 animate-in fade-in duration-200">
+              <div role="alert" className="p-3.5 rounded-xl bg-red-600 text-white text-body-sm font-semibold flex items-center gap-2.5 shadow-md animate-in fade-in duration-200">
                 <span className="material-symbols-outlined text-[20px] shrink-0">error</span>
                 <span>{errorMsg}</span>
               </div>
             )}
 
-            {/* Email / Username Field */}
+            {/* Email Address Field */}
             <div>
-              <label htmlFor="email" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-                EMAIL OR USERNAME
+              <label htmlFor="login-email" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+                EMAIL ADDRESS <span className="text-error">*</span>
               </label>
               <div className="relative">
                 <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none" aria-hidden="true">
-                  person
+                  mail
                 </span>
                 <Input
-                  id="email"
-                  type="text"
+                  id="login-email"
+                  type="email"
                   required
                   autoFocus
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: undefined }));
+                  }}
                   placeholder="e.g. j.doe@city.gov"
-                  className="pl-10 h-11 text-body-md rounded-xl bg-surface-container-low dark:bg-slate-800/80 border-outline-variant/60 focus:ring-2 focus:ring-primary transition-all"
+                  className={`pl-10 h-11 text-body-md rounded-xl bg-surface-container-low dark:bg-slate-800/80 border-outline-variant/60 focus:ring-2 focus:ring-primary transition-all ${
+                    fieldErrors.email ? "border-red-500 focus:ring-red-500" : ""
+                  }`}
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  aria-describedby={fieldErrors.email ? "login-email-error" : undefined}
                 />
               </div>
+              {fieldErrors.email && (
+                <p id="login-email-error" className="text-body-xs font-semibold text-red-600 mt-1">
+                  {fieldErrors.email}
+                </p>
+              )}
             </div>
 
             {/* Password Field */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="password" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block">
-                  PASSWORD
+                <label htmlFor="login-password" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block">
+                  PASSWORD <span className="text-error">*</span>
                 </label>
-                <a
-                  href="#forgot"
-                  onClick={(e) => { e.preventDefault(); toast.info("Password reset instructions sent to your registered email."); }}
+                <Link
+                  to={ROUTES.FORGOT_PASSWORD}
                   className="text-label-sm font-semibold text-primary hover:underline"
                 >
                   Forgot Password?
-                </a>
+                </Link>
               </div>
               <div className="relative">
                 <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none" aria-hidden="true">
                   lock
                 </span>
                 <Input
-                  id="password"
+                  id="login-password"
                   type={showPassword ? "text" : "password"}
                   required
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: undefined }));
+                  }}
                   placeholder="••••••••"
-                  className="pl-10 pr-10 h-11 text-body-md rounded-xl bg-surface-container-low dark:bg-slate-800/80 border-outline-variant/60 focus:ring-2 focus:ring-primary transition-all"
+                  className={`pl-10 pr-10 h-11 text-body-md rounded-xl bg-surface-container-low dark:bg-slate-800/80 border-outline-variant/60 focus:ring-2 focus:ring-primary transition-all ${
+                    fieldErrors.password ? "border-red-500 focus:ring-red-500" : ""
+                  }`}
+                  aria-invalid={Boolean(fieldErrors.password)}
+                  aria-describedby={fieldErrors.password ? "login-password-error" : undefined}
                 />
                 <button
                   type="button"
@@ -289,20 +308,11 @@ export function LoginPage() {
                   </span>
                 </button>
               </div>
-            </div>
-
-            {/* Keep Me Signed In Checkbox */}
-            <div className="flex items-center gap-2 pt-1">
-              <input
-                type="checkbox"
-                id="rememberMe"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-                className="rounded border-outline-variant text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-              />
-              <label htmlFor="rememberMe" className="text-body-sm text-on-surface-variant cursor-pointer select-none">
-                Keep me signed in for 30 days
-              </label>
+              {fieldErrors.password && (
+                <p id="login-password-error" className="text-body-xs font-semibold text-red-600 mt-1">
+                  {fieldErrors.password}
+                </p>
+              )}
             </div>
 
             {/* Primary Login Button */}
@@ -311,7 +321,7 @@ export function LoginPage() {
               variant="primary"
               size="lg"
               disabled={isSubmitting}
-              className="w-full h-11 font-extrabold text-body-md rounded-xl shadow-lg bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white transition-all active:scale-[0.99] flex items-center justify-center gap-2 disabled:opacity-60"
+              className="w-full h-11 font-extrabold text-body-md rounded-xl shadow-lg bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white transition-all active:scale-[0.99] flex items-center justify-center gap-2 disabled:opacity-60 mt-2"
             >
               {isSubmitting ? (
                 <>

@@ -8,20 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { MUNICIPAL_WARDS } from "@/constants/wards";
 import { ROUTES } from "@/config/routes";
-
-function checkPasswordStrength(password: string): { label: string; color: string; percent: number } {
-  if (!password) return { label: "", color: "bg-slate-200", percent: 0 };
-  let score = 0;
-  if (password.length >= 8) score += 1;
-  if (/[A-Z]/.test(password)) score += 1;
-  if (/[0-9]/.test(password)) score += 1;
-  if (/[^A-Za-z0-9]/.test(password)) score += 1;
-
-  if (score <= 1) return { label: "Weak", color: "bg-red-500", percent: 25 };
-  if (score === 2) return { label: "Fair", color: "bg-amber-500", percent: 50 };
-  if (score === 3) return { label: "Good", color: "bg-blue-500", percent: 75 };
-  return { label: "Strong", color: "bg-emerald-500", percent: 100 };
-}
+import { PasswordStrengthIndicator } from "@/components/ui/PasswordStrengthIndicator";
 
 export function CitizenRegistrationForm() {
   const navigate = useNavigate();
@@ -39,8 +26,6 @@ export function CitizenRegistrationForm() {
   const [isSubmitting, setIsSubmitting]       = useState(false);
   const [errorMsg, setErrorMsg]               = useState<string | null>(null);
   const [fieldErrors, setFieldErrors]         = useState<Record<string, string>>({});
-
-  const passwordStrength = checkPasswordStrength(password);
 
   const validateForm = (): boolean => {
     const errors: Record<string, string> = {};
@@ -352,16 +337,7 @@ export function CitizenRegistrationForm() {
               {fieldErrors.password}
             </p>
           )}
-          {password && !fieldErrors.password && (
-            <div className="mt-1.5 space-y-1">
-              <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden">
-                <div className={`h-full ${passwordStrength.color} transition-all duration-300`} style={{ width: `${passwordStrength.percent}%` }} />
-              </div>
-              <p className="text-[10px] font-semibold text-on-surface-variant text-right">
-                Strength: {passwordStrength.label}
-              </p>
-            </div>
-          )}
+          {password && !fieldErrors.password && <PasswordStrengthIndicator password={password} />}
         </div>
 
         <div>

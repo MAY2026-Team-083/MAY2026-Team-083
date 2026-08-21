@@ -1,9 +1,10 @@
 """Database Seeding Script for CivicSaathi.
 
-Populates initial reference data required for CivicSaathi application startup:
+Populates initial reference data and development test accounts required for CivicSaathi:
 1. Municipal Departments (`departments` table)
 2. Complaint Categories (`complaint_categories` table)
 3. SLA Policies (`sla_policies` table)
+4. Development Test Accounts (`users` table + role profiles)
 
 This script is strictly deterministic, idempotent, and safe to execute multiple times against Supabase PostgreSQL.
 """
@@ -18,60 +19,8 @@ parent_dir = os.path.dirname(current_dir)
 if parent_dir not in sys.path:
     sys.path.insert(0, parent_dir)
 
-from sqlalchemy import select
 from app.db.session import AsyncSessionLocal
-from app.db.models.complaint import ComplaintCategory
-from app.db.models.department import Department
-from app.db.models.policy import SLAPolicy
-
-DEFAULT_CATEGORIES = [
-    {"name": "Roads & Infrastructure"},
-    {"name": "Water Supply & Drainage"},
-    {"name": "Solid Waste & Sanitation"},
-    {"name": "Electricity & Streetlighting"},
-    {"name": "Public Parks & Environment"},
-]
-
-DEFAULT_DEPARTMENTS = [
-    {
-        "name": "Roads & Transport Department",
-        "description": "Maintains public roads, footpaths, bridges, and traffic hazards.",
-        "contact": "+911800112233",
-        "email": "roads@civicsaathi.gov.in",
-    },
-    {
-        "name": "Water Supply & Sewerage Board",
-        "description": "Manages drinking water supply, pipeline maintenance, and sewage infrastructure.",
-        "contact": "+911800112234",
-        "email": "water@civicsaathi.gov.in",
-    },
-    {
-        "name": "Solid Waste Management Department",
-        "description": "Handles garbage collection, street cleaning, and waste disposal.",
-        "contact": "+911800112235",
-        "email": "waste@civicsaathi.gov.in",
-    },
-    {
-        "name": "Electrical & Energy Department",
-        "description": "Maintains street lighting, power distribution grids, and electrical safety.",
-        "contact": "+911800112236",
-        "email": "electrical@civicsaathi.gov.in",
-    },
-    {
-        "name": "Horticulture & Environment Department",
-        "description": "Manages public parks, tree pruning, green belts, and environmental issues.",
-        "contact": "+911800112237",
-        "email": "parks@civicsaathi.gov.in",
-    },
-]
-
-DEFAULT_SLA_DAYS = {
-    "Solid Waste & Sanitation": 1,
-    "Electricity & Streetlighting": 1,
-    "Water Supply & Drainage": 2,
-    "Roads & Infrastructure": 3,
-    "Public Parks & Environment": 5,
-}
+from app.services.seed_service import SeedService
 
 
 async def seed_reference_data():
@@ -80,74 +29,15 @@ async def seed_reference_data():
     print("==================================================")
 
     async with AsyncSessionLocal() as session:
-        # 1. Seed Departments
-        print("\n[1/3] Seeding Municipal Departments...")
-        seeded_depts = 0
-        dept_map = {}
-        for dept_data in DEFAULT_DEPARTMENTS:
-            stmt = select(Department).where(Department.department_name == dept_data["name"])
-            existing = (await session.execute(stmt)).scalar_one_or_none()
-            if existing is None:
-                new_dept = Department(
-                    department_name=dept_data["name"],
-                    description=dept_data["description"],
-                    contact_number=dept_data["contact"],
-                    email=dept_data["email"],
-                )
-                session.add(new_dept)
-                await session.flush()
-                dept_map[dept_data["name"]] = new_dept.department_id
-                seeded_depts += 1
-                print(f"  + Added Department: {dept_data['name']}")
-            else:
-                dept_map[dept_data["name"]] = existing.department_id
-                print(f"  = Existing Department: {dept_data['name']}")
+        summary = await SeedService(session).ensure_development_data(verbose=True)
 
-        # 2. Seed Complaint Categories
-        print("\n[2/3] Seeding Complaint Categories...")
-        seeded_cats = 0
-        cat_map = {}
-        for cat_data in DEFAULT_CATEGORIES:
-            stmt = select(ComplaintCategory).where(ComplaintCategory.category_name == cat_data["name"])
-            existing = (await session.execute(stmt)).scalar_one_or_none()
-            if existing is None:
-                new_cat = ComplaintCategory(category_name=cat_data["name"])
-                session.add(new_cat)
-                await session.flush()
-                cat_map[cat_data["name"]] = new_cat.category_id
-                seeded_cats += 1
-                print(f"  + Added Category: {cat_data['name']}")
-            else:
-                cat_map[cat_data["name"]] = existing.category_id
-                print(f"  = Existing Category: {cat_data['name']}")
-
-        # 3. Seed SLA Policies
-        print("\n[3/3] Seeding Default SLA Policies...")
-        seeded_slas = 0
-        for cat_name, cat_id in cat_map.items():
-            stmt = select(SLAPolicy).where(SLAPolicy.category_id == cat_id)
-            existing_policy = (await session.execute(stmt)).scalar_one_or_none()
-            if existing_policy is None:
-                threshold = DEFAULT_SLA_DAYS.get(cat_name, 3)
-                new_policy = SLAPolicy(
-                    category_id=cat_id,
-                    threshold_days=threshold,
-                    recurrence_count=3,
-                    recurrence_window_days=180,
-                )
-                session.add(new_policy)
-                seeded_slas += 1
-                print(f"  + Added SLA Policy for '{cat_name}': {threshold} days")
-            else:
-                print(f"  = Existing SLA Policy for '{cat_name}': {existing_policy.threshold_days} days")
-
-        await session.commit()
-        print("\n==================================================")
-        print("SEED SUMMARY:")
-        print(f"  Departments Added: {seeded_depts}")
-        print(f"  Categories Added:  {seeded_cats}")
-        print(f"  SLA Policies Added:{seeded_slas}")
-        print("==================================================")
+    print("\n==================================================")
+    print("SEED SUMMARY:")
+    print(f"  Departments:   Created +{summary['departments_created']} / Skipped Existing: {summary['departments_skipped']}")
+    print(f"  Categories:    Created +{summary['categories_created']} / Skipped Existing: {summary['categories_skipped']}")
+    print(f"  SLA Policies:  Created +{summary['sla_policies_created']} / Skipped Existing: {summary['sla_policies_skipped']}")
+    print(f"  Test Accounts: Created +{summary['users_created']} / Skipped Existing: {summary['users_skipped']}")
+    print("==================================================")
 
 
 if __name__ == "__main__":

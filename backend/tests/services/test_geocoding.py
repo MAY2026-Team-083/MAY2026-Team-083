@@ -214,12 +214,15 @@ async def test_provider_not_configured():
 
 
 async def test_get_geocoder_returns_google_maps_geocoder():
-    """Returns GoogleMapsGeocoder when settings.geocoding_api_key is set."""
+    """Returns GoogleMapsGeocoder when settings.geocoding_api_key and provider='google' are set."""
     original_key = settings.geocoding_api_key
+    original_provider = settings.geocoding_provider
     try:
         settings.geocoding_api_key = "test-secret-key"
+        settings.geocoding_provider = "google"
         geocoder = get_geocoder()
         assert isinstance(geocoder, GoogleMapsGeocoder)
         assert geocoder.api_key == "test-secret-key"
     finally:
         settings.geocoding_api_key = original_key
+        settings.geocoding_provider = original_provider

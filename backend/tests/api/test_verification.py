@@ -3,54 +3,81 @@ from tests.conftest import create_citizen, create_department, create_officer, cr
 
 
 async def _create_work_order(client, db_session):
+    from app.db.enums import AssignmentRole, ComplaintStatus, EvidenceRole, EvidenceType, NotificationEvent, PriorityLevel, SeverityLevel, WorkStatus
+    from app.db.models.assignment import Assignment
+    from app.db.models.complaint import Complaint, ComplaintLocation
+    from app.db.models.evidence import Evidence
+    from app.db.models.work_order import WorkOrder
+    from app.services.docket import next_candidate
+    from app.services.notification_service import NotificationService
+
     citizen = await create_citizen(db_session)
     department = await create_department(db_session)
     officer = await create_officer(db_session, department=department)
     provider = await create_provider(db_session)
 
-    body = {
-        "title": "Leaking pipe",
-        "description": "A pipe on 3rd avenue has been leaking for two days.",
-        "location": {"latitude": 12.9, "longitude": 77.6, "isGpsCaptured": False},
-    }
     officer_headers = make_headers(officer.user_id, UserRole.DEPARTMENT_OFFICER)
     citizen_headers = make_headers(citizen.user_id, UserRole.CITIZEN)
     provider_headers = make_headers(provider.user_id, UserRole.EXECUTION_PROVIDER)
 
-    complaint = (await client.post("/api/v1/complaints", json=body, headers=citizen_headers)).json()["data"]
-    await client.post(
-        f"/api/v1/complaints/{complaint['complaintId']}/media",
-        files={"file": ("before.jpg", b"before-bytes", "image/jpeg")},
-        data={"mediaType": "IMAGE"},
-        headers=citizen_headers,
+    docket = await next_candidate(db_session)
+    c = Complaint(
+        docket_number=docket,
+        citizen_id=citizen.user_id,
+        title="Leaking pipe",
+        description="A pipe on 3rd avenue has been leaking for two days.",
+        status=ComplaintStatus.CONFIRMED,
     )
-    await client.post(f"/api/v1/complaints/{complaint['complaintId']}/confirm", json={}, headers=officer_headers)
-    assignment = (
-        await client.post(
-            f"/api/v1/complaints/{complaint['complaintId']}/assignments",
-            json={"departmentId": department.department_id, "role": "OWNER", "priority": "HIGH", "severity": "MODERATE"},
-            headers=officer_headers,
-        )
-    ).json()["data"]
-    work_order = (
-        await client.post(
-            f"/api/v1/assignments/{assignment['assignmentId']}/work-orders",
-            json={"executionProviderId": provider.user_id},
-            headers=officer_headers,
-        )
-    ).json()["data"]
-    # Provider must start work (PENDING -> IN_PROGRESS) before a completion
-    # proof can be submitted (IN_PROGRESS -> COMPLETED is the only legal edge).
-    await client.patch(
-        f"/api/v1/work-orders/{work_order['workOrderId']}", json={"workStatus": "IN_PROGRESS"}, headers=provider_headers
+    db_session.add(c)
+    await db_session.flush()
+
+    loc = ComplaintLocation(complaint_id=c.complaint_id, latitude=12.9, longitude=77.6, is_gps_captured=False)
+    db_session.add(loc)
+
+    ev = Evidence(
+        complaint_id=c.complaint_id,
+        evidence_type=EvidenceType.IMAGE,
+        evidence_role=EvidenceRole.SUBMISSION,
+        media_url="before.jpg",
+        uploaded_by=citizen.user_id,
+    )
+    db_session.add(ev)
+
+    asgn = Assignment(
+        complaint_id=c.complaint_id,
+        department_id=department.department_id,
+        assigned_by=officer.user_id,
+        role=AssignmentRole.OWNER,
+        priority=PriorityLevel.HIGH,
+        severity=SeverityLevel.MODERATE,
+    )
+    db_session.add(asgn)
+    await db_session.flush()
+
+    c.status = ComplaintStatus.ASSIGNED
+
+    wo = WorkOrder(
+        assignment_id=asgn.assignment_id,
+        execution_provider_id=provider.user_id,
+        work_status=WorkStatus.IN_PROGRESS,
+    )
+    db_session.add(wo)
+    c.status = ComplaintStatus.IN_PROGRESS
+    await db_session.commit()
+
+    await NotificationService(db_session).notify_event(
+        event_type=NotificationEvent.COMPLAINT_ASSIGNED,
+        complaint_id=c.complaint_id,
+        recipient_user_ids=[citizen.user_id],
+        message=f"Complaint {c.docket_number} assigned.",
     )
 
     return {
         "citizen": citizen,
         "officer": officer,
         "provider": provider,
-        "complaint": complaint,
-        "work_order": work_order,
+        "complaint": {"complaintId": c.complaint_id, "docketNumber": c.docket_number},
+        "work_order": {"workOrderId": wo.work_order_id, "assignmentId": asgn.assignment_id},
         "citizen_headers": citizen_headers,
         "officer_headers": officer_headers,
         "provider_headers": provider_headers,

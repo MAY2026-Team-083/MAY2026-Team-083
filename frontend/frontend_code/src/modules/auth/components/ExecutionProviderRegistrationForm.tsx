@@ -8,6 +8,7 @@ import { OPERATING_WARDS as FALLBACK_WARDS } from "@/constants/wards";
 import { isValidPhoneNumber, normalizePhoneNumber } from "@/lib/phoneValidation";
 import { apiClient } from "@/lib/api-client";
 import { ROUTES } from "@/config/routes";
+import { PasswordStrengthIndicator } from "@/components/ui/PasswordStrengthIndicator";
 
 const DRAFT_KEY = "civicsaathi_ep_registration_draft_v1";
 
@@ -630,6 +631,7 @@ export function ExecutionProviderRegistrationForm() {
               {fieldErrors.password}
             </p>
           )}
+          {password && !fieldErrors.password && <PasswordStrengthIndicator password={password} />}
         </div>
 
         <div>

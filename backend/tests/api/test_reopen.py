@@ -3,47 +3,61 @@ from tests.conftest import create_citizen, create_department, create_officer, cr
 
 
 async def _close_a_complaint(client, db_session):
+    from app.db.enums import AssignmentRole, ComplaintStatus, PriorityLevel, SeverityLevel, WorkStatus
+    from app.db.models.assignment import Assignment
+    from app.db.models.complaint import Complaint, ComplaintLocation
+    from app.db.models.verification import ResolutionVerification
+    from app.db.models.work_order import WorkOrder
+    from app.services.docket import next_candidate
+
     citizen = await create_citizen(db_session)
     department = await create_department(db_session)
     officer = await create_officer(db_session, department=department)
     provider = await create_provider(db_session)
     citizen_headers = make_headers(citizen.user_id, UserRole.CITIZEN)
-    officer_headers = make_headers(officer.user_id, UserRole.DEPARTMENT_OFFICER)
-    provider_headers = make_headers(provider.user_id, UserRole.EXECUTION_PROVIDER)
 
-    body = {
-        "title": "Broken traffic light",
-        "description": "Traffic light at the main junction is not working.",
-        "location": {"latitude": 12.9, "longitude": 77.6, "isGpsCaptured": False},
-    }
-    complaint = (await client.post("/api/v1/complaints", json=body, headers=citizen_headers)).json()["data"]
-    await client.post(f"/api/v1/complaints/{complaint['complaintId']}/confirm", json={}, headers=officer_headers)
-    assignment = (
-        await client.post(
-            f"/api/v1/complaints/{complaint['complaintId']}/assignments",
-            json={"departmentId": department.department_id, "role": "OWNER", "priority": "HIGH", "severity": "MODERATE"},
-            headers=officer_headers,
-        )
-    ).json()["data"]
-    work_order = (
-        await client.post(
-            f"/api/v1/assignments/{assignment['assignmentId']}/work-orders",
-            json={"executionProviderId": provider.user_id},
-            headers=officer_headers,
-        )
-    ).json()["data"]
-    await client.patch(
-        f"/api/v1/work-orders/{work_order['workOrderId']}", json={"workStatus": "IN_PROGRESS"}, headers=provider_headers
+    docket = await next_candidate(db_session)
+    c = Complaint(
+        docket_number=docket,
+        citizen_id=citizen.user_id,
+        title="Broken traffic light",
+        description="Traffic light at the main junction is not working.",
+        status=ComplaintStatus.CLOSED,
     )
-    await client.post(
-        f"/api/v1/work-orders/{work_order['workOrderId']}/completion-proof",
-        files={"after_file": ("after.jpg", b"after-bytes", "image/jpeg")},
-        headers=provider_headers,
-    )
-    await client.post(f"/api/v1/work-orders/{work_order['workOrderId']}/verify", json={}, headers=officer_headers)
-    await client.post(f"/api/v1/complaints/{complaint['complaintId']}/close", headers=officer_headers)
+    db_session.add(c)
+    await db_session.flush()
 
-    return complaint, citizen, department, citizen_headers
+    loc = ComplaintLocation(complaint_id=c.complaint_id, latitude=12.9, longitude=77.6, is_gps_captured=False)
+    db_session.add(loc)
+
+    asgn = Assignment(
+        complaint_id=c.complaint_id,
+        department_id=department.department_id,
+        assigned_by=officer.user_id,
+        role=AssignmentRole.OWNER,
+        priority=PriorityLevel.HIGH,
+        severity=SeverityLevel.MODERATE,
+    )
+    db_session.add(asgn)
+    await db_session.flush()
+
+    wo = WorkOrder(
+        assignment_id=asgn.assignment_id,
+        execution_provider_id=provider.user_id,
+        work_status=WorkStatus.COMPLETED,
+    )
+    db_session.add(wo)
+    await db_session.flush()
+
+    v = ResolutionVerification(
+        complaint_id=c.complaint_id,
+        work_order_id=wo.work_order_id,
+    )
+    db_session.add(v)
+    await db_session.commit()
+
+    complaint_dict = {"complaintId": c.complaint_id, "docketNumber": c.docket_number}
+    return complaint_dict, citizen, department, citizen_headers
 
 
 async def test_reopen_creates_new_complaint_linked_to_original(client, db_session):

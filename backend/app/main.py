@@ -1,3 +1,6 @@
+import logging
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -23,9 +26,24 @@ from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
 
+logger = logging.getLogger(__name__)
+
 configure_logging()
 
-app = FastAPI(title="CivicSaathi API")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    if settings.auto_seed_development_data and settings.environment.lower() in ("development", "dev", "local"):
+        logger.info("Automatic development data seeding enabled for environment '%s'", settings.environment)
+        from app.db.session import AsyncSessionLocal
+        from app.services.seed_service import SeedService
+
+        async with AsyncSessionLocal() as session:
+            await SeedService(session).ensure_development_data(verbose=True)
+    yield
+
+
+app = FastAPI(title="CivicSaathi API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

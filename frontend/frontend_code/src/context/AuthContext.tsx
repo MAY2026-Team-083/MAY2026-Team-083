@@ -20,6 +20,7 @@ interface AuthContextValue {
   user:            AuthUser | null;
   accessToken:     string | null;
   isAuthenticated: boolean;
+  isInitializing:  boolean;
   login:      (token: string, refreshToken: string, user: AuthUser) => void;
   logout:     () => void;
   updateUser: (partialUser: Partial<AuthUser>) => void;
@@ -63,6 +64,11 @@ function loadInitialAuth(): { user: AuthUser | null; token: string | null } {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [authState, setAuthState] = useState<{ user: AuthUser | null; token: string | null }>(loadInitialAuth);
+  const [isInitializing, setIsInitializing] = useState<boolean>(true);
+
+  useEffect(() => {
+    setIsInitializing(false);
+  }, []);
 
   const login = useCallback((token: string, refreshToken: string, u: AuthUser) => {
     try {
@@ -118,6 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user: isAuthenticated ? authState.user : null,
         accessToken: isAuthenticated ? authState.token : null,
         isAuthenticated,
+        isInitializing,
         login,
         logout,
         updateUser,

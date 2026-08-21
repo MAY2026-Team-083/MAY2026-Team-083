@@ -14,6 +14,7 @@ from app.schemas.user import (
     UserProfile,
     UserUpdateRequest,
 )
+from app.services.notification_gateway import get_notification_gateway
 
 
 class UserService:
@@ -101,6 +102,22 @@ class UserService:
         self.users.add(citizen)
         await self.users.commit()
 
+        try:
+            gw = get_notification_gateway()
+            subject = "Welcome to CivicSaathi — Account Registration Confirmation"
+            body = (
+                f"Hello {user.full_name},\n\n"
+                f"Welcome to CivicSaathi! Your citizen account has been successfully created.\n\n"
+                f"Registered Email: {user.email}\n"
+                f"Customer Reference: {citizen.customer_ref}\n\n"
+                f"You can now log in at http://localhost:5173/login to submit civic complaints, track resolutions, and engage with your municipal ward.\n\n"
+                f"Regards,\n"
+                f"CivicSaathi Municipal Governance Team"
+            )
+            await gw.send_email(to_email=user.email, subject=subject, body=body)
+        except Exception:
+            pass
+
         return RegisterResponseData(
             user_id=user.user_id, customer_ref=citizen.customer_ref, email=user.email, role=user.role
         )
@@ -131,6 +148,23 @@ class UserService:
         )
         self.users.add(ep)
         await self.users.commit()
+
+        try:
+            gw = get_notification_gateway()
+            subject = "CivicSaathi — Execution Provider Application Received"
+            body = (
+                f"Hello {body.contact_person},\n\n"
+                f"Your application for Execution Provider contractor registration for '{body.company_name}' has been received.\n\n"
+                f"Provider Reference: {ep.provider_id}\n"
+                f"Registered Email: {user.email}\n"
+                f"Account Status: PENDING MUNICIPAL DEPARTMENT ADMINISTRATOR VERIFICATION\n\n"
+                f"Your application will be reviewed by a Municipal Department Administrator during contract onboarding.\n\n"
+                f"Regards,\n"
+                f"CivicSaathi Municipal Governance Team"
+            )
+            await gw.send_email(to_email=user.email, subject=subject, body=body)
+        except Exception:
+            pass
 
         return RegisterResponseData(
             user_id=user.user_id, customer_ref=ep.provider_id, email=user.email, role=user.role
@@ -241,6 +275,9 @@ class UserService:
 
         if is_self and (user.password_hash is None or not verify_password(current_password, user.password_hash)):
             raise UnauthorizedError("Current password is incorrect.")
+
+        if user.password_hash is not None and verify_password(new_password, user.password_hash):
+            raise BadRequestError("Your new password must be different from your previous password.")
 
         user.password_hash = hash_password(new_password)
         user.must_change_password = False

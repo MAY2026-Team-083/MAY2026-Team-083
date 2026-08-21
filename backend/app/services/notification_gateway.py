@@ -79,12 +79,18 @@ class SmtpEmailGateway(NotificationGateway):
             msg["To"] = to_email
             msg.set_content(body)
 
-            with smtplib.SMTP(self.host, self.port, timeout=self.timeout) as server:
-                if self.use_tls:
-                    server.starttls()
-                if self.username and self.password:
-                    server.login(self.username, self.password)
-                server.send_message(msg)
+            if self.port == 465:
+                with smtplib.SMTP_SSL(self.host, self.port, timeout=self.timeout) as server:
+                    if self.username and self.password:
+                        server.login(self.username, self.password)
+                    server.send_message(msg)
+            else:
+                with smtplib.SMTP(self.host, self.port, timeout=self.timeout) as server:
+                    if self.use_tls:
+                        server.starttls()
+                    if self.username and self.password:
+                        server.login(self.username, self.password)
+                    server.send_message(msg)
 
         try:
             await asyncio.to_thread(_send_sync)
