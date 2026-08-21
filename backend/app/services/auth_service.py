@@ -17,6 +17,7 @@ from app.db.enums import AccountStatus
 from app.db.models.user import User, UserSession
 from app.repositories.user_repo import UserRepository
 from app.schemas.auth import AuthUser, TokenPairData
+from app.services.notification_gateway import get_notification_gateway
 
 # Password-reset tokens: no ERD table backs this (short-lived, single-use,
 # unlike user_sessions' refresh tokens) — an in-process TTL store behind a
@@ -113,9 +114,24 @@ class AuthService:
         if user is not None:
             raw_token = generate_reset_token()
             _reset_tokens[hash_refresh_token(raw_token)] = user.user_id
-            # Actually dispatching the email is the Notification & Communication
-            # component's job (file 10) — out of scope for this service; the
-            # token is issued and ready to be delivered by whatever channel.
+
+            try:
+                gw = get_notification_gateway()
+                reset_link = f"http://localhost:5173/reset-password?token={raw_token}"
+                subject = "CivicSaathi — Password Reset Instructions"
+                body = (
+                    f"Hello {user.full_name},\n\n"
+                    f"We received a request to reset the password for your CivicSaathi account ({user.email}).\n\n"
+                    f"Click the link below or copy it into your browser to reset your password:\n"
+                    f"{reset_link}\n\n"
+                    f"This link will expire in 30 minutes.\n\n"
+                    f"If you did not request a password reset, please ignore this email or contact support.\n\n"
+                    f"Regards,\n"
+                    f"CivicSaathi Municipal Governance Team"
+                )
+                await gw.send_email(to_email=user.email, subject=subject, body=body)
+            except Exception:
+                pass
 
     async def reset_password(self, *, reset_token: str, new_password: str) -> None:
         token_hash = hash_refresh_token(reset_token)
@@ -131,3 +147,18 @@ class AuthService:
         user.must_change_password = False
         await self.users.delete_all_sessions_for_user(user.user_id)
         await self.db.commit()
+
+        try:
+            gw = get_notification_gateway()
+            subject = "CivicSaathi — Password Changed"
+            body = (
+                f"Hello {user.full_name},\n\n"
+                f"Your CivicSaathi account password was changed successfully.\n\n"
+                f"If you made this change, no further action is required.\n"
+                f"If you did not authorize this change, please contact municipal support immediately.\n\n"
+                f"Regards,\n"
+                f"CivicSaathi Municipal Governance Team"
+            )
+            await gw.send_email(to_email=user.email, subject=subject, body=body)
+        except Exception:
+            pass
