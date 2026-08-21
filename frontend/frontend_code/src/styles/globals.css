@@ -47,14 +47,9 @@
 
   * { box-sizing: border-box; }
 
-  html {
-    color-scheme: light;
-  }
-  html.dark {
-    color-scheme: dark;
-  }
-
+  html,
   body {
+    overflow-x: hidden;
     font-family: "Inter", system-ui, sans-serif;
     background-color: rgb(var(--color-background));
     color: rgb(var(--color-on-background));

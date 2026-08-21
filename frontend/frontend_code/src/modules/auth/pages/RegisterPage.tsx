@@ -18,11 +18,11 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="w-full bg-surface dark:bg-slate-900/95 backdrop-blur-xl rounded-3xl shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 border border-outline-variant/50 transition-all duration-300 animate-in fade-in zoom-in-95">
+    <div className="w-full bg-surface dark:bg-slate-900/95 backdrop-blur-xl rounded-3xl shadow-2xl grid grid-cols-1 md:grid-cols-12 border border-outline-variant/50 transition-all duration-300 animate-in fade-in zoom-in-95">
       {/* ========================================================================= */}
-      {/* LEFT PANEL – Blue Gradient Hero & Dynamic Messaging (5 Cols on Desktop)   */}
+      {/* LEFT PANEL – Blue Gradient Hero & Dynamic Messaging                       */}
       {/* ========================================================================= */}
-      <div className="md:col-span-5 bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-900 dark:from-slate-950 dark:via-blue-950 dark:to-slate-900 text-white p-8 sm:p-10 flex flex-col justify-between relative overflow-hidden">
+      <div className="md:col-span-5 lg:col-span-4 bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-900 dark:from-slate-950 dark:via-blue-950 dark:to-slate-900 text-white p-6 sm:p-8 lg:p-10 flex flex-col justify-between relative rounded-t-3xl md:rounded-l-3xl md:rounded-tr-none overflow-hidden">
         {/* Background glow animations */}
         <div aria-hidden="true" className="absolute -top-24 -left-24 w-64 h-64 bg-white/10 rounded-full blur-2xl pointer-events-none" />
         <div aria-hidden="true" className="absolute -bottom-24 -right-24 w-64 h-64 bg-blue-900/40 rounded-full blur-2xl pointer-events-none" />
@@ -47,28 +47,28 @@ export function RegisterPage() {
         </div>
 
         {/* Middle Dynamic Headline & Description */}
-        <div className="relative z-10 my-10 space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center border border-white/20 shadow-sm">
-            <span className="material-symbols-outlined text-white text-[28px]" aria-hidden="true">
+        <div className="relative z-10 my-8 space-y-3">
+          <div className="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center border border-white/20 shadow-sm">
+            <span className="material-symbols-outlined text-white text-[26px]" aria-hidden="true">
               {activeType === "citizen" ? "person_add" : "engineering"}
             </span>
           </div>
 
           {activeType === "citizen" ? (
             <>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white leading-tight tracking-tight">
+              <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-white leading-tight tracking-tight">
                 Join the movement for a smarter city.
               </h1>
-              <p className="text-blue-100/90 text-body-sm sm:text-body-md leading-relaxed">
+              <p className="text-blue-100/90 text-body-sm leading-relaxed">
                 Empowering citizens to report, resolve, and reshape their local environment through transparent governance.
               </p>
             </>
           ) : (
             <>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white leading-tight tracking-tight">
+              <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-white leading-tight tracking-tight">
                 Partner with your city for civic delivery.
               </h1>
-              <p className="text-blue-100/90 text-body-sm sm:text-body-md leading-relaxed">
+              <p className="text-blue-100/90 text-body-sm leading-relaxed">
                 Connect your agency to municipal work orders, track execution milestones, and deliver quality public infrastructure.
               </p>
             </>
@@ -78,43 +78,43 @@ export function RegisterPage() {
         {/* Bottom Dynamic Trust Badge */}
         <div className="relative z-10 space-y-3">
           {activeType === "citizen" ? (
-            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3.5 border border-white/15 flex items-center gap-3 shadow-sm">
+            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3 border border-white/15 flex items-center gap-3 shadow-sm">
               <div className="flex -space-x-2 overflow-hidden shrink-0">
-                <div className="inline-block h-8 w-8 rounded-full ring-2 ring-blue-600 bg-blue-300 flex items-center justify-center text-blue-900 font-bold text-xs">
+                <div className="inline-block h-7 w-7 rounded-full ring-2 ring-blue-600 bg-blue-300 flex items-center justify-center text-blue-900 font-bold text-xs">
                   JD
                 </div>
-                <div className="inline-block h-8 w-8 rounded-full ring-2 ring-blue-600 bg-amber-200 flex items-center justify-center text-amber-900 font-bold text-xs">
+                <div className="inline-block h-7 w-7 rounded-full ring-2 ring-blue-600 bg-amber-200 flex items-center justify-center text-amber-900 font-bold text-xs">
                   AS
                 </div>
-                <div className="inline-block h-8 w-8 rounded-full ring-2 ring-blue-600 bg-teal-200 flex items-center justify-center text-teal-900 font-bold text-xs">
+                <div className="inline-block h-7 w-7 rounded-full ring-2 ring-blue-600 bg-teal-200 flex items-center justify-center text-teal-900 font-bold text-xs">
                   RK
                 </div>
               </div>
-              <span className="text-body-sm font-bold text-white">
+              <span className="text-xs font-bold text-white">
                 Join 61,000+ active citizens
               </span>
             </div>
           ) : (
-            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3.5 border border-white/15 flex items-center gap-3 shadow-sm">
-              <span className="material-symbols-outlined text-[24px] text-blue-200 shrink-0" aria-hidden="true">
+            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3 border border-white/15 flex items-center gap-3 shadow-sm">
+              <span className="material-symbols-outlined text-[22px] text-blue-200 shrink-0" aria-hidden="true">
                 verified
               </span>
-              <span className="text-body-sm font-bold text-white">
+              <span className="text-xs font-bold text-white">
                 Verified Municipal Partner Portal
               </span>
             </div>
           )}
 
-          <p className="text-[11px] text-blue-200/80 tracking-wide text-center sm:text-left">
+          <p className="text-[10px] text-blue-200/80 tracking-wide text-center sm:text-left">
             © 2026 CivicSaathi. All Rights Reserved.
           </p>
         </div>
       </div>
 
       {/* ========================================================================= */}
-      {/* RIGHT PANEL – Account Type Switcher & Dynamic Form (7 Cols on Desktop)     */}
+      {/* RIGHT PANEL – Account Type Switcher & Dynamic Form                        */}
       {/* ========================================================================= */}
-      <div className="md:col-span-7 bg-surface dark:bg-slate-900 p-6 sm:p-8 lg:p-10 flex flex-col justify-between">
+      <div className="md:col-span-7 lg:col-span-8 bg-surface dark:bg-slate-900 p-6 sm:p-8 lg:p-10 flex flex-col justify-between rounded-b-3xl md:rounded-r-3xl md:rounded-bl-none">
         <div>
           {/* Header */}
           <div className="mb-6">
