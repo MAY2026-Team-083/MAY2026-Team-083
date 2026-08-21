@@ -11,6 +11,8 @@ from app.schemas.location import LocationInput
 class CategoryResponse(CamelModel):
     category_id: int
     category_name: str
+    value: str
+    label: str
 
 
 class CategoryCreateRequest(CamelModel):

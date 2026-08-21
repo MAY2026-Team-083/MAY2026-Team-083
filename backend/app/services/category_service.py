@@ -1,5 +1,4 @@
-from __future__ import annotations
-
+import re
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cache import invalidate_prefix, reference_data_cache
@@ -11,8 +10,24 @@ from app.schemas.complaint import CategoryCreateRequest, CategoryResponse
 _CACHE_KEY = "categories:list"
 
 
+def slugify_category(name: str) -> str:
+    """Converts category display name to a stable machine-readable identifier (slug).
+    e.g. 'Electricity & Streetlighting' -> 'electricity_streetlighting'
+         'Roads & Infrastructure' -> 'roads_infrastructure'
+    """
+    s = name.lower().replace("&", " ").replace("-", " ")
+    s = re.sub(r"[^\w\s]", "", s)
+    return re.sub(r"\s+", "_", s.strip())
+
+
 def _to_response(category: ComplaintCategory) -> CategoryResponse:
-    return CategoryResponse(category_id=category.category_id, category_name=category.category_name)
+    slug = slugify_category(category.category_name)
+    return CategoryResponse(
+        category_id=category.category_id,
+        category_name=category.category_name,
+        value=slug,
+        label=category.category_name,
+    )
 
 
 class CategoryService:

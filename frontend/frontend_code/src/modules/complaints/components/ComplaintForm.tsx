@@ -574,9 +574,12 @@ export function ComplaintForm({
             <div className="space-y-4">
               {/* Ward */}
               <div>
-                <label htmlFor="ward" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-                  Municipal Ward (Optional)
+                <label htmlFor="ward" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1 block">
+                  Complaint Ward <span className="text-error">*</span>
                 </label>
+                <p className="text-[11px] text-on-surface-variant/70 mb-1.5 font-medium">
+                  Select the ward where the issue is located.
+                </p>
                 <select
                   id="ward"
                   disabled={loading}

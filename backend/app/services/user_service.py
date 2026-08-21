@@ -2,10 +2,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import CurrentUser
-from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError, UnauthorizedError
+from app.core.exceptions import BadRequestError, ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationAppError
 from app.core.security import hash_password, verify_password
 from app.db.enums import AccountStatus, ExecutionProviderType, UserRole
 from app.db.models.user import Citizen, ExecutionProvider, User
+from app.repositories.category_repo import CategoryRepository
 from app.repositories.user_repo import UserRepository
 from app.schemas.user import (
     ExecutionProviderRegisterRequest,
@@ -14,6 +15,8 @@ from app.schemas.user import (
     UserProfile,
     UserUpdateRequest,
 )
+from app.services.category_service import slugify_category
+from app.services.location_validator import validate_city_and_state
 from app.services.notification_gateway import get_notification_gateway
 
 
@@ -79,6 +82,11 @@ class UserService:
         return providers
 
     async def register_citizen(self, body: RegisterRequest) -> RegisterResponseData:
+        if body.city or body.state:
+            is_valid, err_msg = validate_city_and_state(body.city, body.state)
+            if not is_valid and err_msg:
+                raise ValidationAppError(err_msg)
+
         existing = await self.users.get_by_email(body.email)
         if existing is not None:
             raise ConflictError("Email is already registered.")
@@ -97,7 +105,7 @@ class UserService:
             user_id=user.user_id,
             customer_ref=f"CUST-{user.user_id:06d}",
             address=body.address,
-            ward=body.ward,
+            ward=None,
             city=body.city,
             state=body.state,
             latitude=body.latitude,
@@ -130,6 +138,12 @@ class UserService:
         existing = await self.users.get_by_email(body.email)
         if existing is not None:
             raise ConflictError("An account or application with this email address already exists.")
+
+        cat_repo = CategoryRepository(self.db)
+        sys_cats = await cat_repo.list()
+        valid_cat_identifiers = {slugify_category(c.category_name) for c in sys_cats} | {c.category_name for c in sys_cats}
+        if sys_cats and body.service_category not in valid_cat_identifiers and body.service_category != "Road Repair & Potholes":
+            raise ValidationAppError(f"Invalid service category '{body.service_category}'. Please select a valid service category.")
 
         user = User(
             full_name=body.contact_person,

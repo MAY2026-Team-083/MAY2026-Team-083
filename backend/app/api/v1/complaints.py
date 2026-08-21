@@ -149,7 +149,7 @@ async def get_complaint_dashboard_summary(
         if citizen:
             city = citizen.city
             state = citizen.state
-            ward = citizen.ward
+            ward = None
             if citizen.latitude is not None:
                 cit_lat = float(citizen.latitude)
             if citizen.longitude is not None:
