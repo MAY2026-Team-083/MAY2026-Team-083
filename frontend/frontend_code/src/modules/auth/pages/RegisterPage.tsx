@@ -114,7 +114,7 @@ export function RegisterPage() {
       {/* ========================================================================= */}
       {/* RIGHT PANEL – Account Type Switcher & Dynamic Form (7 Cols on Desktop)     */}
       {/* ========================================================================= */}
-      <div className="md:col-span-7 bg-surface dark:bg-slate-900 p-8 sm:p-10 flex flex-col justify-between overflow-y-auto max-h-[90vh]">
+      <div className="md:col-span-7 bg-surface dark:bg-slate-900 p-6 sm:p-8 lg:p-10 flex flex-col justify-between">
         <div>
           {/* Header */}
           <div className="mb-6">
