@@ -118,6 +118,8 @@ class ComplaintService:
             address=body.location.address,
             ward=body.location.ward,
             district=body.location.district,
+            city=body.location.city,
+            state=body.location.state,
             is_gps_captured=body.location.is_gps_captured,
         )
         self.complaints.add_location(location)
@@ -148,6 +150,7 @@ class ComplaintService:
         status: ComplaintStatus | None,
         category_id: int | None,
         ward: str | None,
+        city: str | None = None,
         citizen_id: int | None,
         department_id: int | None,
         date_from: datetime | None,
@@ -162,6 +165,7 @@ class ComplaintService:
             status=status,
             category_id=category_id,
             ward=ward,
+            city=city,
             citizen_id=citizen_id,
             department_id=department_id,
             date_from=date_from,

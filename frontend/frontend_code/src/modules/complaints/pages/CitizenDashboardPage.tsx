@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { useComplaintDashboardSummary, useRecentComplaints } from "@/modules/complaints/hooks/useComplaints";
 import { ROUTES } from "@/config/routes";
@@ -14,6 +16,7 @@ import { EmptyState } from "@/components/feedback/EmptyState";
 import { ActiveComplaintCard } from "@/modules/dashboard/components/ActiveComplaintCard";
 import { RecentUpdatesPanel } from "@/modules/dashboard/components/RecentUpdatesPanel";
 import { WardInfoCard } from "@/modules/dashboard/components/WardInfoCard";
+import { LocationMap } from "@/modules/complaints/components/LocationMap";
 
 const CATEGORY_ICONS: Record<string, string> = {
   "Broken Streetlight":  "light_mode",
@@ -27,15 +30,21 @@ const CATEGORY_ICONS: Record<string, string> = {
 
 function getTimeGreeting(): string {
   const hour = new Date().getHours();
-  if (hour < 12) return "Good Morning";
-  if (hour < 18) return "Good Afternoon";
-  return "Good Evening";
+  if (hour >= 5 && hour < 12) return "Good Morning";
+  if (hour >= 12 && hour < 17) return "Good Afternoon";
+  if (hour >= 17 && hour < 22) return "Good Evening";
+  return "Good Night";
 }
 
 export function CitizenDashboardPage() {
   const { user }   = useAuth();
   const navigate   = useNavigate();
-  const summary    = useComplaintDashboardSummary();
+
+  // Runtime GPS state for on-demand weather lookup (never persisted)
+  const [runtimeCoords, setRuntimeCoords] = useState<{ latitude?: number; longitude?: number } | undefined>(undefined);
+  const [isLocating, setIsLocating] = useState(false);
+
+  const summary    = useComplaintDashboardSummary(runtimeCoords);
   const complaints = useRecentComplaints({ limit: 5 });
 
   const activeComplaint =
@@ -49,6 +58,57 @@ export function CitizenDashboardPage() {
   const firstName = user?.fullName?.split(" ")[0] ?? "Citizen";
   const greeting  = getTimeGreeting();
 
+  // Location display resolution (NO FAKE FALLBACKS):
+  const city = summary.data?.location?.city || user?.city || null;
+  const state = summary.data?.location?.state || user?.state || null;
+  const ward = summary.data?.location?.ward || user?.ward || null;
+
+  const locationText = city && state
+    ? `${city} • ${state}`
+    : city
+    ? city
+    : state
+    ? state
+    : "Location unavailable";
+
+  const locationLabel = ward ? `${locationText} (${ward})` : locationText;
+
+  // Active reports in city/area:
+  const activeCount = summary.data?.activeInArea ?? summary.data?.inProgress ?? 0;
+  const activeAreaText = city ? `in ${city}` : "in your city";
+
+  // Weather display resolution:
+  const weather = summary.data?.weather;
+
+  const handleFetchRuntimeWeather = () => {
+    if (!navigator.geolocation) {
+      toast.error("Geolocation is not supported by your browser.");
+      return;
+    }
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setRuntimeCoords({
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+        });
+        setIsLocating(false);
+        toast.success("Updated local weather using your current GPS location.");
+      },
+      (err) => {
+        setIsLocating(false);
+        if (err.code === err.PERMISSION_DENIED) {
+          toast.error("Location permission was denied.");
+        } else if (err.code === err.TIMEOUT) {
+          toast.error("Location request timed out.");
+        } else {
+          toast.error("Position unavailable.");
+        }
+      },
+      { timeout: 10000, enableHighAccuracy: true }
+    );
+  };
+
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-300">
       {/* ── Rich Welcome Header ─────────────────────────────────────────── */}
@@ -59,13 +119,37 @@ export function CitizenDashboardPage() {
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-blue-100">
-              <span className="px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 flex items-center gap-1.5">
+              <span className="px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 flex items-center gap-1.5 shadow-2xs">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                Ward 12 • Bengaluru Central
+                {locationLabel}
               </span>
-              <span className="px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15">
-                🌤️ 26°C • Clear Weather
-              </span>
+
+              {/* Dynamic Weather Pill with Runtime GPS Refresh */}
+              <button
+                type="button"
+                onClick={handleFetchRuntimeWeather}
+                disabled={isLocating}
+                title="Click to refresh weather with current GPS position"
+                className="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {isLocating ? (
+                  <>
+                    <span className="material-symbols-outlined text-[14px] animate-spin">sync</span>
+                    <span>Locating…</span>
+                  </>
+                ) : weather ? (
+                  <>
+                    <span>{weather.icon}</span>
+                    <span>{weather.temperature}{weather.unit} • {weather.condition}</span>
+                    <span className="material-symbols-outlined text-[13px] opacity-70 ml-0.5">my_location</span>
+                  </>
+                ) : (
+                  <>
+                    <span>🌤️ Weather unavailable</span>
+                    <span className="material-symbols-outlined text-[13px] opacity-70 ml-0.5">my_location</span>
+                  </>
+                )}
+              </button>
             </div>
 
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white leading-tight">
@@ -73,7 +157,7 @@ export function CitizenDashboardPage() {
             </h1>
 
             <p className="text-blue-100/90 text-body-sm sm:text-body-md max-w-xl">
-              12 active municipal reports in your neighborhood. Track real-time progress and resolution milestones.
+              {activeCount} active municipal report{activeCount === 1 ? "" : "s"} {activeAreaText}. Track real-time progress and resolution milestones.
             </p>
           </div>
 
@@ -328,6 +412,16 @@ export function CitizenDashboardPage() {
 
         {/* ── Right Column (30% - 3 cols) ───────────────────────────────── */}
         <div className="lg:col-span-3 space-y-6">
+          {/* Location Map Card */}
+          <LocationMap
+            latitude={runtimeCoords?.latitude ?? summary.data?.location?.latitude ?? user?.latitude ?? null}
+            longitude={runtimeCoords?.longitude ?? summary.data?.location?.longitude ?? user?.longitude ?? null}
+            address={locationText !== "Location unavailable" ? locationText : user?.address || null}
+            title="Geospatial Map"
+            badgeText={runtimeCoords ? "Using your current location" : "Registered location"}
+            heightClass="h-56"
+          />
+
           {/* Recent Updates Panel */}
           <RecentUpdatesPanel />
 

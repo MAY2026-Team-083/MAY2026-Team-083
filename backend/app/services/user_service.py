@@ -98,6 +98,10 @@ class UserService:
             customer_ref=f"CUST-{user.user_id:06d}",
             address=body.address,
             ward=body.ward,
+            city=body.city,
+            state=body.state,
+            latitude=body.latitude,
+            longitude=body.longitude,
         )
         self.users.add(citizen)
         await self.users.commit()
@@ -105,7 +109,7 @@ class UserService:
         try:
             gw = get_notification_gateway()
             subject = "Welcome to CivicSaathi — Account Registration Confirmation"
-            body = (
+            body_text = (
                 f"Hello {user.full_name},\n\n"
                 f"Welcome to CivicSaathi! Your citizen account has been successfully created.\n\n"
                 f"Registered Email: {user.email}\n"
@@ -114,7 +118,7 @@ class UserService:
                 f"Regards,\n"
                 f"CivicSaathi Municipal Governance Team"
             )
-            await gw.send_email(to_email=user.email, subject=subject, body=body)
+            await gw.send_email(to_email=user.email, subject=subject, body=body_text)
         except Exception:
             pass
 
@@ -152,7 +156,7 @@ class UserService:
         try:
             gw = get_notification_gateway()
             subject = "CivicSaathi — Execution Provider Application Received"
-            body = (
+            body_text = (
                 f"Hello {body.contact_person},\n\n"
                 f"Your application for Execution Provider contractor registration for '{body.company_name}' has been received.\n\n"
                 f"Provider Reference: {ep.provider_id}\n"
@@ -162,7 +166,7 @@ class UserService:
                 f"Regards,\n"
                 f"CivicSaathi Municipal Governance Team"
             )
-            await gw.send_email(to_email=user.email, subject=subject, body=body)
+            await gw.send_email(to_email=user.email, subject=subject, body=body_text)
         except Exception:
             pass
 
@@ -199,6 +203,10 @@ class UserService:
             if citizen is not None:
                 profile.address = citizen.address
                 profile.ward = citizen.ward
+                profile.city = citizen.city
+                profile.state = citizen.state
+                profile.latitude = citizen.latitude
+                profile.longitude = citizen.longitude
                 profile.customer_ref = citizen.customer_ref
         elif user.role == UserRole.DEPARTMENT_OFFICER:
             officer = await self.users.get_officer(user.user_id)
@@ -243,10 +251,6 @@ class UserService:
         if body.status is not None:
             user.status = body.status
 
-        # Role-mismatched fields (e.g. a citizen sending `designation`) are
-        # silently ignored rather than erroring — the docs don't specify
-        # behavior here, and erroring on extra-but-harmless fields would be
-        # surprising for a partial-update PATCH. See misc/gaps/....
         if user.role == UserRole.CITIZEN:
             citizen = await self.users.get_citizen(user.user_id)
             if citizen is not None:
@@ -254,6 +258,14 @@ class UserService:
                     citizen.address = body.address
                 if body.ward is not None:
                     citizen.ward = body.ward
+                if body.city is not None:
+                    citizen.city = body.city
+                if body.state is not None:
+                    citizen.state = body.state
+                if body.latitude is not None:
+                    citizen.latitude = body.latitude
+                if body.longitude is not None:
+                    citizen.longitude = body.longitude
         elif user.role in (UserRole.DEPARTMENT_OFFICER, UserRole.GOVERNMENT_ANALYST) and body.designation is not None:
             officer = await self.users.get_officer(user.user_id)
             if officer is not None:

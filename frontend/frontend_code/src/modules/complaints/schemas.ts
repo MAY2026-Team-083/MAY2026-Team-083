@@ -106,12 +106,17 @@ function validateDateRange(
 
 // ─── Schemas ────────────────────────────────────────────────────────────────
 
+const CITY_MAX_LENGTH = 100;
+const STATE_MAX_LENGTH = 100;
+
 export const complaintLocationSchema = z.object({
   latitude: latitudeSchema,
   longitude: longitudeSchema,
   address: optionalTrimmedString(ADDRESS_MAX_LENGTH, "Address"),
   ward: optionalTrimmedString(WARD_MAX_LENGTH, "Ward"),
   district: optionalTrimmedString(DISTRICT_MAX_LENGTH, "District"),
+  city: optionalTrimmedString(CITY_MAX_LENGTH, "City"),
+  state: optionalTrimmedString(STATE_MAX_LENGTH, "State"),
   landmark: optionalTrimmedString(LANDMARK_MAX_LENGTH, "Landmark"),
   isGpsCaptured: z.boolean({
     required_error: "GPS capture flag is required",
@@ -149,6 +154,8 @@ export interface ComplaintLocationInput {
   address?: string;
   ward?: string;
   district?: string;
+  city?: string;
+  state?: string;
   landmark?: string;
   isGpsCaptured: boolean;
 }

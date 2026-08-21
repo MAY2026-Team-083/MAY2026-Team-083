@@ -17,6 +17,9 @@ export function CitizenRegistrationForm() {
   const [fullName, setFullName]               = useState("");
   const [email, setEmail]                     = useState("");
   const [phone, setPhone]                     = useState("");
+  const [address, setAddress]                 = useState("");
+  const [city, setCity]                       = useState("");
+  const [stateVal, setStateVal]               = useState("");
   const [ward, setWard]                       = useState<string>(MUNICIPAL_WARDS[0]);
   const [password, setPassword]               = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -139,6 +142,9 @@ export function CitizenRegistrationForm() {
         phoneNumber: normalizedPhone,
         password,
         ward,
+        address: address.trim() || undefined,
+        city: city.trim() || undefined,
+        state: stateVal.trim() || undefined,
       });
 
       toast.success("Account created successfully! You can now log in with your new account.");
@@ -274,7 +280,57 @@ export function CitizenRegistrationForm() {
         </div>
       </div>
 
-      {/* Ward Selection */}
+      {/* Residential Address */}
+      <div>
+        <label htmlFor="citizen-address" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+          RESIDENTIAL ADDRESS
+        </label>
+        <div className="relative">
+          <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none" aria-hidden="true">
+            home
+          </span>
+          <Input
+            id="citizen-address"
+            type="text"
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            placeholder="e.g. 123, 4th Cross, Koramangala"
+            className="pl-10 h-11 text-body-md rounded-xl"
+          />
+        </div>
+      </div>
+
+      {/* Ward, City & State Selection */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label htmlFor="citizen-city" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+            CITY
+          </label>
+          <Input
+            id="citizen-city"
+            type="text"
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+            placeholder="Bengaluru"
+            className="h-11 text-body-md rounded-xl"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="citizen-state" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+            STATE
+          </label>
+          <Input
+            id="citizen-state"
+            type="text"
+            value={stateVal}
+            onChange={(e) => setStateVal(e.target.value)}
+            placeholder="Karnataka"
+            className="h-11 text-body-md rounded-xl"
+          />
+        </div>
+      </div>
+
       <div>
         <label htmlFor="citizen-ward" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
           MUNICIPALITY WARD <span className="text-error">*</span>

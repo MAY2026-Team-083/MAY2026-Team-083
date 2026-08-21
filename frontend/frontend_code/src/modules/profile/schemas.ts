@@ -12,6 +12,10 @@ export const updateProfileSchema = z.object({
     }),
   address: z.string().optional(),
   ward: z.string().optional(),
+  city: z.string().optional(),
+  state: z.string().optional(),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
   designation: z.string().optional(),
 }) satisfies z.ZodType<UpdateProfileRequest>;
 

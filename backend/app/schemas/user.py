@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 
 from pydantic import EmailStr, Field, field_validator
 
@@ -103,6 +104,10 @@ class UserProfile(CamelModel):
     # Citizen-only
     address: str | None = None
     ward: str | None = None
+    city: str | None = None
+    state: str | None = None
+    latitude: Decimal | None = None
+    longitude: Decimal | None = None
     customer_ref: str | None = None
 
     # DepartmentOfficer / GovernmentAnalyst-only
@@ -123,6 +128,10 @@ class UserUpdateRequest(CamelModel):
     phone_number: str | None = None
     address: str | None = None
     ward: str | None = None
+    city: str | None = None
+    state: str | None = None
+    latitude: Decimal | None = None
+    longitude: Decimal | None = None
     designation: str | None = None
     status: AccountStatus | None = None
 

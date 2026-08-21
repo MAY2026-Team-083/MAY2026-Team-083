@@ -7,6 +7,8 @@ export interface LocationInput {
   address?: string;
   ward?: string;
   district?: string;
+  city?: string;
+  state?: string;
   isGpsCaptured: boolean;
 }
 
@@ -18,6 +20,8 @@ export interface LocationResponse {
   address?: string;
   ward?: string;
   district?: string;
+  city?: string;
+  state?: string;
   isGpsCaptured?: boolean;
 }
 
@@ -29,7 +33,7 @@ export const locationsApi = {
     apiClient.put<Envelope<LocationResponse>>(`/complaints/${complaintId}/location`, data).then((res) => res.data.data),
 
   reverseGeocode: (latitude: number, longitude: number) =>
-    apiClient.post<Envelope<{ address: string; ward: string; district: string }>>("/locations/reverse-geocode", { latitude, longitude }).then((res) => res.data.data),
+    apiClient.post<Envelope<{ address?: string | null; ward?: string | null; district?: string | null; city?: string | null; state?: string | null }>>("/locations/reverse-geocode", { latitude, longitude }).then((res) => res.data.data),
 
   validateLocation: (ward: string, district: string) =>
     apiClient.post<Envelope<{ valid: boolean; reason?: string }>>("/locations/validate", { ward, district }).then((res) => res.data.data),

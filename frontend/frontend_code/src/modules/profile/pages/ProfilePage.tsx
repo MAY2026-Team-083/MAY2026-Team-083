@@ -15,6 +15,7 @@ import {
 import { UserRole } from "@/types/enums";
 import { MUNICIPAL_WARDS, OPERATING_WARDS } from "@/constants/wards";
 
+import { locationsApi } from "@/modules/complaints/locations.api";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -263,6 +264,10 @@ interface PersonalInfoCardProps {
     phoneNumber: string;
     address?: string;
     ward?:    string;
+    city?:    string;
+    state?:   string;
+    latitude?: number;
+    longitude?: number;
     designation?: string;
   };
   isPending: boolean;
@@ -273,6 +278,7 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
   const {
     register,
     handleSubmit,
+    setValue,
     reset,
     formState: { errors },
   } = useForm<UpdateProfileFormValues>({
@@ -284,6 +290,77 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
   useEffect(() => {
     reset(defaultValues);
   }, [defaultValues, reset]);
+
+  // GPS state
+  const [isLocating, setIsLocating] = useState(false);
+  const [detectedLocation, setDetectedLocation] = useState<{
+    address?: string | null;
+    city?: string | null;
+    state?: string | null;
+    ward?: string | null;
+    district?: string | null;
+    latitude: number;
+    longitude: number;
+  } | null>(null);
+
+  const handleUseCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      toast.error("Geolocation is not supported by your browser.");
+      return;
+    }
+
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        try {
+          const res = await locationsApi.reverseGeocode(lat, lng);
+          setDetectedLocation({
+            address: res.address,
+            city: res.city,
+            state: res.state,
+            ward: res.ward,
+            district: res.district,
+            latitude: lat,
+            longitude: lng,
+          });
+          toast.success("Current location detected! Please review before applying.");
+        } catch (err: any) {
+          toast.error("Location detected, but reverse-geocoding failed.");
+          setDetectedLocation({
+            latitude: lat,
+            longitude: lng,
+          });
+        } finally {
+          setIsLocating(false);
+        }
+      },
+      (err) => {
+        setIsLocating(false);
+        if (err.code === err.PERMISSION_DENIED) {
+          toast.error("Location permission was denied by user.");
+        } else if (err.code === err.TIMEOUT) {
+          toast.error("Location request timed out.");
+        } else {
+          toast.error("Position unavailable.");
+        }
+      },
+      { timeout: 10000, enableHighAccuracy: true }
+    );
+  };
+
+  const applyDetectedLocation = () => {
+    if (!detectedLocation) return;
+    if (detectedLocation.address) setValue("address", detectedLocation.address);
+    if (detectedLocation.city) setValue("city", detectedLocation.city);
+    if (detectedLocation.state) setValue("state", detectedLocation.state);
+    if (detectedLocation.ward) setValue("ward", detectedLocation.ward);
+    setValue("latitude", detectedLocation.latitude);
+    setValue("longitude", detectedLocation.longitude);
+    setDetectedLocation(null);
+    toast.success("Applied detected location to profile.");
+  };
 
   // Role-aware extra local fields
   const [department,       setDepartment]       = useState("Public Works Department");
@@ -334,9 +411,70 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
           </div>
         </div>
 
-        {/* ── CITIZEN: address + ward ────────────────────── */}
+        {/* ── CITIZEN: address + city + state + ward ────────────────────── */}
         {role === UserRole.CITIZEN && (
-          <div className="space-y-4">
+          <div className="space-y-4 pt-2 border-t border-outline-variant/30">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-on-surface flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-[16px] text-blue-500">location_on</span>
+                Registered Location
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleUseCurrentLocation}
+                disabled={isLocating}
+                className="h-8 text-xs font-bold rounded-lg flex items-center gap-1"
+              >
+                <span className={`material-symbols-outlined text-[16px] ${isLocating ? "animate-spin" : ""}`}>
+                  my_location
+                </span>
+                {isLocating ? "Detecting…" : "Use my current location"}
+              </Button>
+            </div>
+
+            {/* GPS Detection Review Banner */}
+            {detectedLocation && (
+              <div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 space-y-2 animate-in fade-in">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black text-blue-900 dark:text-blue-200 flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[16px] text-blue-600">near_me</span>
+                    Location Detected
+                  </span>
+                  <span className="text-[10px] text-blue-700 dark:text-blue-300 font-mono">
+                    {detectedLocation.latitude.toFixed(4)}, {detectedLocation.longitude.toFixed(4)}
+                  </span>
+                </div>
+                <div className="text-xs text-blue-900 dark:text-blue-100 space-y-0.5 font-medium">
+                  {detectedLocation.address && <p><strong>Address:</strong> {detectedLocation.address}</p>}
+                  {detectedLocation.city && <p><strong>City:</strong> {detectedLocation.city}</p>}
+                  {detectedLocation.state && <p><strong>State:</strong> {detectedLocation.state}</p>}
+                  {detectedLocation.ward && <p><strong>Ward:</strong> {detectedLocation.ward}</p>}
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    onClick={applyDetectedLocation}
+                    className="h-7 text-xs bg-blue-600 text-white rounded-lg px-3 font-bold"
+                  >
+                    Use this location
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setDetectedLocation(null)}
+                    className="h-7 text-xs rounded-lg px-3 font-bold"
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            )}
+
             <div>
               <label htmlFor="profile-address" className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
                 RESIDENTIAL ADDRESS
@@ -350,9 +488,37 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
               />
             </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="profile-city" className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+                  CITY
+                </label>
+                <Input
+                  id="profile-city"
+                  type="text"
+                  {...register("city")}
+                  placeholder="Bengaluru"
+                  className="h-11 text-body-md rounded-xl"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="profile-state" className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+                  STATE
+                </label>
+                <Input
+                  id="profile-state"
+                  type="text"
+                  {...register("state")}
+                  placeholder="Karnataka"
+                  className="h-11 text-body-md rounded-xl"
+                />
+              </div>
+            </div>
+
             <div>
               <label htmlFor="profile-ward" className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-                ADMINISTRATIVE WARD
+                ADMINISTRATIVE WARD (OPTIONAL)
               </label>
               <Select
                 id="profile-ward"
@@ -896,6 +1062,10 @@ export function ProfilePage() {
               phoneNumber: formatPhoneNumber(profile.phoneNumber ?? "+91 98765 43210"),
               address: profile.address ?? "",
               ward: profile.ward ?? "",
+              city: profile.city ?? "Bengaluru",
+              state: profile.state ?? "Karnataka",
+              latitude: profile.latitude ?? undefined,
+              longitude: profile.longitude ?? undefined,
               designation: profile.designation ?? "",
             }}
             isPending={updateProfileMutation.isPending}

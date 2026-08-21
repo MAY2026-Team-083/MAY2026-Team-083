@@ -12,6 +12,10 @@ export interface UserProfile {
   // Citizen
   address?: string | null;
   ward?: string | null;
+  city?: string | null;
+  state?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   customerRef?: string | null;
 
   // Officer / Analyst
@@ -32,6 +36,10 @@ export interface UpdateProfileRequest {
   phoneNumber?: string;
   address?: string;
   ward?: string;
+  city?: string;
+  state?: string;
+  latitude?: number;
+  longitude?: number;
   designation?: string;
 }
 

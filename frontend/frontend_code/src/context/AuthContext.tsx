@@ -12,6 +12,10 @@ export interface AuthUser {
   phoneNumber?: string;
   address?: string | null;
   ward?:    string | null;
+  city?:    string | null;
+  state?:   string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   designation?: string | null;
   avatarUrl?: string;
 }

@@ -45,6 +45,7 @@ async def list_complaints(
     status_filter: ComplaintStatus | None = Query(default=None, alias="status"),
     category_id: int | None = Query(default=None, alias="categoryId"),
     ward: str | None = None,
+    city: str | None = None,
     citizen_id: int | None = Query(default=None, alias="citizenId"),
     department_id: int | None = Query(default=None, alias="departmentId"),
     date_from: datetime | None = Query(default=None, alias="dateFrom"),
@@ -58,6 +59,7 @@ async def list_complaints(
         status=status_filter,
         category_id=category_id,
         ward=ward,
+        city=city,
         citizen_id=citizen_id,
         department_id=department_id,
         date_from=date_from,
@@ -72,6 +74,7 @@ async def list_my_complaints(
     status_filter: ComplaintStatus | None = Query(default=None, alias="status"),
     category_id: int | None = Query(default=None, alias="categoryId"),
     ward: str | None = None,
+    city: str | None = None,
     date_from: datetime | None = Query(default=None, alias="dateFrom"),
     date_to: datetime | None = Query(default=None, alias="dateTo"),
     current_user: CurrentUser = Depends(get_current_user),
@@ -83,6 +86,7 @@ async def list_my_complaints(
         status=status_filter,
         category_id=category_id,
         ward=ward,
+        city=city,
         citizen_id=current_user.user_id,
         department_id=None,
         date_from=date_from,
@@ -93,8 +97,15 @@ async def list_my_complaints(
 
 @router.get("/dashboard-summary")
 async def get_complaint_dashboard_summary(
-    current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+    latitude: float | None = Query(default=None, ge=-90, le=90),
+    longitude: float | None = Query(default=None, ge=-180, le=180),
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
+    from app.db.models.complaint import ComplaintLocation
+    from app.repositories.user_repo import UserRepository
+    from app.services.weather_service import WeatherService
+
     now = datetime.now(timezone.utc)
     start_of_month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0).replace(tzinfo=None)
 
@@ -125,6 +136,47 @@ async def get_complaint_dashboard_summary(
 
     resolution_rate_pct = round((resolved / total * 100), 2) if total else 0.0
     avg_resolution_days = None
+
+    # Retrieve citizen location & weather
+    city = None
+    state = None
+    ward = None
+    cit_lat = None
+    cit_lng = None
+
+    if current_user.role == UserRole.CITIZEN:
+        citizen = await UserRepository(db).get_citizen(current_user.user_id)
+        if citizen:
+            city = citizen.city
+            state = citizen.state
+            ward = citizen.ward
+            if citizen.latitude is not None:
+                cit_lat = float(citizen.latitude)
+            if citizen.longitude is not None:
+                cit_lng = float(citizen.longitude)
+
+    # Determine coordinates for weather lookup
+    weather_lat = latitude if latitude is not None else cit_lat
+    weather_lng = longitude if longitude is not None else cit_lng
+
+    weather_data = None
+    if weather_lat is not None and weather_lng is not None:
+        weather_data = await WeatherService.get_current_weather(weather_lat, weather_lng)
+
+    # Active complaints count in area (filtered by city if available, otherwise active count)
+    if city:
+        active_stmt = (
+            select(func.count(Complaint.complaint_id))
+            .join(ComplaintLocation, Complaint.complaint_id == ComplaintLocation.complaint_id, isouter=True)
+            .filter(
+                Complaint.status.in_([ComplaintStatus.SUBMITTED, ComplaintStatus.CONFIRMED, ComplaintStatus.IN_PROGRESS, ComplaintStatus.ASSIGNED]),
+                ComplaintLocation.city == city
+            )
+        )
+        active_in_area = (await db.execute(active_stmt)).scalar() or 0
+    else:
+        active_in_area = int(pending)
+
     return Envelope(
         data={
             "total": int(total),
@@ -134,6 +186,15 @@ async def get_complaint_dashboard_summary(
             "newThisMonth": int(new_this_month),
             "resolutionRatePct": resolution_rate_pct,
             "avgResolutionDays": avg_resolution_days,
+            "activeInArea": int(active_in_area),
+            "location": {
+                "city": city,
+                "state": state,
+                "ward": ward,
+                "latitude": cit_lat,
+                "longitude": cit_lng,
+            },
+            "weather": weather_data,
         }
     )
 

@@ -8,6 +8,8 @@ import { ComplaintCategoryCard, CATEGORY_OPTIONS } from "./ComplaintCategoryCard
 import { MUNICIPAL_WARDS } from "@/constants/wards";
 import { Button } from "@/components/ui/Button";
 import { useCategories } from "../hooks/useComplaints";
+import { locationsApi } from "../locations.api";
+import { LocationMap } from "./LocationMap";
 
 export interface ComplaintFormProps {
   initialValues?: Partial<CreateComplaintFormValues>;
@@ -37,6 +39,18 @@ export function ComplaintForm({
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [isDragging, setIsDragging] = useState(false);
+
+  // GPS & Reverse-geocoding state
+  const [isLocating, setIsLocating] = useState(false);
+  const [detectedLocation, setDetectedLocation] = useState<{
+    address?: string | null;
+    city?: string | null;
+    state?: string | null;
+    district?: string | null;
+    ward?: string | null;
+    latitude: number;
+    longitude: number;
+  } | null>(null);
 
   const previewsRef = useRef<string[]>(previews);
   previewsRef.current = previews;
@@ -139,6 +153,8 @@ export function ComplaintForm({
         address: initialValues?.location?.address ?? "",
         ward: initialValues?.location?.ward ?? MUNICIPAL_WARDS[0],
         district: initialValues?.location?.district ?? "Bengaluru Urban",
+        city: initialValues?.location?.city ?? "Bengaluru",
+        state: initialValues?.location?.state ?? "Karnataka",
         landmark: initialValues?.location?.landmark ?? "",
         isGpsCaptured: initialValues?.location?.isGpsCaptured ?? true,
       },
@@ -437,20 +453,129 @@ export function ComplaintForm({
         {/* ── STEP 3: Location Details ───────────────────────────────── */}
         {currentStep === 3 && (
           <div className="bg-surface rounded-2xl border border-outline-variant/50 shadow-sm p-6 sm:p-8 space-y-6">
-            <div className="flex items-center gap-2 pb-4 border-b border-outline-variant/30">
-              <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">
-                location_on
-              </span>
-              <h3 className="text-title-md font-bold text-on-surface">
-                Incident Location
-              </h3>
+            <div className="flex items-center justify-between pb-4 border-b border-outline-variant/30">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">
+                  location_on
+                </span>
+                <h3 className="text-title-md font-bold text-on-surface">
+                  Incident Location
+                </h3>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  if (!navigator.geolocation) {
+                    toast.error("Geolocation is not supported by your browser.");
+                    return;
+                  }
+                  setIsLocating(true);
+                  navigator.geolocation.getCurrentPosition(
+                    async (pos) => {
+                      const lat = pos.coords.latitude;
+                      const lng = pos.coords.longitude;
+                      try {
+                        const res = await locationsApi.reverseGeocode(lat, lng);
+                        setDetectedLocation({
+                          address: res.address,
+                          city: res.city,
+                          state: res.state,
+                          district: res.district,
+                          ward: res.ward,
+                          latitude: lat,
+                          longitude: lng,
+                        });
+                        toast.success("Incident location detected! Please review before applying.");
+                      } catch {
+                        toast.error("Location detected, but reverse-geocoding failed.");
+                        setDetectedLocation({ latitude: lat, longitude: lng });
+                      } finally {
+                        setIsLocating(false);
+                      }
+                    },
+                    (err) => {
+                      setIsLocating(false);
+                      if (err.code === err.PERMISSION_DENIED) {
+                        toast.error("Location permission was denied by user.");
+                      } else if (err.code === err.TIMEOUT) {
+                        toast.error("Location request timed out.");
+                      } else {
+                        toast.error("Position unavailable.");
+                      }
+                    },
+                    { timeout: 10000, enableHighAccuracy: true }
+                  );
+                }}
+                disabled={isLocating || loading}
+                className="h-8 text-xs font-bold rounded-lg flex items-center gap-1"
+              >
+                <span className={`material-symbols-outlined text-[16px] ${isLocating ? "animate-spin" : ""}`}>
+                  my_location
+                </span>
+                {isLocating ? "Detecting…" : "Use my current location"}
+              </Button>
             </div>
+
+            {/* GPS Detection Review Banner */}
+            {detectedLocation && (
+              <div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 space-y-2 animate-in fade-in">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black text-blue-900 dark:text-blue-200 flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[16px] text-blue-600">near_me</span>
+                    Incident Location Detected
+                  </span>
+                  <span className="text-[10px] text-blue-700 dark:text-blue-300 font-mono">
+                    {detectedLocation.latitude.toFixed(4)}, {detectedLocation.longitude.toFixed(4)}
+                  </span>
+                </div>
+                <div className="text-xs text-blue-900 dark:text-blue-100 space-y-0.5 font-medium">
+                  {detectedLocation.address && <p><strong>Address:</strong> {detectedLocation.address}</p>}
+                  {detectedLocation.city && <p><strong>City:</strong> {detectedLocation.city}</p>}
+                  {detectedLocation.state && <p><strong>State:</strong> {detectedLocation.state}</p>}
+                  {detectedLocation.district && <p><strong>District:</strong> {detectedLocation.district}</p>}
+                  {detectedLocation.ward && <p><strong>Ward:</strong> {detectedLocation.ward}</p>}
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    onClick={() => {
+                      setValue("location.latitude", detectedLocation.latitude);
+                      setValue("location.longitude", detectedLocation.longitude);
+                      if (detectedLocation.address) setValue("location.address", detectedLocation.address);
+                      if (detectedLocation.city) setValue("location.city", detectedLocation.city);
+                      if (detectedLocation.state) setValue("location.state", detectedLocation.state);
+                      if (detectedLocation.district) setValue("location.district", detectedLocation.district);
+                      if (detectedLocation.ward) setValue("location.ward", detectedLocation.ward);
+                      setValue("location.isGpsCaptured", true);
+                      setDetectedLocation(null);
+                      toast.success("Applied detected location to complaint payload.");
+                    }}
+                    className="h-7 text-xs bg-blue-600 text-white rounded-lg px-3 font-bold"
+                  >
+                    Use this location
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setDetectedLocation(null)}
+                    className="h-7 text-xs rounded-lg px-3 font-bold"
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            )}
 
             <div className="space-y-4">
               {/* Ward */}
               <div>
                 <label htmlFor="ward" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-                  Municipal Ward
+                  Municipal Ward (Optional)
                 </label>
                 <select
                   id="ward"
@@ -481,6 +606,37 @@ export function ComplaintForm({
                 />
               </div>
 
+              {/* City & State */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="complaint-city" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+                    City
+                  </label>
+                  <input
+                    id="complaint-city"
+                    type="text"
+                    disabled={loading}
+                    placeholder="e.g. Bengaluru"
+                    {...register("location.city")}
+                    className="w-full px-3.5 h-11 text-body-md bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="complaint-state" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+                    State
+                  </label>
+                  <input
+                    id="complaint-state"
+                    type="text"
+                    disabled={loading}
+                    placeholder="e.g. Karnataka"
+                    {...register("location.state")}
+                    className="w-full px-3.5 h-11 text-body-md bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
+                  />
+                </div>
+              </div>
+
               {/* Landmark */}
               <div>
                 <label htmlFor="landmark" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
@@ -496,17 +652,35 @@ export function ComplaintForm({
                 />
               </div>
 
-              {/* GIS Map Placeholder */}
-              <div className="relative rounded-xl border border-outline-variant/60 bg-slate-100 p-6 text-center overflow-hidden min-h-[160px] flex flex-col items-center justify-center space-y-2">
-                <span className="material-symbols-outlined text-[36px] text-blue-600" aria-hidden="true">
-                  map
-                </span>
-                <p className="text-body-sm font-bold text-on-surface">Interactive GIS Map Preview</p>
-                <p className="text-[11px] text-on-surface-variant/70">
-                  Lat: {formValues.location?.latitude?.toFixed(4)}, Long: {formValues.location?.longitude?.toFixed(4)}
-                </p>
-                {/* TODO: Integrate interactive GIS map. */}
-              </div>
+              {/* Interactive Geospatial Incident Map */}
+              <LocationMap
+                latitude={formValues.location?.latitude}
+                longitude={formValues.location?.longitude}
+                address={formValues.location?.address || formValues.location?.landmark || null}
+                title="Incident Location Map"
+                badgeText={formValues.location?.isGpsCaptured ? "GPS Verified" : "Interactive Pin"}
+                heightClass="h-56"
+                onLocationSelect={async (lat, lng) => {
+                  try {
+                    setIsLocating(true);
+                    const geo = await locationsApi.reverseGeocode(lat, lng);
+                    setDetectedLocation({
+                      latitude: lat,
+                      longitude: lng,
+                      address: geo.address || "",
+                      city: geo.city || "",
+                      state: geo.state || "",
+                      district: geo.district || "",
+                      ward: geo.ward || "",
+                    });
+                    toast.info("Map position selected. Review and confirm the location details below.");
+                  } catch {
+                    toast.error("Could not resolve reverse-geocode details for selected map coordinates.");
+                  } finally {
+                    setIsLocating(false);
+                  }
+                }}
+              />
 
               {/* GPS Checkbox */}
               <div className="flex items-center gap-2 pt-2">

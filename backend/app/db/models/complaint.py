@@ -60,6 +60,8 @@ class ComplaintLocation(Base):
     address: Mapped[str | None] = mapped_column(String, nullable=True)
     ward: Mapped[str | None] = mapped_column(String, nullable=True)
     district: Mapped[str | None] = mapped_column(String, nullable=True)
+    city: Mapped[str | None] = mapped_column(String, nullable=True)
+    state: Mapped[str | None] = mapped_column(String, nullable=True)
     is_gps_captured: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
 
