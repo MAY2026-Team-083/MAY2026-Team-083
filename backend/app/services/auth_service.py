@@ -143,6 +143,9 @@ class AuthService:
         if user is None:
             raise BadRequestError("Reset token is invalid, expired, or already used.")
 
+        if user.password_hash is not None and verify_password(new_password, user.password_hash):
+            raise BadRequestError("Your new password must be different from your previous password.")
+
         user.password_hash = hash_password(new_password)
         user.must_change_password = False
         await self.users.delete_all_sessions_for_user(user.user_id)

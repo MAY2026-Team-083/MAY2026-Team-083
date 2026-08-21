@@ -20,9 +20,12 @@ if parent_dir not in sys.path:
 
 from sqlalchemy import select
 from app.db.session import AsyncSessionLocal
+from app.core.security import hash_password
+from app.db.enums import AccountStatus, ExecutionProviderType, UserRole
 from app.db.models.complaint import ComplaintCategory
 from app.db.models.department import Department
 from app.db.models.policy import SLAPolicy
+from app.db.models.user import Citizen, DepartmentOfficer, ExecutionProvider, GovernmentAnalyst, User
 
 DEFAULT_CATEGORIES = [
     {"name": "Roads & Infrastructure"},
@@ -141,12 +144,99 @@ async def seed_reference_data():
             else:
                 print(f"  = Existing SLA Policy for '{cat_name}': {existing_policy.threshold_days} days")
 
+        # 4. Seed Development Test Accounts
+        print("\n[4/4] Seeding Development Test Accounts...")
+        TEST_ACCOUNTS = [
+            {
+                "email": "citizen.test@civicsaathi.gov.in",
+                "full_name": "Test Citizen",
+                "role": UserRole.CITIZEN,
+                "phone_number": "+919876543210",
+                "extra_type": "citizen",
+            },
+            {
+                "email": "officer.test@civicsaathi.gov.in",
+                "full_name": "Test Officer",
+                "role": UserRole.DEPARTMENT_OFFICER,
+                "phone_number": "+919876543211",
+                "extra_type": "officer",
+            },
+            {
+                "email": "provider.test@civicsaathi.gov.in",
+                "full_name": "Test Execution Provider Lead",
+                "role": UserRole.EXECUTION_PROVIDER,
+                "phone_number": "+919876543212",
+                "extra_type": "provider",
+            },
+            {
+                "email": "analyst.test@civicsaathi.gov.in",
+                "full_name": "Test Governance Analyst",
+                "role": UserRole.GOVERNMENT_ANALYST,
+                "phone_number": "+919876543213",
+                "extra_type": "analyst",
+            },
+        ]
+
+        seeded_users = 0
+        test_pwd_hash = hash_password("TestPass123!")
+
+        for acc in TEST_ACCOUNTS:
+            stmt = select(User).where(User.email == acc["email"])
+            existing_user = (await session.execute(stmt)).scalar_one_or_none()
+            if existing_user is None:
+                new_user = User(
+                    full_name=acc["full_name"],
+                    email=acc["email"],
+                    phone_number=acc["phone_number"],
+                    password_hash=test_pwd_hash,
+                    role=acc["role"],
+                    status=AccountStatus.ACTIVE,
+                )
+                session.add(new_user)
+                await session.flush()
+
+                if acc["extra_type"] == "citizen":
+                    session.add(Citizen(
+                        user_id=new_user.user_id,
+                        customer_ref=f"CUST-{new_user.user_id:06d}",
+                        address="123 Civic Ward St",
+                        ward="Ward 1 - Kempegowda",
+                    ))
+                elif acc["extra_type"] == "officer":
+                    dept_id = list(dept_map.values())[0] if dept_map else 1
+                    session.add(DepartmentOfficer(
+                        user_id=new_user.user_id,
+                        employee_id=f"EMP-{new_user.user_id:06d}",
+                        designation="Senior Municipal Inspector",
+                        department_id=dept_id,
+                    ))
+                elif acc["extra_type"] == "provider":
+                    session.add(ExecutionProvider(
+                        user_id=new_user.user_id,
+                        provider_id=f"EP-{new_user.user_id:06d}",
+                        provider_type=ExecutionProviderType.CONTRACTED,
+                        organization_name="Apex Test Infra Solutions",
+                        specialization="Road Repair & Potholes",
+                        current_workload=0,
+                    ))
+                elif acc["extra_type"] == "analyst":
+                    session.add(GovernmentAnalyst(
+                        user_id=new_user.user_id,
+                        employee_id=f"ANA-{new_user.user_id:06d}",
+                        jurisdiction="BBMP City-Wide Jurisdiction",
+                    ))
+                seeded_users += 1
+                print(f"  + Added Test User: {acc['email']} ({acc['role'].value})")
+            else:
+                print(f"  = Existing Test User: {acc['email']} ({acc['role'].value})")
+
         await session.commit()
         print("\n==================================================")
         print("SEED SUMMARY:")
         print(f"  Departments Added: {seeded_depts}")
         print(f"  Categories Added:  {seeded_cats}")
         print(f"  SLA Policies Added:{seeded_slas}")
+        print(f"  Test Accounts Added: {seeded_users}")
         print("==================================================")
 
 

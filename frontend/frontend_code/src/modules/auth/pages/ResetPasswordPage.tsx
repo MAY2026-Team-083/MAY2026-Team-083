@@ -5,6 +5,7 @@ import { authApi } from "../api";
 import { ROUTES } from "@/config/routes";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { PasswordStrengthIndicator } from "@/components/ui/PasswordStrengthIndicator";
 
 interface FieldErrors {
   password?: string;
@@ -146,6 +147,7 @@ export function ResetPasswordPage() {
                 {fieldErrors.password}
               </p>
             )}
+            {password && !fieldErrors.password && <PasswordStrengthIndicator password={password} />}
           </div>
 
           <div>

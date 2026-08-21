@@ -282,16 +282,26 @@ uv run python scripts/validate_contracts.py
 
 ---
 
-# 🔑 Demo Credentials
+# 🔑 Demo & Development Test Credentials
 
-The backend database contains the following verified demo accounts (password: `password123`). Use them to log in via the `/login` page.
+### 🧪 Development Test Accounts
+> **DEVELOPMENT / TEST ACCOUNTS ONLY — DO NOT USE IN PRODUCTION**
 
-| Role               | Email                         | Password   | Expected Landing Page |
-|--------------------|------------------------------|------------|-----------------------|
-| Citizen            | `citizen@civicsaathi.gov.in` | `password123` | `/dashboard` (Citizen Dashboard) |
-| Department Officer | `officer@example.com`        | `password123` | `/dashboard` (Officer Dashboard) |
-| Execution Provider | `provider@example.com`       | `password123` | `/dashboard` (Vendor Dashboard) |
-| Government Analyst | `analyst@example.com`        | `password123` | `/analytics` (BI Command Center) |
+Four deterministic test accounts are seeded into the database for role-based authentication and navigation testing:
+
+| Role | Login Email | Test Password | Expected Dashboard |
+|---|---|---|---|
+| Citizen | `citizen.test@civicsaathi.gov.in` | `TestPass123!` | `/dashboard` (Citizen Dashboard) |
+| Department Officer | `officer.test@civicsaathi.gov.in` | `TestPass123!` | `/dashboard` (Officer Dashboard) |
+| Execution Provider | `provider.test@civicsaathi.gov.in` | `TestPass123!` | `/vendor/dashboard` (Vendor Dashboard) |
+| Government Analyst | `analyst.test@civicsaathi.gov.in` | `TestPass123!` | `/analytics` (BI Command Center) |
+
+### 🚀 Starting the Services & Logging In
+1. Start FastAPI backend: `cd backend && uv run uvicorn app.main:app --reload --port 8000`
+2. Start React frontend: `cd frontend/frontend_code && npm run dev`
+3. Navigate to `http://localhost:5173/login` in your browser.
+4. Enter any of the test email addresses and `TestPass123!` password.
+5. The platform automatically determines the user's assigned role from the backend database and routes directly to the role dashboard without manual role selection tabs or flash redirects.
 
 ---
 

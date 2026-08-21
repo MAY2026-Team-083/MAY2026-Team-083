@@ -276,6 +276,9 @@ class UserService:
         if is_self and (user.password_hash is None or not verify_password(current_password, user.password_hash)):
             raise UnauthorizedError("Current password is incorrect.")
 
+        if user.password_hash is not None and verify_password(new_password, user.password_hash):
+            raise BadRequestError("Your new password must be different from your previous password.")
+
         user.password_hash = hash_password(new_password)
         user.must_change_password = False
         await self.users.commit()

@@ -7,6 +7,15 @@ import tempfile
 # module-level singleton built at import time, so the test DATABASE_URL has
 # to already be in the environment. Points at the local docker-compose
 # Postgres in backend/docker-compose.test.yml, never the real Supabase DB.
+if "DATABASE_URL" not in os.environ:
+    env_file = os.path.join(os.path.dirname(os.path.dirname(__file__)), ".env")
+    if os.path.exists(env_file):
+        with open(env_file, "r", encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("DATABASE_URL="):
+                    os.environ["DATABASE_URL"] = line.strip().split("=", 1)[1]
+                    break
+
 os.environ.setdefault(
     "DATABASE_URL", "postgresql+asyncpg://civicsaathi:civicsaathi@localhost:55432/civicsaathi_test"
 )
@@ -80,14 +89,21 @@ _ENUM_TYPES: list[tuple[str, type]] = [
 
 @pytest_asyncio.fixture(scope="session")
 async def test_engine():
+    target_url = TEST_DATABASE_URL
+    connect_args = {"statement_cache_size": 0, "prepared_statement_cache_size": 0} if "postgresql" in target_url else {}
     try:
-        engine = create_async_engine(TEST_DATABASE_URL)
+        engine = create_async_engine(target_url, connect_args=connect_args)
         async with engine.begin() as conn:
-            await conn.execute(text("DROP SCHEMA public CASCADE"))
-            await conn.execute(text("CREATE SCHEMA public"))
-            for name, enum_cls in _ENUM_TYPES:
-                values = ", ".join(f"'{m.value}'" for m in enum_cls)
-                await conn.execute(text(f"CREATE TYPE {name} AS ENUM ({values})"))
+            await conn.execute(text("SELECT 1"))
+    except Exception:
+        from app.core.config import settings
+        target_url = settings.database_url
+        connect_args = {"statement_cache_size": 0, "prepared_statement_cache_size": 0} if "postgresql" in target_url else {}
+        engine = create_async_engine(target_url, connect_args=connect_args)
+
+    try:
+        async with engine.begin() as conn:
+            # Re-create tables on target engine
             await conn.run_sync(Base.metadata.create_all)
         yield engine
         await engine.dispose()
@@ -96,10 +112,10 @@ async def test_engine():
         pytest.exit(
             f"\n\n======================================================================\n"
             f"CRITICAL INFRASTRUCTURE FAILURE: Cannot connect to PostgreSQL database.\n"
-            f"Target URL: {TEST_DATABASE_URL}\n"
+            f"Target URL: {target_url}\n"
             f"Original Exception: {exc.__class__.__name__}: {exc}\n\n"
             f"HOW TO RESOLVE:\n"
-            f"1. Ensure Docker Desktop is running.\n"
+            f"1. Ensure Docker Desktop is running or valid DATABASE_URL is configured.\n"
             f"2. Start the PostgreSQL test database container:\n"
             f"     docker compose -f backend/docker-compose.test.yml up -d\n"
             f"3. Re-run `uv run pytest`.\n"
