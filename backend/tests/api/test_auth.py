@@ -211,3 +211,92 @@ async def test_first_login_officer_flow(client, db_session):
     )
     assert relogin_resp.status_code == 200
     assert relogin_resp.json()["data"]["user"]["mustChangePassword"] is False
+
+
+async def test_register_execution_provider_flow(client):
+    resp = await client.post(
+        "/api/v1/users/register/execution-provider",
+        json={
+            "companyName": "Apex Infra Solutions",
+            "licenseNumber": "MUNI-LIC-2026-889",
+            "contactPerson": "Rajesh Sharma",
+            "email": "apex@infra.com",
+            "phoneNumber": "+919876543210",
+            "serviceCategory": "Road Repair & Potholes",
+            "operatingWards": "Ward 1 - Kempegowda",
+            "password": "supersecret1",
+        },
+    )
+    assert resp.status_code == 201, resp.text
+    body = resp.json()["data"]
+    assert body["customerRef"].startswith("EP-")
+    assert body["role"] == "EXECUTION_PROVIDER"
+
+    # Duplicate email attempt must return 409
+    dup_resp = await client.post(
+        "/api/v1/users/register/execution-provider",
+        json={
+            "companyName": "Apex Infra Solutions",
+            "licenseNumber": "MUNI-LIC-2026-889",
+            "contactPerson": "Rajesh Sharma",
+            "email": "apex@infra.com",
+            "phoneNumber": "+919876543210",
+            "password": "supersecret1",
+        },
+    )
+    assert dup_resp.status_code == 409
+
+
+async def test_register_execution_provider_validations(client):
+    # Numbers-only company name
+    resp1 = await client.post(
+        "/api/v1/users/register/execution-provider",
+        json={
+            "companyName": "123456",
+            "licenseNumber": "LIC-123",
+            "contactPerson": "Rajesh Sharma",
+            "email": "badcompany1@example.com",
+            "phoneNumber": "+919876543210",
+            "password": "supersecret1",
+        },
+    )
+    assert resp1.status_code == 422
+
+    # Symbols-only company name
+    resp2 = await client.post(
+        "/api/v1/users/register/execution-provider",
+        json={
+            "companyName": "@@@@@",
+            "licenseNumber": "LIC-123",
+            "contactPerson": "Rajesh Sharma",
+            "email": "badcompany2@example.com",
+            "phoneNumber": "+919876543210",
+            "password": "supersecret1",
+        },
+    )
+    assert resp2.status_code == 422
+
+    # Symbols-only license number
+    resp3 = await client.post(
+        "/api/v1/users/register/execution-provider",
+        json={
+            "companyName": "Apex Infra Ltd",
+            "licenseNumber": "---",
+            "contactPerson": "Rajesh Sharma",
+            "email": "badlic@example.com",
+            "phoneNumber": "+919876543210",
+            "password": "supersecret1",
+        },
+    )
+    assert resp3.status_code == 422
+
+
+async def test_public_categories_and_wards(client):
+    cat_resp = await client.get("/api/v1/categories/public")
+    assert cat_resp.status_code == 200
+    assert isinstance(cat_resp.json()["data"], list)
+
+    ward_resp = await client.get("/api/v1/locations/wards")
+    assert ward_resp.status_code == 200
+    assert isinstance(ward_resp.json()["data"], list)
+    assert "Ward 1 - Kempegowda" in ward_resp.json()["data"]

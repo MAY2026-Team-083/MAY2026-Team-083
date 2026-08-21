@@ -34,6 +34,56 @@ class RegisterRequest(CamelModel):
         return trimmed
 
 
+class ExecutionProviderRegisterRequest(CamelModel):
+    company_name: str
+    license_number: str
+    contact_person: str
+    email: EmailStr
+    phone_number: str
+    service_category: str | None = None
+    operating_wards: str | None = None
+    password: str = Field(min_length=8)
+
+    @field_validator("company_name")
+    @classmethod
+    def validate_company_name(cls, v: str) -> str:
+        trimmed = v.strip() if v else ""
+        if not trimmed or len(trimmed) < 2:
+            raise ValueError("Company name must be at least 2 non-whitespace characters.")
+        if not any(c.isalpha() for c in trimmed):
+            raise ValueError("Company name must contain at least one valid letter.")
+        return trimmed
+
+    @field_validator("license_number")
+    @classmethod
+    def validate_license_number(cls, v: str) -> str:
+        trimmed = v.strip() if v else ""
+        if not trimmed or len(trimmed) < 2:
+            raise ValueError("Registration / license number is required.")
+        if not any(c.isalnum() for c in trimmed):
+            raise ValueError("Registration / license number must contain valid alphanumeric characters.")
+        return trimmed
+
+    @field_validator("contact_person")
+    @classmethod
+    def validate_contact_person(cls, v: str) -> str:
+        trimmed = v.strip() if v else ""
+        if not trimmed or len(trimmed) < 2:
+            raise ValueError("Contact person name must be at least 2 non-whitespace characters.")
+        if not any(c.isalpha() for c in trimmed):
+            raise ValueError("Contact person name must contain at least one valid letter.")
+        return trimmed
+
+    @field_validator("phone_number")
+    @classmethod
+    def validate_phone_number(cls, v: str) -> str:
+        trimmed = v.strip() if v else ""
+        digits = "".join(c for c in trimmed if c.isdigit())
+        if not digits or len(digits) < 10 or len(digits) > 15:
+            raise ValueError("Phone number must contain between 10 and 15 digits.")
+        return trimmed
+
+
 class RegisterResponseData(CamelModel):
     user_id: int
     customer_ref: str

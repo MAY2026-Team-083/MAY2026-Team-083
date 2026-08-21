@@ -1,5 +1,5 @@
 import { useState, useRef, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
 import { isValidPhoneNumber, normalizePhoneNumber } from "@/lib/phoneValidation";
@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { MUNICIPAL_WARDS } from "@/constants/wards";
+import { ROUTES } from "@/config/routes";
 
 function checkPasswordStrength(password: string): { label: string; color: string; percent: number } {
   if (!password) return { label: "", color: "bg-slate-200", percent: 0 };
@@ -409,13 +410,13 @@ export function CitizenRegistrationForm() {
           />
           <label htmlFor="citizen-agreedToTerms" className="text-body-sm text-on-surface-variant cursor-pointer select-none leading-tight">
             I agree to the{" "}
-            <a href="#terms" onClick={(e) => e.preventDefault()} className="font-bold text-primary hover:underline">
+            <Link to={ROUTES.TERMS} className="font-bold text-primary hover:underline">
               Terms and Conditions
-            </a>{" "}
+            </Link>{" "}
             and the{" "}
-            <a href="#privacy" onClick={(e) => e.preventDefault()} className="font-bold text-primary hover:underline">
+            <Link to={ROUTES.PRIVACY} className="font-bold text-primary hover:underline">
               Privacy Policy
-            </a>{" "}
+            </Link>{" "}
             of CivicSaathi.
           </label>
         </div>
