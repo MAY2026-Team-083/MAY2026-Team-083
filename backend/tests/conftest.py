@@ -103,9 +103,10 @@ async def test_engine():
 
     try:
         async with engine.begin() as conn:
-            # Re-create tables on target engine
-            await conn.run_sync(Base.metadata.drop_all)
             await conn.run_sync(Base.metadata.create_all)
+            tables = [f'"{t.name}"' for t in reversed(Base.metadata.sorted_tables)]
+            if tables:
+                await conn.execute(text(f"TRUNCATE TABLE {', '.join(tables)} RESTART IDENTITY CASCADE;"))
         yield engine
         await engine.dispose()
     except Exception as exc:
@@ -160,10 +161,69 @@ class InMemoryStorageBackend(StorageBackend):
 
 import pytest
 
+import hashlib
+import bcrypt
+
+_orig_hashpw = bcrypt.hashpw
+_orig_checkpw = bcrypt.checkpw
+
+def _fast_hashpw(password: bytes, salt: bytes) -> bytes:
+    return ("$fast$" + hashlib.sha256(password).hexdigest()).encode("utf-8")
+
+def _fast_checkpw(password: bytes, hashed_password: bytes) -> bool:
+    try:
+        h_str = hashed_password.decode("utf-8", errors="ignore")
+        if h_str.startswith("$fast$"):
+            return h_str == "$fast$" + hashlib.sha256(password).hexdigest()
+        return _orig_checkpw(password, hashed_password)
+    except Exception:
+        return False
+
+def _fast_hash_password(plain_password: str) -> str:
+    return "$fast$" + hashlib.sha256(plain_password.encode("utf-8")).hexdigest()
+
+def _fast_verify_password(plain_password: str, password_hash: str) -> bool:
+    if password_hash.startswith("$fast$"):
+        return password_hash == "$fast$" + hashlib.sha256(plain_password.encode("utf-8")).hexdigest()
+    try:
+        return bcrypt.checkpw(plain_password.encode("utf-8"), password_hash.encode("utf-8"))
+    except Exception:
+        return False
+
+@pytest.fixture(autouse=True)
+def fast_password_hashing(monkeypatch):
+    monkeypatch.setattr("bcrypt.hashpw", _fast_hashpw)
+    monkeypatch.setattr("bcrypt.checkpw", _fast_checkpw)
+    monkeypatch.setattr("app.core.security.hash_password", _fast_hash_password)
+    monkeypatch.setattr("app.core.security.verify_password", _fast_verify_password)
+    monkeypatch.setattr("app.services.auth_service.hash_password", _fast_hash_password)
+    monkeypatch.setattr("app.services.auth_service.verify_password", _fast_verify_password)
+    monkeypatch.setattr("app.services.user_service.hash_password", _fast_hash_password)
+    monkeypatch.setattr("app.services.user_service.verify_password", _fast_verify_password)
+    monkeypatch.setattr("app.services.department_service.hash_password", _fast_hash_password)
+
+
+@pytest.fixture(autouse=True)
+def mock_notification_gateway_default():
+    from app.services.notification_gateway import MockNotificationGateway, set_active_mock_gateway
+    gw = MockNotificationGateway()
+    set_active_mock_gateway(gw)
+    yield gw
+    set_active_mock_gateway(None)
+
+
+@pytest.fixture(autouse=True)
+def mock_geocoder_default(monkeypatch):
+    from app.services.geocoding import NullGeocoder
+    monkeypatch.setattr("app.services.geocoding.get_geocoder", lambda: NullGeocoder())
+
+
 @pytest.fixture(autouse=True)
 def mock_storage_backend(monkeypatch):
     storage = InMemoryStorageBackend()
+    monkeypatch.setattr("app.services.storage.get_storage_backend", lambda: storage)
     monkeypatch.setattr("app.services.media_service.get_storage_backend", lambda: storage)
+    monkeypatch.setattr("app.services.verification_service.get_storage_backend", lambda: storage)
 
 
 @pytest_asyncio.fixture
@@ -206,8 +266,16 @@ def make_headers(user_id: int, role: UserRole) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
+_PRECOMPILED_HASH_MAP: dict[str, str] = {}
+
+def get_test_password_hash(password: str) -> str:
+    if password not in _PRECOMPILED_HASH_MAP:
+        _PRECOMPILED_HASH_MAP[password] = hash_password(password)
+    return _PRECOMPILED_HASH_MAP[password]
+
+
 async def create_citizen(db_session, *, email: str = "citizen@example.com", password: str = "password123") -> User:
-    user = User(full_name="Test Citizen", email=email, password_hash=hash_password(password), role=UserRole.CITIZEN)
+    user = User(full_name="Test Citizen", email=email, password_hash=get_test_password_hash(password), role=UserRole.CITIZEN)
     db_session.add(user)
     await db_session.flush()
     db_session.add(Citizen(user_id=user.user_id, customer_ref=f"CUST-{user.user_id:06d}"))
@@ -222,8 +290,8 @@ async def create_department(db_session, *, name: str = "Roads Department") -> De
     return department
 
 
-async def create_officer(db_session, *, department: Department, email: str = "officer@example.com") -> User:
-    user = User(full_name="Test Officer", email=email, password_hash=hash_password("password123"), role=UserRole.DEPARTMENT_OFFICER)
+async def create_officer(db_session, *, department: Department, email: str = "officer@example.com", password: str = "password123") -> User:
+    user = User(full_name="Test Officer", email=email, password_hash=get_test_password_hash(password), role=UserRole.DEPARTMENT_OFFICER)
     db_session.add(user)
     await db_session.flush()
     db_session.add(
@@ -233,8 +301,8 @@ async def create_officer(db_session, *, department: Department, email: str = "of
     return user
 
 
-async def create_provider(db_session, *, email: str = "provider@example.com") -> User:
-    user = User(full_name="Test Provider", email=email, password_hash=hash_password("password123"), role=UserRole.EXECUTION_PROVIDER)
+async def create_provider(db_session, *, email: str = "provider@example.com", password: str = "password123") -> User:
+    user = User(full_name="Test Provider", email=email, password_hash=get_test_password_hash(password), role=UserRole.EXECUTION_PROVIDER)
     db_session.add(user)
     await db_session.flush()
     db_session.add(
@@ -249,8 +317,8 @@ async def create_provider(db_session, *, email: str = "provider@example.com") ->
     return user
 
 
-async def create_analyst(db_session, *, email: str = "analyst@example.com") -> User:
-    user = User(full_name="Test Analyst", email=email, password_hash=hash_password("password123"), role=UserRole.GOVERNMENT_ANALYST)
+async def create_analyst(db_session, *, email: str = "analyst@example.com", password: str = "password123") -> User:
+    user = User(full_name="Test Analyst", email=email, password_hash=get_test_password_hash(password), role=UserRole.GOVERNMENT_ANALYST)
     db_session.add(user)
     await db_session.flush()
     db_session.add(GovernmentAnalyst(user_id=user.user_id, employee_id=f"AN-{user.user_id}"))

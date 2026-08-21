@@ -2,25 +2,41 @@ from app.db.enums import UserRole
 from tests.conftest import create_citizen, create_department, create_officer, create_provider, make_headers
 
 
-async def _create_assigned_complaint(client, citizen, officer, department):
-    body = {
-        "title": "Fallen tree",
-        "description": "A tree fell across the footpath after last night's storm.",
-        "location": {"latitude": 12.9, "longitude": 77.6, "isGpsCaptured": False},
-    }
-    created = (
-        await client.post("/api/v1/complaints", json=body, headers=make_headers(citizen.user_id, UserRole.CITIZEN))
-    ).json()["data"]
-    officer_headers = make_headers(officer.user_id, UserRole.DEPARTMENT_OFFICER)
-    await client.post(f"/api/v1/complaints/{created['complaintId']}/confirm", json={}, headers=officer_headers)
-    assignment = (
-        await client.post(
-            f"/api/v1/complaints/{created['complaintId']}/assignments",
-            json={"departmentId": department.department_id, "role": "OWNER", "priority": "HIGH", "severity": "MODERATE"},
-            headers=officer_headers,
-        )
-    ).json()["data"]
-    return created, assignment
+async def _create_assigned_complaint(db_session, citizen, officer, department):
+    from app.db.enums import AssignmentRole, ComplaintStatus, PriorityLevel, SeverityLevel
+    from app.db.models.assignment import Assignment
+    from app.db.models.complaint import Complaint, ComplaintLocation
+    from app.services.docket import next_candidate
+
+    docket = await next_candidate(db_session)
+    c = Complaint(
+        docket_number=docket,
+        citizen_id=citizen.user_id,
+        title="Fallen tree",
+        description="A tree fell across the footpath after last night's storm.",
+        status=ComplaintStatus.CONFIRMED,
+    )
+    db_session.add(c)
+    await db_session.flush()
+
+    loc = ComplaintLocation(complaint_id=c.complaint_id, latitude=12.9, longitude=77.6, is_gps_captured=False)
+    db_session.add(loc)
+
+    asgn = Assignment(
+        complaint_id=c.complaint_id,
+        department_id=department.department_id,
+        assigned_by=officer.user_id,
+        role=AssignmentRole.OWNER,
+        priority=PriorityLevel.HIGH,
+        severity=SeverityLevel.MODERATE,
+    )
+    db_session.add(asgn)
+    await db_session.flush()
+
+    c.status = ComplaintStatus.ASSIGNED
+    await db_session.commit()
+
+    return {"complaintId": c.complaint_id, "docketNumber": c.docket_number}, {"assignmentId": asgn.assignment_id}
 
 
 async def test_create_work_order_moves_complaint_in_progress(client, db_session):
@@ -28,7 +44,7 @@ async def test_create_work_order_moves_complaint_in_progress(client, db_session)
     department = await create_department(db_session)
     officer = await create_officer(db_session, department=department)
     provider = await create_provider(db_session)
-    complaint, assignment = await _create_assigned_complaint(client, citizen, officer, department)
+    complaint, assignment = await _create_assigned_complaint(db_session, citizen, officer, department)
 
     resp = await client.post(
         f"/api/v1/assignments/{assignment['assignmentId']}/work-orders",
@@ -49,7 +65,7 @@ async def test_provider_can_patch_to_in_progress_but_not_completed(client, db_se
     department = await create_department(db_session)
     officer = await create_officer(db_session, department=department)
     provider = await create_provider(db_session)
-    _, assignment = await _create_assigned_complaint(client, citizen, officer, department)
+    _, assignment = await _create_assigned_complaint(db_session, citizen, officer, department)
 
     work_order = (
         await client.post(
@@ -77,7 +93,7 @@ async def test_provider_sees_only_own_work_orders(client, db_session):
     officer = await create_officer(db_session, department=department)
     provider_a = await create_provider(db_session, email="providera@example.com")
     provider_b = await create_provider(db_session, email="providerb@example.com")
-    _, assignment = await _create_assigned_complaint(client, citizen, officer, department)
+    _, assignment = await _create_assigned_complaint(db_session, citizen, officer, department)
 
     await client.post(
         f"/api/v1/assignments/{assignment['assignmentId']}/work-orders",
@@ -97,7 +113,7 @@ async def test_work_order_batches(client, db_session):
     department = await create_department(db_session)
     officer = await create_officer(db_session, department=department)
     provider = await create_provider(db_session)
-    _, assignment = await _create_assigned_complaint(client, citizen, officer, department)
+    _, assignment = await _create_assigned_complaint(db_session, citizen, officer, department)
     officer_headers = make_headers(officer.user_id, UserRole.DEPARTMENT_OFFICER)
 
     work_order = (
@@ -134,7 +150,7 @@ async def test_create_work_order_with_nonexistent_execution_provider(client, db_
     citizen = await create_citizen(db_session)
     department = await create_department(db_session)
     officer = await create_officer(db_session, department=department)
-    _, assignment = await _create_assigned_complaint(client, citizen, officer, department)
+    _, assignment = await _create_assigned_complaint(db_session, citizen, officer, department)
 
     resp = await client.post(
         f"/api/v1/assignments/{assignment['assignmentId']}/work-orders",
@@ -153,7 +169,7 @@ async def test_create_work_order_wrong_department_officer_forbidden(client, db_s
     provider = await create_provider(db_session, email="provider2@example.com")
 
     # Complaint and assignment belong to Dept A (officer_a)
-    _, assignment = await _create_assigned_complaint(client, citizen, officer_a, dept_a)
+    _, assignment = await _create_assigned_complaint(db_session, citizen, officer_a, dept_a)
 
     # Officer B (Dept B) attempts to create a work order for Dept A's assignment
     resp = await client.post(
@@ -171,7 +187,7 @@ async def test_create_work_order_non_officer_role_forbidden(client, db_session):
     citizen = await create_citizen(db_session, email="citizen3@example.com")
     provider = await create_provider(db_session, email="provider3@example.com")
 
-    _, assignment = await _create_assigned_complaint(client, citizen, officer, dept)
+    _, assignment = await _create_assigned_complaint(db_session, citizen, officer, dept)
 
     # Citizen attempts to create work order directly
     resp = await client.post(
