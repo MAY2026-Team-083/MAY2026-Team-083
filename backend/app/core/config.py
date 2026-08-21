@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=_ENV_FILES, extra="ignore")
 
     database_url: str = "postgresql+asyncpg://civicsaathi:civicsaathi@localhost:5432/civicsaathi"
+    environment: str = "development"
+    auto_seed_development_data: bool = False
     # Selects the active login flow. Only "password" is implemented today;
     # "sso" is reserved for a future single sign-on integration.
     login_mode: str = "password"

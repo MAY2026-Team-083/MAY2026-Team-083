@@ -89,17 +89,36 @@ _ENUM_TYPES: list[tuple[str, type]] = [
 
 @pytest_asyncio.fixture(scope="session")
 async def test_engine():
+    from app.core.config import settings
+
     target_url = TEST_DATABASE_URL
+    if target_url == settings.database_url:
+        import pytest
+        pytest.exit(
+            f"\n\n======================================================================\n"
+            f"SAFETY FAILURE: TEST_DATABASE_URL matches application's DATABASE_URL.\n"
+            f"Pytest cannot execute against the development/production database.\n"
+            f"Please configure a separate isolated TEST_DATABASE_URL.\n"
+            f"======================================================================\n"
+        )
+
     connect_args = {"statement_cache_size": 0, "prepared_statement_cache_size": 0} if "postgresql" in target_url else {}
     try:
         engine = create_async_engine(target_url, connect_args=connect_args)
         async with engine.begin() as conn:
             await conn.execute(text("SELECT 1"))
-    except Exception:
-        from app.core.config import settings
-        target_url = settings.database_url
-        connect_args = {"statement_cache_size": 0, "prepared_statement_cache_size": 0} if "postgresql" in target_url else {}
-        engine = create_async_engine(target_url, connect_args=connect_args)
+    except Exception as exc:
+        import pytest
+        pytest.exit(
+            f"\n\n======================================================================\n"
+            f"CRITICAL INFRASTRUCTURE FAILURE: Cannot connect to isolated test database.\n"
+            f"Target TEST_DATABASE_URL: {target_url}\n"
+            f"Original Exception: {exc.__class__.__name__}: {exc}\n\n"
+            f"HOW TO RESOLVE:\n"
+            f"1. Ensure isolated test PostgreSQL container is running on port 55432.\n"
+            f"2. Never point TEST_DATABASE_URL at the development or production database.\n"
+            f"======================================================================\n"
+        )
 
     try:
         async with engine.begin() as conn:
