@@ -58,7 +58,10 @@ from app.db.models.department import Department
 from app.db.models.user import Citizen, DepartmentOfficer, ExecutionProvider, GovernmentAnalyst, User
 from app.main import app
 
-TEST_DATABASE_URL = os.environ["DATABASE_URL"]
+TEST_DATABASE_URL = os.environ.get(
+    "TEST_DATABASE_URL",
+    "postgresql+asyncpg://civicsaathi:civicsaathi@localhost:55432/civicsaathi_test",
+)
 
 # One (pg_type_name, Python enum) pair per Postgres enum type — verified live
 # against the real Supabase schema (see .claude/plans). Recreated fresh each
