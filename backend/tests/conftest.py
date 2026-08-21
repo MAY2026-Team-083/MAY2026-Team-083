@@ -104,6 +104,7 @@ async def test_engine():
     try:
         async with engine.begin() as conn:
             # Re-create tables on target engine
+            await conn.run_sync(Base.metadata.drop_all)
             await conn.run_sync(Base.metadata.create_all)
         yield engine
         await engine.dispose()
@@ -124,12 +125,56 @@ async def test_engine():
         )
 
 
+import uuid
+from pathlib import Path
+from typing import AsyncGenerator
+from app.services.storage.base import StorageBackend
+from app.core.exceptions import NotFoundError
+
+
+class InMemoryStorageBackend(StorageBackend):
+    def __init__(self) -> None:
+        self._files: dict[str, bytes] = {}
+
+    async def save(self, *, filename: str, content: bytes, content_type: str) -> str:
+        suffix = Path(filename).suffix
+        key = f"{uuid.uuid4().hex}{suffix}"
+        self._files[key] = content
+        return key
+
+    async def load(self, key: str) -> bytes:
+        if key not in self._files:
+            raise NotFoundError("Stored file not found.")
+        return self._files[key]
+
+    async def stream(self, key: str, chunk_size: int = 64 * 1024) -> AsyncGenerator[bytes, None]:
+        if key not in self._files:
+            raise NotFoundError("Stored file not found.")
+        data = self._files[key]
+        for i in range(0, len(data), chunk_size):
+            yield data[i : i + chunk_size]
+
+    async def delete(self, key: str) -> None:
+        self._files.pop(key, None)
+
+
+import pytest
+
+@pytest.fixture(autouse=True)
+def mock_storage_backend(monkeypatch):
+    storage = InMemoryStorageBackend()
+    monkeypatch.setattr("app.services.media_service.get_storage_backend", lambda: storage)
+
+
 @pytest_asyncio.fixture
 async def db_session(test_engine):
     """One SAVEPOINT-wrapped connection per test: application code calling
     `session.commit()` only ends the savepoint (a new one starts
     automatically), while the outer transaction is rolled back here so no
     test's writes leak into the next."""
+    from app.core.cache import reference_data_cache
+    reference_data_cache.clear()
+
     connection = await test_engine.connect()
     outer_transaction = await connection.begin()
     session_factory = async_sessionmaker(

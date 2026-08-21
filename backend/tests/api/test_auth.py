@@ -302,8 +302,53 @@ async def test_public_categories_and_wards(client):
     assert "Ward 1 - Kempegowda" in ward_resp.json()["data"]
 
 
-async def test_four_test_accounts_login_and_roles(client):
+async def seed_four_test_accounts(db_session):
+    from app.db.models.user import User, Citizen, DepartmentOfficer, ExecutionProvider, GovernmentAnalyst
+    from app.db.models.department import Department
+    from app.db.enums import UserRole, ExecutionProviderType
+    from app.core.security import hash_password
+    from sqlalchemy import select
+
+    pwd = hash_password("TestPass123!")
+
+    dept_stmt = select(Department).where(Department.department_name == "Roads & Infrastructure")
+    dept = (await db_session.execute(dept_stmt)).scalar_one_or_none()
+    if not dept:
+        dept = Department(department_name="Roads & Infrastructure")
+        db_session.add(dept)
+        await db_session.flush()
+
+    accounts = [
+        ("citizen.test@civicsaathi.gov.in", UserRole.CITIZEN, "Citizen User"),
+        ("officer.test@civicsaathi.gov.in", UserRole.DEPARTMENT_OFFICER, "Officer User"),
+        ("provider.test@civicsaathi.gov.in", UserRole.EXECUTION_PROVIDER, "Provider User"),
+        ("analyst.test@civicsaathi.gov.in", UserRole.GOVERNMENT_ANALYST, "Analyst User"),
+    ]
+
+    for email, role, name in accounts:
+        user_stmt = select(User).where(User.email == email)
+        user = (await db_session.execute(user_stmt)).scalar_one_or_none()
+        if not user:
+            user = User(full_name=name, email=email, password_hash=pwd, role=role)
+            db_session.add(user)
+            await db_session.flush()
+
+            if role == UserRole.CITIZEN:
+                db_session.add(Citizen(user_id=user.user_id, customer_ref=f"CUST-{user.user_id:06d}"))
+            elif role == UserRole.DEPARTMENT_OFFICER:
+                db_session.add(DepartmentOfficer(user_id=user.user_id, employee_id=f"EMP-{user.user_id:06d}", department_id=dept.department_id))
+            elif role == UserRole.EXECUTION_PROVIDER:
+                db_session.add(ExecutionProvider(user_id=user.user_id, provider_id=f"EP-{user.user_id:06d}", provider_type=ExecutionProviderType.IN_HOUSE, organization_name="Test Provider Corp"))
+            elif role == UserRole.GOVERNMENT_ANALYST:
+                db_session.add(GovernmentAnalyst(user_id=user.user_id, employee_id=f"ANA-{user.user_id:06d}"))
+
+    await db_session.commit()
+
+
+async def test_four_test_accounts_login_and_roles(client, db_session):
     """Verifies that all 4 seeded test accounts authenticate correctly and return exact backend database roles."""
+    await seed_four_test_accounts(db_session)
+
     test_cases = [
         ("citizen.test@civicsaathi.gov.in", "CITIZEN"),
         ("officer.test@civicsaathi.gov.in", "DEPARTMENT_OFFICER"),
@@ -322,8 +367,9 @@ async def test_four_test_accounts_login_and_roles(client):
         assert data["accessToken"] is not None
 
 
-async def test_password_reuse_prevention(client):
+async def test_password_reuse_prevention(client, db_session):
     """Verifies backend rule: user cannot reuse immediate previous password during password reset or change."""
+    await seed_four_test_accounts(db_session)
     from app.services.auth_service import _reset_tokens
     from app.core.security import hash_refresh_token, generate_reset_token
 
