@@ -4,7 +4,7 @@ import { ThemeToggle } from "@/components/ui/ThemeToggle";
 /** Centered card layout — used for Login, Register, Forgot/Reset Password pages */
 export function PublicLayout() {
   return (
-    <div className="min-h-screen bg-background text-on-background relative flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 transition-colors duration-300 selection:bg-primary/20 selection:text-primary">
+    <div className="min-h-screen bg-background text-on-background relative overflow-hidden flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 transition-colors duration-300 selection:bg-primary/20 selection:text-primary">
       {/* Background Decorative Mesh & Glows */}
       <div
         aria-hidden="true"
