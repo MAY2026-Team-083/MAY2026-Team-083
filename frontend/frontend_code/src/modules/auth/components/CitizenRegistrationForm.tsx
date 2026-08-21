@@ -60,7 +60,7 @@ export function CitizenRegistrationForm() {
     if (!trimmedEmail) {
       errors.email = "Please enter your email address.";
     } else if (!emailRegex.test(trimmedEmail)) {
-      errors.email = "Please enter a valid email address (e.g. name@domain.com).";
+      errors.email = "Please enter a valid email address.";
     }
 
     // 3. Phone Number Validation
@@ -75,7 +75,7 @@ export function CitizenRegistrationForm() {
     if (!password) {
       errors.password = "Please enter a password.";
     } else if (password.length < 8) {
-      errors.password = "Password must be at least 8 characters long.";
+      errors.password = "Password must be at least 8 characters.";
     }
 
     // 5. Confirm Password Validation
@@ -87,14 +87,35 @@ export function CitizenRegistrationForm() {
 
     // 6. Terms Checkbox Validation
     if (!agreedToTerms) {
-      errors.terms = "You must agree to the Terms and Conditions to create an account.";
+      errors.terms = "Please accept the Terms and Conditions and Privacy Policy to continue.";
     }
 
     setFieldErrors(errors);
 
-    if (Object.keys(errors).length > 0) {
+    const errorKeys = Object.keys(errors);
+    if (errorKeys.length > 0) {
+      const FIELD_LABELS: Record<string, string> = {
+        fullName: "full name",
+        email: "email address",
+        phone: "phone number",
+        password: "password",
+        confirmPassword: "confirm password",
+        terms: "terms and conditions",
+      };
+
+      if (errorKeys.length > 1) {
+        const labels = errorKeys.map((k) => FIELD_LABELS[k] || k);
+        const summaryMsg = `Please correct the highlighted fields: ${labels.join(", ")}.`;
+        setErrorMsg("Please correct the highlighted fields before continuing.");
+        toast.error(summaryMsg);
+      } else {
+        const singleMsg = errors[errorKeys[0]];
+        setErrorMsg(singleMsg);
+        toast.error(singleMsg);
+      }
+
       // Focus first invalid element
-      const firstKey = Object.keys(errors)[0];
+      const firstKey = errorKeys[0];
       const elemId =
         firstKey === "fullName" ? "citizen-fullName" :
         firstKey === "email" ? "citizen-email" :
@@ -118,7 +139,6 @@ export function CitizenRegistrationForm() {
     setFieldErrors({});
 
     if (!validateForm()) {
-      setErrorMsg("Please correct the errors highlighted below before proceeding.");
       return;
     }
 
@@ -135,7 +155,7 @@ export function CitizenRegistrationForm() {
         ward,
       });
 
-      toast.success("Account created successfully! Please log in.");
+      toast.success("Account created successfully! You can now log in with your new account.");
       navigate("/login", { replace: true });
     } catch (err: any) {
       const isConflict = err.response?.status === 409;
