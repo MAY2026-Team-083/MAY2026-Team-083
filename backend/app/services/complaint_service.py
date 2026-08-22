@@ -308,6 +308,16 @@ class ComplaintService:
         await self._enrich_complaint_response(complaint, resp)
         return resp
 
+    async def export_complaint_pdf(self, *, identifier: str, requester: CurrentUser) -> tuple[bytes, str, str]:
+        clean = identifier.strip()
+        if clean.isdigit():
+            resp = await self.get_complaint(complaint_id=int(clean), requester=requester)
+        else:
+            resp = await self.get_complaint_by_docket(docket_number=clean, requester=requester)
+
+        pdf_bytes, filename = _render_complaint_pdf(resp)
+        return pdf_bytes, "application/pdf", filename
+
     async def list_complaints(
         self,
         *,
@@ -730,3 +740,156 @@ class ComplaintService:
             message=f"Your confirmation has been added to complaint {parent.docket_number}.",
             total_reinforcements=total_reinf,
         )
+
+
+def _render_complaint_pdf(resp: ComplaintResponse) -> tuple[bytes, str]:
+    import io
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import letter
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=letter,
+        leftMargin=36,
+        rightMargin=36,
+        topMargin=36,
+        bottomMargin=36,
+    )
+    styles = getSampleStyleSheet()
+
+    title_style = ParagraphStyle(
+        "DocTitle",
+        parent=styles["Heading1"],
+        fontName="Helvetica-Bold",
+        fontSize=18,
+        leading=22,
+        textColor=colors.HexColor("#1E3A8A"),
+    )
+    subtitle_style = ParagraphStyle(
+        "DocSubTitle",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=12,
+        leading=15,
+        textColor=colors.HexColor("#3B82F6"),
+    )
+    section_heading = ParagraphStyle(
+        "SecHead",
+        parent=styles["Heading2"],
+        fontName="Helvetica-Bold",
+        fontSize=11,
+        leading=14,
+        textColor=colors.HexColor("#1E293B"),
+        spaceBefore=8,
+        spaceAfter=4,
+    )
+    label_style = ParagraphStyle(
+        "LabelStyle",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=8,
+        leading=10,
+        textColor=colors.HexColor("#475569"),
+    )
+    value_style = ParagraphStyle(
+        "ValueStyle",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=8,
+        leading=10,
+        textColor=colors.HexColor("#0F172A"),
+    )
+
+    story = []
+
+    docket_str = resp.docket_number or f"CS-{resp.complaint_id}"
+    story.append(Paragraph("<b>CivicSaathi Citizen Grievance Dossier</b>", title_style))
+    story.append(Paragraph(f"Official Case Summary Docket #{docket_str}", subtitle_style))
+    story.append(Spacer(1, 10))
+
+    status_str = str(resp.status.value if hasattr(resp.status, "value") else resp.status).replace("_", " ")
+    sub_date = resp.submission_date.strftime("%d %b %Y, %I:%M %p") if resp.submission_date else "N/A"
+    upd_date = resp.updated_at.strftime("%d %b %Y, %I:%M %p") if resp.updated_at else "N/A"
+
+    gen_data = [
+        [Paragraph("Docket Number", label_style), Paragraph(docket_str, value_style), Paragraph("Status", label_style), Paragraph(status_str, value_style)],
+        [Paragraph("Category", label_style), Paragraph(resp.category or "Not categorized", value_style), Paragraph("Priority", label_style), Paragraph(resp.priority or "MEDIUM", value_style)],
+        [Paragraph("Issue Type", label_style), Paragraph(resp.issue_type or "Not specified", value_style), Paragraph("Submission Date", label_style), Paragraph(sub_date, value_style)],
+        [Paragraph("Title", label_style), Paragraph(resp.title or "Untitled Complaint", value_style), Paragraph("Last Updated", label_style), Paragraph(upd_date, value_style)],
+    ]
+    t_gen = Table(gen_data, colWidths=[90, 180, 90, 180])
+    t_gen.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F8FAFC")),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E1")),
+        ("PADDING", (0, 0), (-1, -1), 5),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+    ]))
+    story.append(t_gen)
+    story.append(Spacer(1, 8))
+
+    story.append(Paragraph("Incident Location & GIS Coordinates", section_heading))
+    has_gps = resp.latitude is not None and resp.longitude is not None
+    gps_val = f"{resp.latitude}° N, {resp.longitude}° E" if has_gps else "Location not geotagged"
+
+    loc_data = [
+        [Paragraph("Incident Address", label_style), Paragraph(resp.location or "Address not available", value_style)],
+        [Paragraph("Landmark", label_style), Paragraph(resp.landmark or "Not provided", value_style)],
+        [Paragraph("GPS Coordinates", label_style), Paragraph(gps_val, value_style)],
+        [Paragraph("Ward & District", label_style), Paragraph(f"{resp.ward or 'Not assigned'} ({resp.district or 'Bengaluru Urban'})", value_style)],
+    ]
+    t_loc = Table(loc_data, colWidths=[110, 430])
+    t_loc.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F1F5F9")),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E1")),
+        ("PADDING", (0, 0), (-1, -1), 5),
+    ]))
+    story.append(t_loc)
+    story.append(Spacer(1, 8))
+
+    story.append(Paragraph("Department Authority & Execution Details", section_heading))
+    auth_data = [
+        [Paragraph("Assigned Department", label_style), Paragraph(resp.department_name or "Not assigned", value_style), Paragraph("Work Order No.", label_style), Paragraph(resp.work_order_number or "Not created", value_style)],
+        [Paragraph("Assigned Officer", label_style), Paragraph(resp.officer_name or "Not assigned", value_style), Paragraph("Contractor", label_style), Paragraph(resp.contractor_name or "Not assigned", value_style)],
+        [Paragraph("Officer Employee ID", label_style), Paragraph(resp.officer_employee_id or "Not assigned", value_style), Paragraph("Work Order Status", label_style), Paragraph(resp.work_order_status or "Not created", value_style)],
+    ]
+    t_auth = Table(auth_data, colWidths=[100, 170, 100, 170])
+    t_auth.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F8FAFC")),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E1")),
+        ("PADDING", (0, 0), (-1, -1), 5),
+    ]))
+    story.append(t_auth)
+    story.append(Spacer(1, 8))
+
+    story.append(Paragraph("SLA Compliance & Target Timeline", section_heading))
+    sla_deadline_str = resp.sla_deadline.strftime("%d %b %Y, %I:%M %p") if resp.sla_deadline else "SLA Target Pending"
+    sla_data = [
+        [Paragraph("SLA Deadline", label_style), Paragraph(sla_deadline_str, value_style)],
+        [Paragraph("SLA Status Health", label_style), Paragraph(resp.sla_health or "ON_SCHEDULE", value_style)],
+        [Paragraph("Hours Elapsed / Remaining", label_style), Paragraph(f"{resp.sla_elapsed_hours or 0}h elapsed / {resp.sla_remaining_hours or 0}h remaining", value_style)],
+    ]
+    t_sla = Table(sla_data, colWidths=[130, 410])
+    t_sla.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F1F5F9")),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E1")),
+        ("PADDING", (0, 0), (-1, -1), 5),
+    ]))
+    story.append(t_sla)
+    story.append(Spacer(1, 8))
+
+    story.append(Paragraph("Grievance Description", section_heading))
+    desc_p = Paragraph(resp.description or "No description provided.", value_style)
+    t_desc = Table([[desc_p]], colWidths=[540])
+    t_desc.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#FFFFFF")),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E1")),
+        ("PADDING", (0, 0), (-1, -1), 7),
+    ]))
+    story.append(t_desc)
+
+    doc.build(story)
+    filename = f"CivicSaathi_{docket_str}.pdf"
+    return buffer.getvalue(), filename

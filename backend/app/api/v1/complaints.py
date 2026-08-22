@@ -250,6 +250,18 @@ async def get_complaint(
     return Envelope(data=data)
 
 
+@router.get("/{complaint_id}/export")
+@router.get("/{complaint_id}/pdf")
+async def export_complaint_pdf(
+    complaint_id: str, current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+):
+    service = ComplaintService(db)
+    content, content_type, filename = await service.export_complaint_pdf(identifier=complaint_id, requester=current_user)
+    return Response(
+        content=content, media_type=content_type, headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+    )
+
+
 @router.put("/{complaint_id}", response_model=Envelope[ComplaintResponse])
 async def replace_complaint(
     complaint_id: int,

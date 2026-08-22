@@ -15,7 +15,6 @@ import { ROUTES } from "@/config/routes";
 
 import { useAuth } from "@/context/AuthContext";
 import { UserRole, ComplaintStatus } from "@/types/enums";
-import { reportsApi } from "@/modules/reports/api";
 import { complaintsApi } from "../api";
 import { LocationMap } from "./LocationMap";
 
@@ -216,21 +215,23 @@ export function ComplaintDetailView({
   };
 
   const handleExportPDF = async () => {
-    if (!complaint?.complaintId) return;
+    const targetIdentifier = complaint.docketNumber || complaint.complaintId;
+    if (!targetIdentifier) return;
     setIsExporting(true);
     toast.info("Generating Case Summary PDF Report...");
     try {
-      const blob = await reportsApi.exportReport(complaint.complaintId);
+      const blob = await complaintsApi.exportComplaintPDF(targetIdentifier);
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `complaint-${docketNo}.pdf`;
+      a.download = `CivicSaathi_${docketNo}.pdf`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
       toast.success("Case Summary PDF downloaded successfully!");
-    } catch {
+    } catch (err) {
+      console.error("PDF Export Error:", err);
       toast.error("Failed to export PDF report.");
     } finally {
       setIsExporting(false);

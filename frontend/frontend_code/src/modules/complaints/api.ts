@@ -49,6 +49,12 @@ export const getComplaintHistory = (complaintId: number) =>
     .get<Envelope<ComplaintTimelineEvent[]>>(`/complaints/${complaintId}/history`)
     .then((res) => res.data.data);
 
+/** Export a complaint PDF report by numeric ID or docket string. */
+export const exportComplaintPDF = (identifier: string | number) =>
+  apiClient
+    .get(`/complaints/${encodeURIComponent(identifier)}/export`, { responseType: "blob" })
+    .then((res) => res.data as Blob);
+
 /** Create a new complaint. */
 export const createComplaint = (data: CreateComplaintRequest) =>
   apiClient.post<Envelope<ComplaintResponse>>("/complaints", data).then((res) => res.data.data as unknown as ComplaintDetail);
@@ -190,4 +196,5 @@ export const complaintsApi = {
     apiClient
       .post<Envelope<ComplaintReinforceResponse>>("/complaints/reinforce", data)
       .then((res) => res.data.data),
+  exportComplaintPDF,
 };
