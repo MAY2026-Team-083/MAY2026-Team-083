@@ -239,9 +239,14 @@ async def get_complaint_by_docket(
 
 @router.get("/{complaint_id}", response_model=Envelope[ComplaintResponse])
 async def get_complaint(
-    complaint_id: int, current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+    complaint_id: str, current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ):
-    data = await ComplaintService(db).get_complaint(complaint_id=complaint_id, requester=current_user)
+    service = ComplaintService(db)
+    clean = complaint_id.strip()
+    if clean.isdigit():
+        data = await service.get_complaint(complaint_id=int(clean), requester=current_user)
+    else:
+        data = await service.get_complaint_by_docket(docket_number=clean, requester=current_user)
     return Envelope(data=data)
 
 

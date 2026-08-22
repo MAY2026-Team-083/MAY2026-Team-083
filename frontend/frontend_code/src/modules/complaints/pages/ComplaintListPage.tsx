@@ -307,73 +307,78 @@ export function ComplaintListPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant/30">
-                {complaints.map((c) => (
-                  <tr
-                    key={c.complaintId}
-                    onClick={() => navigate(ROUTES.COMPLAINT_DETAIL.replace(":id", c.complaintId.toString()))}
-                    className="hover:bg-surface-container-low/40 transition-colors cursor-pointer group"
-                  >
-                    <td className="py-4 px-6 font-mono font-extrabold text-blue-600 dark:text-blue-400 text-xs">
-                      #{c.docketNumber}
-                    </td>
-                    <td className="py-4 px-6 font-bold text-xs text-on-surface">
-                      {c.category}
-                    </td>
-                    <td className="py-4 px-6 text-xs text-on-surface-variant font-medium max-w-[200px] truncate" title={c.location}>
-                      {c.location}
-                    </td>
-                    <td className="py-4 px-6">
-                      <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wide ${
-                        c.status === ComplaintStatus.SUBMITTED  ? "bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-200" :
-                        c.status === ComplaintStatus.IN_PROGRESS? "bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-200" :
-                        c.status === ComplaintStatus.ASSIGNED   ? "bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-200" :
-                        c.status === ComplaintStatus.RESOLVED   ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200" :
-                        "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
-                      }`}>
-                        {c.status.replace(/_/g, " ")}
-                      </span>
-                    </td>
-                    <td className="py-4 px-6">
-                      <span className={`inline-flex items-center gap-1 text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
-                        c.priority === PriorityLevel.CRITICAL ? "bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300" :
-                        c.priority === PriorityLevel.HIGH     ? "bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300" :
-                        c.priority === PriorityLevel.MEDIUM   ? "bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300" :
-                        "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-                      }`}>
-                        <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                        {c.priority}
-                      </span>
-                    </td>
-                    <td className="py-4 px-6 text-xs font-semibold text-on-surface-variant">
-                      {c.updatedAt
-                        ? new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" }).format(new Date(c.updatedAt))
-                        : "—"}
-                    </td>
-                    <td className="py-4 px-6 text-right" onClick={(e) => e.stopPropagation()}>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => navigate(ROUTES.COMPLAINT_DETAIL.replace(":id", c.complaintId.toString()))}
-                        className="border-outline-variant/60 text-primary font-bold text-xs h-8 px-3 rounded-xl hover:bg-surface-container opacity-0 group-hover:opacity-100 transition-opacity"
-                      >
-                        View
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
+                {complaints.map((c) => {
+                  const targetIdentifier = c.docketNumber || c.complaintId.toString();
+                  return (
+                    <tr
+                      key={c.complaintId}
+                      onClick={() => navigate(ROUTES.COMPLAINT_DETAIL.replace(":id", encodeURIComponent(targetIdentifier)))}
+                      className="hover:bg-surface-container-low/40 transition-colors cursor-pointer group"
+                    >
+                      <td className="py-4 px-6 font-mono font-extrabold text-blue-600 dark:text-blue-400 text-xs">
+                        #{c.docketNumber}
+                      </td>
+                      <td className="py-4 px-6 font-bold text-xs text-on-surface">
+                        {c.category}
+                      </td>
+                      <td className="py-4 px-6 text-xs text-on-surface-variant font-medium max-w-[200px] truncate" title={c.location}>
+                        {c.location}
+                      </td>
+                      <td className="py-4 px-6">
+                        <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wide ${
+                          c.status === ComplaintStatus.SUBMITTED  ? "bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-200" :
+                          c.status === ComplaintStatus.IN_PROGRESS? "bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-200" :
+                          c.status === ComplaintStatus.ASSIGNED   ? "bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-200" :
+                          c.status === ComplaintStatus.RESOLVED   ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200" :
+                          "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                        }`}>
+                          {c.status.replace(/_/g, " ")}
+                        </span>
+                      </td>
+                      <td className="py-4 px-6">
+                        <span className={`inline-flex items-center gap-1 text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
+                          c.priority === PriorityLevel.CRITICAL ? "bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300" :
+                          c.priority === PriorityLevel.HIGH     ? "bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300" :
+                          c.priority === PriorityLevel.MEDIUM   ? "bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300" :
+                          "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                        }`}>
+                          <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                          {c.priority}
+                        </span>
+                      </td>
+                      <td className="py-4 px-6 text-xs font-semibold text-on-surface-variant">
+                        {c.updatedAt
+                          ? new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" }).format(new Date(c.updatedAt))
+                          : "—"}
+                      </td>
+                      <td className="py-4 px-6 text-right" onClick={(e) => e.stopPropagation()}>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => navigate(ROUTES.COMPLAINT_DETAIL.replace(":id", encodeURIComponent(targetIdentifier)))}
+                          className="border-outline-variant/60 text-primary font-bold text-xs h-8 px-3 rounded-xl hover:bg-surface-container opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          View
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
 
           {/* Mobile Cards */}
           <div className="sm:hidden divide-y divide-outline-variant/30">
-            {complaints.map((c) => (
-              <div
-                key={c.complaintId}
-                onClick={() => navigate(ROUTES.COMPLAINT_DETAIL.replace(":id", c.complaintId.toString()))}
-                className="p-4 hover:bg-surface-container-low/40 transition-colors cursor-pointer space-y-2"
-              >
+            {complaints.map((c) => {
+              const targetIdentifier = c.docketNumber || c.complaintId.toString();
+              return (
+                <div
+                  key={c.complaintId}
+                  onClick={() => navigate(ROUTES.COMPLAINT_DETAIL.replace(":id", encodeURIComponent(targetIdentifier)))}
+                  className="p-4 hover:bg-surface-container-low/40 transition-colors cursor-pointer space-y-2"
+                >
                 <div className="flex items-center justify-between">
                   <span className="font-mono font-extrabold text-blue-600 text-xs">#{c.docketNumber}</span>
                   <span className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase ${
@@ -387,7 +392,8 @@ export function ComplaintListPage() {
                 <p className="font-bold text-xs text-on-surface">{c.category}</p>
                 <p className="text-xs text-on-surface-variant truncate">{c.location}</p>
               </div>
-            ))}
+            );
+          })}
           </div>
 
           {/* Pagination Footer */}
