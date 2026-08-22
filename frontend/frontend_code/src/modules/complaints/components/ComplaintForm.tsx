@@ -6,7 +6,7 @@ import { createComplaintSchema, type CreateComplaintFormValues } from "../schema
 import { ComplaintWizardStepper } from "./ComplaintWizardStepper";
 import { ComplaintCategoryCard, type CategoryOption } from "./ComplaintCategoryCard";
 import { Button } from "@/components/ui/Button";
-import { useCategories, useIssueTypes } from "../hooks/useComplaints";
+import { useCategories, useIssueTypes, useAnalyzeComplaint } from "../hooks/useComplaints";
 import { LocationMap } from "./LocationMap";
 import { reverseGeocode, validateLocation } from "../api";
 
@@ -156,6 +156,85 @@ export function ComplaintForm({
   const [gpsState, setGpsState] = useState<"idle" | "detecting" | "success" | "denied" | "unavailable" | "timeout" | "unsupported">("idle");
   const [isReverseGeocoding, setIsReverseGeocoding] = useState(false);
   const [locationStatusMessage, setLocationStatusMessage] = useState<string | null>(null);
+
+  type AiAnalysisStatus = "IDLE" | "ANALYZING" | "ANALYZED" | "STALE" | "UNAVAILABLE" | "STANDARD_VALIDATION_ACCEPTED" | "ERROR";
+
+  const analyzeMutation = useAnalyzeComplaint();
+  const [aiStatus, setAiStatus] = useState<AiAnalysisStatus>("IDLE");
+  const [dismissedAiCategory, setDismissedAiCategory] = useState(false);
+  const [dismissedAiTitle, setDismissedAiTitle] = useState(false);
+  const [dismissedAiDescription, setDismissedAiDescription] = useState(false);
+
+  const currentTitle = watch("title");
+  const currentDesc = watch("description");
+  const filesFingerprint = selectedFiles
+    .map((f) => `${f.name}:${f.size}:${f.lastModified}:${f.type}`)
+    .join("|");
+
+  const prevInputsRef = useRef({
+    cat: selectedCategoryId,
+    issue: selectedIssueTypeId,
+    title: currentTitle,
+    desc: currentDesc,
+    files: filesFingerprint,
+  });
+
+  useEffect(() => {
+    const currentFingerprint = selectedFiles
+      .map((f) => `${f.name}:${f.size}:${f.lastModified}:${f.type}`)
+      .join("|");
+
+    const prev = prevInputsRef.current;
+    if (
+      prev.cat !== selectedCategoryId ||
+      prev.issue !== selectedIssueTypeId ||
+      prev.title !== currentTitle ||
+      prev.desc !== currentDesc ||
+      prev.files !== currentFingerprint
+    ) {
+      prevInputsRef.current = {
+        cat: selectedCategoryId,
+        issue: selectedIssueTypeId,
+        title: currentTitle,
+        desc: currentDesc,
+        files: currentFingerprint,
+      };
+      if (aiStatus === "ANALYZED" || aiStatus === "UNAVAILABLE" || aiStatus === "STANDARD_VALIDATION_ACCEPTED") {
+        setAiStatus("STALE");
+      }
+    }
+  }, [selectedCategoryId, selectedIssueTypeId, currentTitle, currentDesc, selectedFiles, aiStatus]);
+
+  const handleRunAiAnalysis = async () => {
+    setDismissedAiCategory(false);
+    setDismissedAiTitle(false);
+    setDismissedAiDescription(false);
+    setAiStatus("ANALYZING");
+
+    const formData = new FormData();
+    if (selectedCategoryId) formData.append("category_id", String(selectedCategoryId));
+    if (selectedIssueTypeId) formData.append("issue_type_id", String(selectedIssueTypeId));
+    if (formValues.title) formData.append("title", formValues.title);
+    if (formValues.description) formData.append("description", formValues.description);
+
+    selectedFiles.forEach((file) => {
+      formData.append("images", file);
+    });
+
+    try {
+      const res = await analyzeMutation.mutateAsync(formData);
+      if (res && res.isAiAvailable) {
+        setAiStatus("ANALYZED");
+        return res;
+      } else {
+        setAiStatus("UNAVAILABLE");
+        return res;
+      }
+    } catch {
+      setAiStatus("UNAVAILABLE");
+      return null;
+    }
+  };
 
   const reverseGeocodeReqId = useRef(0);
 
@@ -405,16 +484,52 @@ export function ComplaintForm({
 
     if (currentStep === 2) {
       const isValid = await trigger(["issueTypeId", "title", "description"]);
-      if (isValid) {
-        setCurrentStep(3);
-      } else {
+      if (!isValid) {
         if (!selectedIssueTypeId) {
           toast.error("Please select a specific issue type to proceed");
         } else {
           toast.error("Please fix the errors in your complaint title or description");
         }
+        return;
       }
-      return;
+
+      // PHASE A: Run AI Quality Check if IDLE or STALE
+      if (aiStatus === "IDLE" || aiStatus === "STALE") {
+        const analysisResult = await handleRunAiAnalysis();
+
+        if (analysisResult && analysisResult.isAiAvailable) {
+          toast.success("Quality & evidence check completed! Review feedback below or click Continue.", { duration: 4000 });
+        } else {
+          toast.error("AI service is currently unavailable. Choose an option below to proceed.");
+        }
+
+        // ABSOLUTELY NEVER NAVIGATE AUTOMATICALLY AFTER PHASE A! REMAIN ON STEP 2!
+        return;
+      }
+
+      // PHASE B: Navigation after evaluation has completed
+      if (aiStatus === "ANALYZED") {
+        const analysisResult = analyzeMutation.data;
+        if (analysisResult) {
+          const allPhotosUnrelated = selectedFiles.length > 0 && analysisResult.evidence.length > 0 && analysisResult.evidence.every((e: { isRelevant: boolean }) => !e.isRelevant);
+          if (allPhotosUnrelated) {
+            toast.error("Please remove the non-civic attachment before proceeding to location.");
+            return;
+          }
+        }
+        setCurrentStep(3);
+        return;
+      }
+
+      if (aiStatus === "STANDARD_VALIDATION_ACCEPTED") {
+        setCurrentStep(3);
+        return;
+      }
+
+      if (aiStatus === "UNAVAILABLE") {
+        toast.info("Please select 'Retry AI Check' or 'Continue with Standard Validation' below.");
+        return;
+      }
     }
 
     if (currentStep === 3) {
@@ -826,6 +941,301 @@ export function ComplaintForm({
                   </div>
                 )}
               </div>
+
+              {/* Automatic AI Quality & Evidence Assistance Panel */}
+              <div className="pt-3 border-t border-outline-variant/30 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="material-symbols-outlined text-blue-600 dark:text-blue-400 text-[20px]">fact_check</span>
+                    <span className="text-body-sm font-bold text-on-surface">CivicSaathi Quality &amp; Evidence Check</span>
+                  </div>
+                  {aiStatus === "ANALYZED" && (
+                    <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300 px-2.5 py-1 rounded-full border border-emerald-300 flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[14px]">check_circle</span>
+                      Check Completed
+                    </span>
+                  )}
+                  {aiStatus === "STALE" && (
+                    <span className="text-[11px] font-bold text-amber-700 bg-amber-50 dark:bg-amber-950/60 dark:text-amber-300 px-2.5 py-1 rounded-full border border-amber-300 flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[14px]">update</span>
+                      Updates Pending Re-check
+                    </span>
+                  )}
+                  {aiStatus === "UNAVAILABLE" && (
+                    <span className="text-[11px] font-bold text-amber-800 bg-amber-50 dark:bg-amber-950/60 dark:text-amber-300 px-2.5 py-1 rounded-full border border-amber-300 flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[14px]">warning</span>
+                      AI Service Unavailable
+                    </span>
+                  )}
+                  {aiStatus === "STANDARD_VALIDATION_ACCEPTED" && (
+                    <span className="text-[11px] font-bold text-blue-700 bg-blue-50 dark:bg-blue-950/60 dark:text-blue-300 px-2.5 py-1 rounded-full border border-blue-300 flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[14px]">shield</span>
+                      Standard Validation Active
+                    </span>
+                  )}
+                </div>
+
+                {aiStatus === "ANALYZING" && (
+                  <div className="p-3.5 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/50 dark:bg-blue-950/30 flex items-center gap-3 animate-pulse">
+                    <span className="material-symbols-outlined text-blue-600 animate-spin text-[20px]">sync</span>
+                    <p className="text-xs font-semibold text-blue-800 dark:text-blue-300">
+                      Checking your complaint details and evidence photos against municipal taxonomy...
+                    </p>
+                  </div>
+                )}
+
+                {aiStatus === "UNAVAILABLE" && (
+                  <div className="p-4 rounded-xl border border-amber-500/40 bg-amber-50/40 dark:bg-amber-950/40 space-y-3">
+                    <div className="flex items-start gap-2.5">
+                      <span className="material-symbols-outlined text-amber-600 text-[22px] shrink-0 mt-0.5">warning</span>
+                      <div>
+                        <p className="font-bold text-xs text-amber-900 dark:text-amber-200">
+                          AI assistance is temporarily unavailable. Your complaint has not been AI-reviewed.
+                        </p>
+                        <p className="text-[11px] text-amber-800/80 dark:text-amber-300/80 mt-0.5">
+                          You can retry the AI quality check or proceed using standard municipal validation.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 justify-end pt-1">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setAiStatus("IDLE");
+                          handleRunAiAnalysis();
+                        }}
+                        className="border-amber-600/50 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/40 font-bold text-xs h-8 px-3 rounded-lg flex items-center gap-1.5"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">refresh</span>
+                        Retry AI Check
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        onClick={() => {
+                          setAiStatus("STANDARD_VALIDATION_ACCEPTED");
+                          setCurrentStep(3);
+                          toast.info("Proceeding with standard municipal validation.");
+                        }}
+                        className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs h-8 px-3 rounded-lg flex items-center gap-1.5"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">shield</span>
+                        Continue with Standard Validation
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {aiStatus === "STANDARD_VALIDATION_ACCEPTED" && (
+                  <div className="p-3.5 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/50 dark:bg-blue-950/30 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-blue-900 dark:text-blue-200">
+                      <span className="material-symbols-outlined text-blue-600 text-[18px]">shield</span>
+                      Standard municipal validation is active for this complaint.
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setAiStatus("IDLE");
+                        handleRunAiAnalysis();
+                      }}
+                      className="text-[11px] font-bold h-7 px-2.5 rounded-lg shrink-0"
+                    >
+                      Run AI Quality Check
+                    </Button>
+                  </div>
+                )}
+
+                {analyzeMutation.data && !analyzeMutation.isPending && (
+                  <div className="space-y-3">
+                    {!analyzeMutation.data.isAiAvailable && (
+                      <div className="p-3 rounded-xl border border-amber-500/40 bg-amber-50/30 text-amber-800 dark:text-amber-300 text-xs font-medium flex items-center gap-2">
+                        <span className="material-symbols-outlined text-[18px]">info</span>
+                        AI assistance is temporarily unavailable. You can proceed submitting your complaint.
+                      </div>
+                    )}
+
+                    {/* Evidence Image Feedback */}
+                    {analyzeMutation.data.evidence.map((item) => (
+                      <div
+                        key={item.index}
+                        className={`p-3 rounded-xl border text-xs font-medium flex items-start justify-between gap-3 ${
+                          item.isRelevant
+                            ? "border-emerald-500/40 bg-emerald-50/30 text-emerald-800 dark:text-emerald-300"
+                            : "border-red-500/40 bg-red-50/30 text-red-800 dark:text-red-300"
+                        }`}
+                      >
+                        <div className="flex items-start gap-2 min-w-0">
+                          <span className="material-symbols-outlined text-[18px] shrink-0 mt-0.5">
+                            {item.isRelevant ? "check_circle" : "warning"}
+                          </span>
+                          <div>
+                            <p className="font-bold">
+                              Photo #{item.index + 1}: {item.isRelevant ? "Valid Evidence" : "Flagged Unrelated Photo"}
+                            </p>
+                            <p className="text-[11px] opacity-90 mt-0.5">{item.reason}</p>
+                          </div>
+                        </div>
+                        {!item.isRelevant && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleRemoveImage(item.index)}
+                            className="border-red-300 text-red-700 bg-white hover:bg-red-50 text-[11px] font-bold h-7 px-2.5 rounded-lg shrink-0"
+                          >
+                            Remove Photo
+                          </Button>
+                        )}
+                      </div>
+                    ))}
+
+                    {/* Category Mismatch Warning */}
+                    {!dismissedAiCategory &&
+                      analyzeMutation.data.classification.recommendedCategoryId &&
+                      analyzeMutation.data.classification.recommendedCategoryId !== selectedCategoryId && (
+                        <div className="p-3.5 rounded-xl border border-amber-500/50 bg-amber-50/40 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 text-xs space-y-2">
+                          <div className="flex items-start gap-2">
+                            <span className="material-symbols-outlined text-amber-600 text-[20px] shrink-0 mt-0.5">
+                              lightbulb
+                            </span>
+                            <div>
+                              <p className="font-extrabold text-xs">Category Recommendation</p>
+                              <p className="mt-0.5">
+                                Your complaint content aligns better with{" "}
+                                <span className="font-bold underline">{analyzeMutation.data.classification.recommendedCategoryName}</span>.
+                              </p>
+                              <p className="text-[11px] opacity-80 mt-0.5">{analyzeMutation.data.classification.reason}</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 justify-end pt-1">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setDismissedAiCategory(true)}
+                              className="text-[11px] font-bold h-7 px-2.5 rounded-lg"
+                            >
+                              Keep My Selection
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="primary"
+                              size="sm"
+                              onClick={() => {
+                                const recCatId = analyzeMutation.data!.classification.recommendedCategoryId!;
+                                const recIssueId = analyzeMutation.data!.classification.recommendedIssueTypeId;
+                                setValue("categoryId", recCatId);
+                                if (recIssueId) setValue("issueTypeId", recIssueId);
+                                setDismissedAiCategory(true);
+                                toast.success(`Switched category to ${analyzeMutation.data!.classification.recommendedCategoryName}`);
+                              }}
+                              className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] h-7 px-3 rounded-lg"
+                            >
+                              Switch Category
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+
+                    {/* Title Suggestion */}
+                    {!dismissedAiTitle &&
+                      analyzeMutation.data.titleSuggestion.available &&
+                      analyzeMutation.data.titleSuggestion.suggestion && (
+                        <div className="p-3.5 rounded-xl border border-blue-500/40 bg-blue-50/40 dark:bg-blue-950/40 text-blue-900 dark:text-blue-200 text-xs space-y-2">
+                          <div className="flex items-start gap-2">
+                            <span className="material-symbols-outlined text-blue-600 text-[20px] shrink-0 mt-0.5">
+                              edit_note
+                            </span>
+                            <div>
+                              <p className="font-extrabold text-xs">Suggested Title Improvement</p>
+                              <p className="font-bold text-xs mt-1 text-on-surface bg-white dark:bg-slate-900 p-2 rounded-lg border border-outline-variant/40">
+                                "{analyzeMutation.data.titleSuggestion.suggestion}"
+                              </p>
+                              {analyzeMutation.data.titleSuggestion.reason && (
+                                <p className="text-[11px] opacity-80 mt-1">{analyzeMutation.data.titleSuggestion.reason}</p>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 justify-end pt-1">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setDismissedAiTitle(true)}
+                              className="text-[11px] font-bold h-7 px-2.5 rounded-lg"
+                            >
+                              Keep Mine
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="primary"
+                              size="sm"
+                              onClick={() => {
+                                setValue("title", analyzeMutation.data!.titleSuggestion.suggestion!, { shouldValidate: true });
+                                setDismissedAiTitle(true);
+                                toast.success("Updated title with AI suggestion!");
+                              }}
+                              className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] h-7 px-3 rounded-lg"
+                            >
+                              Use Suggestion
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+
+                    {/* Description Suggestion */}
+                    {!dismissedAiDescription &&
+                      analyzeMutation.data.descriptionSuggestion.available &&
+                      analyzeMutation.data.descriptionSuggestion.suggestion && (
+                        <div className="p-3.5 rounded-xl border border-blue-500/40 bg-blue-50/40 dark:bg-blue-950/40 text-blue-900 dark:text-blue-200 text-xs space-y-2">
+                          <div className="flex items-start gap-2">
+                            <span className="material-symbols-outlined text-blue-600 text-[20px] shrink-0 mt-0.5">
+                              notes
+                            </span>
+                            <div>
+                              <p className="font-extrabold text-xs">Suggested Description Improvement</p>
+                              <p className="font-medium text-xs mt-1 text-on-surface bg-white dark:bg-slate-900 p-2.5 rounded-lg border border-outline-variant/40 leading-relaxed whitespace-pre-line">
+                                {analyzeMutation.data.descriptionSuggestion.suggestion}
+                              </p>
+                              {analyzeMutation.data.descriptionSuggestion.reason && (
+                                <p className="text-[11px] opacity-80 mt-1">{analyzeMutation.data.descriptionSuggestion.reason}</p>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 justify-end pt-1">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setDismissedAiDescription(true)}
+                              className="text-[11px] font-bold h-7 px-2.5 rounded-lg"
+                            >
+                              Keep Mine
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="primary"
+                              size="sm"
+                              onClick={() => {
+                                setValue("description", analyzeMutation.data!.descriptionSuggestion.suggestion!, { shouldValidate: true });
+                                setDismissedAiDescription(true);
+                                toast.success("Updated description with AI suggestion!");
+                              }}
+                              className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] h-7 px-3 rounded-lg"
+                            >
+                              Use Suggestion
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="pt-4 flex items-center justify-between">
@@ -842,13 +1252,37 @@ export function ComplaintForm({
                 type="button"
                 variant="primary"
                 size="lg"
+                disabled={loading || aiStatus === "ANALYZING"}
                 onClick={handleNextStep}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-md h-11 px-8 rounded-xl flex items-center justify-center gap-2"
+                className="bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-md h-11 px-8 rounded-xl flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Continue
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                  arrow_forward
-                </span>
+                {aiStatus === "ANALYZING" ? (
+                  <>
+                    <span className="material-symbols-outlined text-[20px] animate-spin">sync</span>
+                    Checking Complaint...
+                  </>
+                ) : aiStatus === "ANALYZED" || aiStatus === "STANDARD_VALIDATION_ACCEPTED" ? (
+                  <>
+                    Continue to Location
+                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                      arrow_forward
+                    </span>
+                  </>
+                ) : aiStatus === "UNAVAILABLE" ? (
+                  <>
+                    Select Action Below
+                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                      arrow_downward
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    Check &amp; Continue
+                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                      arrow_forward
+                    </span>
+                  </>
+                )}
               </Button>
             </div>
           </div>
@@ -1065,6 +1499,37 @@ export function ComplaintForm({
                 <p className="text-body-sm text-on-surface mt-0.5">
                   {formValues.location?.address || "Address specified"}, {formValues.location?.ward}
                 </p>
+              </div>
+
+              <div className="pt-3">
+                <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5">
+                  Complaint Quality Check
+                </p>
+                <div className="p-3 rounded-xl border border-outline-variant/40 bg-surface text-xs space-y-1.5">
+                  {aiStatus === "ANALYZED" && analyzeMutation.data?.isAiAvailable ? (
+                    <>
+                      <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-medium">
+                        <span className="material-symbols-outlined text-[16px]">check_circle</span>
+                        {selectedFiles.length > 0
+                          ? `Evidence photos checked (${selectedFiles.length} file${selectedFiles.length > 1 ? "s" : ""})`
+                          : "No media attachments required"}
+                      </div>
+                      <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-medium">
+                        <span className="material-symbols-outlined text-[16px]">check_circle</span>
+                        Category &amp; issue type match municipal taxonomy
+                      </div>
+                      <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-medium">
+                        <span className="material-symbols-outlined text-[16px]">check_circle</span>
+                        Title &amp; description provide sufficient context
+                      </div>
+                    </>
+                  ) : (
+                    <div className="flex items-center gap-2 text-blue-700 dark:text-blue-300 font-medium">
+                      <span className="material-symbols-outlined text-[16px]">shield</span>
+                      Standard municipal quality validation active
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 

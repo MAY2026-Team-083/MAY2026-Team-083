@@ -1,5 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { complaintsApi, type ListComplaintsParams } from "../api";
+
+export function useAnalyzeComplaint() {
+  return useMutation({
+    mutationFn: (formData: FormData) => complaintsApi.analyzeComplaint(formData),
+  });
+}
 
 /** Filterable list of complaints — used by ComplaintListPage and dashboard recent-complaint tables. */
 export function useRecentComplaints(params: ListComplaintsParams = { limit: 5 }) {

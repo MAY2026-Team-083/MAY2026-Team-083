@@ -51,6 +51,13 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_classification_model: str = "gemini-flash-lite-latest"
     gemini_verification_model: str = "gemini-flash-latest"
+    gemini_analysis_models: list[str] = [
+        "gemini-3.6-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+        "gemini-3.5-flash",
+        "gemini-flash-latest",
+    ]
 
     # Reverse Geocoding provider (see services/geocoding.py)
     geocoding_provider: str = "nominatim"  # "nominatim" | "google" | "null"

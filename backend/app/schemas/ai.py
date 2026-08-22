@@ -32,3 +32,37 @@ class ResolutionVerificationResponse(CamelModel):
     before_photo: FieldObservation
     after_photo: FieldObservation
     clearance_message: FieldObservation
+
+
+class EvidenceAnalysisItem(CamelModel):
+    index: int
+    is_relevant: bool
+    confidence: float = Field(ge=0, le=1)
+    reason: str
+
+
+class ClassificationAnalysis(CamelModel):
+    matches_selected_category: bool | None = None
+    matches_selected_issue_type: bool | None = None
+    recommended_category_id: int | None = None
+    recommended_category_name: str | None = None
+    recommended_issue_type_id: int | None = None
+    recommended_issue_name: str | None = None
+    confidence: float | None = Field(default=None, ge=0, le=1)
+    reason: str
+
+
+class TextSuggestion(CamelModel):
+    available: bool
+    suggestion: str | None = None
+    reason: str | None = None
+
+
+class ComplaintAnalysisResponse(CamelModel):
+    is_ai_available: bool = True
+    model_used: str | None = None
+    used_fallback: bool = False
+    evidence: list[EvidenceAnalysisItem] = Field(default_factory=list)
+    classification: ClassificationAnalysis
+    title_suggestion: TextSuggestion
+    description_suggestion: TextSuggestion

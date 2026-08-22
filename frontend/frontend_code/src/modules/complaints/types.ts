@@ -223,3 +223,37 @@ export interface ComplaintRowItem {
   location: string;
   gps: string;
 }
+
+export interface EvidenceAnalysisItem {
+  index: number;
+  isRelevant: boolean;
+  confidence: number;
+  reason: string;
+}
+
+export interface ClassificationAnalysis {
+  matchesSelectedCategory?: boolean | null;
+  matchesSelectedIssueType?: boolean | null;
+  recommendedCategoryId?: number | null;
+  recommendedCategoryName?: string | null;
+  recommendedIssueTypeId?: number | null;
+  recommendedIssueName?: string | null;
+  confidence?: number | null;
+  reason: string;
+}
+
+export interface TextSuggestion {
+  available: boolean;
+  suggestion?: string | null;
+  reason?: string | null;
+}
+
+export interface ComplaintAnalysisResponse {
+  isAiAvailable: boolean;
+  modelUsed?: string | null;
+  usedFallback?: boolean;
+  evidence: EvidenceAnalysisItem[];
+  classification: ClassificationAnalysis;
+  titleSuggestion: TextSuggestion;
+  descriptionSuggestion: TextSuggestion;
+}

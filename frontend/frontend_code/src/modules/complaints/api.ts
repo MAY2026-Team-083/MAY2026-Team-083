@@ -9,6 +9,7 @@ import type {
   ComplaintResponse,
   ComplaintTimelineEvent,
   IssueTypeResponse,
+  ComplaintAnalysisResponse,
 } from "./types";
 import type { CreateComplaintRequest, UpdateComplaintRequest, ReopenComplaintRequest } from "./schemas";
 import type { MediaResponse } from "./media.api";
@@ -172,5 +173,11 @@ export const complaintsApi = {
   getWards: () =>
     apiClient
       .get<Envelope<Array<{ wardId: number; wardName: string; wardCode: string; district: string }>>>("/locations/wards")
+      .then((res) => res.data.data),
+  analyzeComplaint: (formData: FormData) =>
+    apiClient
+      .post<Envelope<ComplaintAnalysisResponse>>("/ai/analyze-complaint", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      })
       .then((res) => res.data.data),
 };
