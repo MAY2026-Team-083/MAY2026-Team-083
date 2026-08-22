@@ -52,6 +52,9 @@ class ComplaintResponse(CamelModel):
     status: ComplaintStatus
     submission_date: datetime
     resolution_date: datetime | None
+    category: str | None = None
+    location: str | None = None
+    ward: str | None = None
 
 
 class ComplaintStatusHistoryItem(CamelModel):

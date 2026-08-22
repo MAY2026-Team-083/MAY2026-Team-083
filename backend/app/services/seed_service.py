@@ -6,8 +6,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_password
-from app.db.enums import AccountStatus, ExecutionProviderType, UserRole
-from app.db.models.complaint import ComplaintCategory
+from app.db.enums import AccountStatus, ComplaintStatus, ExecutionProviderType, UserRole
+from app.db.models.complaint import Complaint, ComplaintCategory, ComplaintLocation, ComplaintStatusHistory
 from app.db.models.department import Department
 from app.db.models.policy import SLAPolicy
 from app.db.models.user import Citizen, DepartmentOfficer, ExecutionProvider, GovernmentAnalyst, User
@@ -66,9 +66,23 @@ DEFAULT_SLA_DAYS = {
 TEST_ACCOUNTS = [
     {
         "email": "citizen.test@civicsaathi.gov.in",
-        "full_name": "Test Citizen",
+        "full_name": "Test Citizen (Alpha)",
         "role": UserRole.CITIZEN,
         "phone_number": "+919876543210",
+        "extra_type": "citizen",
+    },
+    {
+        "email": "citizen.b@civicsaathi.gov.in",
+        "full_name": "Citizen Beta",
+        "role": UserRole.CITIZEN,
+        "phone_number": "+919876543220",
+        "extra_type": "citizen",
+    },
+    {
+        "email": "citizen.c@civicsaathi.gov.in",
+        "full_name": "Citizen Gamma (Zero Complaints)",
+        "role": UserRole.CITIZEN,
+        "phone_number": "+919876543230",
         "extra_type": "citizen",
     },
     {
@@ -94,6 +108,125 @@ TEST_ACCOUNTS = [
     },
 ]
 
+SAMPLE_CITIZEN_COMPLAINTS = {
+    "citizen.test@civicsaathi.gov.in": [
+        {
+            "docket_number": "CS-2026-100001",
+            "title": "Broken streetlight on Main Road",
+            "description": "Streetlight #42 is flickering and completely off since yesterday evening.",
+            "status": ComplaintStatus.SUBMITTED,
+            "category_name": "Electricity & Streetlighting",
+            "location": {
+                "latitude": 12.9716,
+                "longitude": 77.5946,
+                "address": "100 Feet Road, Indiranagar",
+                "ward": "Ward 80 - Hoysala Nagar",
+                "district": "Bengaluru Urban",
+            },
+        },
+        {
+            "docket_number": "CS-2026-100002",
+            "title": "Water leakage near park entrance",
+            "description": "Clean drinking water pipeline leaking heavily near the main park gate.",
+            "status": ComplaintStatus.IN_PROGRESS,
+            "category_name": "Water Supply & Drainage",
+            "location": {
+                "latitude": 12.9352,
+                "longitude": 77.6245,
+                "address": "8th Block, Koramangala",
+                "ward": "Ward 151 - Koramangala",
+                "district": "Bengaluru Urban",
+            },
+        },
+        {
+            "docket_number": "CS-2026-100003",
+            "title": "Garbage pileup at market gate",
+            "description": "Uncollected commercial waste blocking pedestrian access.",
+            "status": ComplaintStatus.RESOLVED,
+            "category_name": "Solid Waste & Sanitation",
+            "location": {
+                "latitude": 12.9784,
+                "longitude": 77.6408,
+                "address": "CMH Road, Indiranagar",
+                "ward": "Ward 80 - Hoysala Nagar",
+                "district": "Bengaluru Urban",
+            },
+        },
+    ],
+    "citizen.b@civicsaathi.gov.in": [
+        {
+            "docket_number": "CS-2026-200001",
+            "title": "Pothole repair required on 100ft Road",
+            "description": "Deep pothole causing traffic slowdowns and bike hazards.",
+            "status": ComplaintStatus.SUBMITTED,
+            "category_name": "Roads & Infrastructure",
+            "location": {
+                "latitude": 12.9716,
+                "longitude": 77.5946,
+                "address": "100 Feet Road, Indiranagar",
+                "ward": "Ward 80 - Hoysala Nagar",
+                "district": "Bengaluru Urban",
+            },
+        },
+        {
+            "docket_number": "CS-2026-200002",
+            "title": "Sewage overflow near school",
+            "description": "Drainage line overflowing on public footpath.",
+            "status": ComplaintStatus.SUBMITTED,
+            "category_name": "Water Supply & Drainage",
+            "location": {
+                "latitude": 12.9250,
+                "longitude": 77.5840,
+                "address": "4th Block, Jayanagar",
+                "ward": "Ward 153 - Jayanagar",
+                "district": "Bengaluru Urban",
+            },
+        },
+        {
+            "docket_number": "CS-2026-200003",
+            "title": "Streetlight outage in 4th block",
+            "description": "Dark stretch of road due to 3 dead streetlight bulbs.",
+            "status": ComplaintStatus.IN_PROGRESS,
+            "category_name": "Electricity & Streetlighting",
+            "location": {
+                "latitude": 12.9260,
+                "longitude": 77.5850,
+                "address": "Jayanagar 4th Block",
+                "ward": "Ward 153 - Jayanagar",
+                "district": "Bengaluru Urban",
+            },
+        },
+        {
+            "docket_number": "CS-2026-200004",
+            "title": "Illegal dumping on sidewalk",
+            "description": "Construction debris left uncleaned on public walkway.",
+            "status": ComplaintStatus.RESOLVED,
+            "category_name": "Solid Waste & Sanitation",
+            "location": {
+                "latitude": 12.9270,
+                "longitude": 77.5860,
+                "address": "Jayanagar 5th Block",
+                "ward": "Ward 153 - Jayanagar",
+                "district": "Bengaluru Urban",
+            },
+        },
+        {
+            "docket_number": "CS-2026-200005",
+            "title": "Water pipeline leakage",
+            "description": "Overhead pipe leaking onto roadway.",
+            "status": ComplaintStatus.RESOLVED,
+            "category_name": "Water Supply & Drainage",
+            "location": {
+                "latitude": 12.9280,
+                "longitude": 77.5870,
+                "address": "Jayanagar 6th Block",
+                "ward": "Ward 153 - Jayanagar",
+                "district": "Bengaluru Urban",
+            },
+        },
+    ],
+}
+
 DEFAULT_DEVELOPMENT_PASSWORD = "TestPass123!"
 
 
@@ -116,6 +249,8 @@ class SeedService:
             "sla_policies_skipped": 0,
             "users_created": 0,
             "users_skipped": 0,
+            "complaints_created": 0,
+            "complaints_skipped": 0,
         }
 
         if verbose:
@@ -125,11 +260,12 @@ class SeedService:
         cat_map = await self._ensure_categories(summary, verbose=verbose)
         await self._ensure_sla_policies(cat_map, summary, verbose=verbose)
         await self._ensure_users(dept_map, summary, verbose=verbose)
+        await self._ensure_complaints(cat_map, summary, verbose=verbose)
 
         if verbose:
             logger.info(
                 "Development data initialization completed. "
-                "Summary: departments(+%d/✓%d), categories(+%d/✓%d), slas(+%d/✓%d), users(+%d/✓%d)",
+                "Summary: departments(+%d/✓%d), categories(+%d/✓%d), slas(+%d/✓%d), users(+%d/✓%d), complaints(+%d/✓%d)",
                 summary["departments_created"],
                 summary["departments_skipped"],
                 summary["categories_created"],
@@ -138,6 +274,8 @@ class SeedService:
                 summary["sla_policies_skipped"],
                 summary["users_created"],
                 summary["users_skipped"],
+                summary["complaints_created"],
+                summary["complaints_skipped"],
             )
 
         return summary
@@ -303,5 +441,58 @@ class SeedService:
                 except IntegrityError:
                     await self.db.rollback()
                     summary["users_skipped"] += 1
+
+        await self.db.commit()
+
+    async def _ensure_complaints(self, cat_map: dict[str, int], summary: dict[str, Any], *, verbose: bool) -> None:
+        for email, complaints_data in SAMPLE_CITIZEN_COMPLAINTS.items():
+            user_stmt = select(User).where(User.email == email)
+            user = (await self.db.execute(user_stmt)).scalar_one_or_none()
+            if user is None:
+                continue
+
+            for comp_data in complaints_data:
+                docket_num = comp_data["docket_number"]
+                stmt = select(Complaint).where(Complaint.docket_number == docket_num)
+                existing = (await self.db.execute(stmt)).scalar_one_or_none()
+                if existing is not None:
+                    summary["complaints_skipped"] += 1
+                    if verbose:
+                        logger.info("  ✓ Existing Complaint: %s (%s)", docket_num, email)
+                else:
+                    cat_id = cat_map.get(comp_data["category_name"], 1)
+                    new_complaint = Complaint(
+                        docket_number=docket_num,
+                        citizen_id=user.user_id,
+                        category_id=cat_id,
+                        title=comp_data["title"],
+                        description=comp_data["description"],
+                        status=comp_data["status"],
+                    )
+                    self.db.add(new_complaint)
+                    await self.db.flush()
+
+                    loc_data = comp_data["location"]
+                    new_location = ComplaintLocation(
+                        complaint_id=new_complaint.complaint_id,
+                        latitude=loc_data["latitude"],
+                        longitude=loc_data["longitude"],
+                        address=loc_data["address"],
+                        ward=loc_data["ward"],
+                        district=loc_data["district"],
+                        is_gps_captured=True,
+                    )
+                    self.db.add(new_location)
+
+                    history_entry = ComplaintStatusHistory(
+                        complaint_id=new_complaint.complaint_id,
+                        old_status=None,
+                        new_status=comp_data["status"],
+                        updated_by=user.user_id,
+                    )
+                    self.db.add(history_entry)
+                    summary["complaints_created"] += 1
+                    if verbose:
+                        logger.info("  + Created Complaint: %s for %s", docket_num, email)
 
         await self.db.commit()

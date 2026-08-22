@@ -138,7 +138,15 @@ class ComplaintService:
         if complaint is None:
             raise NotFoundError("Complaint not found.")
         await self._assert_can_view(complaint, requester)
-        return _to_response(complaint)
+        resp = _to_response(complaint)
+        if complaint.category_id:
+            cat = await self.categories.get_by_id(complaint.category_id)
+            resp.category = cat.category_name if cat else None
+        loc = await self.complaints.get_location(complaint.complaint_id)
+        if loc:
+            resp.location = loc.address
+            resp.ward = loc.ward
+        return resp
 
     async def list_complaints(
         self,
@@ -168,7 +176,20 @@ class ComplaintService:
             date_to=date_to,
         )
         items, total = await self.complaints.list(params, filters)
-        return [_to_response(c) for c in items], total
+
+        cat_list = await self.categories.list()
+        categories = {cat.category_id: cat.category_name for cat in cat_list}
+
+        result_items = []
+        for c in items:
+            loc = await self.complaints.get_location(c.complaint_id)
+            resp = _to_response(c)
+            resp.category = categories.get(c.category_id) if c.category_id else None
+            resp.location = loc.address if loc else None
+            resp.ward = loc.ward if loc else None
+            result_items.append(resp)
+
+        return result_items, total
 
     async def update_complaint(
         self, *, complaint_id: int, requester: CurrentUser, body: ComplaintUpdateRequest

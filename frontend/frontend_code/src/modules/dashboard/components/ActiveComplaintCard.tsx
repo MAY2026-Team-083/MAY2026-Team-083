@@ -18,11 +18,11 @@ const TIMELINE_STAGES = [
 ];
 
 export function ActiveComplaintCard({
-  complaintId = 1,
-  docketNumber = "#CS-2026-4421",
-  title = "Garbage Pileup on MG Road, Central Market",
-  location = "Reported near MG Road, Central Market",
-  status = ComplaintStatus.IN_PROGRESS,
+  complaintId,
+  docketNumber = "CS-PENDING",
+  title = "Active Complaint Details Unavailable",
+  location = "Location details pending",
+  status = ComplaintStatus.SUBMITTED,
 }: ActiveComplaintCardProps) {
   const navigate = useNavigate();
 

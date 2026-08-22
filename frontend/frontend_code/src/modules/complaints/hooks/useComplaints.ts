@@ -30,3 +30,47 @@ export function useCategories() {
     staleTime: 24 * 60 * 60 * 1000,
   });
 }
+
+export interface WeatherData {
+  temperature: number;
+  unit: string;
+  condition: string;
+  icon: string;
+}
+
+function parseWeatherCode(code: number): { condition: string; icon: string } {
+  if (code === 0) return { condition: "Clear", icon: "☀️" };
+  if (code >= 1 && code <= 3) return { condition: "Overcast", icon: "🌤️" };
+  if (code === 45 || code === 48) return { condition: "Foggy", icon: "🌫️" };
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return { condition: "Rainy", icon: "🌧️" };
+  if ((code >= 71 && code <= 77) || (code >= 85 && code <= 86)) return { condition: "Snowy", icon: "❄️" };
+  if (code >= 95) return { condition: "Thunderstorm", icon: "🌩️" };
+  return { condition: "Overcast", icon: "🌤️" };
+}
+
+export function useWeather(coords?: { latitude?: number; longitude?: number }) {
+  const hasCoords = typeof coords?.latitude === "number" && typeof coords?.longitude === "number";
+
+  return useQuery<WeatherData>({
+    queryKey: ["weather", coords?.latitude, coords?.longitude],
+    queryFn: async () => {
+      if (!hasCoords) throw new Error("No device coordinates provided");
+      const res = await fetch(
+        `https://api.open-meteo.com/v1/forecast?latitude=${coords!.latitude}&longitude=${coords!.longitude}&current_weather=true`
+      );
+      if (!res.ok) throw new Error("Failed to fetch weather");
+      const json = await res.json();
+      const current = json.current_weather;
+      const { condition, icon } = parseWeatherCode(current?.weathercode ?? 2);
+      return {
+        temperature: Math.round((current?.temperature ?? 0) * 10) / 10,
+        unit: "°C",
+        condition,
+        icon,
+      };
+    },
+    enabled: hasCoords,
+    staleTime: 10 * 60 * 1000,
+    retry: 1,
+  });
+}

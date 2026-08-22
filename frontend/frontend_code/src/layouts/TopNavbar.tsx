@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { ROUTES } from "@/config/routes";
-import { Avatar, Dropdown, DropdownItem, Badge, ThemeToggle } from "@/components/ui";
+import { Avatar, Dropdown, DropdownItem, ThemeToggle } from "@/components/ui";
 import { useUnreadNotificationCount } from "@/modules/notifications";
 
 /** Top navigation bar — search with hotkey + theme toggle + notifications bell + user avatar */
@@ -81,12 +81,11 @@ export function TopNavbar() {
             >
               <span className="material-symbols-outlined text-[22px]">notifications</span>
               {unreadCount > 0 && (
-                <Badge
-                  variant="danger"
-                  className="absolute top-1 right-1 px-1.5 py-0.5 text-[10px] min-w-[18px] h-[18px] flex items-center justify-center rounded-full shadow-sm animate-pulse"
+                <span
+                  className="absolute -top-0.5 -right-0.5 px-1.5 min-w-[18px] h-[18px] bg-red-600 dark:bg-rose-600 text-white font-black text-[10px] flex items-center justify-center rounded-full shadow-md border-2 border-surface dark:border-slate-900 leading-none z-10"
                 >
                   {unreadCount > 99 ? "99+" : unreadCount}
-                </Badge>
+                </span>
               )}
             </button>
           </div>

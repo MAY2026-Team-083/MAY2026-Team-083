@@ -114,6 +114,9 @@ async def get_complaint_dashboard_summary(
         func.count().filter(Complaint.submission_date >= start_of_month).label("new_this_month"),
     ).select_from(Complaint)
 
+    if current_user.role == UserRole.CITIZEN:
+        stmt = stmt.where(Complaint.citizen_id == current_user.user_id)
+
     row = (await db.execute(stmt)).one()
     total, resolved, pending, in_progress, new_this_month = (
         row.total or 0,

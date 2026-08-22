@@ -1,6 +1,8 @@
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import { useComplaintDashboardSummary, useRecentComplaints } from "@/modules/complaints/hooks/useComplaints";
+import { useComplaintDashboardSummary, useRecentComplaints, useWeather } from "@/modules/complaints/hooks/useComplaints";
+import { locationsApi } from "@/modules/complaints/locations.api";
 import { ROUTES } from "@/config/routes";
 import { timeAgo } from "@/lib/utils";
 import { ComplaintStatus } from "@/types/enums";
@@ -13,7 +15,7 @@ import { EmptyState } from "@/components/feedback/EmptyState";
 
 import { ActiveComplaintCard } from "@/modules/dashboard/components/ActiveComplaintCard";
 import { RecentUpdatesPanel } from "@/modules/dashboard/components/RecentUpdatesPanel";
-import { WardInfoCard } from "@/modules/dashboard/components/WardInfoCard";
+import { LocationMap } from "@/modules/complaints/components/LocationMap";
 
 const CATEGORY_ICONS: Record<string, string> = {
   "Broken Streetlight":  "light_mode",
@@ -35,8 +37,84 @@ function getTimeGreeting(): string {
 export function CitizenDashboardPage() {
   const { user }   = useAuth();
   const navigate   = useNavigate();
-  const summary    = useComplaintDashboardSummary();
-  const complaints = useRecentComplaints({ limit: 5 });
+
+  // Real Device GPS & Reverse Geocoding State (NO FAKE / BENGALURU FALLBACKS):
+  const [deviceCoords, setDeviceCoords] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [geoStatus, setGeoStatus]       = useState<"idle" | "requesting" | "success" | "denied">("idle");
+  const [geoErrorMsg, setGeoErrorMsg]   = useState<string | null>(null);
+  const [geocodedLocation, setGeocodedLocation] = useState<{ city?: string; state?: string; district?: string; ward?: string; address?: string } | null>(null);
+  const [isGeocoding, setIsGeocoding]   = useState(false);
+
+  const summary      = useComplaintDashboardSummary();
+  const complaints   = useRecentComplaints({ limit: 5 });
+  const weatherQuery = useWeather(deviceCoords ?? undefined);
+
+  const requestDeviceLocation = useCallback(() => {
+    if (!navigator.geolocation) {
+      setGeoStatus("denied");
+      setGeoErrorMsg("Geolocation is not supported by your browser.");
+      return;
+    }
+
+    setGeoStatus("requesting");
+    setGeoErrorMsg(null);
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const coords = {
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+        };
+        setDeviceCoords(coords);
+        setGeoStatus("success");
+
+        setIsGeocoding(true);
+        try {
+          const geoRes = await locationsApi.reverseGeocode(coords.latitude, coords.longitude).catch(async () => {
+            const nomRes = await fetch(
+              `https://nominatim.openstreetmap.org/reverse?format=json&lat=${coords.latitude}&lon=${coords.longitude}`
+            );
+            const nomData = await nomRes.json();
+            const addr = nomData.address || {};
+            return {
+              address: nomData.display_name,
+              ward: addr.suburb || addr.neighbourhood || addr.quarter || null,
+              district: addr.city || addr.town || addr.county || addr.state_district || null,
+              city: addr.city || addr.town || addr.village || addr.municipality || null,
+              state: addr.state || null,
+            };
+          });
+
+          setGeocodedLocation({
+            city: (geoRes as any)?.city || (geoRes as any)?.district,
+            state: (geoRes as any)?.state,
+            ward: (geoRes as any)?.ward,
+            district: (geoRes as any)?.district,
+            address: (geoRes as any)?.address,
+          });
+        } catch {
+          // Keep raw lat/lng if reverse geocode fails
+        } finally {
+          setIsGeocoding(false);
+        }
+      },
+      (err) => {
+        setGeoStatus("denied");
+        if (err.code === err.PERMISSION_DENIED) {
+          setGeoErrorMsg("Location permission was denied by browser.");
+        } else if (err.code === err.TIMEOUT) {
+          setGeoErrorMsg("Location request timed out.");
+        } else {
+          setGeoErrorMsg("Location unavailable.");
+        }
+      },
+      { timeout: 10000, enableHighAccuracy: true }
+    );
+  }, []);
+
+  useEffect(() => {
+    requestDeviceLocation();
+  }, [requestDeviceLocation]);
 
   const activeComplaint =
     complaints.data?.data.find(
@@ -46,8 +124,46 @@ export function CitizenDashboardPage() {
         c.status === ComplaintStatus.ASSIGNED
     ) ?? complaints.data?.data[0];
 
+  const activeComplaintTitle = activeComplaint
+    ? (activeComplaint.title || (activeComplaint.category ? `${activeComplaint.category} Issue` : "Civic Grievance"))
+    : undefined;
+
+  const activeComplaintLocation = activeComplaint
+    ? (activeComplaint.location
+        ? `Reported near ${activeComplaint.location}`
+        : activeComplaint.ward
+        ? `Reported in ${activeComplaint.ward}`
+        : "Location details pending")
+    : undefined;
+
   const firstName = user?.fullName?.split(" ")[0] ?? "Citizen";
   const greeting  = getTimeGreeting();
+
+  // Resolved Location Label from Real Device GPS ONLY:
+  const cityText = geocodedLocation?.city || geocodedLocation?.district;
+  const stateText = geocodedLocation?.state;
+  const resolvedLocationText = cityText && stateText
+    ? `${cityText} • ${stateText}`
+    : cityText
+    ? cityText
+    : deviceCoords
+    ? `${deviceCoords.latitude.toFixed(4)}°N, ${deviceCoords.longitude.toFixed(4)}°E`
+    : null;
+
+  const currentLocationLabel = geocodedLocation?.ward && resolvedLocationText
+    ? `${resolvedLocationText} (${geocodedLocation.ward})`
+    : resolvedLocationText;
+
+  // Registered Profile Location (Separated Concept):
+  const registeredLocationLabel = user?.ward
+    ? `${user.address ? user.address + ", " : ""}${user.ward}`
+    : user?.address || null;
+
+  // Complaint Statistics (Separated Concept — NOT tied to current GPS):
+  const activeCount = (summary.data as any)?.activeInArea ?? summary.data?.inProgress ?? complaints.data?.data.length ?? 0;
+
+  // Weather resolution:
+  const weather = weatherQuery.data;
 
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-300">
@@ -59,13 +175,82 @@ export function CitizenDashboardPage() {
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-blue-100">
-              <span className="px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                Ward 12 • Bengaluru Central
-              </span>
-              <span className="px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15">
-                🌤️ 26°C • Clear Weather
-              </span>
+              {/* 📍 Current Device Location Pill */}
+              {geoStatus === "requesting" || isGeocoding ? (
+                <span className="px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 flex items-center gap-1.5 shadow-2xs">
+                  <span className="material-symbols-outlined text-[14px] animate-spin">sync</span>
+                  <span>Getting your current location…</span>
+                </span>
+              ) : geoStatus === "success" && currentLocationLabel ? (
+                <span className="px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 flex items-center gap-1.5 shadow-2xs" title="Current Device Location from Browser GPS">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                  <span>📍 Current Location: {currentLocationLabel}</span>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={requestDeviceLocation}
+                  className="px-3 py-1 rounded-full bg-amber-500/30 hover:bg-amber-500/50 backdrop-blur-md border border-amber-400/40 flex items-center gap-1.5 text-amber-100 font-bold transition-colors cursor-pointer"
+                  title={geoErrorMsg || "Click to allow location access"}
+                >
+                  <span className="material-symbols-outlined text-[14px]">location_disabled</span>
+                  <span>Current location unavailable — Enable Location</span>
+                </button>
+              )}
+
+              {/* 🏠 Registered Profile Location Pill (Separated Reference) */}
+              {registeredLocationLabel && (
+                <span className="px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[11px] font-semibold text-blue-100/90" title="Registered Profile Location">
+                  🏠 Registered Profile: {registeredLocationLabel}
+                </span>
+              )}
+
+              {/* 🌤️ Dynamic Weather Pill from Current Device GPS */}
+              {geoStatus === "requesting" ? (
+                <button
+                  type="button"
+                  disabled
+                  className="px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 flex items-center gap-1.5 transition-colors opacity-75"
+                >
+                  <span className="material-symbols-outlined text-[14px] animate-spin">sync</span>
+                  <span>Getting your current location…</span>
+                </button>
+              ) : geoStatus === "success" ? (
+                <button
+                  type="button"
+                  onClick={requestDeviceLocation}
+                  disabled={weatherQuery.isLoading}
+                  title="Click to refresh weather with current GPS position"
+                  className="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-75"
+                >
+                  {weatherQuery.isLoading ? (
+                    <>
+                      <span className="material-symbols-outlined text-[14px] animate-spin">sync</span>
+                      <span>Loading weather…</span>
+                    </>
+                  ) : weather ? (
+                    <>
+                      <span>{weather.icon}</span>
+                      <span>{weather.temperature}{weather.unit} • {weather.condition}</span>
+                      <span className="material-symbols-outlined text-[13px] opacity-70 ml-0.5">my_location</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>🌤️ Weather unavailable</span>
+                      <span className="material-symbols-outlined text-[13px] opacity-70 ml-0.5">my_location</span>
+                    </>
+                  )}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={requestDeviceLocation}
+                  className="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 flex items-center gap-1.5 transition-colors cursor-pointer"
+                  title="Location permission is required for weather"
+                >
+                  <span>🌤️ Weather unavailable (GPS Required)</span>
+                </button>
+              )}
             </div>
 
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white leading-tight">
@@ -73,7 +258,14 @@ export function CitizenDashboardPage() {
             </h1>
 
             <p className="text-blue-100/90 text-body-sm sm:text-body-md max-w-xl">
-              12 active municipal reports in your neighborhood. Track real-time progress and resolution milestones.
+              {summary.isLoading ? (
+                <span className="inline-flex items-center gap-2">
+                  <span className="material-symbols-outlined text-[16px] animate-spin">sync</span>
+                  <span>Loading active report statistics...</span>
+                </span>
+              ) : (
+                `${activeCount} active municipal report${activeCount === 1 ? "" : "s"} in your neighborhood. Track real-time progress and resolution milestones.`
+              )}
             </p>
           </div>
 
@@ -127,8 +319,8 @@ export function CitizenDashboardPage() {
               </span>
             </div>
             <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-800">
-              <span>↑ +12%</span>
-              <span className="font-medium text-emerald-600/80">vs last month</span>
+              <span>{summary.isLoading ? "—" : `+${summary.data?.newThisMonth ?? 0}`}</span>
+              <span className="font-medium text-emerald-600/80">this month</span>
             </span>
           </div>
           <div className="mt-5">
@@ -136,7 +328,7 @@ export function CitizenDashboardPage() {
               TOTAL COMPLAINTS
             </p>
             <p className="text-3xl font-black text-on-surface mt-1">
-              {summary.data?.total ?? 12}
+              {summary.isLoading ? "—" : (summary.data?.total ?? 0)}
             </p>
           </div>
         </Card>
@@ -153,7 +345,7 @@ export function CitizenDashboardPage() {
               </span>
             </div>
             <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-800">
-              <span>{summary.data?.resolutionRatePct ?? 80}%</span>
+              <span>{summary.isLoading ? "—" : `${summary.data?.resolutionRatePct ?? 0}%`}</span>
               <span className="font-medium text-emerald-600/80">SLA Success</span>
             </span>
           </div>
@@ -162,7 +354,7 @@ export function CitizenDashboardPage() {
               RESOLVED
             </p>
             <p className="text-3xl font-black text-on-surface mt-1">
-              {String(summary.data?.resolved ?? 8).padStart(2, "0")}
+              {summary.isLoading ? "—" : String(summary.data?.resolved ?? 0).padStart(2, "0")}
             </p>
           </div>
         </Card>
@@ -179,7 +371,7 @@ export function CitizenDashboardPage() {
               </span>
             </div>
             <span className="text-[11px] font-extrabold text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 rounded-full border border-blue-200 dark:border-blue-800">
-              Avg {summary.data?.avgResolutionDays ?? 3} Days
+              {summary.isLoading ? "Avg — Days" : `Avg ${summary.data?.avgResolutionDays ?? 0} Days`}
             </span>
           </div>
           <div className="mt-5">
@@ -187,7 +379,7 @@ export function CitizenDashboardPage() {
               IN PROGRESS
             </p>
             <p className="text-3xl font-black text-on-surface mt-1">
-              {String(summary.data?.inProgress ?? 3).padStart(2, "0")}
+              {summary.isLoading ? "—" : String(summary.data?.inProgress ?? 0).padStart(2, "0")}
             </p>
           </div>
         </Card>
@@ -212,7 +404,7 @@ export function CitizenDashboardPage() {
               PENDING
             </p>
             <p className="text-3xl font-black text-on-surface mt-1">
-              {String(summary.data?.pending ?? 1).padStart(2, "0")}
+              {summary.isLoading ? "—" : String(summary.data?.pending ?? 0).padStart(2, "0")}
             </p>
           </div>
         </Card>
@@ -223,13 +415,28 @@ export function CitizenDashboardPage() {
         {/* ── Left Column (70% - 7 cols) ────────────────────────────────── */}
         <div className="lg:col-span-7 space-y-6">
           {/* Active Complaint Status Card */}
-          <ActiveComplaintCard
-            complaintId={activeComplaint?.complaintId ?? 1}
-            docketNumber={activeComplaint?.docketNumber}
-            title={activeComplaint ? `${activeComplaint.category} on ${activeComplaint.location}` : undefined}
-            location={activeComplaint?.location ? `Reported near ${activeComplaint.location}` : undefined}
-            status={activeComplaint?.status}
-          />
+          {complaints.data && complaints.data.data.length === 0 ? (
+            <Card className="p-6 bg-surface dark:bg-slate-900/90 rounded-3xl border border-outline-variant/60 shadow-md text-center flex flex-col items-center justify-center space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-200/50">
+                <span className="material-symbols-outlined text-[24px]">assignment_add</span>
+              </div>
+              <div>
+                <h4 className="text-title-md font-bold text-on-surface">No Active Complaints</h4>
+                <p className="text-body-sm text-on-surface-variant max-w-md mt-1">You have not submitted any civic complaints yet. Report an issue in your area to track resolution milestones.</p>
+              </div>
+              <Button onClick={() => navigate(ROUTES.SUBMIT_COMPLAINT)} size="sm">
+                Report a Complaint
+              </Button>
+            </Card>
+          ) : (
+            <ActiveComplaintCard
+              complaintId={activeComplaint?.complaintId}
+              docketNumber={activeComplaint?.docketNumber}
+              title={activeComplaintTitle}
+              location={activeComplaintLocation}
+              status={activeComplaint?.status}
+            />
+          )}
 
           {/* Recent Complaints Table */}
           <Card className="bg-surface dark:bg-slate-900/90 rounded-3xl border border-outline-variant/60 shadow-md overflow-hidden">
@@ -328,11 +535,18 @@ export function CitizenDashboardPage() {
 
         {/* ── Right Column (30% - 3 cols) ───────────────────────────────── */}
         <div className="lg:col-span-3 space-y-6">
+          {/* Location Map Card */}
+          <LocationMap
+            latitude={deviceCoords?.latitude ?? null}
+            longitude={deviceCoords?.longitude ?? null}
+            address={geocodedLocation?.address || resolvedLocationText || null}
+            title="Real Device GPS Map"
+            badgeText={deviceCoords ? "Current Device Location" : undefined}
+            isLoading={geoStatus === "requesting" || isGeocoding}
+            heightClass="h-56"
+          />
           {/* Recent Updates Panel */}
           <RecentUpdatesPanel />
-
-          {/* Ward Information Card */}
-          <WardInfoCard />
         </div>
       </div>
     </div>
