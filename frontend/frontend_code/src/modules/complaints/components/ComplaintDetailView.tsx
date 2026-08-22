@@ -17,6 +17,7 @@ import { useAuth } from "@/context/AuthContext";
 import { UserRole, ComplaintStatus } from "@/types/enums";
 import { reportsApi } from "@/modules/reports/api";
 import { complaintsApi } from "../api";
+import { LocationMap } from "./LocationMap";
 
 export interface ComplaintDetailViewProps {
   complaint?: ComplaintDetail;
@@ -150,15 +151,28 @@ export function ComplaintDetailView({
   const addressText =
     (typeof complaint.location === "object" ? complaint.location?.address : complaint.location) ||
     (typeof location === "object" ? location?.address : undefined) ||
-    "Address not provided";
+    "Address not available";
 
   const landmarkText = complaint.landmark || (typeof location === "object" ? location?.landmark : undefined) || "Not provided";
 
-  const lat = complaint.latitude ?? (typeof location === "object" ? location?.latitude : (typeof complaint.location === "object" ? complaint.location?.latitude : undefined));
-  const lng = complaint.longitude ?? (typeof location === "object" ? location?.longitude : (typeof complaint.location === "object" ? complaint.location?.longitude : undefined));
+  const rawLat = complaint.latitude ?? (typeof location === "object" ? location?.latitude : (typeof complaint.location === "object" ? complaint.location?.latitude : undefined));
+  const rawLng = complaint.longitude ?? (typeof location === "object" ? location?.longitude : (typeof complaint.location === "object" ? complaint.location?.longitude : undefined));
 
-  const gpsStr = lat && lng ? `${Number(lat).toFixed(4)}° N, ${Number(lng).toFixed(4)}° E` : "Location not geotagged";
-  const googleMapsUrl = lat && lng ? `https://www.google.com/maps/search/?api=1&query=${lat},${lng}` : null;
+  const numLat = rawLat !== undefined && rawLat !== null ? Number(rawLat) : null;
+  const numLng = rawLng !== undefined && rawLng !== null ? Number(rawLng) : null;
+
+  const hasValidCoords =
+    numLat !== null &&
+    numLng !== null &&
+    !isNaN(numLat) &&
+    !isNaN(numLng) &&
+    numLat >= -90.0 &&
+    numLat <= 90.0 &&
+    numLng >= -180.0 &&
+    numLng <= 180.0;
+
+  const gpsStr = hasValidCoords ? `${numLat!.toFixed(4)}° N, ${numLng!.toFixed(4)}° E` : "GPS coordinates unavailable";
+  const googleMapsUrl = hasValidCoords ? `https://www.google.com/maps/search/?api=1&query=${numLat},${numLng}` : null;
 
   const officerName = complaint.officerName || "Not assigned";
   const officerAvatar = officerName !== "Not assigned" ? officerName.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase() : "NA";
@@ -246,10 +260,10 @@ export function ComplaintDetailView({
   };
 
   const handleCopyCoords = () => {
-    if (lat && lng) {
-      const coordsStr = `${lat}° N, ${lng}° E`;
+    if (hasValidCoords) {
+      const coordsStr = `${numLat}, ${numLng}`;
       navigator.clipboard.writeText(coordsStr);
-      toast.success(`GPS Coordinates (${coordsStr}) copied!`);
+      toast.success("GPS coordinates copied");
     } else {
       toast.info("Location coordinates not geotagged.");
     }
@@ -437,7 +451,7 @@ export function ComplaintDetailView({
           </div>
 
           {/* Incident Location & GIS Mapping */}
-          <div className="bg-surface rounded-3xl border border-outline-variant/60 p-6 sm:p-7 shadow-sm space-y-4">
+          <div className="bg-surface rounded-3xl border border-outline-variant/60 p-6 sm:p-7 shadow-sm space-y-4 font-sans text-on-surface">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <h3 className="text-title-md font-extrabold text-on-surface flex items-center gap-2">
                 <span className="material-symbols-outlined text-red-500 text-[20px]">location_on</span>
@@ -445,17 +459,19 @@ export function ComplaintDetailView({
               </h3>
 
               <div className="flex items-center gap-3 text-xs">
-                <button
-                  type="button"
-                  onClick={handleCopyCoords}
-                  className="font-bold text-primary hover:underline flex items-center gap-1"
-                >
-                  <span className="material-symbols-outlined text-[14px]">content_copy</span>
-                  Copy GPS
-                </button>
+                {hasValidCoords && (
+                  <button
+                    type="button"
+                    onClick={handleCopyCoords}
+                    className="font-bold text-primary hover:underline flex items-center gap-1"
+                  >
+                    <span className="material-symbols-outlined text-[14px]">content_copy</span>
+                    Copy GPS
+                  </button>
+                )}
                 {googleMapsUrl && (
                   <>
-                    <span>&bull;</span>
+                    {hasValidCoords && <span>&bull;</span>}
                     <a
                       href={googleMapsUrl}
                       target="_blank"
@@ -492,24 +508,29 @@ export function ComplaintDetailView({
               </div>
             </div>
 
-            {/* Map Preview Graphic */}
-            <div className="relative rounded-2xl border border-outline-variant/50 min-h-[180px] overflow-hidden flex flex-col items-center justify-center p-6 bg-slate-100 dark:bg-slate-900">
-              <div className="absolute inset-0 bg-[radial-gradient(#94a3b840_1px,transparent_1px)] [background-size:18px_18px]" />
-              <div className="absolute top-1/2 left-0 right-0 h-1 bg-white/80 dark:bg-slate-700" />
-              <div className="absolute left-1/2 top-0 bottom-0 w-1 bg-white/80 dark:bg-slate-700" />
-
-              <div className="relative z-10 flex flex-col items-center text-center space-y-2 bg-surface/95 dark:bg-slate-900/95 backdrop-blur-md p-4 px-6 rounded-2xl border border-outline-variant/40 shadow-lg max-w-md">
-                <span className="material-symbols-outlined text-red-600 text-[32px] animate-bounce">
-                  location_on
-                </span>
-                <p className="text-body-sm font-extrabold text-on-surface">
-                  {addressText}
+            {/* Real Interactive Leaflet GIS Map */}
+            {hasValidCoords ? (
+              <LocationMap
+                latitude={numLat}
+                longitude={numLng}
+                address={addressText}
+                title="Incident Location Map"
+                badgeText={wardName !== "Not assigned" ? wardName : undefined}
+                heightClass="h-72 sm:h-80"
+                zoom={15}
+                isLoading={loading}
+              />
+            ) : (
+              <div className="relative w-full h-48 rounded-2xl bg-surface-container-low border border-outline-variant/50 p-6 flex flex-col items-center justify-center text-center space-y-2">
+                <div className="w-12 h-12 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-600 flex items-center justify-center">
+                  <span className="material-symbols-outlined text-[28px]">location_off</span>
+                </div>
+                <p className="text-body-sm font-extrabold text-on-surface">Location not geotagged</p>
+                <p className="text-[11px] text-on-surface-variant max-w-xs">
+                  This complaint does not contain valid GPS latitude and longitude coordinates.
                 </p>
-                <span className="text-[11px] font-mono text-on-surface-variant font-semibold">
-                  {wardName}
-                </span>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Photo Evidence Gallery */}
