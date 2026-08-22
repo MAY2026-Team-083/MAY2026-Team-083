@@ -208,36 +208,21 @@ class ComplaintService:
         latest_hist = (await self.db.execute(hist_stmt)).scalars().first()
         resp.updated_at = latest_hist.updated_at if latest_hist else complaint.submission_date
 
-        # 4. Department default by category
-        dept_default_map = {
-            "Roads & Infrastructure": "BBMP Roads Division",
-            "Water Supply & Drainage": "BWSSB Water & Drainage Division",
-            "Solid Waste & Sanitation": "BBMP Solid Waste Management",
-            "Electricity & Streetlighting": "BESCOM Electrical Division",
-            "Footpaths & Pedestrian Safety": "BBMP Pedestrian Safety Cell",
-            "Public Parks & Environment": "BBMP Parks & Environment Wing",
-            "Traffic & Road Safety": "Bengaluru Traffic Engineering Dept",
-            "Sewerage & Manholes": "BWSSB Underground Drainage Cell",
-            "Public Toilets & Hygiene": "BBMP Health & Sanitation Department",
-            "Stray Animals & Pest Control": "BBMP Animal Husbandry & Vector Control",
-            "Illegal Construction & Encroachment": "BBMP Town Planning & Vigilance",
-            "Noise & Public Nuisance": "BBMP Public Nuisance Control",
-        }
-        cat_name = resp.category or ""
-        resp.department_name = dept_default_map.get(cat_name, "BBMP Municipal Department")
-
-        # 5. Assignments & Handling Officer
+        # 4. Authoritative Assignments & Handling Officer (NO category-based department fallbacks!)
         asgn_stmt = select(Assignment).where(Assignment.complaint_id == complaint.complaint_id)
         asgn = (await self.db.execute(asgn_stmt)).scalars().first()
 
         if asgn:
             resp.priority = asgn.priority.value if hasattr(asgn.priority, "value") else str(asgn.priority)
+
+            # Fetch Department explicitly assigned to this Assignment
             if asgn.department_id:
                 dept_stmt = select(Department).where(Department.department_id == asgn.department_id)
                 dept_obj = (await self.db.execute(dept_stmt)).scalars().first()
                 if dept_obj:
                     resp.department_name = dept_obj.department_name
 
+            # Fetch Officer assigned to this Assignment with relational integrity check
             if asgn.assigned_by:
                 off_stmt = (
                     select(DepartmentOfficer, User)
@@ -252,7 +237,7 @@ class ComplaintService:
                     resp.officer_designation = officer.designation or "Municipal Inspector"
                     resp.officer_ward = resp.ward
 
-            # Work order query
+            # Fetch WorkOrder belonging strictly to this Assignment
             wo_stmt = select(WorkOrder).where(WorkOrder.assignment_id == asgn.assignment_id)
             wo = (await self.db.execute(wo_stmt)).scalars().first()
             if wo:
@@ -268,52 +253,40 @@ class ComplaintService:
                     if ep_row:
                         ep_obj, ep_user = ep_row
                         resp.contractor_name = ep_obj.organization_name or ep_user.full_name or "Contracted Provider"
-        else:
-            resp.priority = "MEDIUM"
 
-        # Defaults for unassigned fields
-        if not resp.officer_name:
-            resp.officer_name = "Not assigned"
-        if not resp.contractor_name:
-            resp.contractor_name = "Not assigned"
-        if not resp.work_order_number:
-            resp.work_order_number = "Not created"
-
-        # 6. SLA Calculation
-        threshold_days = 3
+        # 5. SLA Policy Calculation (strictly derived from SLAPolicy database entity)
         if complaint.category_id:
             sla_stmt = select(SLAPolicy).where(SLAPolicy.category_id == complaint.category_id)
             sla_pol = (await self.db.execute(sla_stmt)).scalars().first()
             if sla_pol and sla_pol.threshold_days:
                 threshold_days = sla_pol.threshold_days
+                sub_dt = complaint.submission_date
+                if sub_dt.tzinfo is None:
+                    sub_dt = sub_dt.replace(tzinfo=timezone.utc)
+                now = datetime.now(timezone.utc)
 
-        sub_dt = complaint.submission_date
-        if sub_dt.tzinfo is None:
-            sub_dt = sub_dt.replace(tzinfo=timezone.utc)
-        now = datetime.now(timezone.utc)
+                deadline = sub_dt + timedelta(days=threshold_days)
+                resp.sla_target_hours = threshold_days * 24
+                resp.sla_deadline = deadline
 
-        deadline = sub_dt + timedelta(days=threshold_days)
-        resp.sla_target_hours = threshold_days * 24
-        resp.sla_deadline = deadline
+                total_sec = float(threshold_days * 86400)
+                elapsed_sec = float((now - sub_dt).total_seconds())
+                remaining_sec = float((deadline - now).total_seconds())
 
-        total_sec = float(threshold_days * 86400)
-        elapsed_sec = float((now - sub_dt).total_seconds())
-        remaining_sec = float((deadline - now).total_seconds())
+                resp.sla_elapsed_hours = round(max(0.0, elapsed_sec / 3600.0), 1)
+                resp.sla_remaining_hours = round(max(0.0, remaining_sec / 3600.0), 1)
+                resp.sla_elapsed_pct = min(100.0, max(0.0, round((elapsed_sec / total_sec) * 100.0, 1)))
 
-        resp.sla_elapsed_hours = round(max(0.0, elapsed_sec / 3600.0), 1)
-        resp.sla_remaining_hours = round(max(0.0, remaining_sec / 3600.0), 1)
-        resp.sla_elapsed_pct = min(100.0, max(0.0, round((elapsed_sec / total_sec) * 100.0, 1)))
-
-        if complaint.status in [ComplaintStatus.RESOLVED, ComplaintStatus.REJECTED]:
-            resp.sla_health = "COMPLETED"
-            resp.sla_elapsed_pct = 100.0
-            resp.sla_remaining_hours = 0.0
-        elif remaining_sec < 0:
-            resp.sla_health = "OVERDUE"
-        elif remaining_sec < 86400:
-            resp.sla_health = "NEAR_EXPIRATION"
-        else:
-            resp.sla_health = "ON_SCHEDULE"
+                if complaint.status in [ComplaintStatus.RESOLVED, ComplaintStatus.REJECTED]:
+                    resp.sla_health = "COMPLETED"
+                    resp.sla_elapsed_pct = 100.0
+                    resp.sla_remaining_hours = 0.0
+                elif remaining_sec < 0:
+                    resp.sla_health = "OVERDUE"
+                elif remaining_sec < 86400:
+                    resp.sla_health = "NEAR_EXPIRATION"
+                else:
+                    resp.sla_health = "ON_SCHEDULE"
 
     async def get_complaint(self, *, complaint_id: int, requester: CurrentUser) -> ComplaintResponse:
         complaint = await self.complaints.get_by_id(complaint_id)

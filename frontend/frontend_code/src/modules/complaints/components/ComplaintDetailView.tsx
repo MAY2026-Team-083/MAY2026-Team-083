@@ -167,9 +167,10 @@ export function ComplaintDetailView({
   const officerSub = officerEmployeeId ? `${officerDesignation} • ${officerEmployeeId}` : "No officer assigned";
   const officerDuty = officerName !== "Not assigned" ? `On Duty • ${wardName}` : "Unassigned";
 
-  const departmentName = complaint.departmentName || "BBMP Municipal Department";
+  const departmentName = complaint.departmentName || "Not assigned";
   const contractorName = complaint.contractorName || "Not assigned";
   const workOrderNumber = complaint.workOrderNumber || "Not created";
+  const assignedWard = complaint.officerWard || "Not assigned";
 
   const slaDeadlineText = complaint.slaDeadline
     ? new Date(complaint.slaDeadline).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })
@@ -631,8 +632,18 @@ export function ComplaintDetailView({
 
               <div className="border-t border-outline-variant/30 pt-3 space-y-2.5 text-xs">
                 <div className="flex justify-between">
+                  <span className="text-on-surface-variant font-medium">OFFICER</span>
+                  <span className="font-bold text-on-surface">{officerName}</span>
+                </div>
+
+                <div className="flex justify-between">
                   <span className="text-on-surface-variant font-medium">DEPARTMENT</span>
                   <span className="font-bold text-on-surface">{departmentName}</span>
+                </div>
+
+                <div className="flex justify-between">
+                  <span className="text-on-surface-variant font-medium">ASSIGNED WARD</span>
+                  <span className="font-bold text-on-surface">{assignedWard}</span>
                 </div>
 
                 <div className="flex justify-between">

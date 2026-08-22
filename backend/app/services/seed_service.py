@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_password
-from app.db.enums import AccountStatus, ComplaintStatus, ExecutionProviderType, PriorityLevel, UserRole
+from app.db.enums import AccountStatus, AssignmentRole, ComplaintStatus, ExecutionProviderType, PriorityLevel, SeverityLevel, UserRole, WorkStatus
 from app.db.models.complaint import Complaint, ComplaintCategory, ComplaintIssueType, ComplaintLocation, ComplaintStatusHistory, MunicipalWard
 from app.db.models.department import Department
 from app.db.models.policy import SLAPolicy
@@ -633,6 +633,8 @@ class SeedService:
         await self._ensure_sla_policies(cat_map, summary, verbose=verbose)
         await self._ensure_users(dept_map, summary, verbose=verbose)
         await self._ensure_complaints(cat_map, issue_map, summary, verbose=verbose)
+        asgn_map = await self._ensure_assignments(summary, verbose=verbose)
+        await self._ensure_work_orders(asgn_map, summary, verbose=verbose)
 
         if verbose:
             logger.info(
@@ -973,5 +975,118 @@ class SeedService:
                     summary["complaints_created"] += 1
                     if verbose:
                         logger.info("  + Created Complaint: %s for %s", docket_num, email)
+
+        await self.db.commit()
+
+    async def _ensure_assignments(self, summary: dict[str, Any], *, verbose: bool) -> dict[str, int]:
+        from app.db.models.assignment import Assignment
+        from app.db.models.department import Department
+        from app.db.models.user import DepartmentOfficer, User
+
+        asgn_map: dict[str, int] = {}
+        off_stmt = (
+            select(DepartmentOfficer, User)
+            .join(User, User.user_id == DepartmentOfficer.user_id)
+            .where(User.email == "officer.test@civicsaathi.gov.in")
+        )
+        off_row = (await self.db.execute(off_stmt)).first()
+        if not off_row:
+            return asgn_map
+
+        officer, officer_user = off_row
+
+        # 1. Roads Complaint Assignment (CS-2026-100004) -> Roads Department
+        dept_stmt = select(Department).where(
+            (Department.department_name == "Roads & Transport Department")
+            | (Department.department_name == "BBMP Roads Division")
+            | (Department.department_name.ilike("%Roads%"))
+        )
+        roads_dept = (await self.db.execute(dept_stmt)).scalars().first()
+
+        comp_stmt = select(Complaint).where(Complaint.docket_number == "CS-2026-100004")
+        roads_comp = (await self.db.execute(comp_stmt)).scalars().first()
+
+        if roads_comp and roads_dept:
+            stmt = select(Assignment).where(Assignment.complaint_id == roads_comp.complaint_id)
+            asgn = (await self.db.execute(stmt)).scalars().first()
+            if not asgn:
+                asgn = Assignment(
+                    complaint_id=roads_comp.complaint_id,
+                    department_id=roads_dept.department_id,
+                    role=AssignmentRole.OWNER,
+                    assigned_by=officer.user_id,
+                    priority=PriorityLevel.HIGH,
+                    severity=SeverityLevel.SEVERE,
+                )
+                self.db.add(asgn)
+                await self.db.flush()
+                if verbose:
+                    logger.info("  + Created Assignment for Roads Complaint: CS-2026-100004")
+            asgn_map["CS-2026-100004"] = asgn.assignment_id
+
+        # 2. Sanitation Complaint Assignment (CS-2026-100009) -> Sanitation Department
+        san_dept_stmt = select(Department).where(
+            (Department.department_name == "Solid Waste Management Department")
+            | (Department.department_name == "BBMP Health & Sanitation Department")
+            | (Department.department_name.ilike("%Sanitation%"))
+            | (Department.department_name.ilike("%Waste%"))
+        )
+        san_dept = (await self.db.execute(san_dept_stmt)).scalars().first()
+
+        san_comp_stmt = select(Complaint).where(Complaint.docket_number == "CS-2026-100009")
+        san_comp = (await self.db.execute(san_comp_stmt)).scalars().first()
+
+        if san_comp and san_dept:
+            stmt = select(Assignment).where(Assignment.complaint_id == san_comp.complaint_id)
+            asgn = (await self.db.execute(stmt)).scalars().first()
+            if not asgn:
+                asgn = Assignment(
+                    complaint_id=san_comp.complaint_id,
+                    department_id=san_dept.department_id,
+                    role=AssignmentRole.OWNER,
+                    assigned_by=officer.user_id,
+                    priority=PriorityLevel.MEDIUM,
+                    severity=SeverityLevel.MODERATE,
+                )
+                self.db.add(asgn)
+                await self.db.flush()
+                if verbose:
+                    logger.info("  + Created Assignment for Sanitation Complaint: CS-2026-100009")
+            asgn_map["CS-2026-100009"] = asgn.assignment_id
+
+        await self.db.commit()
+        return asgn_map
+
+    async def _ensure_work_orders(self, asgn_map: dict[str, int], summary: dict[str, Any], *, verbose: bool) -> None:
+        from app.db.models.work_order import WorkOrder
+        from app.db.models.user import ExecutionProvider, User
+
+        ep_stmt = (
+            select(ExecutionProvider, User)
+            .join(User, User.user_id == ExecutionProvider.user_id)
+            .where(User.email == "provider.test@civicsaathi.gov.in")
+        )
+        ep_row = (await self.db.execute(ep_stmt)).first()
+        if not ep_row:
+            return
+
+        provider, provider_user = ep_row
+
+        # Work order for Roads Complaint (CS-2026-100004)
+        roads_asgn_id = asgn_map.get("CS-2026-100004")
+        if roads_asgn_id:
+            wo_stmt = select(WorkOrder).where(WorkOrder.assignment_id == roads_asgn_id)
+            wo = (await self.db.execute(wo_stmt)).scalars().first()
+            if not wo:
+                wo = WorkOrder(
+                    assignment_id=roads_asgn_id,
+                    execution_provider_id=provider.user_id,
+                    work_status=WorkStatus.IN_PROGRESS,
+                    instructions="Patch pothole and resurface main commuter roadway.",
+                )
+                self.db.add(wo)
+                await self.db.flush()
+                if verbose:
+                    logger.info("  + Created WorkOrder for Roads Assignment: %d", roads_asgn_id)
 
         await self.db.commit()
