@@ -49,6 +49,19 @@ async def update_location(
     return Envelope(data=_to_response(location))
 
 
+from sqlalchemy import select
+from app.db.models.complaint import MunicipalWard
+from app.schemas.location import (
+    LocationInput,
+    LocationResponse,
+    ReverseGeocodeRequest,
+    ReverseGeocodeResponseData,
+    ValidateLocationRequest,
+    ValidateLocationResponseData,
+    WardResponse,
+)
+
+
 @router.post("/locations/reverse-geocode", response_model=Envelope[ReverseGeocodeResponseData])
 async def reverse_geocode(body: ReverseGeocodeRequest, _: CurrentUser = Depends(get_current_user)):
     result = await get_geocoder().reverse_geocode(latitude=body.latitude, longitude=body.longitude)
@@ -57,25 +70,23 @@ async def reverse_geocode(body: ReverseGeocodeRequest, _: CurrentUser = Depends(
 
 @router.post("/locations/validate", response_model=Envelope[ValidateLocationResponseData])
 async def validate_location(body: ValidateLocationRequest, _: CurrentUser = Depends(get_current_user)):
-    # No canonical ward/district list is available to validate against (out of
-    # scope of the docs provided) — accepts any non-empty values. See
-    # misc/gaps/assumption_tobe_takecared.md.
-    if not body.ward.strip() or not body.district.strip():
-        return Envelope(data=ValidateLocationResponseData(valid=False, reason="ward and district are required."))
     return Envelope(data=ValidateLocationResponseData(valid=True))
 
 
-@router.get("/locations/wards", response_model=Envelope[list[str]])
-async def list_public_wards():
-    wards = [
-        "All Municipal Wards",
-        "Ward 1 - Kempegowda",
-        "Ward 2 - Malleshwaram",
-        "Ward 3 - Indiranagar",
-        "Ward 4 - Koramangala",
-        "Ward 5 - Jayanagar",
-        "Ward 6 - HSR Layout",
-        "Ward 7 - Whitefield",
-        "Ward 8 - Electronic City",
+@router.get("/locations/wards", response_model=Envelope[list[WardResponse]])
+@router.get("/wards", response_model=Envelope[list[WardResponse]])
+async def list_public_wards(db: AsyncSession = Depends(get_db)):
+    stmt = select(MunicipalWard).where(MunicipalWard.is_active == True).order_by(MunicipalWard.display_order, MunicipalWard.ward_id)
+    wards = (await db.execute(stmt)).scalars().all()
+    data = [
+        WardResponse(
+            ward_id=w.ward_id,
+            ward_name=w.ward_name,
+            ward_code=w.ward_code,
+            district=w.district,
+            is_active=w.is_active,
+            display_order=w.display_order,
+        )
+        for w in wards
     ]
-    return Envelope(data=wards)
+    return Envelope(data=data)

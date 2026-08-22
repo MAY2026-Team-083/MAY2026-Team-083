@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ROUTES } from "@/config/routes";
 import { ComplaintStatus, PriorityLevel } from "@/types/enums";
 import { Button } from "@/components/ui/Button";
 import { complaintsApi } from "../api";
+import { useWards } from "../hooks/useComplaints";
 import type { ComplaintListItem } from "../types";
 
 
@@ -40,11 +41,12 @@ export function OfficerComplaintListPage() {
 
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const queryClient = useQueryClient();
 
   /* ── State ─────────────────────────────────────────────────────────── */
   const [search, setSearch]             = useState(searchParams.get("search") || "");
   const [status, setStatus]             = useState<string>(searchParams.get("status") || "");
-  const [priority, setPriorityLevel]         = useState<string>(searchParams.get("priority") || "");
+  const [priority, setPriorityLevel]     = useState<string>(searchParams.get("priority") || "");
   const [category, setCategory]         = useState<string>(searchParams.get("category") || "");
   const [department, setDepartment]     = useState<string>(searchParams.get("department") || "");
   const [ward, setWard]                 = useState<string>(searchParams.get("ward") || "");
@@ -54,6 +56,26 @@ export function OfficerComplaintListPage() {
   const [expandedId, setExpandedId]     = useState<number | null>(null);
   const [selectedIds, setSelectedIds]   = useState<number[]>([]);
   const [actionMenuId, setActionMenuId] = useState<number | null>(null);
+  const [selectedWardMap, setSelectedWardMap] = useState<Record<number, string>>({});
+  const [isAssigningWard, setIsAssigningWard] = useState<Record<number, boolean>>({});
+
+  const handleAssignWard = async (complaintId: number) => {
+    const targetWard = selectedWardMap[complaintId];
+    if (!targetWard) {
+      toast.error("Please select a municipal ward from the list.");
+      return;
+    }
+    setIsAssigningWard((prev) => ({ ...prev, [complaintId]: true }));
+    try {
+      await complaintsApi.update(complaintId, { ward: targetWard });
+      toast.success(`Municipal Ward assigned: ${targetWard}`);
+      await queryClient.invalidateQueries({ queryKey: ["complaints"] });
+    } catch {
+      toast.error("Failed to assign municipal ward.");
+    } finally {
+      setIsAssigningWard((prev) => ({ ...prev, [complaintId]: false }));
+    }
+  };
 
   /* Sync URL Search Params — include page so bookmarks / back-button work */
   useEffect(() => {
@@ -74,6 +96,8 @@ export function OfficerComplaintListPage() {
     queryFn: () => complaintsApi.list({ status: (status as ComplaintStatus) || undefined, priority: (priority as PriorityLevel) || undefined, page: currentPage }),
   });
 
+  const { data: serverWards = [] } = useWards();
+
   const liveComplaints = (complaintsData?.data || []).map((c: ComplaintListItem) => ({
     id: c.complaintId,
     docket: c.docketNumber || `CS-2026-${String(c.complaintId).padStart(6, "0")}`,
@@ -84,8 +108,9 @@ export function OfficerComplaintListPage() {
     department: "Municipal Dept",
     status: c.status || "SUBMITTED",
     submitted: new Date(c.updatedAt || Date.now()).toLocaleDateString(),
-    description: `Grievance docket for ${c.category} at ${c.location || c.ward || "City Ward"}`,
+    description: c.description || `Grievance docket for ${c.category || "General"}`,
     location: c.location || c.ward || "Ward Area",
+    ward: c.ward || null,
     gps: "12.9716° N, 77.5946° E",
     officer: "Assigned Officer",
     isOverdue: false,
@@ -737,6 +762,34 @@ export function OfficerComplaintListPage() {
 
                               {/* Handling Officer & Direct Controls */}
                               <div className="bg-surface dark:bg-slate-800 p-4 rounded-2xl border border-outline-variant/60 space-y-3 shadow-xs">
+                                <div>
+                                  <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider block">MUNICIPAL WARD ASSIGNMENT</span>
+                                  <div className="mt-1 flex items-center gap-2">
+                                    <select
+                                      value={selectedWardMap[item.id] ?? item.ward ?? ""}
+                                      onChange={(e) => setSelectedWardMap((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                                      className="flex-1 px-2.5 py-1 text-xs font-bold bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-none"
+                                    >
+                                      <option value="">-- Municipal Ward: Not Assigned --</option>
+                                      {serverWards.map((w) => (
+                                        <option key={w.wardId} value={w.wardName}>
+                                          {w.wardName}
+                                        </option>
+                                      ))}
+                                    </select>
+                                    <Button
+                                      type="button"
+                                      variant="primary"
+                                      size="sm"
+                                      disabled={isAssigningWard[item.id]}
+                                      onClick={() => handleAssignWard(item.id)}
+                                      className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs h-8 px-3 rounded-lg shrink-0"
+                                    >
+                                      {isAssigningWard[item.id] ? "Saving..." : "Assign"}
+                                    </Button>
+                                  </div>
+                                </div>
+
                                 <div>
                                   <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider block">HANDLING OFFICER</span>
                                   <p className="text-body-sm font-black text-on-surface mt-0.5 flex items-center gap-1.5">

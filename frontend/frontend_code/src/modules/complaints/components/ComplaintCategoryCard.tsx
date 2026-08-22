@@ -7,41 +7,6 @@ export interface CategoryOption {
   iconColor: string;
 }
 
-export const CATEGORY_OPTIONS: CategoryOption[] = [
-  {
-    id: 2,
-    title: "Waste Management",
-    description: "Garbage collection, illegal dumping, overflowing bins.",
-    icon: "delete",
-    iconBg: "bg-blue-50",
-    iconColor: "text-blue-600",
-  },
-  {
-    id: 1,
-    title: "Roads & Footpaths",
-    description: "Potholes, broken pavement, street signs, obstructions.",
-    icon: "view_kanban",
-    iconBg: "bg-blue-50",
-    iconColor: "text-blue-600",
-  },
-  {
-    id: 3,
-    title: "Water & Sewerage",
-    description: "Leaking pipes, no water supply, open drains.",
-    icon: "water_drop",
-    iconBg: "bg-blue-50",
-    iconColor: "text-blue-600",
-  },
-  {
-    id: 4,
-    title: "Electricity & Lights",
-    description: "Street light failure, hanging wires, power cuts.",
-    icon: "bolt",
-    iconBg: "bg-blue-50",
-    iconColor: "text-blue-600",
-  },
-];
-
 interface ComplaintCategoryCardProps {
   category: CategoryOption;
   selected: boolean;

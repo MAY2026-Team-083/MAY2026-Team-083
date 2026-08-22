@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_password
 from app.db.enums import AccountStatus, ComplaintStatus, ExecutionProviderType, UserRole
-from app.db.models.complaint import Complaint, ComplaintCategory, ComplaintLocation, ComplaintStatusHistory
+from app.db.models.complaint import Complaint, ComplaintCategory, ComplaintIssueType, ComplaintLocation, ComplaintStatusHistory, MunicipalWard
 from app.db.models.department import Department
 from app.db.models.policy import SLAPolicy
 from app.db.models.user import Citizen, DepartmentOfficer, ExecutionProvider, GovernmentAnalyst, User
@@ -20,6 +20,34 @@ DEFAULT_CATEGORIES = [
     {"name": "Solid Waste & Sanitation"},
     {"name": "Electricity & Streetlighting"},
     {"name": "Public Parks & Environment"},
+    {"name": "Traffic & Road Safety"},
+    {"name": "Public Transport & Mobility"},
+    {"name": "Footpaths & Pedestrian Safety"},
+    {"name": "Sewerage & Manholes"},
+    {"name": "Public Toilets & Hygiene"},
+    {"name": "Stray Animals & Pest Control"},
+    {"name": "Illegal Construction & Encroachment"},
+    {"name": "Noise & Public Nuisance"},
+    {"name": "Civic Buildings & Public Amenities"},
+    {"name": "Other Civic Issue"},
+]
+
+DEFAULT_WARDS = [
+    {"ward_name": "Ward 1 - Kempegowda", "ward_code": "WRD-001", "district": "Bengaluru Urban", "display_order": 1},
+    {"ward_name": "Ward 2 - Malleshwaram", "ward_code": "WRD-002", "district": "Bengaluru Urban", "display_order": 2},
+    {"ward_name": "Ward 3 - Indiranagar", "ward_code": "WRD-003", "district": "Bengaluru Urban", "display_order": 3},
+    {"ward_name": "Ward 4 - Koramangala", "ward_code": "WRD-004", "district": "Bengaluru Urban", "display_order": 4},
+    {"ward_name": "Ward 5 - Jayanagar", "ward_code": "WRD-005", "district": "Bengaluru Urban", "display_order": 5},
+    {"ward_name": "Ward 6 - HSR Layout", "ward_code": "WRD-006", "district": "Bengaluru Urban", "display_order": 6},
+    {"ward_name": "Ward 7 - Whitefield", "ward_code": "WRD-007", "district": "Bengaluru Urban", "display_order": 7},
+    {"ward_name": "Ward 8 - Electronic City", "ward_code": "WRD-008", "district": "Bengaluru Urban", "display_order": 8},
+    {"ward_name": "Ward 9 - Rajajinagar", "ward_code": "WRD-009", "district": "Bengaluru Urban", "display_order": 9},
+    {"ward_name": "Ward 10 - Hebbal", "ward_code": "WRD-010", "district": "Bengaluru Urban", "display_order": 10},
+    {"ward_name": "Ward 11 - Yelahanka", "ward_code": "WRD-011", "district": "Bengaluru Urban", "display_order": 11},
+    {"ward_name": "Ward 12 - Marathahalli", "ward_code": "WRD-012", "district": "Bengaluru Urban", "display_order": 12},
+    {"ward_name": "Ward 13 - BTM Layout", "ward_code": "WRD-013", "district": "Bengaluru Urban", "display_order": 13},
+    {"ward_name": "Ward 14 - Banashankari", "ward_code": "WRD-014", "district": "Bengaluru Urban", "display_order": 14},
+    {"ward_name": "Ward 15 - JP Nagar", "ward_code": "WRD-015", "district": "Bengaluru Urban", "display_order": 15},
 ]
 
 DEFAULT_DEPARTMENTS = [
@@ -61,6 +89,120 @@ DEFAULT_SLA_DAYS = {
     "Water Supply & Drainage": 2,
     "Roads & Infrastructure": 3,
     "Public Parks & Environment": 5,
+    "Traffic & Road Safety": 2,
+    "Public Transport & Mobility": 3,
+    "Footpaths & Pedestrian Safety": 3,
+    "Sewerage & Manholes": 1,
+    "Public Toilets & Hygiene": 1,
+    "Stray Animals & Pest Control": 2,
+    "Illegal Construction & Encroachment": 5,
+    "Noise & Public Nuisance": 1,
+    "Civic Buildings & Public Amenities": 4,
+    "Other Civic Issue": 3,
+}
+
+DEFAULT_ISSUE_TYPES: dict[str, list[dict[str, str]]] = {
+    "Roads & Infrastructure": [
+        {"name": "Pothole / Road Surface Crater", "description": "Deep hole or damaged pavement on public road."},
+        {"name": "Broken Footpath / Pavement Hazard", "description": "Damaged pedestrian walkway or loose pavers."},
+        {"name": "Damaged Road Divider / Guardrail", "description": "Broken median barrier or safety guardrail."},
+        {"name": "Missing / Broken Traffic & Street Sign", "description": "Damaged or missing directional or warning sign."},
+        {"name": "Unsurfaced / Unfinished Road Patch", "description": "Road left unpaved after excavation."},
+        {"name": "Other Road & Infrastructure Issue", "description": "General road or infrastructure grievance."},
+    ],
+    "Water Supply & Drainage": [
+        {"name": "Clean Water Pipeline Leakage", "description": "Drinking water leaking from underground or surface pipe."},
+        {"name": "Complete Water Outage / No Supply", "description": "No municipal water supply received in area."},
+        {"name": "Contaminated / Muddy Water Supply", "description": "Discolored, odorous, or impure tap water."},
+        {"name": "Low Water Supply Pressure", "description": "Insufficient water pressure in supply lines."},
+        {"name": "Open Drain / Uncovered Gutter", "description": "Uncovered roadside drain creating safety hazard."},
+        {"name": "Other Water & Drainage Issue", "description": "General water supply or drainage grievance."},
+    ],
+    "Solid Waste & Sanitation": [
+        {"name": "Uncollected Garbage & Overflowing Bins", "description": "Municipal dustbins overflowing or uncleaned."},
+        {"name": "Illegal Dumping / Bulk Littering", "description": "Commercial or residential waste dumped illegally."},
+        {"name": "Street Sweeping & Debris Cleanup Required", "description": "Leaves, dust, or litter uncollected on street."},
+        {"name": "Dead Animal Removal Needed", "description": "Animal carcass requiring sanitary removal."},
+        {"name": "Construction Waste / Debris Left on Road", "description": "Building materials blocking public street."},
+        {"name": "Other Waste & Sanitation Issue", "description": "General waste management grievance."},
+    ],
+    "Electricity & Streetlighting": [
+        {"name": "Dark Streetlight / Lamp Failure", "description": "Streetlight bulb or LED fixture non-functional."},
+        {"name": "Flickering / Intermittent Streetlight", "description": "Streetlight rapidly blinking or unstable."},
+        {"name": "Hanging / Exposed Electrical Wire", "description": "Dangerous low-hanging or bare electrical cable."},
+        {"name": "Damaged Electric Pole / Transformer", "description": "Leaning pole or leaking transformer unit."},
+        {"name": "Power Outage in Municipal Area", "description": "Street lighting grid out of service."},
+        {"name": "Other Electrical & Streetlighting Issue", "description": "General electrical infrastructure grievance."},
+    ],
+    "Public Parks & Environment": [
+        {"name": "Overgrown Trees / Dangerous Branch Trimming", "description": "Tree branches threatening power lines or property."},
+        {"name": "Park Playground Equipment Damage", "description": "Broken swings, slides, or gym equipment in public park."},
+        {"name": "Damaged Park Fence / Gate / Bench", "description": "Broken public seating or security boundary."},
+        {"name": "Dried / Unwatered Green Belt Vegetation", "description": "Municipal garden or median plants dying."},
+        {"name": "Garden Waste / Fallen Leaves Cleanup", "description": "Uncollected prunings or leaves in park area."},
+        {"name": "Other Park & Environment Issue", "description": "General public green space grievance."},
+    ],
+    "Traffic & Road Safety": [
+        {"name": "Traffic Signal / Light Malfunction", "description": "Traffic lights stuck, blank, or faulty timing."},
+        {"name": "Speed Hump / Speed Breaker Request", "description": "Dangerous speeding area requiring traffic calming."},
+        {"name": "Dangerous Blind Curve / Junction Hazard", "description": "Lack of safety mirror or warning at intersection."},
+        {"name": "Missing Zebra Crossing / Lane Marking", "description": "Faded or missing pedestrian crossing paint."},
+        {"name": "Other Traffic & Safety Issue", "description": "General road safety grievance."},
+    ],
+    "Public Transport & Mobility": [
+        {"name": "Damaged Bus Shelter / Seating", "description": "Broken roof, bench, or glass at bus stop."},
+        {"name": "Bus Stop Display / Signboard Broken", "description": "Missing transit schedule or stop name sign."},
+        {"name": "Auto Stand Encroachment / Nuisance", "description": "Unauthorized vehicle parking blocking transit stop."},
+        {"name": "Other Transit & Mobility Issue", "description": "General public transport grievance."},
+    ],
+    "Footpaths & Pedestrian Safety": [
+        {"name": "Footpath Encroachment by Vendors/Shops", "description": "Commercial stalls completely blocking walkway."},
+        {"name": "Missing / Broken Paver Blocks", "description": "Tripping hazard due to dislodged tiles."},
+        {"name": "Damaged Pedestrian Bollards / Railing", "description": "Safety barrier broken alongside heavy traffic."},
+        {"name": "High Curb / Inaccessible Ramp", "description": "Wheelchair or stroller accessibility barrier."},
+        {"name": "Other Footpath & Pedestrian Issue", "description": "General walkway safety grievance."},
+    ],
+    "Sewerage & Manholes": [
+        {"name": "Open / Missing Manhole Cover", "description": "EXTREME HAZARD: Chamber cover broken or missing."},
+        {"name": "Sewage Underground Pipe Overflow", "description": "Raw sewage backing up onto public street."},
+        {"name": "Foul Sewage Odor / Gas Leakage", "description": "Severe stench from underground drain network."},
+        {"name": "Blocked Drainage Pipeline", "description": "Sewer line clogged causing stagnant water."},
+        {"name": "Other Sewerage & Manhole Issue", "description": "General sewerage system grievance."},
+    ],
+    "Public Toilets & Hygiene": [
+        {"name": "Unsanitary / Dirty Public Restroom", "description": "Community washroom uncleaned or foul."},
+        {"name": "Broken Washroom Fixtures / Plumbing", "description": "Damaged taps, toilets, or doors in facility."},
+        {"name": "No Water in Community Toilet", "description": "Lack of water supply in public sanitation complex."},
+        {"name": "Other Public Toilet & Hygiene Issue", "description": "General public toilet grievance."},
+    ],
+    "Stray Animals & Pest Control": [
+        {"name": "Stray Dog Menace / Aggressive Pack", "description": "Aggressive stray animals threatening pedestrians."},
+        {"name": "Mosquito Fogging Request", "description": "High vector density requiring chemical fogging."},
+        {"name": "Pest / Rodent Control Required", "description": "Rodent infestation in public market or drain."},
+        {"name": "Cattle / Livestock Road Obstruction", "description": "Unattended cattle blocking vehicular movement."},
+        {"name": "Other Animal & Pest Control Issue", "description": "General animal control grievance."},
+    ],
+    "Illegal Construction & Encroachment": [
+        {"name": "Unauthorized Building Construction", "description": "Construction violating setback or floor plans."},
+        {"name": "Illegal Encroachment on Public Property", "description": "Private structure built on municipal land."},
+        {"name": "Unauthorized Hoardings / Flex Banners", "description": "Illegal advertisement banners blocking view."},
+        {"name": "Other Encroachment Issue", "description": "General illegal construction grievance."},
+    ],
+    "Noise & Public Nuisance": [
+        {"name": "Loudspeaker Noise Past Curfew", "description": "Commercial or event speakers operating late at night."},
+        {"name": "Industrial / Commercial Noise Nuisance", "description": "Heavy machinery noise in residential zone."},
+        {"name": "Illegal Burning of Trash / Rubber", "description": "Toxic smoke from open burning of waste."},
+        {"name": "Other Public Nuisance Issue", "description": "General public disturbance grievance."},
+    ],
+    "Civic Buildings & Public Amenities": [
+        {"name": "Municipal Ward Office Maintenance", "description": "Broken facilities at local ward center."},
+        {"name": "Public Library Facility Upkeep", "description": "Damaged seating or lighting in public reading room."},
+        {"name": "Community Hall Repairs Required", "description": "Municipal hall requiring structural or plumbing repair."},
+        {"name": "Other Civic Amenity Issue", "description": "General public amenity grievance."},
+    ],
+    "Other Civic Issue": [
+        {"name": "Unclassified Civic Grievance", "description": "General municipal issue not covered under specific categories."},
+    ],
 }
 
 TEST_ACCOUNTS = [
@@ -236,15 +378,64 @@ class SeedService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
+    async def _ensure_tables_exist(self) -> None:
+        from sqlalchemy import text
+
+        await self.db.execute(
+            text(
+                """
+                CREATE TABLE IF NOT EXISTS municipal_wards (
+                    ward_id SERIAL PRIMARY KEY,
+                    ward_name VARCHAR(100) NOT NULL UNIQUE,
+                    ward_code VARCHAR(20) NOT NULL UNIQUE,
+                    district VARCHAR(100) NOT NULL DEFAULT 'Bengaluru Urban',
+                    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+                    display_order INTEGER NOT NULL DEFAULT 0,
+                    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL,
+                    updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL
+                );
+                """
+            )
+        )
+        await self.db.execute(
+            text(
+                """
+                CREATE TABLE IF NOT EXISTS complaint_issue_types (
+                    issue_type_id SERIAL PRIMARY KEY,
+                    category_id INTEGER NOT NULL REFERENCES complaint_categories(category_id),
+                    issue_name VARCHAR(200) NOT NULL,
+                    description VARCHAR(500),
+                    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+                    display_order INTEGER NOT NULL DEFAULT 0,
+                    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL,
+                    updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL
+                );
+                """
+            )
+        )
+        await self.db.execute(
+            text("CREATE INDEX IF NOT EXISTS idx_issue_types_category ON complaint_issue_types(category_id);")
+        )
+        await self.db.execute(
+            text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS issue_type_id INTEGER REFERENCES complaint_issue_types(issue_type_id);")
+        )
+        await self.db.commit()
+
     async def ensure_development_data(self, *, verbose: bool = True) -> dict[str, Any]:
         """Ensures required reference data and development accounts exist.
         Existing records are left 100% untouched; only missing records are created.
         """
+        await self._ensure_tables_exist()
+
         summary = {
             "departments_created": 0,
             "departments_skipped": 0,
             "categories_created": 0,
             "categories_skipped": 0,
+            "wards_created": 0,
+            "wards_skipped": 0,
+            "issue_types_created": 0,
+            "issue_types_skipped": 0,
             "sla_policies_created": 0,
             "sla_policies_skipped": 0,
             "users_created": 0,
@@ -258,6 +449,8 @@ class SeedService:
 
         dept_map = await self._ensure_departments(summary, verbose=verbose)
         cat_map = await self._ensure_categories(summary, verbose=verbose)
+        await self._ensure_wards(summary, verbose=verbose)
+        issue_map = await self._ensure_issue_types(cat_map, summary, verbose=verbose)
         await self._ensure_sla_policies(cat_map, summary, verbose=verbose)
         await self._ensure_users(dept_map, summary, verbose=verbose)
         await self._ensure_complaints(cat_map, summary, verbose=verbose)
@@ -265,11 +458,13 @@ class SeedService:
         if verbose:
             logger.info(
                 "Development data initialization completed. "
-                "Summary: departments(+%d/✓%d), categories(+%d/✓%d), slas(+%d/✓%d), users(+%d/✓%d), complaints(+%d/✓%d)",
+                "Summary: departments(+%d/✓%d), categories(+%d/✓%d), issue_types(+%d/✓%d), slas(+%d/✓%d), users(+%d/✓%d), complaints(+%d/✓%d)",
                 summary["departments_created"],
                 summary["departments_skipped"],
                 summary["categories_created"],
                 summary["categories_skipped"],
+                summary["issue_types_created"],
+                summary["issue_types_skipped"],
                 summary["sla_policies_created"],
                 summary["sla_policies_skipped"],
                 summary["users_created"],
@@ -279,6 +474,51 @@ class SeedService:
             )
 
         return summary
+
+    async def _ensure_issue_types(
+        self, cat_map: dict[str, int], summary: dict[str, Any], *, verbose: bool
+    ) -> dict[str, int]:
+        issue_map: dict[str, int] = {}
+        for cat_name, issues in DEFAULT_ISSUE_TYPES.items():
+            cat_id = cat_map.get(cat_name)
+            if not cat_id:
+                continue
+            for order, issue_data in enumerate(issues, start=1):
+                name = issue_data["name"]
+                stmt = select(ComplaintIssueType).where(
+                    ComplaintIssueType.category_id == cat_id,
+                    ComplaintIssueType.issue_name == name,
+                )
+                existing = (await self.db.execute(stmt)).scalar_one_or_none()
+                if existing is not None:
+                    issue_map[f"{cat_name}:{name}"] = existing.issue_type_id
+                    summary["issue_types_skipped"] += 1
+                else:
+                    try:
+                        new_issue = ComplaintIssueType(
+                            category_id=cat_id,
+                            issue_name=name,
+                            description=issue_data.get("description"),
+                            is_active=True,
+                            display_order=order,
+                        )
+                        self.db.add(new_issue)
+                        await self.db.flush()
+                        issue_map[f"{cat_name}:{name}"] = new_issue.issue_type_id
+                        summary["issue_types_created"] += 1
+                        if verbose:
+                            logger.info("  + Created Issue Type: [%s] %s", cat_name, name)
+                    except IntegrityError:
+                        await self.db.rollback()
+                        stmt = select(ComplaintIssueType).where(
+                            ComplaintIssueType.category_id == cat_id,
+                            ComplaintIssueType.issue_name == name,
+                        )
+                        existing = (await self.db.execute(stmt)).scalar_one()
+                        issue_map[f"{cat_name}:{name}"] = existing.issue_type_id
+                        summary["issue_types_skipped"] += 1
+        await self.db.commit()
+        return issue_map
 
     async def _ensure_departments(self, summary: dict[str, Any], *, verbose: bool) -> dict[str, int]:
         dept_map: dict[str, int] = {}
@@ -313,6 +553,34 @@ class SeedService:
                     summary["departments_skipped"] += 1
         await self.db.commit()
         return dept_map
+
+    async def _ensure_wards(self, summary: dict[str, Any], *, verbose: bool) -> None:
+        for ward_data in DEFAULT_WARDS:
+            code = ward_data["ward_code"]
+            stmt = select(MunicipalWard).where(MunicipalWard.ward_code == code)
+            existing = (await self.db.execute(stmt)).scalar_one_or_none()
+            if existing is not None:
+                summary["wards_skipped"] += 1
+                if verbose:
+                    logger.info("  ✓ Existing Ward: %s", ward_data["ward_name"])
+            else:
+                try:
+                    new_ward = MunicipalWard(
+                        ward_name=ward_data["ward_name"],
+                        ward_code=code,
+                        district=ward_data["district"],
+                        display_order=ward_data["display_order"],
+                        is_active=True,
+                    )
+                    self.db.add(new_ward)
+                    await self.db.flush()
+                    summary["wards_created"] += 1
+                    if verbose:
+                        logger.info("  + Created Ward: %s", ward_data["ward_name"])
+                except IntegrityError:
+                    await self.db.rollback()
+                    summary["wards_skipped"] += 1
+        await self.db.commit()
 
     async def _ensure_categories(self, summary: dict[str, Any], *, verbose: bool) -> dict[str, int]:
         cat_map: dict[str, int] = {}

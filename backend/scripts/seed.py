@@ -35,6 +35,8 @@ async def seed_reference_data():
     print("SEED SUMMARY:")
     print(f"  Departments:   Created +{summary['departments_created']} / Skipped Existing: {summary['departments_skipped']}")
     print(f"  Categories:    Created +{summary['categories_created']} / Skipped Existing: {summary['categories_skipped']}")
+    print(f"  Municipal Wards: Created +{summary.get('wards_created', 0)} / Skipped Existing: {summary.get('wards_skipped', 0)}")
+    print(f"  Issue Types:   Created +{summary['issue_types_created']} / Skipped Existing: {summary['issue_types_skipped']}")
     print(f"  SLA Policies:  Created +{summary['sla_policies_created']} / Skipped Existing: {summary['sla_policies_skipped']}")
     print(f"  Test Accounts: Created +{summary['users_created']} / Skipped Existing: {summary['users_skipped']}")
     print(f"  Complaints:    Created +{summary['complaints_created']} / Skipped Existing: {summary['complaints_skipped']}")

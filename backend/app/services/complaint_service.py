@@ -4,10 +4,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import CurrentUser, PageParams
-from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
+from app.core.exceptions import BadRequestError, ConflictError, ForbiddenError, NotFoundError
 from app.db.enums import AssignmentRole, ComplaintStatus, UserRole
 from app.db.models.complaint import Complaint, ComplaintLocation, ComplaintStatusHistory
-from app.repositories.category_repo import CategoryRepository
+from app.repositories.category_repo import CategoryRepository, IssueTypeRepository
 from app.repositories.complaint_repo import ComplaintFilters, ComplaintRepository
 from app.schemas.complaint import (
     ComplaintConfirmRequest,
@@ -30,6 +30,7 @@ def _to_response(complaint: Complaint) -> ComplaintResponse:
         parent_ticket_number=complaint.parent_ticket_number,
         citizen_id=complaint.citizen_id,
         category_id=complaint.category_id,
+        issue_type_id=complaint.issue_type_id,
         ai_recommended_category=complaint.ai_recommended_category,
         ai_category_confidence=complaint.ai_category_confidence,
         title=complaint.title,
@@ -56,6 +57,7 @@ class ComplaintService:
         self.db = db
         self.complaints = ComplaintRepository(db)
         self.categories = CategoryRepository(db)
+        self.issue_types = IssueTypeRepository(db)
         self.suggester = suggester or NoOpCategorySuggester()
 
     async def _assert_can_view(self, complaint: Complaint, requester: CurrentUser) -> None:
@@ -82,10 +84,24 @@ class ComplaintService:
         return (await self.db.scalar(stmt)) is not None
 
     async def create_complaint(self, *, citizen_id: int, body: ComplaintCreateRequest) -> ComplaintResponse:
+        body.title = body.title.strip()
+        body.description = body.description.strip()
+
         if body.category_id is not None:
             category = await self.categories.get_by_id(body.category_id)
             if category is None:
                 raise NotFoundError("Category not found.")
+
+        if body.issue_type_id is None:
+            raise BadRequestError("Specific issue type is required.")
+
+        issue_type = await self.issue_types.get_by_id(body.issue_type_id)
+        if issue_type is None or not issue_type.is_active:
+            raise NotFoundError("Issue type not found or inactive.")
+        if body.category_id is not None and issue_type.category_id != body.category_id:
+            raise BadRequestError("Selected issue type does not belong to the specified category.")
+        if body.category_id is None:
+            body.category_id = issue_type.category_id
 
         category_id, confidence = await self.suggester.suggest(title=body.title, description=body.description)
 
@@ -93,6 +109,7 @@ class ComplaintService:
             docket_number="",  # set below once we have a collision-free candidate
             citizen_id=citizen_id,
             category_id=body.category_id,
+            issue_type_id=body.issue_type_id,
             ai_recommended_category=category_id,
             ai_category_confidence=confidence,
             title=body.title,
@@ -131,7 +148,14 @@ class ComplaintService:
             )
         )
         await self.complaints.commit()
-        return _to_response(complaint)
+        resp = _to_response(complaint)
+        if complaint.category_id:
+            cat = await self.categories.get_by_id(complaint.category_id)
+            resp.category = cat.category_name if cat else None
+        if complaint.issue_type_id:
+            issue = await self.issue_types.get_by_id(complaint.issue_type_id)
+            resp.issue_type = issue.issue_name if issue else None
+        return resp
 
     async def get_complaint(self, *, complaint_id: int, requester: CurrentUser) -> ComplaintResponse:
         complaint = await self.complaints.get_by_id(complaint_id)
@@ -142,6 +166,29 @@ class ComplaintService:
         if complaint.category_id:
             cat = await self.categories.get_by_id(complaint.category_id)
             resp.category = cat.category_name if cat else None
+        if complaint.issue_type_id:
+            issue = await self.issue_types.get_by_id(complaint.issue_type_id)
+            resp.issue_type = issue.issue_name if issue else None
+        loc = await self.complaints.get_location(complaint.complaint_id)
+        if loc:
+            resp.location = loc.address
+            resp.ward = loc.ward
+        return resp
+
+    async def get_complaint_by_docket(self, *, docket_number: str, requester: CurrentUser) -> ComplaintResponse:
+        complaint = await self.complaints.get_by_docket_number(docket_number)
+        if complaint is None and docket_number.isdigit():
+            complaint = await self.complaints.get_by_id(int(docket_number))
+        if complaint is None:
+            raise NotFoundError("Complaint not found with this docket number.")
+        await self._assert_can_view(complaint, requester)
+        resp = _to_response(complaint)
+        if complaint.category_id:
+            cat = await self.categories.get_by_id(complaint.category_id)
+            resp.category = cat.category_name if cat else None
+        if complaint.issue_type_id:
+            issue = await self.issue_types.get_by_id(complaint.issue_type_id)
+            resp.issue_type = issue.issue_name if issue else None
         loc = await self.complaints.get_location(complaint.complaint_id)
         if loc:
             resp.location = loc.address
@@ -197,10 +244,17 @@ class ComplaintService:
         complaint = await self.complaints.get_by_id(complaint_id)
         if complaint is None:
             raise NotFoundError("Complaint not found.")
-        if complaint.citizen_id != requester.user_id:
-            raise ForbiddenError("Only the submitting citizen may edit this complaint.")
-        if complaint.status != ComplaintStatus.SUBMITTED:
-            raise ConflictError("Complaint can only be edited while status is SUBMITTED.")
+
+        is_officer = requester.role in (UserRole.DEPARTMENT_OFFICER, UserRole.ADMIN, UserRole.GOVERNMENT_ANALYST)
+        if not is_officer and complaint.citizen_id != requester.user_id:
+            raise ForbiddenError("Only the submitting citizen or an officer may edit this complaint.")
+
+        if not is_officer and complaint.status != ComplaintStatus.SUBMITTED:
+            raise ConflictError("Citizen may only edit complaint while status is SUBMITTED.")
+
+        # Citizen cannot modify administrative ward assignment
+        if not is_officer and body.ward is not None:
+            raise ForbiddenError("Citizens are not authorized to assign or modify municipal wards.")
 
         if body.title is not None:
             complaint.title = body.title
@@ -208,6 +262,11 @@ class ComplaintService:
             complaint.description = body.description
         if body.category_id is not None:
             complaint.category_id = body.category_id
+
+        if body.ward is not None and is_officer:
+            loc = await self.complaints.get_location(complaint_id)
+            if loc:
+                loc.ward = body.ward.strip() if body.ward.strip() else None
 
         await self.complaints.commit()
         return _to_response(complaint)
@@ -223,10 +282,6 @@ class ComplaintService:
     async def confirm(
         self, *, complaint_id: int, requester: CurrentUser, body: ComplaintConfirmRequest
     ) -> ComplaintResponse:
-        """Undocumented addition (see misc/gaps/assumption_tobe_takecared.md):
-        no endpoint in the 12-file spec ever moves a complaint to CONFIRMED,
-        even though 06's "first assignment moves CONFIRMED->ASSIGNED" implies
-        one must exist. An officer reviews/confirms the category here."""
         complaint = await self.complaints.get_by_id(complaint_id)
         if complaint is None:
             raise NotFoundError("Complaint not found.")
@@ -234,6 +289,11 @@ class ComplaintService:
         assert_complaint_transition(complaint.status, ComplaintStatus.CONFIRMED)
         if body.category_id is not None:
             complaint.category_id = body.category_id
+
+        if body.ward is not None:
+            loc = await self.complaints.get_location(complaint_id)
+            if loc:
+                loc.ward = body.ward.strip() if body.ward.strip() else None
 
         old_status = complaint.status
         complaint.status = ComplaintStatus.CONFIRMED

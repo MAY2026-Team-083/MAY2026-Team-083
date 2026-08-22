@@ -8,6 +8,7 @@ import type {
   ComplaintDetail,
   ComplaintResponse,
   ComplaintTimelineEvent,
+  IssueTypeResponse,
 } from "./types";
 import type { CreateComplaintRequest, UpdateComplaintRequest, ReopenComplaintRequest } from "./schemas";
 import type { MediaResponse } from "./media.api";
@@ -32,6 +33,12 @@ export interface ListComplaintsParams {
 /** Fetch a single complaint by its identifier. */
 export const getComplaintById = (complaintId: number) =>
   apiClient.get<Envelope<ComplaintResponse>>(`/complaints/${complaintId}`).then((res) => res.data.data as unknown as ComplaintDetail);
+
+/** Fetch a single complaint by its docket number. */
+export const getComplaintByDocket = (docketNumber: string) =>
+  apiClient
+    .get<Envelope<ComplaintResponse>>(`/complaints/by-docket/${encodeURIComponent(docketNumber)}`)
+    .then((res) => res.data.data as unknown as ComplaintDetail);
 
 /** Fetch the status‑change history for a complaint. */
 export const getComplaintHistory = (complaintId: number) =>
@@ -84,8 +91,50 @@ export const uploadComplaintMedia = (
     .then((res) => res.data.data);
 
 
+export const getIssueTypes = (categoryId?: number) => {
+  const url = categoryId ? `/categories/${categoryId}/issue-types` : "/categories/issue-types";
+  return apiClient.get<Envelope<IssueTypeResponse[]>>(url).then((res) => res.data.data);
+};
+
+export interface ReverseGeocodeResponse {
+  address: string | null;
+  ward: string | null;
+  district: string | null;
+}
+
+export interface ValidateLocationResponse {
+  valid: boolean;
+  reason?: string;
+}
+
+export async function reverseGeocode(latitude: number, longitude: number): Promise<ReverseGeocodeResponse> {
+  const res = await apiClient.post<Envelope<ReverseGeocodeResponse>>("/locations/reverse-geocode", {
+    latitude,
+    longitude,
+  });
+  return res.data.data;
+}
+
+export async function validateLocation(
+  latitude: number,
+  longitude: number,
+  address: string,
+  ward: string,
+  district: string
+): Promise<ValidateLocationResponse> {
+  const res = await apiClient.post<Envelope<ValidateLocationResponse>>("/locations/validate", {
+    latitude,
+    longitude,
+    address,
+    ward,
+    district,
+  });
+  return res.data.data;
+}
+
 export const complaintsApi = {
   getCategories,
+  getIssueTypes,
   list: (params: ListComplaintsParams = {}) => {
     const { priority, ...rest } = params;
     const priorityParam = Array.isArray(priority) ? priority.join(",") : priority;
@@ -112,8 +161,16 @@ export const complaintsApi = {
   getComplaintHistory,
   createComplaint,
   updateComplaint,
+  update: (complaintId: number, body: Partial<{ title: string; description: string; categoryId: number; issueTypeId: number; ward: string }>) =>
+    apiClient.patch<Envelope<ComplaintResponse>>(`/complaints/${complaintId}`, body).then((res) => res.data.data),
   reopenComplaint,
   confirmComplaint,
   closeComplaint,
   uploadComplaintMedia,
+  reverseGeocode,
+  validateLocation,
+  getWards: () =>
+    apiClient
+      .get<Envelope<Array<{ wardId: number; wardName: string; wardCode: string; district: string }>>>("/locations/wards")
+      .then((res) => res.data.data),
 };

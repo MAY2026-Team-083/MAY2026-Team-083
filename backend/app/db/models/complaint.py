@@ -19,6 +19,37 @@ class ComplaintCategory(Base):
     category_name: Mapped[str] = mapped_column(String, unique=True, nullable=False)
 
 
+class MunicipalWard(Base):
+    __tablename__ = "municipal_wards"
+
+    ward_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    ward_name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
+    ward_code: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
+    district: Mapped[str] = mapped_column(String(100), nullable=False, default="Bengaluru Urban")
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    display_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now(), nullable=False)
+
+
+class ComplaintIssueType(Base):
+    __tablename__ = "complaint_issue_types"
+    __table_args__ = (
+        Index("idx_issue_types_category", "category_id"),
+    )
+
+    issue_type_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    category_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("complaint_categories.category_id"), nullable=False
+    )
+    issue_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    display_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now(), nullable=False)
+
+
 class Complaint(Base):
     __tablename__ = "complaints"
     __table_args__ = (
@@ -31,6 +62,9 @@ class Complaint(Base):
     citizen_id: Mapped[int] = mapped_column(Integer, ForeignKey("citizens.user_id"), nullable=False)
     category_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("complaint_categories.category_id"), nullable=True
+    )
+    issue_type_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("complaint_issue_types.issue_type_id"), nullable=True
     )
     # OUT-OF-CORE-FLOW (never written by this app) — see
     # misc/gaps/assumption_tobe_takecared.md.

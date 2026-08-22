@@ -31,6 +31,23 @@ export function useCategories() {
   });
 }
 
+export function useIssueTypes(categoryId?: number) {
+  return useQuery({
+    queryKey: ["categories", categoryId, "issue-types"],
+    queryFn: () => complaintsApi.getIssueTypes(categoryId),
+    staleTime: 5 * 60 * 1000,
+    enabled: categoryId === undefined || (typeof categoryId === "number" && categoryId > 0),
+  });
+}
+
+export function useWards() {
+  return useQuery({
+    queryKey: ["wards"],
+    queryFn: complaintsApi.getWards,
+    staleTime: 24 * 60 * 60 * 1000,
+  });
+}
+
 export interface WeatherData {
   temperature: number;
   unit: string;

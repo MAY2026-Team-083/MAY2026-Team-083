@@ -1,11 +1,12 @@
 from decimal import Decimal
+from pydantic import Field
 
 from app.core.schemas import CamelModel
 
 
 class LocationInput(CamelModel):
-    latitude: Decimal
-    longitude: Decimal
+    latitude: Decimal = Field(ge=-90, le=90)
+    longitude: Decimal = Field(ge=-180, le=180)
     address: str | None = None
     ward: str | None = None
     district: str | None = None
@@ -28,8 +29,8 @@ class LocationResponse(CamelModel):
 
 
 class ReverseGeocodeRequest(CamelModel):
-    latitude: Decimal
-    longitude: Decimal
+    latitude: Decimal = Field(ge=-90, le=90)
+    longitude: Decimal = Field(ge=-180, le=180)
 
 
 class ReverseGeocodeResponseData(CamelModel):
@@ -39,10 +40,19 @@ class ReverseGeocodeResponseData(CamelModel):
 
 
 class ValidateLocationRequest(CamelModel):
-    ward: str
-    district: str
+    ward: str | None = None
+    district: str | None = None
 
 
 class ValidateLocationResponseData(CamelModel):
     valid: bool
     reason: str | None = None
+
+
+class WardResponse(CamelModel):
+    ward_id: int
+    ward_name: str
+    ward_code: str
+    district: str
+    is_active: bool
+    display_order: int

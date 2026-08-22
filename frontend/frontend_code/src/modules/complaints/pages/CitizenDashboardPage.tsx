@@ -298,10 +298,10 @@ export function CitizenDashboardPage() {
         </div>
         <button
           type="button"
-          onClick={() => navigate(ROUTES.TRACK_COMPLAINT)}
+          onClick={() => navigate(ROUTES.COMPLAINT_LIST)}
           className="px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-700 text-blue-700 dark:text-blue-300 font-bold border border-blue-200 dark:border-slate-600 hover:bg-blue-50 transition-colors shrink-0 text-xs shadow-2xs"
         >
-          Track Existing Docket →
+          Track My Complaints →
         </button>
       </div>
 

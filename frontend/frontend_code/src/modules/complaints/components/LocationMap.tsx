@@ -106,19 +106,8 @@ export const LocationMap: React.FC<LocationMapProps> = ({
     longitude >= -180.0 &&
     longitude <= 180.0;
 
-  if (!hasCoordinates) {
-    return (
-      <div className={`relative w-full ${heightClass} bg-surface-container-low dark:bg-slate-800/60 rounded-2xl border border-outline-variant/50 p-6 flex flex-col items-center justify-center text-center space-y-2 ${className}`}>
-        <div className="w-10 h-10 rounded-2xl bg-outline-variant/30 text-on-surface-variant flex items-center justify-center">
-          <span className="material-symbols-outlined text-[24px]">map</span>
-        </div>
-        <p className="text-body-sm font-bold text-on-surface">Map unavailable</p>
-        <p className="text-[11px] text-on-surface-variant/80">Location coordinates are not available.</p>
-      </div>
-    );
-  }
-
-  const center: [number, number] = [latitude!, longitude!];
+  // Use neutral viewport for navigation/visualization if user has not yet selected coordinates
+  const center: [number, number] = hasCoordinates ? [latitude!, longitude!] : [12.9716, 77.5946];
 
   return (
     <div className={`relative w-full ${heightClass} rounded-2xl border border-outline-variant/60 overflow-hidden shadow-sm flex flex-col justify-between group ${className}`}>
@@ -128,7 +117,13 @@ export const LocationMap: React.FC<LocationMapProps> = ({
           <span className="material-symbols-outlined text-[15px] text-blue-400">map</span>
           {title}
         </span>
-        {badgeText && (
+        {!hasCoordinates && (
+          <span className="text-[10px] font-extrabold text-amber-200 bg-amber-900/90 backdrop-blur-md px-2.5 py-1 rounded-full border border-amber-400/30 shadow-sm pointer-events-auto flex items-center gap-1">
+            <span className="material-symbols-outlined text-[12px]">touch_app</span>
+            Click map to set location
+          </span>
+        )}
+        {badgeText && hasCoordinates && (
           <span className="text-[10px] font-extrabold text-blue-200 bg-blue-900/90 backdrop-blur-md px-2.5 py-1 rounded-full border border-blue-400/30 shadow-sm pointer-events-auto">
             {badgeText}
           </span>
@@ -139,39 +134,58 @@ export const LocationMap: React.FC<LocationMapProps> = ({
       <div className="w-full h-full z-0">
         <MapContainer
           center={center}
-          zoom={zoom}
+          zoom={hasCoordinates ? zoom : 12}
           scrollWheelZoom={false}
           style={{ width: "100%", height: "100%" }}
           attributionControl={false}
         >
-          <ChangeMapView center={center} zoom={zoom} />
+          <ChangeMapView center={center} zoom={hasCoordinates ? zoom : 12} />
           {onLocationSelect && <MapClickHandler onSelect={onLocationSelect} />}
           <TileLayer
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            maxZoom={19}
           />
-          <Marker position={center} icon={customMarkerIcon}>
-            <Popup>
-              <div className="text-xs font-sans">
-                <p className="font-bold text-slate-900">{address || title}</p>
-                <p className="font-mono text-[10px] text-slate-600 mt-0.5">
-                  {latitude!.toFixed(4)}° N, {longitude!.toFixed(4)}° E
-                </p>
-              </div>
-            </Popup>
-          </Marker>
+          {hasCoordinates && (
+            <Marker
+              position={center}
+              icon={customMarkerIcon}
+              draggable={Boolean(onLocationSelect)}
+              eventHandlers={{
+                dragend: (e) => {
+                  const marker = e.target;
+                  const pos = marker.getLatLng();
+                  if (onLocationSelect) {
+                    onLocationSelect(pos.lat, pos.lng);
+                  }
+                },
+              }}
+            >
+              {address && (
+                <Popup>
+                  <div className="p-1 text-xs">
+                    <p className="font-bold text-slate-900">{address}</p>
+                    <p className="text-[10px] text-slate-500 mt-0.5 font-mono">
+                      {latitude?.toFixed(4)}, {longitude?.toFixed(4)}
+                    </p>
+                  </div>
+                </Popup>
+              )}
+            </Marker>
+          )}
         </MapContainer>
       </div>
 
       {/* Footer Info Overlay */}
-      <div className="absolute bottom-2 left-2 right-2 z-[400] flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[11px] font-medium text-slate-100 bg-slate-900/90 backdrop-blur-md p-2.5 rounded-xl border border-white/10 shadow-sm pointer-events-auto">
-        <span className="truncate max-w-[220px] text-white" title={address || undefined}>
-          {address || "Coordinates pinned"}
-        </span>
-        <span className="font-mono text-[10px] text-blue-300 font-bold shrink-0">
-          {latitude!.toFixed(4)}° N, {longitude!.toFixed(4)}° E
-        </span>
-      </div>
+      {hasCoordinates && (
+        <div className="absolute bottom-2 left-2 right-2 z-[400] flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[11px] font-medium text-slate-100 bg-slate-900/90 backdrop-blur-md p-2.5 rounded-xl border border-white/10 shadow-sm pointer-events-auto">
+          <span className="truncate max-w-[220px] text-white" title={address || undefined}>
+            {address || "Coordinates pinned"}
+          </span>
+          <span className="font-mono text-[10px] text-blue-300 font-bold shrink-0">
+            {latitude!.toFixed(4)}° N, {longitude!.toFixed(4)}° E
+          </span>
+        </div>
+      )}
     </div>
   );
 };

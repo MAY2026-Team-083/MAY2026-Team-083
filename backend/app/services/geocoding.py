@@ -244,15 +244,14 @@ class NominatimGeocoder(Geocoder):
 
 def get_geocoder() -> Geocoder:
     provider = settings.geocoding_provider.lower()
-    if provider == "nominatim":
-        return NominatimGeocoder(
-            api_url=settings.geocoding_api_url if "nominatim" in settings.geocoding_api_url else "https://nominatim.openstreetmap.org/reverse",
-            timeout_seconds=settings.geocoding_timeout_seconds,
-        )
     if provider == "google" or (provider == "null" and bool(settings.geocoding_api_key)):
         return GoogleMapsGeocoder(
             api_key=settings.geocoding_api_key,
             api_url=settings.geocoding_api_url if "googleapis" in settings.geocoding_api_url else "https://maps.googleapis.com/maps/api/geocode/json",
             timeout_seconds=settings.geocoding_timeout_seconds,
         )
-    return NullGeocoder()
+    # Default to Nominatim (OpenStreetMap) if Google key is absent so reverse geocoding works out-of-the-box
+    return NominatimGeocoder(
+        api_url=settings.geocoding_api_url if "nominatim" in settings.geocoding_api_url else "https://nominatim.openstreetmap.org/reverse",
+        timeout_seconds=settings.geocoding_timeout_seconds,
+    )

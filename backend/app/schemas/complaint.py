@@ -1,11 +1,40 @@
 from datetime import datetime
 from decimal import Decimal
-
-from pydantic import Field
+import re
+from pydantic import Field, field_validator
 
 from app.core.schemas import CamelModel
 from app.db.enums import ComplaintStatus
 from app.schemas.location import LocationInput
+
+
+def validate_meaningful_text(v: str, field_name: str, min_len: int, max_len: int) -> str:
+    if not isinstance(v, str):
+        raise ValueError(f"{field_name} must be text.")
+
+    trimmed = v.strip()
+    if not trimmed:
+        raise ValueError(f"{field_name} cannot be empty or whitespace only.")
+
+    if len(trimmed) < min_len:
+        raise ValueError(f"{field_name} must be at least {min_len} characters long.")
+
+    if len(trimmed) > max_len:
+        raise ValueError(f"{field_name} cannot exceed {max_len} characters.")
+
+    # Must contain at least one alphabetic letter (rejects numbers-only, symbols-only, whitespace-only)
+    if not any(c.isalpha() for c in trimmed):
+        raise ValueError(f"{field_name} must contain meaningful text with letters.")
+
+    # Reject strings composed entirely of a single repeated character (e.g. "aaaaaaa", "!!!!!!", "......")
+    if len(trimmed) >= 3 and len(set(trimmed.lower())) == 1:
+        raise ValueError(f"Please provide a meaningful {field_name.lower()} without excessive repeated characters.")
+
+    # Reject 5+ consecutive identical punctuation/symbol characters
+    if re.search(r'([!@#$%^&*()_+=\-\[\]{}|;:\'",.<>/?\\~`])\1{4,}', trimmed):
+        raise ValueError(f"{field_name} contains excessive repeated symbols.")
+
+    return trimmed
 
 
 class CategoryResponse(CamelModel):
@@ -13,26 +42,63 @@ class CategoryResponse(CamelModel):
     category_name: str
 
 
+class IssueTypeResponse(CamelModel):
+    issue_type_id: int
+    category_id: int
+    issue_name: str
+    description: str | None = None
+    is_active: bool = True
+    display_order: int = 0
+
+
 class CategoryCreateRequest(CamelModel):
     category_name: str = Field(min_length=1)
 
 
 class ComplaintCreateRequest(CamelModel):
-    title: str = Field(min_length=1, max_length=200)
-    description: str = Field(min_length=1, max_length=5000)
+    title: str = Field(min_length=5, max_length=200)
+    description: str = Field(min_length=10, max_length=5000)
     category_id: int | None = None
+    issue_type_id: int | None = None
     location: LocationInput
+
+    @field_validator("title")
+    @classmethod
+    def validate_title(cls, v: str) -> str:
+        return validate_meaningful_text(v, "Title", min_len=5, max_len=200)
+
+    @field_validator("description")
+    @classmethod
+    def validate_description(cls, v: str) -> str:
+        return validate_meaningful_text(v, "Description", min_len=10, max_len=5000)
 
 
 class ComplaintUpdateRequest(CamelModel):
     title: str | None = Field(default=None, max_length=200)
     description: str | None = Field(default=None, max_length=5000)
     category_id: int | None = None
+    issue_type_id: int | None = None
+    ward: str | None = None
+
+    @field_validator("title")
+    @classmethod
+    def validate_title(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        return validate_meaningful_text(v, "Title", min_len=5, max_len=200)
+
+    @field_validator("description")
+    @classmethod
+    def validate_description(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        return validate_meaningful_text(v, "Description", min_len=10, max_len=5000)
 
 
 class ComplaintConfirmRequest(CamelModel):
     category_id: int | None = None
     remarks: str | None = None
+    ward: str | None = None
 
 
 class ComplaintReopenRequest(CamelModel):
@@ -45,6 +111,7 @@ class ComplaintResponse(CamelModel):
     parent_ticket_number: str | None
     citizen_id: int
     category_id: int | None
+    issue_type_id: int | None = None
     ai_recommended_category: int | None = None
     ai_category_confidence: Decimal | float | None = None
     title: str | None
@@ -53,6 +120,7 @@ class ComplaintResponse(CamelModel):
     submission_date: datetime
     resolution_date: datetime | None
     category: str | None = None
+    issue_type: str | None = None
     location: str | None = None
     ward: str | None = None
 

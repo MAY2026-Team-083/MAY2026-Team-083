@@ -1,7 +1,7 @@
 import type { ChangeEvent } from "react";
 import { ComplaintStatus } from "@/types/enums";
 import type { ComplaintFilterParams } from "../types";
-import { MUNICIPAL_WARDS } from "@/constants/wards";
+import { useCategories, useWards } from "../hooks/useComplaints";
 
 export interface ComplaintFiltersProps {
   /** The current active filters controlled by the parent component. */
@@ -12,10 +12,9 @@ export interface ComplaintFiltersProps {
   onReset?: () => void;
 }
 
-import { useCategories } from "../hooks/useComplaints";
-
 export function ComplaintFilters({ value, onChange, onReset }: ComplaintFiltersProps) {
   const { data: dbCategories = [] } = useCategories();
+  const { data: dbWards = [] } = useWards();
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value: rawValue, type } = e.target;
     
@@ -140,9 +139,9 @@ export function ComplaintFilters({ value, onChange, onReset }: ComplaintFiltersP
             className="w-full px-3 py-2 text-body-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="">All Wards</option>
-            {MUNICIPAL_WARDS.map((w) => (
-              <option key={w} value={w}>
-                {w}
+            {dbWards.map((w) => (
+              <option key={w.wardId} value={w.wardName}>
+                {w.wardName}
               </option>
             ))}
           </select>

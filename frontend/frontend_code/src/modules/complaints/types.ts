@@ -8,12 +8,14 @@ export interface ComplaintListItem {
   parentTicketNumber?: string | null;
   citizenId?: number;
   categoryId?: number | null;
+  issueTypeId?: number | null;
   title?: string | null;
   description?: string | null;
   status: ComplaintStatus;
   submissionDate: string;
   resolutionDate?: string | null;
   category?: string;
+  issueType?: string;
   location?: string;
   ward?: string;
   priority?: PriorityLevel;
@@ -47,11 +49,14 @@ export interface ComplaintResponse {
   parentTicketNumber?: string | null;
   citizenId: number;
   categoryId?: number | null;
+  issueTypeId?: number | null;
   title?: string | null;
   description?: string | null;
   status: ComplaintStatus;
   submissionDate: string;
   resolutionDate?: string | null;
+  category?: string;
+  issueType?: string;
 }
 
 export interface ComplaintDetail extends ComplaintResponse {
@@ -59,10 +64,20 @@ export interface ComplaintDetail extends ComplaintResponse {
   aiCategoryConfidence?: number | null;
   createdAt?: string;
   category?: string;
+  issueType?: string;
   location?: string | ComplaintLocation;
   ward?: string;
   priority?: PriorityLevel;
   updatedAt?: string;
+}
+
+export interface IssueTypeResponse {
+  issueTypeId: number;
+  categoryId: number;
+  issueName: string;
+  description?: string | null;
+  isActive: boolean;
+  displayOrder: number;
 }
 
 /** History record for a complaint's status changes – mirrors backend ComplaintStatusHistoryItem schema. */

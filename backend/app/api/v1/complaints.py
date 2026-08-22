@@ -194,6 +194,14 @@ async def get_officer_dashboard_summary(
     )
 
 
+@router.get("/by-docket/{docket_number:path}", response_model=Envelope[ComplaintResponse])
+async def get_complaint_by_docket(
+    docket_number: str, current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+):
+    data = await ComplaintService(db).get_complaint_by_docket(docket_number=docket_number, requester=current_user)
+    return Envelope(data=data)
+
+
 @router.get("/{complaint_id}", response_model=Envelope[ComplaintResponse])
 async def get_complaint(
     complaint_id: int, current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
