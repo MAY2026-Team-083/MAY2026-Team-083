@@ -228,6 +228,8 @@ class NominatimGeocoder(Geocoder):
                 or district
             )
             state = address_dict.get("state")
+            if not district and city:
+                district = city
 
         return GeocodeResult(
             address=str(address_str) if address_str else None,

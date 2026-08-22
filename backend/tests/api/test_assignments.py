@@ -6,7 +6,15 @@ async def _submit_and_confirm(client, citizen, officer):
     body = {
         "title": "Broken bench",
         "description": "Park bench is broken near the entrance.",
-        "location": {"latitude": 12.9, "longitude": 77.6, "isGpsCaptured": False},
+        "location": {
+            "latitude": 12.9,
+            "longitude": 77.6,
+            "address": "Park Entrance, Bengaluru",
+            "city": "Bengaluru",
+            "state": "Karnataka",
+            "ward": "Ward 4 - Jayanagar",
+            "isGpsCaptured": False,
+        },
     }
     created = (
         await client.post("/api/v1/complaints", json=body, headers=make_headers(citizen.user_id, UserRole.CITIZEN))

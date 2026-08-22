@@ -27,7 +27,7 @@ async def _close_a_complaint(client, db_session):
     db_session.add(c)
     await db_session.flush()
 
-    loc = ComplaintLocation(complaint_id=c.complaint_id, latitude=12.9, longitude=77.6, is_gps_captured=False)
+    loc = ComplaintLocation(complaint_id=c.complaint_id, latitude=12.9, longitude=77.6, city="Bengaluru", state="Karnataka", ward="Ward 4 - Jayanagar", is_gps_captured=False)
     db_session.add(loc)
 
     asgn = Assignment(
@@ -90,7 +90,15 @@ async def test_reopen_requires_closed_status(client, db_session):
     body = {
         "title": "Still open complaint",
         "description": "This one hasn't been closed yet.",
-        "location": {"latitude": 12.9, "longitude": 77.6, "isGpsCaptured": False},
+        "location": {
+            "latitude": 12.9,
+            "longitude": 77.6,
+            "address": "Main Street, Bengaluru",
+            "city": "Bengaluru",
+            "state": "Karnataka",
+            "ward": "Ward 4 - Jayanagar",
+            "isGpsCaptured": False,
+        },
     }
     complaint = (await client.post("/api/v1/complaints", json=body, headers=headers)).json()["data"]
 

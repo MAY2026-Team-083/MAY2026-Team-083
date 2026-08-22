@@ -6,7 +6,15 @@ async def _submit_complaint(client, citizen):
     body = {
         "title": "Overflowing drain",
         "description": "The drain outside house 12 has been overflowing for days.",
-        "location": {"latitude": 12.9, "longitude": 77.6, "isGpsCaptured": False},
+        "location": {
+            "latitude": 12.9,
+            "longitude": 77.6,
+            "address": "House 12, Bengaluru",
+            "city": "Bengaluru",
+            "state": "Karnataka",
+            "ward": "Ward 4 - Jayanagar",
+            "isGpsCaptured": False,
+        },
     }
     resp = await client.post("/api/v1/complaints", json=body, headers=make_headers(citizen.user_id, UserRole.CITIZEN))
     return resp.json()["data"]

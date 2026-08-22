@@ -71,7 +71,15 @@ async def _submit(client, citizen, *, title: str = "Test complaint") -> dict:
         json={
             "title": title,
             "description": "Integration test complaint.",
-            "location": {"latitude": 12.97, "longitude": 77.59, "isGpsCaptured": False},
+            "location": {
+                "latitude": 12.97,
+                "longitude": 77.59,
+                "address": "MG Road, Bengaluru",
+                "city": "Bengaluru",
+                "state": "Karnataka",
+                "ward": "Ward 4 - Jayanagar",
+                "isGpsCaptured": False,
+            },
         },
         headers=make_headers(citizen.user_id, UserRole.CITIZEN),
     )

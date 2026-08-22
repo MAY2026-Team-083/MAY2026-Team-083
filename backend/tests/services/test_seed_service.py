@@ -158,8 +158,9 @@ async def test_email_case_insensitivity_handling(db_session):
 
 
 @pytest.mark.asyncio
-async def test_config_defaults_safe_for_production():
-    s = Settings()
+async def test_config_defaults_safe_for_production(monkeypatch):
+    monkeypatch.delenv("AUTO_SEED_DEVELOPMENT_DATA", raising=False)
+    s = Settings(_env_file=None)
     assert s.auto_seed_development_data is False
     assert s.environment == "development"
 

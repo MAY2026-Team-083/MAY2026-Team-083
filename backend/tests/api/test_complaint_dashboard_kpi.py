@@ -122,6 +122,15 @@ async def test_empty_complaint_dataset_summary(client, db_session):
         "newThisMonth": 0,
         "resolutionRatePct": 0.0,
         "avgResolutionDays": None,
+        "activeInArea": 0,
+        "location": {
+            "city": None,
+            "state": None,
+            "ward": None,
+            "latitude": None,
+            "longitude": None,
+        },
+        "weather": None,
     }
 
 

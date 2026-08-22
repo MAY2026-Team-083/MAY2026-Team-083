@@ -6,7 +6,15 @@ async def _submit_complaint(client, citizen, category=None):
     body = {
         "title": "Broken streetlight",
         "description": "The streetlight on Main St has been out for a week.",
-        "location": {"latitude": 12.9716, "longitude": 77.5946, "isGpsCaptured": True},
+        "location": {
+            "latitude": 12.9716,
+            "longitude": 77.5946,
+            "address": "Main Street, Bengaluru",
+            "city": "Bengaluru",
+            "state": "Karnataka",
+            "ward": "Ward 4 - Jayanagar",
+            "isGpsCaptured": True,
+        },
     }
     if category is not None:
         body["categoryId"] = category.category_id
@@ -131,7 +139,15 @@ async def test_create_complaint_with_nonexistent_category_returns_useful_error(c
         "title": "Broken streetlight",
         "description": "The streetlight on Main St has been out for a week.",
         "categoryId": 999999,
-        "location": {"latitude": 12.9716, "longitude": 77.5946, "isGpsCaptured": True},
+        "location": {
+            "latitude": 12.9716,
+            "longitude": 77.5946,
+            "address": "Main Street, Bengaluru",
+            "city": "Bengaluru",
+            "state": "Karnataka",
+            "ward": "Ward 4 - Jayanagar",
+            "isGpsCaptured": True,
+        },
     }
     resp = await client.post("/api/v1/complaints", json=body, headers=make_headers(citizen.user_id, UserRole.CITIZEN))
     assert resp.status_code in (404, 422), resp.text

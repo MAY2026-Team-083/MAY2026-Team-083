@@ -39,6 +39,8 @@ async def test_successful_reverse_geocoding(mock_httpx_client):
         address="Indiranagar 100ft Road, Bengaluru, Karnataka, India",
         ward="Indiranagar",
         district="Bengaluru",
+        city="Bengaluru",
+        state="Karnataka",
     )
 
 
