@@ -4,21 +4,12 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
-import { OPERATING_WARDS as FALLBACK_WARDS } from "@/constants/wards";
 import { isValidPhoneNumber, normalizePhoneNumber } from "@/lib/phoneValidation";
 import { apiClient } from "@/lib/api-client";
 import { ROUTES } from "@/config/routes";
 import { PasswordStrengthIndicator } from "@/components/ui/PasswordStrengthIndicator";
 
 const DRAFT_KEY = "civicsaathi_ep_registration_draft_v1";
-
-const FALLBACK_SERVICE_CATEGORIES = [
-  "Road Repair & Potholes",
-  "Street Lighting & Electrical",
-  "Sanitation & Solid Waste Management",
-  "Water Supply & Pipeline Repairs",
-  "Parks & Public Infrastructure",
-];
 
 interface FieldErrors {
   companyName?: string;
@@ -27,10 +18,14 @@ interface FieldErrors {
   email?: string;
   phone?: string;
   serviceCategory?: string;
-  operatingWards?: string;
   password?: string;
   confirmPassword?: string;
   terms?: string;
+}
+
+export interface CategoryItem {
+  value: string;
+  label: string;
 }
 
 export function ExecutionProviderRegistrationForm() {
@@ -39,16 +34,15 @@ export function ExecutionProviderRegistrationForm() {
   const [contactPerson, setContactPerson]     = useState("");
   const [email, setEmail]                     = useState("");
   const [phone, setPhone]                     = useState("");
-  const [serviceCategory, setServiceCategory] = useState("Road Repair & Potholes");
-  const [operatingWards, setOperatingWards]   = useState<string>(FALLBACK_WARDS[0]);
+  const [serviceCategory, setServiceCategory] = useState("");
   const [password, setPassword]               = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword]       = useState(false);
   const [agreedToTerms, setAgreedToTerms]     = useState(false);
 
-  const [categories, setCategories]           = useState<string[]>([...FALLBACK_SERVICE_CATEGORIES]);
-  const [wards, setWards]                     = useState<string[]>([...FALLBACK_WARDS]);
-  const [isLoadingDropdowns, setIsLoadingDropdowns] = useState(false);
+  const [categories, setCategories]                     = useState<CategoryItem[]>([]);
+  const [categoryLoadingState, setCategoryLoadingState] = useState<"loading" | "success" | "empty" | "error">("loading");
+  const [categoryErrorMessage, setCategoryErrorMessage] = useState<string | null>(null);
 
   const [fieldErrors, setFieldErrors]         = useState<FieldErrors>({});
   const [isSubmitting, setIsSubmitting]       = useState(false);
@@ -58,35 +52,56 @@ export function ExecutionProviderRegistrationForm() {
 
   const isSubmittingRef = useRef(false);
 
-  // 1. Fetch Dynamic Service Categories & Municipal Wards
+  // 1. Fetch Dynamic Service Categories from Backend
   useEffect(() => {
     let isMounted = true;
-    async function fetchDropdownData() {
-      setIsLoadingDropdowns(true);
+    async function fetchCategories() {
+      setCategoryLoadingState("loading");
+      setCategoryErrorMessage(null);
       try {
-        const [catRes, wardRes] = await Promise.allSettled([
-          apiClient.get<{ data: Array<{ categoryName?: string; name?: string }> }>("/categories/public"),
-          apiClient.get<{ data: string[] }>("/locations/wards"),
-        ]);
+        const catRes = await apiClient.get<{
+          data: Array<{ categoryId?: number; categoryName?: string; name?: string; value?: string; label?: string }>;
+        }>("/categories/public");
 
         if (!isMounted) return;
 
-        if (catRes.status === "fulfilled" && Array.isArray(catRes.value.data?.data) && catRes.value.data.data.length > 0) {
-          const names = catRes.value.data.data.map((c) => c.categoryName || c.name || "").filter(Boolean);
-          if (names.length > 0) setCategories(names);
-        }
+        if (catRes.data?.data && Array.isArray(catRes.data.data)) {
+          const items: CategoryItem[] = [];
+          const seenValues = new Set<string>();
 
-        if (wardRes.status === "fulfilled" && Array.isArray(wardRes.value.data?.data) && wardRes.value.data.data.length > 0) {
-          setWards(wardRes.value.data.data);
+          for (const raw of catRes.data.data) {
+            const val = (raw.value || raw.categoryName || raw.name || "").trim();
+            const lbl = (raw.label || raw.categoryName || raw.name || "").trim();
+            if (val && lbl && !seenValues.has(val)) {
+              seenValues.add(val);
+              items.push({ value: val, label: lbl });
+            }
+          }
+
+          if (items.length > 0) {
+            setCategories(items);
+            setServiceCategory((prev) => (prev && seenValues.has(prev) ? prev : items[0].value));
+            setCategoryLoadingState("success");
+          } else {
+            setCategories([]);
+            setServiceCategory("");
+            setCategoryLoadingState("empty");
+          }
+        } else {
+          setCategories([]);
+          setServiceCategory("");
+          setCategoryLoadingState("empty");
         }
       } catch (err) {
-        // Soft fallback to static constants
-      } finally {
-        if (isMounted) setIsLoadingDropdowns(false);
+        if (!isMounted) return;
+        setCategories([]);
+        setServiceCategory("");
+        setCategoryLoadingState("error");
+        setCategoryErrorMessage("Failed to load service categories. Please try again or refresh the page.");
       }
     }
 
-    fetchDropdownData();
+    fetchCategories();
     return () => {
       isMounted = false;
     };
@@ -105,7 +120,6 @@ export function ExecutionProviderRegistrationForm() {
           if (parsed.email) setEmail(parsed.email);
           if (parsed.phone) setPhone(parsed.phone);
           if (parsed.serviceCategory) setServiceCategory(parsed.serviceCategory);
-          if (parsed.operatingWards) setOperatingWards(parsed.operatingWards);
           if (parsed.agreedToTerms !== undefined) setAgreedToTerms(Boolean(parsed.agreedToTerms));
           setIsDraftRestored(true);
         }
@@ -125,17 +139,15 @@ export function ExecutionProviderRegistrationForm() {
         email,
         phone,
         serviceCategory,
-        operatingWards,
         agreedToTerms,
       };
-      // Only persist if user has entered non-empty fields
       if (companyName || licenseNumber || contactPerson || email || phone) {
         localStorage.setItem(DRAFT_KEY, JSON.stringify(draftData));
       }
     } catch (e) {
       // Ignore localStorage errors
     }
-  }, [companyName, licenseNumber, contactPerson, email, phone, serviceCategory, operatingWards, agreedToTerms]);
+  }, [companyName, licenseNumber, contactPerson, email, phone, serviceCategory, agreedToTerms]);
 
   const handleClearDraft = () => {
     try {
@@ -148,8 +160,7 @@ export function ExecutionProviderRegistrationForm() {
     setContactPerson("");
     setEmail("");
     setPhone("");
-    setServiceCategory(categories[0] || FALLBACK_SERVICE_CATEGORIES[0]);
-    setOperatingWards(wards[0] || FALLBACK_WARDS[0]);
+    setServiceCategory(categories[0]?.value || "");
     setPassword("");
     setConfirmPassword("");
     setAgreedToTerms(false);
@@ -208,21 +219,30 @@ export function ExecutionProviderRegistrationForm() {
       errors.phone = "Please enter a valid 10 to 15-digit phone number.";
     }
 
-    // 6. Password Validation
+    // 6. Service Category Validation
+    if (categoryLoadingState === "error") {
+      errors.serviceCategory = categoryErrorMessage || "Failed to load service categories. Please resolve errors before submitting.";
+    } else if (categoryLoadingState === "empty") {
+      errors.serviceCategory = "No service categories are currently available.";
+    } else if (!serviceCategory || !serviceCategory.trim()) {
+      errors.serviceCategory = "Please select a valid service category.";
+    }
+
+    // 7. Password Validation
     if (!password) {
       errors.password = "Please enter a password.";
     } else if (password.length < 8) {
       errors.password = "Password must be at least 8 characters long.";
     }
 
-    // 7. Confirm Password Validation
+    // 8. Confirm Password Validation
     if (!confirmPassword) {
       errors.confirmPassword = "Please confirm your password.";
     } else if (password !== confirmPassword) {
       errors.confirmPassword = "Passwords do not match. Please re-enter.";
     }
 
-    // 8. Terms Checkbox Validation
+    // 9. Terms Checkbox Validation
     if (!agreedToTerms) {
       errors.terms = "Please accept the Master Agreement and Compliance Standards to continue.";
     }
@@ -237,6 +257,7 @@ export function ExecutionProviderRegistrationForm() {
         contactPerson: "contact person",
         email: "official email",
         phone: "phone number",
+        operatingWards: "operating ward",
         password: "password",
         confirmPassword: "confirm password",
         terms: "master agreement checkbox",
@@ -261,6 +282,7 @@ export function ExecutionProviderRegistrationForm() {
         firstKey === "contactPerson" ? "ep-contactPerson" :
         firstKey === "email" ? "ep-email" :
         firstKey === "phone" ? "ep-phone" :
+        firstKey === "operatingWards" ? "ep-operatingWards" :
         firstKey === "password" ? "ep-password" :
         firstKey === "confirmPassword" ? "ep-confirmPassword" :
         "ep-agreedToTerms";
@@ -293,7 +315,6 @@ export function ExecutionProviderRegistrationForm() {
         email: email.trim(),
         phoneNumber: normalizedPhone,
         serviceCategory,
-        operatingWards,
         password,
       });
 
@@ -345,7 +366,7 @@ export function ExecutionProviderRegistrationForm() {
           info
         </span>
         <p className="leading-snug font-semibold">
-          Execution Provider contractor accounts are provisioned by Municipal Department Administrators during contract onboarding.
+          Execution Provider applications are reviewed by Municipal Department Administrators. Approved providers are verified and onboarded before receiving municipal work assignments.
         </p>
       </div>
 
@@ -383,7 +404,7 @@ export function ExecutionProviderRegistrationForm() {
       )}
 
       {/* Company Name & License Number */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
         <div>
           <label htmlFor="ep-companyName" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
             COMPANY NAME <span className="text-error">*</span>
@@ -403,7 +424,7 @@ export function ExecutionProviderRegistrationForm() {
                 if (fieldErrors.companyName) setFieldErrors((p) => ({ ...p, companyName: undefined }));
               }}
               placeholder="e.g. Apex Infra Ltd"
-              className={`pl-10 h-11 text-body-md rounded-xl ${fieldErrors.companyName ? "border-red-500 focus:ring-red-500" : ""}`}
+              className={`pl-10 pr-4 h-11 text-body-sm sm:text-body-md rounded-xl ${fieldErrors.companyName ? "border-red-500 focus:ring-red-500" : ""}`}
               aria-invalid={Boolean(fieldErrors.companyName)}
               aria-describedby={fieldErrors.companyName ? "ep-companyName-error" : undefined}
             />
@@ -433,7 +454,7 @@ export function ExecutionProviderRegistrationForm() {
                 if (fieldErrors.licenseNumber) setFieldErrors((p) => ({ ...p, licenseNumber: undefined }));
               }}
               placeholder="MUNI-LIC-2026-889"
-              className={`pl-10 h-11 text-body-md rounded-xl ${fieldErrors.licenseNumber ? "border-red-500 focus:ring-red-500" : ""}`}
+              className={`pl-10 pr-4 h-11 text-body-sm sm:text-body-md rounded-xl ${fieldErrors.licenseNumber ? "border-red-500 focus:ring-red-500" : ""}`}
               aria-invalid={Boolean(fieldErrors.licenseNumber)}
               aria-describedby={fieldErrors.licenseNumber ? "ep-licenseNumber-error" : undefined}
             />
@@ -447,7 +468,7 @@ export function ExecutionProviderRegistrationForm() {
       </div>
 
       {/* Contact Person & Email */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
         <div>
           <label htmlFor="ep-contactPerson" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
             CONTACT PERSON <span className="text-error">*</span>
@@ -466,7 +487,7 @@ export function ExecutionProviderRegistrationForm() {
                 if (fieldErrors.contactPerson) setFieldErrors((p) => ({ ...p, contactPerson: undefined }));
               }}
               placeholder="e.g. Rajesh Sharma"
-              className={`pl-10 h-11 text-body-md rounded-xl ${fieldErrors.contactPerson ? "border-red-500 focus:ring-red-500" : ""}`}
+              className={`pl-10 pr-4 h-11 text-body-sm sm:text-body-md rounded-xl ${fieldErrors.contactPerson ? "border-red-500 focus:ring-red-500" : ""}`}
               aria-invalid={Boolean(fieldErrors.contactPerson)}
               aria-describedby={fieldErrors.contactPerson ? "ep-contactPerson-error" : undefined}
             />
@@ -496,7 +517,7 @@ export function ExecutionProviderRegistrationForm() {
                 if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: undefined }));
               }}
               placeholder="vendor@company.gov"
-              className={`pl-10 h-11 text-body-md rounded-xl ${fieldErrors.email ? "border-red-500 focus:ring-red-500" : ""}`}
+              className={`pl-10 pr-4 h-11 text-body-sm sm:text-body-md rounded-xl ${fieldErrors.email ? "border-red-500 focus:ring-red-500" : ""}`}
               aria-invalid={Boolean(fieldErrors.email)}
               aria-describedby={fieldErrors.email ? "ep-email-error" : undefined}
             />
@@ -510,7 +531,7 @@ export function ExecutionProviderRegistrationForm() {
       </div>
 
       {/* Phone Number & Service Category */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
         <div>
           <label htmlFor="ep-phone" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
             PHONE NUMBER <span className="text-error">*</span>
@@ -529,7 +550,7 @@ export function ExecutionProviderRegistrationForm() {
                 if (fieldErrors.phone) setFieldErrors((p) => ({ ...p, phone: undefined }));
               }}
               placeholder="+91 98765 43210"
-              className={`pl-10 h-11 text-body-md rounded-xl ${fieldErrors.phone ? "border-red-500 focus:ring-red-500" : ""}`}
+              className={`pl-10 pr-4 h-11 text-body-sm sm:text-body-md rounded-xl ${fieldErrors.phone ? "border-red-500 focus:ring-red-500" : ""}`}
               aria-invalid={Boolean(fieldErrors.phone)}
               aria-describedby={fieldErrors.phone ? "ep-phone-error" : undefined}
             />
@@ -542,57 +563,71 @@ export function ExecutionProviderRegistrationForm() {
         </div>
 
         <div>
-          <label htmlFor="ep-serviceCategory" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-            SERVICE CATEGORY
+          <label htmlFor="ep-serviceCategory" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1 block">
+            SERVICE CATEGORY <span className="text-error">*</span>
           </label>
+          <p className="text-[11px] text-on-surface-variant/70 mb-1.5 font-medium">
+            Select the types of municipal services your organization is equipped to deliver.
+          </p>
           <div className="relative">
             <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none z-10" aria-hidden="true">
               handyman
             </span>
             <Select
               id="ep-serviceCategory"
-              disabled={isLoadingDropdowns}
+              disabled={categoryLoadingState === "loading" || categoryLoadingState === "empty" || categoryLoadingState === "error"}
               value={serviceCategory}
-              onChange={(e) => setServiceCategory(e.target.value)}
-              className="pl-10 h-11 text-body-md rounded-xl"
+              onChange={(e) => {
+                setServiceCategory(e.target.value);
+                if (fieldErrors.serviceCategory) setFieldErrors((p) => ({ ...p, serviceCategory: undefined }));
+              }}
+              className={`pl-10 pr-10 h-11 text-body-sm sm:text-body-md rounded-xl truncate text-ellipsis ${fieldErrors.serviceCategory || categoryLoadingState === "error" ? "border-red-500 focus:ring-red-500" : ""}`}
+              aria-invalid={Boolean(fieldErrors.serviceCategory || categoryLoadingState === "error")}
+              aria-describedby={fieldErrors.serviceCategory ? "ep-serviceCategory-error" : undefined}
             >
-              {categories.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
+              {categoryLoadingState === "loading" && (
+                <option value="" disabled>
+                  Loading available service categories...
                 </option>
-              ))}
+              )}
+              {categoryLoadingState === "empty" && (
+                <option value="" disabled>
+                  No service categories are currently available.
+                </option>
+              )}
+              {categoryLoadingState === "error" && (
+                <option value="" disabled>
+                  Failed to load categories
+                </option>
+              )}
+              {categoryLoadingState === "success" &&
+                categories.map((cat) => (
+                  <option key={cat.value} value={cat.value}>
+                    {cat.label}
+                  </option>
+                ))}
             </Select>
           </div>
-        </div>
-      </div>
-
-      {/* Operating Wards */}
-      <div>
-        <label htmlFor="ep-operatingWards" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-          OPERATING WARDS
-        </label>
-        <div className="relative">
-          <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none z-10" aria-hidden="true">
-            map
-          </span>
-          <Select
-            id="ep-operatingWards"
-            disabled={isLoadingDropdowns}
-            value={operatingWards}
-            onChange={(e) => setOperatingWards(e.target.value)}
-            className="pl-10 h-11 text-body-md rounded-xl"
-          >
-            {wards.map((w) => (
-              <option key={w} value={w}>
-                {w}
-              </option>
-            ))}
-          </Select>
+          {categoryLoadingState === "empty" && (
+            <p className="text-body-xs font-semibold text-amber-700 dark:text-amber-400 mt-1">
+              No service categories are currently available.
+            </p>
+          )}
+          {categoryLoadingState === "error" && (
+            <p className="text-body-xs font-semibold text-red-600 mt-1">
+              {categoryErrorMessage || "Failed to load service categories. Please refresh."}
+            </p>
+          )}
+          {fieldErrors.serviceCategory && categoryLoadingState === "success" && (
+            <p id="ep-serviceCategory-error" className="text-body-xs font-semibold text-red-600 mt-1">
+              {fieldErrors.serviceCategory}
+            </p>
+          )}
         </div>
       </div>
 
       {/* Password & Confirm Password */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
         <div>
           <label htmlFor="ep-password" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
             PASSWORD <span className="text-error">*</span>
@@ -611,7 +646,7 @@ export function ExecutionProviderRegistrationForm() {
                 if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: undefined }));
               }}
               placeholder="Minimum 8 characters"
-              className={`pl-10 pr-10 h-11 text-body-md rounded-xl ${fieldErrors.password ? "border-red-500 focus:ring-red-500" : ""}`}
+              className={`pl-10 pr-10 h-11 text-body-sm sm:text-body-md rounded-xl ${fieldErrors.password ? "border-red-500 focus:ring-red-500" : ""}`}
               aria-invalid={Boolean(fieldErrors.password)}
               aria-describedby={fieldErrors.password ? "ep-password-error" : undefined}
             />
@@ -652,7 +687,7 @@ export function ExecutionProviderRegistrationForm() {
                 if (fieldErrors.confirmPassword) setFieldErrors((p) => ({ ...p, confirmPassword: undefined }));
               }}
               placeholder="Re-enter password"
-              className={`pl-10 h-11 text-body-md rounded-xl ${fieldErrors.confirmPassword ? "border-red-500 focus:ring-red-500" : ""}`}
+              className={`pl-10 pr-4 h-11 text-body-sm sm:text-body-md rounded-xl ${fieldErrors.confirmPassword ? "border-red-500 focus:ring-red-500" : ""}`}
               aria-invalid={Boolean(fieldErrors.confirmPassword)}
               aria-describedby={fieldErrors.confirmPassword ? "ep-confirmPassword-error" : undefined}
             />

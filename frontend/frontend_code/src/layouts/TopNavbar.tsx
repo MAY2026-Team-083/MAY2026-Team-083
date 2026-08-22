@@ -82,8 +82,7 @@ export function TopNavbar() {
               <span className="material-symbols-outlined text-[22px]">notifications</span>
               {unreadCount > 0 && (
                 <Badge
-                  variant="danger"
-                  className="absolute top-1 right-1 px-1.5 py-0.5 text-[10px] min-w-[18px] h-[18px] flex items-center justify-center rounded-full shadow-sm animate-pulse"
+                  className="absolute -top-0.5 -right-0.5 px-1.5 py-0.5 text-[10px] font-black leading-none bg-red-700 dark:bg-red-700 text-white border border-white dark:border-slate-900 min-w-[18px] h-[18px] flex items-center justify-center rounded-full shadow-md animate-pulse z-10"
                 >
                   {unreadCount > 99 ? "99+" : unreadCount}
                 </Badge>

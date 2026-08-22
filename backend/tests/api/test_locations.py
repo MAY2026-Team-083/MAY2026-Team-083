@@ -6,7 +6,15 @@ async def _submit_complaint(client, citizen):
     body = {
         "title": "Flooded road",
         "description": "Water pooling near the market entrance after rain.",
-        "location": {"latitude": 12.9, "longitude": 77.6, "isGpsCaptured": False},
+        "location": {
+            "latitude": 12.9,
+            "longitude": 77.6,
+            "address": "Market Entrance, Bengaluru",
+            "city": "Bengaluru",
+            "state": "Karnataka",
+            "ward": "Ward 4 - Jayanagar",
+            "isGpsCaptured": False,
+        },
     }
     resp = await client.post("/api/v1/complaints", json=body, headers=make_headers(citizen.user_id, UserRole.CITIZEN))
     return resp.json()["data"]
@@ -46,7 +54,7 @@ async def test_reverse_geocode_returns_null_placeholder(client, db_session, monk
         headers=make_headers(citizen.user_id, UserRole.CITIZEN),
     )
     assert resp.status_code == 200
-    assert resp.json()["data"] == {"address": None, "ward": None, "district": None}
+    assert resp.json()["data"] == {"address": None, "ward": None, "district": None, "city": None, "state": None}
 
 
 async def test_validate_location(client, db_session):
@@ -88,6 +96,8 @@ async def test_reverse_geocode_endpoint_with_active_provider(client, db_session,
         "address": "123 Main St, Bengaluru",
         "ward": "Ward 12",
         "district": "Bengaluru Urban",
+        "city": None,
+        "state": None,
     }
 
 

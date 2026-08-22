@@ -4,7 +4,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import CurrentUser, PageParams
-from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
+from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError, ValidationAppError
 from app.db.enums import AssignmentRole, ComplaintStatus, UserRole
 from app.db.models.complaint import Complaint, ComplaintLocation, ComplaintStatusHistory
 from app.repositories.category_repo import CategoryRepository
@@ -20,6 +20,7 @@ from app.schemas.complaint import (
 from app.schemas.location import LocationInput
 from app.services import docket
 from app.services.ai_suggestions import CategorySuggester, NoOpCategorySuggester
+from app.services.location_validator import validate_city_state_ward
 from app.services.state_machine import assert_complaint_transition
 
 
@@ -82,6 +83,11 @@ class ComplaintService:
         return (await self.db.scalar(stmt)) is not None
 
     async def create_complaint(self, *, citizen_id: int, body: ComplaintCreateRequest) -> ComplaintResponse:
+        if body.location:
+            is_valid, err_msg = validate_city_state_ward(body.location.city, body.location.state, body.location.ward)
+            if not is_valid and err_msg:
+                raise ValidationAppError(err_msg)
+
         if body.category_id is not None:
             category = await self.categories.get_by_id(body.category_id)
             if category is None:
@@ -118,6 +124,8 @@ class ComplaintService:
             address=body.location.address,
             ward=body.location.ward,
             district=body.location.district,
+            city=body.location.city,
+            state=body.location.state,
             is_gps_captured=body.location.is_gps_captured,
         )
         self.complaints.add_location(location)
@@ -148,6 +156,7 @@ class ComplaintService:
         status: ComplaintStatus | None,
         category_id: int | None,
         ward: str | None,
+        city: str | None = None,
         citizen_id: int | None,
         department_id: int | None,
         date_from: datetime | None,
@@ -162,6 +171,7 @@ class ComplaintService:
             status=status,
             category_id=category_id,
             ward=ward,
+            city=city,
             citizen_id=citizen_id,
             department_id=department_id,
             date_from=date_from,

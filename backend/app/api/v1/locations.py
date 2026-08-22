@@ -26,6 +26,8 @@ def _to_response(location) -> LocationResponse:
         address=location.address,
         ward=location.ward,
         district=location.district,
+        city=getattr(location, "city", None),
+        state=getattr(location, "state", None),
         is_gps_captured=location.is_gps_captured,
     )
 
@@ -52,7 +54,15 @@ async def update_location(
 @router.post("/locations/reverse-geocode", response_model=Envelope[ReverseGeocodeResponseData])
 async def reverse_geocode(body: ReverseGeocodeRequest, _: CurrentUser = Depends(get_current_user)):
     result = await get_geocoder().reverse_geocode(latitude=body.latitude, longitude=body.longitude)
-    return Envelope(data=ReverseGeocodeResponseData(address=result.address, ward=result.ward, district=result.district))
+    return Envelope(
+        data=ReverseGeocodeResponseData(
+            address=result.address,
+            ward=result.ward,
+            district=result.district,
+            city=result.city,
+            state=result.state,
+        )
+    )
 
 
 @router.post("/locations/validate", response_model=Envelope[ValidateLocationResponseData])

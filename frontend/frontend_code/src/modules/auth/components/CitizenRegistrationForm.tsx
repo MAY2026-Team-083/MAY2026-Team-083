@@ -2,11 +2,18 @@ import { useState, useRef, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api-client";
+import { parseApiError } from "@/lib/api-error-parser";
 import { isValidPhoneNumber, normalizePhoneNumber } from "@/lib/phoneValidation";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
-import { MUNICIPAL_WARDS } from "@/constants/wards";
+import {
+  INDIAN_STATES,
+  INDIAN_UNION_TERRITORIES,
+  ALL_INDIAN_STATES_AND_UTS,
+  isCityInState,
+  normalizeCityName,
+} from "@/constants/locations";
 import { ROUTES } from "@/config/routes";
 import { PasswordStrengthIndicator } from "@/components/ui/PasswordStrengthIndicator";
 
@@ -17,7 +24,9 @@ export function CitizenRegistrationForm() {
   const [fullName, setFullName]               = useState("");
   const [email, setEmail]                     = useState("");
   const [phone, setPhone]                     = useState("");
-  const [ward, setWard]                       = useState<string>(MUNICIPAL_WARDS[0]);
+  const [address, setAddress]                 = useState("");
+  const [city, setCity]                       = useState("");
+  const [stateVal, setStateVal]               = useState("");
   const [password, setPassword]               = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword]       = useState(false);
@@ -57,21 +66,50 @@ export function CitizenRegistrationForm() {
       errors.phone = "Phone number must contain between 10 and 15 valid digits.";
     }
 
-    // 4. Password Validation
+    // 4. City Validation
+    const trimmedCity = city.trim();
+    if (!trimmedCity) {
+      errors.city = "Please enter your city.";
+    } else if (trimmedCity.length < 2) {
+      errors.city = "City name must be at least 2 characters long.";
+    }
+
+    // 5. State / UT Validation
+    const trimmedState = stateVal.trim();
+    if (!trimmedState) {
+      errors.stateVal = "Please select your state or union territory.";
+    } else if (!ALL_INDIAN_STATES_AND_UTS.includes(trimmedState as any)) {
+      errors.stateVal = "Please select a valid state or union territory.";
+    }
+
+    // 6. City ↔ State Consistency Validation
+    if (trimmedCity && trimmedCity.length >= 2 && trimmedState && ALL_INDIAN_STATES_AND_UTS.includes(trimmedState as any)) {
+      const check = isCityInState(trimmedCity, trimmedState);
+      if (!check.valid) {
+        if (check.isUnknownCity) {
+          errors.city = `Please enter a recognized Indian city.`;
+        } else if (check.actualState) {
+          const normCity = normalizeCityName(trimmedCity);
+          errors.city = `City "${normCity}" does not belong to "${trimmedState}" (it is in ${check.actualState}).`;
+        }
+      }
+    }
+
+    // 6. Password Validation
     if (!password) {
       errors.password = "Please enter a password.";
     } else if (password.length < 8) {
       errors.password = "Password must be at least 8 characters.";
     }
 
-    // 5. Confirm Password Validation
+    // 7. Confirm Password Validation
     if (!confirmPassword) {
       errors.confirmPassword = "Please confirm your password.";
     } else if (password !== confirmPassword) {
       errors.confirmPassword = "Passwords do not match.";
     }
 
-    // 6. Terms Checkbox Validation
+    // 8. Terms Checkbox Validation
     if (!agreedToTerms) {
       errors.terms = "Please accept the Terms and Conditions and Privacy Policy to continue.";
     }
@@ -84,6 +122,8 @@ export function CitizenRegistrationForm() {
         fullName: "full name",
         email: "email address",
         phone: "phone number",
+        city: "city",
+        stateVal: "state/union territory",
         password: "password",
         confirmPassword: "confirm password",
         terms: "terms and conditions",
@@ -106,6 +146,8 @@ export function CitizenRegistrationForm() {
         firstKey === "fullName" ? "citizen-fullName" :
         firstKey === "email" ? "citizen-email" :
         firstKey === "phone" ? "citizen-phone" :
+        firstKey === "city" ? "citizen-city" :
+        firstKey === "stateVal" ? "citizen-state" :
         firstKey === "password" ? "citizen-password" :
         firstKey === "confirmPassword" ? "citizen-confirmPassword" :
         "citizen-agreedToTerms";
@@ -138,21 +180,20 @@ export function CitizenRegistrationForm() {
         email: email.trim().toLowerCase(),
         phoneNumber: normalizedPhone,
         password,
-        ward,
+        address: address.trim() || undefined,
+        city: city.trim(),
+        state: stateVal.trim(),
       });
 
       toast.success("Account created successfully! You can now log in with your new account.");
       navigate("/login", { replace: true });
     } catch (err: any) {
-      const isConflict = err.response?.status === 409;
-      const detail =
-        err.response?.data?.error?.message ||
-        err.response?.data?.detail ||
-        (isConflict
-          ? "This email address is already registered."
-          : "Registration failed. Please try again.");
-      setErrorMsg(detail);
-      toast.error(detail);
+      const parsed = parseApiError(err);
+      setErrorMsg(parsed.message);
+      if (Object.keys(parsed.fieldErrors).length > 0) {
+        setFieldErrors((prev) => ({ ...prev, ...parsed.fieldErrors }));
+      }
+      toast.error(parsed.message);
     } finally {
       isSubmittingRef.current = false;
       setIsSubmitting(false);
@@ -274,27 +315,100 @@ export function CitizenRegistrationForm() {
         </div>
       </div>
 
-      {/* Ward Selection */}
+      {/* Residential Address */}
       <div>
-        <label htmlFor="citizen-ward" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-          MUNICIPALITY WARD <span className="text-error">*</span>
+        <label htmlFor="citizen-address" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+          RESIDENTIAL ADDRESS
         </label>
         <div className="relative">
-          <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none z-10" aria-hidden="true">
-            domain
+          <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none" aria-hidden="true">
+            home
           </span>
-          <Select
-            id="citizen-ward"
-            value={ward}
-            onChange={(e) => setWard(e.target.value)}
+          <Input
+            id="citizen-address"
+            type="text"
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            placeholder="e.g. 123, 4th Cross, Koramangala"
             className="pl-10 h-11 text-body-md rounded-xl"
-          >
-            {MUNICIPAL_WARDS.map((w) => (
-              <option key={w} value={w}>
-                {w}
+          />
+        </div>
+      </div>
+
+      {/* City & State Selection */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label htmlFor="citizen-city" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+            CITY <span className="text-error">*</span>
+          </label>
+          <div className="relative">
+            <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none z-10" aria-hidden="true">
+              location_city
+            </span>
+            <Input
+              id="citizen-city"
+              type="text"
+              required
+              value={city}
+              onChange={(e) => {
+                setCity(e.target.value);
+                if (fieldErrors.city) setFieldErrors((prev) => ({ ...prev, city: "" }));
+              }}
+              placeholder="e.g. Bengaluru"
+              className={`pl-10 h-11 text-body-md rounded-xl ${fieldErrors.city ? "border-red-500 focus:ring-red-500" : ""}`}
+            />
+          </div>
+          {fieldErrors.city && (
+            <p className="text-xs text-red-600 dark:text-red-400 font-semibold mt-1 flex items-center gap-1">
+              <span className="material-symbols-outlined text-[14px]">error</span>
+              {fieldErrors.city}
+            </p>
+          )}
+        </div>
+
+        <div>
+          <label htmlFor="citizen-state" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+            STATE / UNION TERRITORY <span className="text-error">*</span>
+          </label>
+          <div className="relative">
+            <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none z-10" aria-hidden="true">
+              map
+            </span>
+            <Select
+              id="citizen-state"
+              required
+              value={stateVal}
+              onChange={(e) => {
+                setStateVal(e.target.value);
+                if (fieldErrors.stateVal) setFieldErrors((prev) => ({ ...prev, stateVal: "" }));
+              }}
+              className={`pl-10 h-11 text-body-md rounded-xl ${fieldErrors.stateVal ? "border-red-500 focus:ring-red-500" : ""}`}
+            >
+              <option value="" disabled hidden={Boolean(stateVal)}>
+                Select your state or union territory
               </option>
-            ))}
-          </Select>
+              <optgroup label="States">
+                {INDIAN_STATES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Union Territories">
+                {INDIAN_UNION_TERRITORIES.map((ut) => (
+                  <option key={ut} value={ut}>
+                    {ut}
+                  </option>
+                ))}
+              </optgroup>
+            </Select>
+          </div>
+          {fieldErrors.stateVal && (
+            <p className="text-xs text-red-600 dark:text-red-400 font-semibold mt-1 flex items-center gap-1">
+              <span className="material-symbols-outlined text-[14px]">error</span>
+              {fieldErrors.stateVal}
+            </p>
+          )}
         </div>
       </div>
 

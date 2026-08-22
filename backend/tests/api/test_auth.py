@@ -241,6 +241,7 @@ async def test_register_execution_provider_flow(client):
             "contactPerson": "Rajesh Sharma",
             "email": "apex@infra.com",
             "phoneNumber": "+919876543210",
+            "serviceCategory": "Road Repair & Potholes",
             "password": "supersecret1",
         },
     )

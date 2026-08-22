@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 
 from pydantic import EmailStr, Field, field_validator
 
@@ -12,7 +13,17 @@ class RegisterRequest(CamelModel):
     phone_number: str
     password: str = Field(min_length=8)
     address: str | None = None
-    ward: str | None = None
+    city: str | None = None
+    state: str | None = None
+    latitude: Decimal | None = None
+    longitude: Decimal | None = None
+
+    @field_validator("password")
+    @classmethod
+    def validate_password(cls, v: str) -> str:
+        if not v or len(v) < 8:
+            raise ValueError("Password must be at least 8 characters.")
+        return v
 
     @field_validator("full_name")
     @classmethod
@@ -40,9 +51,17 @@ class ExecutionProviderRegisterRequest(CamelModel):
     contact_person: str
     email: EmailStr
     phone_number: str
-    service_category: str | None = None
+    service_category: str
     operating_wards: str | None = None
     password: str = Field(min_length=8)
+
+    @field_validator("service_category")
+    @classmethod
+    def validate_service_category(cls, v: str) -> str:
+        trimmed = v.strip() if v else ""
+        if not trimmed:
+            raise ValueError("Service category is required and cannot be empty or whitespace.")
+        return trimmed
 
     @field_validator("company_name")
     @classmethod
@@ -103,6 +122,10 @@ class UserProfile(CamelModel):
     # Citizen-only
     address: str | None = None
     ward: str | None = None
+    city: str | None = None
+    state: str | None = None
+    latitude: Decimal | None = None
+    longitude: Decimal | None = None
     customer_ref: str | None = None
 
     # DepartmentOfficer / GovernmentAnalyst-only
@@ -123,6 +146,10 @@ class UserUpdateRequest(CamelModel):
     phone_number: str | None = None
     address: str | None = None
     ward: str | None = None
+    city: str | None = None
+    state: str | None = None
+    latitude: Decimal | None = None
+    longitude: Decimal | None = None
     designation: str | None = None
     status: AccountStatus | None = None
 

@@ -24,6 +24,8 @@ class GeocodeResult:
     address: str | None
     ward: str | None
     district: str | None
+    city: str | None = None
+    state: str | None = None
 
 
 class Geocoder(ABC):
@@ -34,7 +36,7 @@ class Geocoder(ABC):
 
 class NullGeocoder(Geocoder):
     async def reverse_geocode(self, *, latitude: Decimal, longitude: Decimal) -> GeocodeResult:
-        return GeocodeResult(address=None, ward=None, district=None)
+        return GeocodeResult(address=None, ward=None, district=None, city=None, state=None)
 
 
 class GoogleMapsGeocoder(Geocoder):
@@ -55,16 +57,18 @@ class GoogleMapsGeocoder(Geocoder):
     def _parse_google_response(self, data: dict[str, Any]) -> GeocodeResult:
         results = data.get("results", [])
         if not results or not isinstance(results, list):
-            return GeocodeResult(address=None, ward=None, district=None)
+            return GeocodeResult(address=None, ward=None, district=None, city=None, state=None)
 
         first_result = results[0]
         if not isinstance(first_result, dict):
-            return GeocodeResult(address=None, ward=None, district=None)
+            return GeocodeResult(address=None, ward=None, district=None, city=None, state=None)
 
         address = first_result.get("formatted_address")
 
         ward = None
         district = None
+        city = None
+        state = None
 
         address_components = first_result.get("address_components", [])
         if isinstance(address_components, list):
@@ -81,9 +85,17 @@ class GoogleMapsGeocoder(Geocoder):
                 if not ward and any(t in types for t in ("sublocality_level_1", "sublocality", "neighborhood", "administrative_area_level_3")):
                     ward = str(long_name)
 
-                # District extraction (administrative_area_level_2 or locality)
-                if not district and any(t in types for t in ("administrative_area_level_2", "locality")):
+                # District extraction (administrative_area_level_2)
+                if not district and "administrative_area_level_2" in types:
                     district = str(long_name)
+
+                # City extraction (locality, postal_town)
+                if not city and any(t in types for t in ("locality", "postal_town")):
+                    city = str(long_name)
+
+                # State extraction (administrative_area_level_1)
+                if not state and "administrative_area_level_1" in types:
+                    state = str(long_name)
 
             # Secondary fallback for ward if not matched above
             if not ward:
@@ -94,7 +106,17 @@ class GoogleMapsGeocoder(Geocoder):
                             ward = str(val)
                             break
 
-        return GeocodeResult(address=str(address) if address else None, ward=ward, district=district)
+            # Fallbacks for city/district alignment
+            if not city and district:
+                city = district
+
+        return GeocodeResult(
+            address=str(address) if address else None,
+            ward=ward,
+            district=district,
+            city=city,
+            state=state,
+        )
 
     async def reverse_geocode(self, *, latitude: Decimal, longitude: Decimal) -> GeocodeResult:
         # Validate latitude/longitude coordinate range bounds
@@ -176,13 +198,15 @@ class NominatimGeocoder(Geocoder):
 
     def _parse_nominatim_response(self, data: dict[str, Any]) -> GeocodeResult:
         if not isinstance(data, dict):
-            return GeocodeResult(address=None, ward=None, district=None)
+            return GeocodeResult(address=None, ward=None, district=None, city=None, state=None)
 
         address_str = data.get("display_name")
         address_dict = data.get("address", {})
 
         ward = None
         district = None
+        city = None
+        state = None
 
         if isinstance(address_dict, dict):
             ward = (
@@ -192,16 +216,27 @@ class NominatimGeocoder(Geocoder):
                 or address_dict.get("sublocality")
             )
             district = (
-                address_dict.get("city")
+                address_dict.get("state_district")
                 or address_dict.get("county")
-                or address_dict.get("state_district")
                 or address_dict.get("city_district")
             )
+            city = (
+                address_dict.get("city")
+                or address_dict.get("town")
+                or address_dict.get("municipality")
+                or address_dict.get("village")
+                or district
+            )
+            state = address_dict.get("state")
+            if not district and city:
+                district = city
 
         return GeocodeResult(
             address=str(address_str) if address_str else None,
             ward=str(ward) if ward else None,
             district=str(district) if district else None,
+            city=str(city) if city else None,
+            state=str(state) if state else None,
         )
 
     async def reverse_geocode(self, *, latitude: Decimal, longitude: Decimal) -> GeocodeResult:

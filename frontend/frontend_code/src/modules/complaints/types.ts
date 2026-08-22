@@ -20,6 +20,24 @@ export interface ComplaintListItem {
   updatedAt?: string;
 }
 
+export interface WeatherSummary {
+  temperature: number;
+  unit: string;
+  condition: string;
+  icon: string;
+  weatherCode: number;
+  observedAt?: string | null;
+  source: string;
+}
+
+export interface LocationSummary {
+  city: string;
+  state: string;
+  ward?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+}
+
 /** GET /complaints/dashboard-summary — powers the Overview KPI row on the citizen dashboard. */
 export interface ComplaintDashboardSummary {
   total:             number;
@@ -29,6 +47,9 @@ export interface ComplaintDashboardSummary {
   newThisMonth:      number;
   resolutionRatePct: number;
   avgResolutionDays: number;
+  activeInArea?:     number;
+  location?:         LocationSummary;
+  weather?:          WeatherSummary | null;
 }
 
 /** GET /complaints/officer-dashboard-summary — powers the Overview KPI row on the officer "Department Overview" dashboard. */

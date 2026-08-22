@@ -102,8 +102,12 @@ export const complaintsApi = {
       .then((res) => res.data as unknown as PaginatedResponse<ComplaintListItem>);
   },
 
-  dashboardSummary: () =>
-    apiClient.get<Envelope<ComplaintDashboardSummary>>("/complaints/dashboard-summary").then((res) => res.data.data),
+  dashboardSummary: (latitude?: number, longitude?: number) => {
+    const params = latitude !== undefined && longitude !== undefined ? { latitude, longitude } : undefined;
+    return apiClient
+      .get<Envelope<ComplaintDashboardSummary>>("/complaints/dashboard-summary", { params })
+      .then((res) => res.data.data);
+  },
 
   officerDashboardSummary: () =>
     apiClient.get<Envelope<OfficerDashboardSummary>>("/complaints/officer-dashboard-summary").then((res) => res.data.data),

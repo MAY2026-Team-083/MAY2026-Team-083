@@ -9,10 +9,10 @@ export function useRecentComplaints(params: ListComplaintsParams = { limit: 5 })
   });
 }
 
-export function useComplaintDashboardSummary() {
+export function useComplaintDashboardSummary(coords?: { latitude?: number; longitude?: number }) {
   return useQuery({
-    queryKey: ["complaints", "dashboard-summary"],
-    queryFn:  complaintsApi.dashboardSummary,
+    queryKey: ["complaints", "dashboard-summary", coords?.latitude, coords?.longitude],
+    queryFn:  () => complaintsApi.dashboardSummary(coords?.latitude, coords?.longitude),
   });
 }
 

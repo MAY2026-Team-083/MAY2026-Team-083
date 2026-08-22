@@ -17,6 +17,7 @@ class ComplaintFilters:
         status: ComplaintStatus | None = None,
         category_id: int | None = None,
         ward: str | None = None,
+        city: str | None = None,
         citizen_id: int | None = None,
         department_id: int | None = None,
         date_from: datetime | None = None,
@@ -25,6 +26,7 @@ class ComplaintFilters:
         self.status = status
         self.category_id = category_id
         self.ward = ward
+        self.city = city
         self.citizen_id = citizen_id
         self.department_id = department_id
         self.date_from = date_from
@@ -58,10 +60,12 @@ class ComplaintRepository(BaseRepository):
             stmt = stmt.where(Complaint.submission_date >= filters.date_from)
         if filters.date_to is not None:
             stmt = stmt.where(Complaint.submission_date <= filters.date_to)
-        if filters.ward is not None:
-            stmt = stmt.join(ComplaintLocation, ComplaintLocation.complaint_id == Complaint.complaint_id).where(
-                ComplaintLocation.ward == filters.ward
-            )
+        if filters.ward is not None or filters.city is not None:
+            stmt = stmt.join(ComplaintLocation, ComplaintLocation.complaint_id == Complaint.complaint_id)
+            if filters.ward is not None:
+                stmt = stmt.where(ComplaintLocation.ward == filters.ward)
+            if filters.city is not None:
+                stmt = stmt.where(ComplaintLocation.city == filters.city)
         if filters.department_id is not None:
             from app.db.models.assignment import Assignment
 

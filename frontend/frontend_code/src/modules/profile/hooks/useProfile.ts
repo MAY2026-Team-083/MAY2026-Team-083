@@ -45,6 +45,10 @@ export function useUpdateProfile() {
           fullName: context.previousProfileResponse.fullName ?? undefined,
           address: context.previousProfileResponse.address ?? undefined,
           ward: context.previousProfileResponse.ward ?? undefined,
+          city: context.previousProfileResponse.city ?? undefined,
+          state: context.previousProfileResponse.state ?? undefined,
+          latitude: context.previousProfileResponse.latitude ?? undefined,
+          longitude: context.previousProfileResponse.longitude ?? undefined,
           phoneNumber: context.previousProfileResponse.phoneNumber ?? undefined,
         });
       }
