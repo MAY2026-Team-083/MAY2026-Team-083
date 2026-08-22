@@ -67,6 +67,7 @@ export interface ComplaintResponse {
   updatedAt?: string | null;
   reinforcementCount?: number;
   departmentName?: string | null;
+  departmentPhone?: string | null;
   officerName?: string | null;
   officerEmployeeId?: string | null;
   officerDesignation?: string | null;

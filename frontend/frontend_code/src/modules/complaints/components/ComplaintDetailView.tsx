@@ -257,8 +257,14 @@ export function ComplaintDetailView({
     }
   };
 
-  const handleContactDepartment = () => {
-    toast.info(`Connecting to ${departmentName} Helpline: +91 1800 11 2233`);
+  const departmentPhone = complaint?.departmentPhone;
+  const hasDepartmentPhone = Boolean(departmentPhone && departmentPhone.trim() !== "");
+  const departmentPhoneDisplay = hasDepartmentPhone ? departmentPhone!.trim() : (departmentName !== "Not assigned" ? "Not available" : "Not assigned");
+
+  const handleCopyDepartmentPhone = () => {
+    if (!departmentPhone || departmentPhone.trim() === "") return;
+    navigator.clipboard.writeText(departmentPhone.trim());
+    toast.success("Department phone number copied");
   };
 
   const handleReportInaccurateUpdate = () => {
@@ -669,6 +675,11 @@ export function ComplaintDetailView({
                 </div>
 
                 <div className="flex justify-between">
+                  <span className="text-on-surface-variant font-medium">OFFICE PHONE</span>
+                  <span className="font-bold text-on-surface font-mono">{departmentPhoneDisplay}</span>
+                </div>
+
+                <div className="flex justify-between">
                   <span className="text-on-surface-variant font-medium">ASSIGNED WARD</span>
                   <span className="font-bold text-on-surface">{assignedWard}</span>
                 </div>
@@ -688,11 +699,12 @@ export function ComplaintDetailView({
                 type="button"
                 variant="outline"
                 size="md"
-                onClick={handleContactDepartment}
-                className="w-full border-outline-variant/60 text-on-surface hover:bg-surface-container-low font-bold text-xs rounded-xl h-10 flex items-center justify-center gap-2"
+                disabled={!hasDepartmentPhone}
+                onClick={handleCopyDepartmentPhone}
+                className="w-full border-outline-variant/60 text-on-surface hover:bg-surface-container-low font-bold text-xs rounded-xl h-10 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <span className="material-symbols-outlined text-[18px]">call</span>
-                Contact Department Office
+                <span className="material-symbols-outlined text-[18px]">content_copy</span>
+                {hasDepartmentPhone ? "Copy Department Phone" : "Phone number unavailable"}
               </Button>
             </div>
           </div>

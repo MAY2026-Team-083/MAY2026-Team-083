@@ -221,6 +221,7 @@ class ComplaintService:
                 dept_obj = (await self.db.execute(dept_stmt)).scalars().first()
                 if dept_obj:
                     resp.department_name = dept_obj.department_name
+                    resp.department_phone = dept_obj.contact_number
 
             # Fetch Officer assigned to this Assignment with relational integrity check
             if asgn.assigned_by:

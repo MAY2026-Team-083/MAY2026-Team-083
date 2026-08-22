@@ -708,6 +708,9 @@ class SeedService:
             stmt = select(Department).where(Department.department_name == name)
             existing = (await self.db.execute(stmt)).scalar_one_or_none()
             if existing is not None:
+                if not existing.contact_number:
+                    existing.contact_number = dept_data["contact"]
+                    await self.db.flush()
                 dept_map[name] = existing.department_id
                 summary["departments_skipped"] += 1
                 if verbose:

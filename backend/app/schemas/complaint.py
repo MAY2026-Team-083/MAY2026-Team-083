@@ -131,6 +131,7 @@ class ComplaintResponse(CamelModel):
     updated_at: datetime | None = None
     reinforcement_count: int = 0
     department_name: str | None = None
+    department_phone: str | None = None
     officer_name: str | None = None
     officer_employee_id: str | None = None
     officer_designation: str | None = None
