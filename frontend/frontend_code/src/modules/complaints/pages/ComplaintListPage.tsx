@@ -64,11 +64,11 @@ export function ComplaintListPage() {
   const complaints = data?.data ?? [];
   const meta = data?.meta;
 
-  // KPI counts derived from dashboard summary or fallback meta
+  // KPI counts derived dynamically from live API dashboard summary
   const total      = summaryData?.total ?? meta?.totalItems ?? complaints.length;
-  const inProgress = summaryData?.inProgress ?? 3;
-  const resolved   = summaryData?.resolved ?? 8;
-  const pending    = summaryData?.pending ?? 1;
+  const inProgress = summaryData?.inProgress ?? 0;
+  const resolved   = summaryData?.resolved ?? 0;
+  const pending    = summaryData?.pending ?? 0;
 
   const activeFilters = [
     filters.status && { key: "status",   label: `Status: ${filters.status}` },

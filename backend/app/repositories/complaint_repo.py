@@ -17,6 +17,7 @@ class ComplaintFilters:
         status: ComplaintStatus | None = None,
         category_id: int | None = None,
         ward: str | None = None,
+        search: str | None = None,
         citizen_id: int | None = None,
         department_id: int | None = None,
         date_from: datetime | None = None,
@@ -25,6 +26,7 @@ class ComplaintFilters:
         self.status = status
         self.category_id = category_id
         self.ward = ward
+        self.search = search
         self.citizen_id = citizen_id
         self.department_id = department_id
         self.date_from = date_from
@@ -67,6 +69,21 @@ class ComplaintRepository(BaseRepository):
 
             stmt = stmt.join(Assignment, Assignment.complaint_id == Complaint.complaint_id).where(
                 Assignment.department_id == filters.department_id
+            )
+        if filters.search:
+            from app.db.models.complaint import ComplaintCategory
+            term = f"%{filters.search.strip()}%"
+            stmt = (
+                stmt.outerjoin(ComplaintLocation, ComplaintLocation.complaint_id == Complaint.complaint_id)
+                .outerjoin(ComplaintCategory, ComplaintCategory.category_id == Complaint.category_id)
+                .where(
+                    (Complaint.docket_number.ilike(term))
+                    | (Complaint.title.ilike(term))
+                    | (Complaint.description.ilike(term))
+                    | (ComplaintCategory.category_name.ilike(term))
+                    | (ComplaintLocation.address.ilike(term))
+                    | (ComplaintLocation.ward.ilike(term))
+                )
             )
         return stmt
 

@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_password
-from app.db.enums import AccountStatus, ComplaintStatus, ExecutionProviderType, UserRole
+from app.db.enums import AccountStatus, ComplaintStatus, ExecutionProviderType, PriorityLevel, UserRole
 from app.db.models.complaint import Complaint, ComplaintCategory, ComplaintIssueType, ComplaintLocation, ComplaintStatusHistory, MunicipalWard
 from app.db.models.department import Department
 from app.db.models.policy import SLAPolicy
@@ -255,14 +255,16 @@ SAMPLE_CITIZEN_COMPLAINTS = {
         {
             "docket_number": "CS-2026-100001",
             "title": "Broken streetlight on Main Road",
-            "description": "Streetlight #42 is flickering and completely off since yesterday evening.",
+            "description": "Streetlight fixture #42 is flickering and completely dark since yesterday evening.",
             "status": ComplaintStatus.SUBMITTED,
+            "priority": PriorityLevel.HIGH,
             "category_name": "Electricity & Streetlighting",
+            "issue_name": "Dark Streetlight / Lamp Failure",
             "location": {
                 "latitude": 12.9716,
                 "longitude": 77.5946,
                 "address": "100 Feet Road, Indiranagar",
-                "ward": "Ward 80 - Hoysala Nagar",
+                "ward": "Ward 3 - Indiranagar",
                 "district": "Bengaluru Urban",
             },
         },
@@ -271,12 +273,14 @@ SAMPLE_CITIZEN_COMPLAINTS = {
             "title": "Water leakage near park entrance",
             "description": "Clean drinking water pipeline leaking heavily near the main park gate.",
             "status": ComplaintStatus.IN_PROGRESS,
+            "priority": PriorityLevel.CRITICAL,
             "category_name": "Water Supply & Drainage",
+            "issue_name": "Clean Water Pipeline Leakage",
             "location": {
                 "latitude": 12.9352,
                 "longitude": 77.6245,
                 "address": "8th Block, Koramangala",
-                "ward": "Ward 151 - Koramangala",
+                "ward": "Ward 4 - Koramangala",
                 "district": "Bengaluru Urban",
             },
         },
@@ -285,12 +289,158 @@ SAMPLE_CITIZEN_COMPLAINTS = {
             "title": "Garbage pileup at market gate",
             "description": "Uncollected commercial waste blocking pedestrian access.",
             "status": ComplaintStatus.RESOLVED,
+            "priority": PriorityLevel.MEDIUM,
             "category_name": "Solid Waste & Sanitation",
+            "issue_name": "Uncollected Garbage & Overflowing Bins",
             "location": {
                 "latitude": 12.9784,
                 "longitude": 77.6408,
                 "address": "CMH Road, Indiranagar",
-                "ward": "Ward 80 - Hoysala Nagar",
+                "ward": "Ward 3 - Indiranagar",
+                "district": "Bengaluru Urban",
+            },
+        },
+        {
+            "docket_number": "CS-2026-100004",
+            "title": "Road surface crater near bus stop junction",
+            "description": "Deep asphalt pothole causing severe traffic slowdowns and bike hazards.",
+            "status": ComplaintStatus.SUBMITTED,
+            "priority": PriorityLevel.HIGH,
+            "category_name": "Roads & Infrastructure",
+            "issue_name": "Pothole / Road Surface Crater",
+            "location": {
+                "latitude": 12.9340,
+                "longitude": 77.6210,
+                "address": "12th Main Road, 5th Block, Koramangala",
+                "ward": "Ward 4 - Koramangala",
+                "district": "Bengaluru Urban",
+            },
+        },
+        {
+            "docket_number": "CS-2026-100005",
+            "title": "Loose and missing paver blocks on walkway",
+            "description": "Broken tiles and dislodged paver blocks creating severe tripping hazard.",
+            "status": ComplaintStatus.IN_PROGRESS,
+            "priority": PriorityLevel.MEDIUM,
+            "category_name": "Footpaths & Pedestrian Safety",
+            "issue_name": "Missing / Broken Paver Blocks",
+            "location": {
+                "latitude": 12.9985,
+                "longitude": 77.5710,
+                "address": "8th Main Road, Malleshwaram",
+                "ward": "Ward 2 - Malleshwaram",
+                "district": "Bengaluru Urban",
+            },
+        },
+        {
+            "docket_number": "CS-2026-100006",
+            "title": "Overgrown tree branches contacting power lines",
+            "description": "Heavy monsoon tree branches touching low-hanging electrical power wires.",
+            "status": ComplaintStatus.SUBMITTED,
+            "priority": PriorityLevel.HIGH,
+            "category_name": "Public Parks & Environment",
+            "issue_name": "Overgrown Trees / Dangerous Branch Trimming",
+            "location": {
+                "latitude": 12.9280,
+                "longitude": 77.5830,
+                "address": "3rd Block Park, Jayanagar",
+                "ward": "Ward 5 - Jayanagar",
+                "district": "Bengaluru Urban",
+            },
+        },
+        {
+            "docket_number": "CS-2026-100007",
+            "title": "Traffic signal light stuck on yellow cycle",
+            "description": "Four-way junction signal non-responsive, causing heavy peak hour gridlock.",
+            "status": ComplaintStatus.IN_PROGRESS,
+            "priority": PriorityLevel.CRITICAL,
+            "category_name": "Traffic & Road Safety",
+            "issue_name": "Traffic Signal / Light Malfunction",
+            "location": {
+                "latitude": 12.9110,
+                "longitude": 77.6480,
+                "address": "Outer Ring Road Junction, HSR Layout",
+                "ward": "Ward 6 - HSR Layout",
+                "district": "Bengaluru Urban",
+            },
+        },
+        {
+            "docket_number": "CS-2026-100008",
+            "title": "Missing manhole cover on main avenue",
+            "description": "Chamber cover broken and missing near IT park entrance walkway.",
+            "status": ComplaintStatus.RESOLVED,
+            "priority": PriorityLevel.CRITICAL,
+            "category_name": "Sewerage & Manholes",
+            "issue_name": "Open / Missing Manhole Cover",
+            "location": {
+                "latitude": 12.9850,
+                "longitude": 77.7310,
+                "address": "ITPL Main Road, Whitefield",
+                "ward": "Ward 7 - Whitefield",
+                "district": "Bengaluru Urban",
+            },
+        },
+        {
+            "docket_number": "CS-2026-100009",
+            "title": "Public washroom maintenance request",
+            "description": "Community toilet complex requiring scheduled sanitary cleaning.",
+            "status": ComplaintStatus.REJECTED,
+            "priority": PriorityLevel.LOW,
+            "category_name": "Public Toilets & Hygiene",
+            "issue_name": "Unsanitary / Dirty Public Restroom",
+            "location": {
+                "latitude": 12.9890,
+                "longitude": 77.5540,
+                "address": "Rajajinagar Bus Stand Complex",
+                "ward": "Ward 9 - Rajajinagar",
+                "district": "Bengaluru Urban",
+            },
+        },
+        {
+            "docket_number": "CS-2026-100010",
+            "title": "Mosquito fogging required in residential sector",
+            "description": "High mosquito density around open drain behind residential block.",
+            "status": ComplaintStatus.SUBMITTED,
+            "priority": PriorityLevel.MEDIUM,
+            "category_name": "Stray Animals & Pest Control",
+            "issue_name": "Mosquito Fogging Request",
+            "location": {
+                "latitude": 12.9165,
+                "longitude": 77.6101,
+                "address": "2nd Stage, BTM Layout",
+                "ward": "Ward 13 - BTM Layout",
+                "district": "Bengaluru Urban",
+            },
+        },
+        {
+            "docket_number": "CS-2026-100011",
+            "title": "Unauthorized commercial flex hoarding on highway pole",
+            "description": "Large illegal banner installed on lamp pole blocking driver visibility.",
+            "status": ComplaintStatus.SUBMITTED,
+            "priority": PriorityLevel.LOW,
+            "category_name": "Illegal Construction & Encroachment",
+            "issue_name": "Unauthorized Hoardings / Flex Banners",
+            "location": {
+                "latitude": 13.0350,
+                "longitude": 77.5970,
+                "address": "Hebbal Flyover Service Road",
+                "ward": "Ward 10 - Hebbal",
+                "district": "Bengaluru Urban",
+            },
+        },
+        {
+            "docket_number": "CS-2026-100012",
+            "title": "Open trash burning behind commercial complex",
+            "description": "Toxic smoke from open burning of rubber and packaging waste.",
+            "status": ComplaintStatus.RESOLVED,
+            "priority": PriorityLevel.HIGH,
+            "category_name": "Noise & Public Nuisance",
+            "issue_name": "Illegal Burning of Trash / Rubber",
+            "location": {
+                "latitude": 12.8450,
+                "longitude": 77.6620,
+                "address": "Phase 1 Main Gate Road, Electronic City",
+                "ward": "Ward 8 - Electronic City",
                 "district": "Bengaluru Urban",
             },
         },
@@ -299,28 +449,32 @@ SAMPLE_CITIZEN_COMPLAINTS = {
         {
             "docket_number": "CS-2026-200001",
             "title": "Pothole repair required on 100ft Road",
-            "description": "Deep pothole causing traffic slowdowns and bike hazards.",
+            "description": "Deep asphalt crater causing traffic slowdowns and hazard.",
             "status": ComplaintStatus.SUBMITTED,
+            "priority": PriorityLevel.HIGH,
             "category_name": "Roads & Infrastructure",
+            "issue_name": "Pothole / Road Surface Crater",
             "location": {
                 "latitude": 12.9716,
                 "longitude": 77.5946,
                 "address": "100 Feet Road, Indiranagar",
-                "ward": "Ward 80 - Hoysala Nagar",
+                "ward": "Ward 3 - Indiranagar",
                 "district": "Bengaluru Urban",
             },
         },
         {
             "docket_number": "CS-2026-200002",
             "title": "Sewage overflow near school",
-            "description": "Drainage line overflowing on public footpath.",
+            "description": "Drainage line overflowing on public pedestrian footpath.",
             "status": ComplaintStatus.SUBMITTED,
+            "priority": PriorityLevel.CRITICAL,
             "category_name": "Water Supply & Drainage",
+            "issue_name": "Open Drain / Uncovered Gutter",
             "location": {
                 "latitude": 12.9250,
                 "longitude": 77.5840,
                 "address": "4th Block, Jayanagar",
-                "ward": "Ward 153 - Jayanagar",
+                "ward": "Ward 5 - Jayanagar",
                 "district": "Bengaluru Urban",
             },
         },
@@ -329,12 +483,14 @@ SAMPLE_CITIZEN_COMPLAINTS = {
             "title": "Streetlight outage in 4th block",
             "description": "Dark stretch of road due to 3 dead streetlight bulbs.",
             "status": ComplaintStatus.IN_PROGRESS,
+            "priority": PriorityLevel.MEDIUM,
             "category_name": "Electricity & Streetlighting",
+            "issue_name": "Dark Streetlight / Lamp Failure",
             "location": {
                 "latitude": 12.9260,
                 "longitude": 77.5850,
                 "address": "Jayanagar 4th Block",
-                "ward": "Ward 153 - Jayanagar",
+                "ward": "Ward 5 - Jayanagar",
                 "district": "Bengaluru Urban",
             },
         },
@@ -343,12 +499,14 @@ SAMPLE_CITIZEN_COMPLAINTS = {
             "title": "Illegal dumping on sidewalk",
             "description": "Construction debris left uncleaned on public walkway.",
             "status": ComplaintStatus.RESOLVED,
+            "priority": PriorityLevel.MEDIUM,
             "category_name": "Solid Waste & Sanitation",
+            "issue_name": "Construction Waste / Debris Left on Road",
             "location": {
                 "latitude": 12.9270,
                 "longitude": 77.5860,
                 "address": "Jayanagar 5th Block",
-                "ward": "Ward 153 - Jayanagar",
+                "ward": "Ward 5 - Jayanagar",
                 "district": "Bengaluru Urban",
             },
         },
@@ -357,12 +515,14 @@ SAMPLE_CITIZEN_COMPLAINTS = {
             "title": "Water pipeline leakage",
             "description": "Overhead pipe leaking onto roadway.",
             "status": ComplaintStatus.RESOLVED,
+            "priority": PriorityLevel.LOW,
             "category_name": "Water Supply & Drainage",
+            "issue_name": "Clean Water Pipeline Leakage",
             "location": {
                 "latitude": 12.9280,
                 "longitude": 77.5870,
                 "address": "Jayanagar 6th Block",
-                "ward": "Ward 153 - Jayanagar",
+                "ward": "Ward 5 - Jayanagar",
                 "district": "Bengaluru Urban",
             },
         },
@@ -472,7 +632,7 @@ class SeedService:
         issue_map = await self._ensure_issue_types(cat_map, summary, verbose=verbose)
         await self._ensure_sla_policies(cat_map, summary, verbose=verbose)
         await self._ensure_users(dept_map, summary, verbose=verbose)
-        await self._ensure_complaints(cat_map, summary, verbose=verbose)
+        await self._ensure_complaints(cat_map, issue_map, summary, verbose=verbose)
 
         if verbose:
             logger.info(
@@ -710,7 +870,7 @@ class SeedService:
                                 provider_type=ExecutionProviderType.CONTRACTED,
                                 organization_name="Apex Test Infra Solutions",
                                 specialization="Road Repair & Potholes",
-                                current_workload=0,
+                                workload=0,
                             )
                         )
                     elif acc["extra_type"] == "analyst":
@@ -731,7 +891,22 @@ class SeedService:
 
         await self.db.commit()
 
-    async def _ensure_complaints(self, cat_map: dict[str, int], summary: dict[str, Any], *, verbose: bool) -> None:
+    async def _ensure_complaints(
+        self, cat_map: dict[str, int], issue_map: dict[str, int], summary: dict[str, Any], *, verbose: bool
+    ) -> None:
+        from sqlalchemy import text, delete
+        from app.db.models.complaint import ComplaintReinforcement
+
+        # Clean up demonstrably accidental test artifacts created during prior test runs
+        test_dockets = ["CS-2026-000013", "CS-2026-000014", "CS-2026-000015", "CS-2026-000016", "CS-2026-000017"]
+        sub_dockets = select(Complaint.complaint_id).where(Complaint.docket_number.in_(test_dockets))
+        await self.db.execute(text("DELETE FROM evidence WHERE complaint_id IN (SELECT complaint_id FROM complaints WHERE docket_number IN ('CS-2026-000013', 'CS-2026-000014', 'CS-2026-000015', 'CS-2026-000016', 'CS-2026-000017'))"))
+        await self.db.execute(delete(ComplaintReinforcement).where(ComplaintReinforcement.parent_complaint_id.in_(sub_dockets)))
+        await self.db.execute(delete(ComplaintStatusHistory).where(ComplaintStatusHistory.complaint_id.in_(sub_dockets)))
+        await self.db.execute(delete(ComplaintLocation).where(ComplaintLocation.complaint_id.in_(sub_dockets)))
+        await self.db.execute(delete(Complaint).where(Complaint.docket_number.in_(test_dockets)))
+        await self.db.commit()
+
         for email, complaints_data in SAMPLE_CITIZEN_COMPLAINTS.items():
             user_stmt = select(User).where(User.email == email)
             user = (await self.db.execute(user_stmt)).scalar_one_or_none()
@@ -740,18 +915,35 @@ class SeedService:
 
             for comp_data in complaints_data:
                 docket_num = comp_data["docket_number"]
-                stmt = select(Complaint).where(Complaint.docket_number == docket_num)
+                cat_name = comp_data["category_name"]
+                cat_id = cat_map.get(cat_name, 1)
+                issue_name = comp_data.get("issue_name")
+                issue_id = issue_map.get(f"{cat_name}:{issue_name}") if issue_name else None
+
+                # Stable seed fingerprint search (docket OR citizen+cat+title)
+                stmt = select(Complaint).where(
+                    (Complaint.docket_number == docket_num)
+                    | (
+                        (Complaint.citizen_id == user.user_id)
+                        & (Complaint.category_id == cat_id)
+                        & (Complaint.title == comp_data["title"])
+                    )
+                )
                 existing = (await self.db.execute(stmt)).scalar_one_or_none()
+
                 if existing is not None:
+                    # Update issue_type_id if missing
+                    if issue_id and not existing.issue_type_id:
+                        existing.issue_type_id = issue_id
                     summary["complaints_skipped"] += 1
                     if verbose:
                         logger.info("  ✓ Existing Complaint: %s (%s)", docket_num, email)
                 else:
-                    cat_id = cat_map.get(comp_data["category_name"], 1)
                     new_complaint = Complaint(
                         docket_number=docket_num,
                         citizen_id=user.user_id,
                         category_id=cat_id,
+                        issue_type_id=issue_id,
                         title=comp_data["title"],
                         description=comp_data["description"],
                         status=comp_data["status"],
