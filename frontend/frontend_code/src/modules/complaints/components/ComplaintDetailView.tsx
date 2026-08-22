@@ -66,13 +66,18 @@ export function ComplaintDetailView({
 }: ComplaintDetailViewProps) {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const photos = media.filter((m) => m.mediaType === "IMAGE" && m.mediaUrl);
+  const photos = media.filter(
+    (m) => (m.mediaType?.toUpperCase() === "IMAGE" || m.mediaType?.toUpperCase() === "PHOTO") && (m.mediaId || m.mediaUrl)
+  );
 
   const [feedbackGiven, setFeedbackGiven]   = useState<string | null>(null);
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState<number | null>(null);
   const [copiedId, setCopiedId]             = useState(false);
   const [isExporting, setIsExporting]       = useState(false);
   const [isClosing, setIsClosing]           = useState(false);
+  const [isFlagging, setIsFlagging]         = useState(false);
+  const [isFlagged, setIsFlagged]           = useState(false);
+  const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false);
 
   if (loading) {
     return (
@@ -185,22 +190,24 @@ export function ComplaintDetailView({
   const workOrderNumber = complaint.workOrderNumber || "Not created";
   const assignedWard = complaint.officerWard || "Not assigned";
 
+  const isSlaAvailable = Boolean(complaint.slaDeadline);
+  const slaHealth = isSlaAvailable ? (complaint.slaHealth || "ON_SCHEDULE") : "TARGET_PENDING";
   const slaDeadlineText = complaint.slaDeadline
     ? new Date(complaint.slaDeadline).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })
     : "SLA Target Pending";
-  const slaElapsedPct = complaint.slaElapsedPct ?? 0;
-  const slaElapsedText = `${complaint.slaElapsedHours ?? 0}h elapsed`;
-  const slaRemainingText = `${complaint.slaRemainingHours ?? 0}h remaining`;
-  const slaHealth = complaint.slaHealth || "ON_SCHEDULE";
+  const slaElapsedPct = isSlaAvailable ? (complaint.slaElapsedPct ?? 0) : 0;
+  const slaElapsedText = isSlaAvailable ? `${complaint.slaElapsedHours ?? 0}h elapsed` : "SLA Pending";
+  const slaRemainingText = isSlaAvailable ? `${complaint.slaRemainingHours ?? 0}h remaining` : "Not scheduled";
 
-  const slaCalloutText =
-    slaHealth === "COMPLETED"
-      ? "SLA requirement fulfilled. Resolution record closed."
-      : slaHealth === "OVERDUE"
-      ? "SLA threshold exceeded. Case escalated to administrative officer."
-      : slaHealth === "NEAR_EXPIRATION"
-      ? "SLA approaching expiration window (<24 hours remaining)."
-      : "SLA health is normal. Case progressing within target timeline.";
+  const slaCalloutText = !isSlaAvailable
+    ? "SLA target deadline is pending assignment or policy mapping."
+    : slaHealth === "COMPLETED"
+    ? "SLA requirement fulfilled. Resolution record closed."
+    : slaHealth === "OVERDUE"
+    ? "SLA threshold exceeded. Case escalated to administrative officer."
+    : slaHealth === "NEAR_EXPIRATION"
+    ? "SLA approaching expiration window (<24 hours remaining)."
+    : "SLA health is normal. Case progressing within target timeline.";
 
   const handleCopyDocket = () => {
     navigator.clipboard.writeText(docketNo);
@@ -267,8 +274,44 @@ export function ComplaintDetailView({
     toast.success("Department phone number copied");
   };
 
-  const handleReportInaccurateUpdate = () => {
-    toast.warning("Flagged for administrative review. Municipal Compliance Officer notified.");
+  const handleReportInaccurateUpdate = async () => {
+    const targetIdentifier = complaint.docketNumber || complaint.complaintId;
+    if (!targetIdentifier || isFlagging || isFlagged) return;
+    setIsFlagging(true);
+    try {
+      await complaintsApi.flagComplaint(targetIdentifier, "Inaccurate information reported by citizen");
+      setIsFlagged(true);
+      toast.success("Flagged for administrative review. Municipal Compliance Officer notified.");
+    } catch (err: any) {
+      if (err?.response?.status === 409) {
+        setIsFlagged(true);
+        toast.info("You have already flagged this complaint for review.");
+      } else {
+        toast.error("Failed to flag complaint.");
+      }
+    } finally {
+      setIsFlagging(false);
+    }
+  };
+
+  const handleGovernanceFeedback = async (isAccurate: boolean) => {
+    const targetIdentifier = complaint.docketNumber || complaint.complaintId;
+    if (!targetIdentifier || isSubmittingFeedback || feedbackGiven) return;
+    setIsSubmittingFeedback(true);
+    try {
+      await complaintsApi.submitGovernanceFeedback(targetIdentifier, isAccurate);
+      setFeedbackGiven(isAccurate ? "yes" : "no");
+      toast.success("Thank you! Your governance feedback has been recorded.");
+    } catch (err: any) {
+      if (err?.response?.status === 409) {
+        setFeedbackGiven(isAccurate ? "yes" : "no");
+        toast.info("You have already submitted feedback for this complaint.");
+      } else {
+        toast.error("Failed to submit feedback.");
+      }
+    } finally {
+      setIsSubmittingFeedback(false);
+    }
   };
 
   const handleCopyCoords = () => {
@@ -602,15 +645,40 @@ export function ComplaintDetailView({
 
             <div className="space-y-6 relative border-l-2 border-outline-variant/40 ml-4 pl-6">
               {(history && history.length > 0
-                ? history.map((item, idx) => ({
-                    title: item.newStatus || (item as any).status || (item as any).title || "Status Updated",
-                    actor: (item as any).updatedBy || (item as any).actor || "System",
-                    time: item.updatedAt ? new Date(item.updatedAt).toLocaleString() : (item as any).time || "Recently",
-                    status: idx === 0 ? "IN_PROGRESS" : "COMPLETED",
-                    remarks: item.remarks || "Status change recorded.",
-                  }))
+                ? history.map((item, idx) => {
+                    const rawActor = item.actorName || item.actorRole || (item as any).updatedBy || (item as any).actor;
+                    const formattedActor =
+                      typeof rawActor === "string" && rawActor.trim() && !/^\d+$/.test(rawActor.trim())
+                        ? rawActor.trim()
+                        : "Municipal Officer";
+                    const statusTitle = item.newStatus
+                      ? `Status: ${String(item.newStatus).replace("_", " ")}`
+                      : "Status Updated";
+                    const transitionRemarks =
+                      item.remarks && item.remarks.trim()
+                        ? item.remarks.trim()
+                        : item.oldStatus
+                        ? `Status transitioned from ${String(item.oldStatus).replace("_", " ")} to ${String(
+                            item.newStatus || "UPDATED"
+                          ).replace("_", " ")}.`
+                        : `Status set to ${String(item.newStatus || "UPDATED").replace("_", " ")}.`;
+
+                    return {
+                      title: statusTitle,
+                      actor: formattedActor,
+                      time: item.updatedAt ? new Date(item.updatedAt).toLocaleString() : "Recently",
+                      status: idx === 0 ? "IN_PROGRESS" : "COMPLETED",
+                      remarks: transitionRemarks,
+                    };
+                  })
                 : [
-                    { title: "Grievance Registered", actor: "Citizen", time: submittedOn, status: "COMPLETED", remarks: `Complaint ticket #${docketNo} registered in system.` },
+                    {
+                      title: "Grievance Registered",
+                      actor: "Citizen",
+                      time: submittedOn,
+                      status: "COMPLETED",
+                      remarks: `Complaint ticket #${docketNo} registered in system.`,
+                    },
                   ]
               ).map((item, idx) => (
                 <div key={idx} className="relative">
@@ -761,11 +829,12 @@ export function ComplaintDetailView({
           <div className="bg-surface rounded-3xl border border-outline-variant/60 p-6 shadow-sm space-y-3">
             <button
               type="button"
+              disabled={isFlagging || isFlagged}
               onClick={handleReportInaccurateUpdate}
-              className="w-full py-2.5 px-3 text-xs font-bold text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition-colors flex items-center justify-center gap-1.5 border border-red-200/60"
+              className="w-full py-2.5 px-3 text-xs font-bold text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition-colors flex items-center justify-center gap-1.5 border border-red-200/60 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <span className="material-symbols-outlined text-[16px]">flag</span>
-              Flag Inaccurate Information
+              {isFlagged ? "Information Flagged" : isFlagging ? "Submitting Flag..." : "Flag Inaccurate Information"}
             </button>
           </div>
 
@@ -784,8 +853,9 @@ export function ComplaintDetailView({
                   type="button"
                   variant="outline"
                   size="md"
-                  onClick={() => setFeedbackGiven("yes")}
-                  className="bg-surface hover:bg-surface-container font-bold rounded-xl h-9 text-xs"
+                  disabled={isSubmittingFeedback}
+                  onClick={() => handleGovernanceFeedback(true)}
+                  className="bg-surface hover:bg-surface-container font-bold rounded-xl h-9 text-xs disabled:opacity-50"
                 >
                   Yes, Accurate
                 </Button>
@@ -793,8 +863,9 @@ export function ComplaintDetailView({
                   type="button"
                   variant="outline"
                   size="md"
-                  onClick={() => setFeedbackGiven("no")}
-                  className="bg-surface hover:bg-surface-container font-bold rounded-xl h-9 text-xs"
+                  disabled={isSubmittingFeedback}
+                  onClick={() => handleGovernanceFeedback(false)}
+                  className="bg-surface hover:bg-surface-container font-bold rounded-xl h-9 text-xs disabled:opacity-50"
                 >
                   No, Needs Review
                 </Button>

@@ -598,6 +598,29 @@ class SeedService:
         await self.db.execute(
             text("CREATE INDEX IF NOT EXISTS idx_reinforcement_citizen ON complaint_reinforcements(citizen_id);")
         )
+        await self.db.execute(
+            text("""
+                CREATE TABLE IF NOT EXISTS complaint_flags (
+                    flag_id SERIAL PRIMARY KEY,
+                    complaint_id INTEGER NOT NULL REFERENCES complaints(complaint_id) ON DELETE CASCADE,
+                    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+                    reason TEXT,
+                    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
+                );
+            """)
+        )
+        await self.db.execute(
+            text("""
+                CREATE TABLE IF NOT EXISTS complaint_governance_feedback (
+                    feedback_id SERIAL PRIMARY KEY,
+                    complaint_id INTEGER NOT NULL REFERENCES complaints(complaint_id) ON DELETE CASCADE,
+                    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+                    is_accurate BOOLEAN NOT NULL,
+                    comments TEXT,
+                    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
+                );
+            """)
+        )
         await self.db.commit()
 
     async def ensure_development_data(self, *, verbose: bool = True) -> dict[str, Any]:

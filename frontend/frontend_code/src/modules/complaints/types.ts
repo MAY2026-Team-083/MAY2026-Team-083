@@ -107,6 +107,8 @@ export interface ComplaintTimelineEvent {
   newStatus: ComplaintStatus;
   remarks?: string | null;
   updatedBy: number;
+  actorName?: string | null;
+  actorRole?: string | null;
   updatedAt: string;
 }
 

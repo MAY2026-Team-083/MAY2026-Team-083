@@ -14,6 +14,8 @@ from app.schemas.complaint import (
     ComplaintCreateRequest,
     ComplaintDuplicateCheckRequest,
     ComplaintDuplicateCheckResponse,
+    ComplaintFlagRequest,
+    ComplaintGovernanceFeedbackRequest,
     ComplaintReinforceRequest,
     ComplaintReinforceResponse,
     ComplaintReopenRequest,
@@ -259,6 +261,28 @@ async def get_complaint(
         data = await service.get_complaint(complaint_id=int(clean), requester=current_user)
     else:
         data = await service.get_complaint_by_docket(docket_number=clean, requester=current_user)
+    return Envelope(data=data)
+
+
+@router.post("/{complaint_id}/flag")
+async def flag_complaint(
+    complaint_id: str,
+    body: ComplaintFlagRequest,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    data = await ComplaintService(db).flag_complaint(identifier=complaint_id, requester=current_user, body=body)
+    return Envelope(data=data)
+
+
+@router.post("/{complaint_id}/feedback")
+async def submit_governance_feedback(
+    complaint_id: str,
+    body: ComplaintGovernanceFeedbackRequest,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    data = await ComplaintService(db).submit_governance_feedback(identifier=complaint_id, requester=current_user, body=body)
     return Envelope(data=data)
 
 

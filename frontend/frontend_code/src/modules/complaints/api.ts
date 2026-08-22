@@ -197,4 +197,12 @@ export const complaintsApi = {
       .post<Envelope<ComplaintReinforceResponse>>("/complaints/reinforce", data)
       .then((res) => res.data.data),
   exportComplaintPDF,
+  flagComplaint: (identifier: string | number, reason?: string) =>
+    apiClient
+      .post<Envelope<{ flagId: number; message: string }>>(`/complaints/${encodeURIComponent(identifier)}/flag`, { reason })
+      .then((res) => res.data.data),
+  submitGovernanceFeedback: (identifier: string | number, isAccurate: boolean, comments?: string) =>
+    apiClient
+      .post<Envelope<{ feedbackId: number; message: string }>>(`/complaints/${encodeURIComponent(identifier)}/feedback`, { isAccurate, comments })
+      .then((res) => res.data.data),
 };

@@ -155,6 +155,8 @@ class ComplaintStatusHistoryItem(CamelModel):
     new_status: ComplaintStatus
     remarks: str | None
     updated_by: int
+    actor_name: str | None = None
+    actor_role: str | None = None
     updated_at: datetime
 
 
@@ -205,3 +207,12 @@ class ComplaintReinforceResponse(CamelModel):
     docket_number: str
     message: str
     total_reinforcements: int
+
+
+class ComplaintFlagRequest(CamelModel):
+    reason: str | None = None
+
+
+class ComplaintGovernanceFeedbackRequest(CamelModel):
+    is_accurate: bool
+    comments: str | None = None

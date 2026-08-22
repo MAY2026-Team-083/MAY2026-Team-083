@@ -1,6 +1,7 @@
 import math
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import select, func
 from sqlalchemy.exc import IntegrityError
@@ -18,6 +19,8 @@ from app.schemas.complaint import (
     ComplaintCreateRequest,
     ComplaintDuplicateCheckRequest,
     ComplaintDuplicateCheckResponse,
+    ComplaintFlagRequest,
+    ComplaintGovernanceFeedbackRequest,
     ComplaintReinforceRequest,
     ComplaintReinforceResponse,
     ComplaintReopenRequest,
@@ -395,12 +398,90 @@ class ComplaintService:
         return _to_response(complaint)
 
     async def get_history(self, *, complaint_id: int, requester: CurrentUser) -> list[ComplaintStatusHistoryItem]:
+        from app.db.models.user import User
         complaint = await self.complaints.get_by_id(complaint_id)
         if complaint is None:
             raise NotFoundError("Complaint not found.")
         await self._assert_can_view(complaint, requester)
         entries = await self.complaints.get_history(complaint_id)
-        return [_to_history_item(e) for e in entries]
+
+        user_ids = {e.updated_by for e in entries if e.updated_by}
+        user_map = {}
+        if user_ids:
+            users_stmt = select(User).where(User.user_id.in_(user_ids))
+            users = (await self.db.execute(users_stmt)).scalars().all()
+            user_map = {u.user_id: u for u in users}
+
+        result = []
+        for e in entries:
+            item = _to_history_item(e)
+            u = user_map.get(e.updated_by)
+            if u:
+                item.actor_name = u.full_name
+                item.actor_role = u.role.value if hasattr(u.role, "value") else str(u.role)
+            result.append(item)
+        return result
+
+    async def flag_complaint(
+        self, *, identifier: str, requester: CurrentUser, body: ComplaintFlagRequest
+    ) -> dict[str, Any]:
+        from app.db.models.feedback import ComplaintFlag
+        clean = identifier.strip()
+        if clean.isdigit():
+            c = await self.complaints.get_by_id(int(clean))
+        else:
+            c = await self.complaints.get_by_docket_number(clean)
+        if c is None:
+            raise NotFoundError("Complaint not found.")
+        await self._assert_can_view(c, requester)
+
+        dup_stmt = select(ComplaintFlag).where(
+            ComplaintFlag.complaint_id == c.complaint_id,
+            ComplaintFlag.user_id == requester.user_id,
+        )
+        dup = (await self.db.execute(dup_stmt)).scalars().first()
+        if dup:
+            raise ConflictError("You have already flagged this complaint for administrative review.")
+
+        flag = ComplaintFlag(
+            complaint_id=c.complaint_id,
+            user_id=requester.user_id,
+            reason=body.reason,
+        )
+        self.db.add(flag)
+        await self.db.commit()
+        return {"flag_id": flag.flag_id, "message": "Complaint flagged for administrative review."}
+
+    async def submit_governance_feedback(
+        self, *, identifier: str, requester: CurrentUser, body: ComplaintGovernanceFeedbackRequest
+    ) -> dict[str, Any]:
+        from app.db.models.feedback import ComplaintGovernanceFeedback
+        clean = identifier.strip()
+        if clean.isdigit():
+            c = await self.complaints.get_by_id(int(clean))
+        else:
+            c = await self.complaints.get_by_docket_number(clean)
+        if c is None:
+            raise NotFoundError("Complaint not found.")
+        await self._assert_can_view(c, requester)
+
+        dup_stmt = select(ComplaintGovernanceFeedback).where(
+            ComplaintGovernanceFeedback.complaint_id == c.complaint_id,
+            ComplaintGovernanceFeedback.user_id == requester.user_id,
+        )
+        dup = (await self.db.execute(dup_stmt)).scalars().first()
+        if dup:
+            raise ConflictError("You have already submitted feedback for this complaint.")
+
+        fb = ComplaintGovernanceFeedback(
+            complaint_id=c.complaint_id,
+            user_id=requester.user_id,
+            is_accurate=body.is_accurate,
+            comments=body.comments,
+        )
+        self.db.add(fb)
+        await self.db.commit()
+        return {"feedback_id": fb.feedback_id, "message": "Governance feedback recorded successfully."}
 
     async def confirm(
         self, *, complaint_id: int, requester: CurrentUser, body: ComplaintConfirmRequest
