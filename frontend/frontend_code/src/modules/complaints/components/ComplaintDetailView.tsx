@@ -26,10 +26,36 @@ export interface ComplaintDetailViewProps {
   loading?: boolean;
 }
 
-const NEARBY_COMPLAINTS = [
-  { id: "CS-2026-4418", category: "Street Lighting Outage", ward: "Ward 174", status: "RESOLVED", distance: "120m away" },
-  { id: "CS-2026-4402", category: "Drainage Overflow", ward: "Ward 174", status: "IN_PROGRESS", distance: "350m away" },
-];
+function getCategoryIcon(category?: string | null): string {
+  if (!category) return "engineering";
+  const cat = category.toLowerCase();
+  if (cat.includes("road")) return "construction";
+  if (cat.includes("water")) return "water_drop";
+  if (cat.includes("waste") || cat.includes("garbage") || cat.includes("sanitation")) return "delete";
+  if (cat.includes("electric") || cat.includes("light")) return "lightbulb";
+  if (cat.includes("footpath") || cat.includes("pedestrian")) return "directions_walk";
+  if (cat.includes("park") || cat.includes("tree")) return "park";
+  if (cat.includes("traffic")) return "traffic";
+  if (cat.includes("sewer") || cat.includes("drain")) return "plumbing";
+  if (cat.includes("toilet") || cat.includes("hygiene") || cat.includes("washroom")) return "wc";
+  if (cat.includes("animal") || cat.includes("pest") || cat.includes("mosquito")) return "pets";
+  if (cat.includes("construction") || cat.includes("encroach") || cat.includes("banner")) return "domain_disabled";
+  if (cat.includes("noise") || cat.includes("nuisance")) return "volume_up";
+  return "engineering";
+}
+
+function formatRelativeTime(dateStr?: string | null): string {
+  if (!dateStr) return "Just now";
+  const date = new Date(dateStr);
+  const diffMs = Date.now() - date.getTime();
+  const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+  if (diffHours < 1) return "Just now";
+  if (diffHours === 1) return "1 hour ago";
+  if (diffHours < 24) return `${diffHours} hours ago`;
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays === 1) return "1 day ago";
+  return `${diffDays} days ago`;
+}
 
 export function ComplaintDetailView({
   complaint,
@@ -72,10 +98,10 @@ export function ComplaintDetailView({
         <Button
           type="button"
           variant="primary"
-          onClick={() => navigate(ROUTES.CITIZEN_DASHBOARD)}
+          onClick={() => navigate(ROUTES.COMPLAINT_LIST)}
           className="bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl"
         >
-          Return to Dashboard
+          Return to Complaints
         </Button>
       </div>
     );
@@ -83,10 +109,84 @@ export function ComplaintDetailView({
 
   const complaintNum = complaint.complaintId || 1;
   const docketNo     = complaint.docketNumber || `CS-2026-${String(complaintNum).padStart(6, "0")}`;
-  const prevDocketId = Math.max(1, complaintNum - 1);
-  const nextDocketId = complaintNum + 1;
 
   const descriptionText = complaint.description?.trim() || "No description provided.";
+
+  const categoryName = complaint.category || "General Civic Issue";
+  const categoryIcon = getCategoryIcon(complaint.category);
+
+  const wardName =
+    complaint.ward ||
+    (typeof location === "object" && location?.ward) ||
+    (typeof complaint.location === "object" && complaint.location?.ward) ||
+    "Not assigned";
+
+  const submittedOn = new Date(complaint.submissionDate || Date.now()).toLocaleString("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+  const lastUpdated = formatRelativeTime(complaint.updatedAt || complaint.submissionDate);
+
+  const priorityStr = (complaint.priority || "MEDIUM").toString().toUpperCase();
+  const priorityTone =
+    priorityStr === "CRITICAL"
+      ? "red"
+      : priorityStr === "HIGH"
+      ? "orange"
+      : priorityStr === "LOW"
+      ? "slate"
+      : "blue";
+
+  const aiSummaryText = complaint.aiSummary || "No AI analysis recorded for this complaint.";
+  const isAiAvailable = Boolean(complaint.aiSummary || complaint.aiVerified);
+
+  const keywords = [
+    complaint.category && `#${complaint.category.replace(/[^a-zA-Z0-9]/g, "")}`,
+    complaint.issueType && `#${complaint.issueType.replace(/[^a-zA-Z0-9]/g, "")}`,
+    wardName !== "Not assigned" && `#${wardName.replace(/[^a-zA-Z0-9]/g, "")}`,
+    complaint.status && `#${complaint.status}`,
+  ].filter(Boolean) as string[];
+
+  const addressText =
+    (typeof complaint.location === "object" ? complaint.location?.address : complaint.location) ||
+    (typeof location === "object" ? location?.address : undefined) ||
+    "Address not provided";
+
+  const landmarkText = complaint.landmark || (typeof location === "object" ? location?.landmark : undefined) || "Not provided";
+
+  const lat = complaint.latitude ?? (typeof location === "object" ? location?.latitude : (typeof complaint.location === "object" ? complaint.location?.latitude : undefined));
+  const lng = complaint.longitude ?? (typeof location === "object" ? location?.longitude : (typeof complaint.location === "object" ? complaint.location?.longitude : undefined));
+
+  const gpsStr = lat && lng ? `${Number(lat).toFixed(4)}° N, ${Number(lng).toFixed(4)}° E` : "Location not geotagged";
+  const googleMapsUrl = lat && lng ? `https://www.google.com/maps/search/?api=1&query=${lat},${lng}` : null;
+
+  const officerName = complaint.officerName || "Not assigned";
+  const officerAvatar = officerName !== "Not assigned" ? officerName.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase() : "NA";
+  const officerEmployeeId = complaint.officerEmployeeId;
+  const officerDesignation = complaint.officerDesignation || "Municipal Officer";
+  const officerSub = officerEmployeeId ? `${officerDesignation} • ${officerEmployeeId}` : "No officer assigned";
+  const officerDuty = officerName !== "Not assigned" ? `On Duty • ${wardName}` : "Unassigned";
+
+  const departmentName = complaint.departmentName || "BBMP Municipal Department";
+  const contractorName = complaint.contractorName || "Not assigned";
+  const workOrderNumber = complaint.workOrderNumber || "Not created";
+
+  const slaDeadlineText = complaint.slaDeadline
+    ? new Date(complaint.slaDeadline).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })
+    : "SLA Target Pending";
+  const slaElapsedPct = complaint.slaElapsedPct ?? 0;
+  const slaElapsedText = `${complaint.slaElapsedHours ?? 0}h elapsed`;
+  const slaRemainingText = `${complaint.slaRemainingHours ?? 0}h remaining`;
+  const slaHealth = complaint.slaHealth || "ON_SCHEDULE";
+
+  const slaCalloutText =
+    slaHealth === "COMPLETED"
+      ? "SLA requirement fulfilled. Resolution record closed."
+      : slaHealth === "OVERDUE"
+      ? "SLA threshold exceeded. Case escalated to administrative officer."
+      : slaHealth === "NEAR_EXPIRATION"
+      ? "SLA approaching expiration window (<24 hours remaining)."
+      : "SLA health is normal. Case progressing within target timeline.";
 
   const handleCopyDocket = () => {
     navigator.clipboard.writeText(docketNo);
@@ -137,7 +237,7 @@ export function ComplaintDetailView({
   };
 
   const handleContactDepartment = () => {
-    toast.info("Connecting to Department Helpline: +91 1800 11 2233");
+    toast.info(`Connecting to ${departmentName} Helpline: +91 1800 11 2233`);
   };
 
   const handleReportInaccurateUpdate = () => {
@@ -145,10 +245,6 @@ export function ComplaintDetailView({
   };
 
   const handleCopyCoords = () => {
-    const locObj = typeof location === "object" && location ? location : undefined;
-    const compLoc = typeof complaint?.location === "object" ? complaint.location : undefined;
-    const lat = locObj?.latitude ?? compLoc?.latitude;
-    const lng = locObj?.longitude ?? compLoc?.longitude;
     if (lat && lng) {
       const coordsStr = `${lat}° N, ${lng}° E`;
       navigator.clipboard.writeText(coordsStr);
@@ -163,7 +259,7 @@ export function ComplaintDetailView({
       {/* ── Top Bar: Breadcrumbs, Title, Navigation & Quick Actions ───── */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-2 border-b border-outline-variant/40">
         <div>
-          {/* Breadcrumbs & Previous/Next Case Shortcuts */}
+          {/* Breadcrumbs */}
           <div className="flex items-center gap-3 text-xs font-bold text-on-surface-variant/80 mb-1.5">
             <Link to={ROUTES.CITIZEN_DASHBOARD} className="hover:text-primary transition-colors">
               Dashboard
@@ -174,29 +270,6 @@ export function ComplaintDetailView({
             </Link>
             <span>&rsaquo;</span>
             <span className="text-primary font-bold">{docketNo}</span>
-
-            <span className="text-outline-variant/60">|</span>
-
-            {/* Prev / Next Buttons */}
-            <div className="flex items-center gap-1 text-on-surface-variant">
-              <button
-                type="button"
-                onClick={() => navigate(`/complaints/${prevDocketId}`)}
-                className="p-0.5 rounded-md hover:bg-surface-container-low hover:text-on-surface transition-colors"
-                title="Previous Complaint"
-              >
-                <span className="material-symbols-outlined text-[16px]">chevron_left</span>
-              </button>
-              <span className="text-[10px] font-extrabold uppercase tracking-wider">NAVIGATE CASE</span>
-              <button
-                type="button"
-                onClick={() => navigate(`/complaints/${nextDocketId}`)}
-                className="p-0.5 rounded-md hover:bg-surface-container-low hover:text-on-surface transition-colors"
-                title="Next Complaint"
-              >
-                <span className="material-symbols-outlined text-[16px]">chevron_right</span>
-              </button>
-            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -216,8 +289,8 @@ export function ComplaintDetailView({
 
             <ComplaintStatusBadge status={complaint.status} />
 
-            <Badge tone="orange" className="text-xs font-bold px-2.5 py-0.5">
-              HIGH PRIORITY
+            <Badge tone={priorityTone as any} className="text-xs font-bold px-2.5 py-0.5">
+              {priorityStr} PRIORITY
             </Badge>
           </div>
         </div>
@@ -285,8 +358,8 @@ export function ComplaintDetailView({
             <div>
               <p className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-widest">CATEGORY</p>
               <p className="text-body-md font-extrabold text-on-surface mt-1 flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-blue-600 text-[18px]">engineering</span>
-                {(complaint as any).category ?? "Roads & Potholes"}
+                <span className="material-symbols-outlined text-blue-600 text-[18px]">{categoryIcon}</span>
+                {categoryName}
               </p>
             </div>
 
@@ -294,14 +367,14 @@ export function ComplaintDetailView({
               <p className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-widest">MUNICIPAL WARD</p>
               <p className="text-body-md font-extrabold text-on-surface mt-1 flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-indigo-600 text-[18px]">map</span>
-                Ward 174 (HSR Layout)
+                {wardName}
               </p>
             </div>
 
             <div>
               <p className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-widest">SUBMITTED ON</p>
               <p className="text-body-md font-bold text-on-surface mt-1">
-                Jul 10, 2026 • 10:30 AM
+                {submittedOn}
               </p>
             </div>
 
@@ -309,7 +382,7 @@ export function ComplaintDetailView({
               <p className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-widest">LAST UPDATED</p>
               <p className="text-body-md font-extrabold text-blue-600 mt-1 flex items-center gap-1">
                 <span className="w-2 h-2 rounded-full bg-blue-600 animate-pulse" />
-                2 hours ago
+                {lastUpdated}
               </p>
             </div>
           </div>
@@ -324,12 +397,14 @@ export function ComplaintDetailView({
                 <span className="text-[11px] font-extrabold uppercase tracking-widest text-blue-700 dark:text-blue-300">
                   CIVICSAATHI AI CASE SUMMARY
                 </span>
-                <span className="text-[10px] font-bold px-2 py-0.2 rounded bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200">
-                  VERIFIED
+                <span className={`text-[10px] font-bold px-2 py-0.2 rounded ${
+                  isAiAvailable ? "bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                }`}>
+                  {isAiAvailable ? "VERIFIED" : "AI UNAVAILABLE"}
                 </span>
               </div>
               <p className="text-xs sm:text-body-sm text-on-surface-variant leading-relaxed">
-                Critical road surface hazard identified on high-density commuter route. Dispatched to BBMP Roads division. Inspection complete, materials staged. Estimated resolution within SLA limits (24 hours remaining).
+                {aiSummaryText}
               </p>
             </div>
           </div>
@@ -346,19 +421,21 @@ export function ComplaintDetailView({
             </p>
 
             {/* Tags / Keywords */}
-            <div className="pt-3 border-t border-outline-variant/30 flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mr-1">
-                KEYWORDS:
-              </span>
-              {["#RoadSafety", "#PotholeHazard", "#HighTrafficZone", "#BBMP_Ward174", "#MonsoonPrep"].map((tag) => (
-                <span key={tag} className="px-2.5 py-1 rounded-lg bg-surface-container-low text-on-surface-variant text-xs font-mono font-bold border border-outline-variant/40 hover:text-primary transition-colors cursor-pointer">
-                  {tag}
+            {keywords.length > 0 && (
+              <div className="pt-3 border-t border-outline-variant/30 flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mr-1">
+                  KEYWORDS:
                 </span>
-              ))}
-            </div>
+                {keywords.map((tag) => (
+                  <span key={tag} className="px-2.5 py-1 rounded-lg bg-surface-container-low text-on-surface-variant text-xs font-mono font-bold border border-outline-variant/40 hover:text-primary transition-colors cursor-pointer">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* Incident Location & GIS Coordinates */}
+          {/* Incident Location & GIS Mapping */}
           <div className="bg-surface rounded-3xl border border-outline-variant/60 p-6 sm:p-7 shadow-sm space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <h3 className="text-title-md font-extrabold text-on-surface flex items-center gap-2">
@@ -375,16 +452,20 @@ export function ComplaintDetailView({
                   <span className="material-symbols-outlined text-[14px]">content_copy</span>
                   Copy GPS
                 </button>
-                <span>&bull;</span>
-                <a
-                  href="https://maps.google.com"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-bold text-primary hover:underline flex items-center gap-1"
-                >
-                  <span className="material-symbols-outlined text-[14px]">open_in_new</span>
-                  Open in Google Maps
-                </a>
+                {googleMapsUrl && (
+                  <>
+                    <span>&bull;</span>
+                    <a
+                      href={googleMapsUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-bold text-primary hover:underline flex items-center gap-1"
+                    >
+                      <span className="material-symbols-outlined text-[14px]">open_in_new</span>
+                      Open in Google Maps
+                    </a>
+                  </>
+                )}
               </div>
             </div>
 
@@ -393,27 +474,26 @@ export function ComplaintDetailView({
               <div>
                 <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider block">ADDRESS</span>
                 <span className="font-bold text-on-surface leading-tight block mt-0.5">
-                  {location?.address || "Main Road, Sector 4, HSR Layout"}
+                  {addressText}
                 </span>
               </div>
               <div>
                 <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider block">LANDMARK</span>
                 <span className="font-bold text-on-surface leading-tight block mt-0.5">
-                  Near Central Market Gate 2
+                  {landmarkText}
                 </span>
               </div>
               <div>
                 <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider block">GPS COORDINATES</span>
                 <span className="font-mono font-bold text-blue-600 dark:text-blue-400 block mt-0.5">
-                  12.9172° N, 77.6228° E
+                  {gpsStr}
                 </span>
               </div>
             </div>
 
-            {/* Interactive Static Map Graphic Preview */}
-            <div className="relative rounded-2xl border border-outline-variant/50 min-h-[200px] overflow-hidden flex flex-col items-center justify-center p-6 bg-slate-100 dark:bg-slate-900">
+            {/* Map Preview Graphic */}
+            <div className="relative rounded-2xl border border-outline-variant/50 min-h-[180px] overflow-hidden flex flex-col items-center justify-center p-6 bg-slate-100 dark:bg-slate-900">
               <div className="absolute inset-0 bg-[radial-gradient(#94a3b840_1px,transparent_1px)] [background-size:18px_18px]" />
-              {/* Road lines simulation */}
               <div className="absolute top-1/2 left-0 right-0 h-1 bg-white/80 dark:bg-slate-700" />
               <div className="absolute left-1/2 top-0 bottom-0 w-1 bg-white/80 dark:bg-slate-700" />
 
@@ -422,16 +502,16 @@ export function ComplaintDetailView({
                   location_on
                 </span>
                 <p className="text-body-sm font-extrabold text-on-surface">
-                  {location?.address || "Main Road, Sector 4, HSR Layout, Bengaluru"}
+                  {addressText}
                 </p>
                 <span className="text-[11px] font-mono text-on-surface-variant font-semibold">
-                  Ward 174 • Zone 4 (BBMP South)
+                  {wardName}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Photo Evidence Gallery with Lightbox */}
+          {/* Photo Evidence Gallery */}
           <div className="bg-surface rounded-3xl border border-outline-variant/60 p-6 sm:p-7 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-title-md font-extrabold text-on-surface flex items-center gap-2">
@@ -482,21 +562,21 @@ export function ComplaintDetailView({
                 Audit Log &amp; Resolution Timeline
               </h3>
               <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">
-                4 Milestones Logged
+                {history?.length || 1} Milestones Logged
               </span>
             </div>
 
             <div className="space-y-6 relative border-l-2 border-outline-variant/40 ml-4 pl-6">
               {(history && history.length > 0
                 ? history.map((item, idx) => ({
-                    title: (item as any).status || (item as any).title || "Status Updated",
+                    title: item.newStatus || (item as any).status || (item as any).title || "Status Updated",
                     actor: (item as any).updatedBy || (item as any).actor || "System",
-                    time: (item as any).timestamp ? new Date((item as any).timestamp).toLocaleString() : (item as any).time || "Recently",
+                    time: item.updatedAt ? new Date(item.updatedAt).toLocaleString() : (item as any).time || "Recently",
                     status: idx === 0 ? "IN_PROGRESS" : "COMPLETED",
-                    remarks: (item as any).remarks || "Status change recorded.",
+                    remarks: item.remarks || "Status change recorded.",
                   }))
                 : [
-                    { title: "Grievance Registered", actor: "Citizen", time: new Date(complaint.createdAt || Date.now()).toLocaleString(), status: "COMPLETED", remarks: `Complaint ticket #${docketNo} registered.` },
+                    { title: "Grievance Registered", actor: "Citizen", time: submittedOn, status: "COMPLETED", remarks: `Complaint ticket #${docketNo} registered in system.` },
                   ]
               ).map((item, idx) => (
                 <div key={idx} className="relative">
@@ -523,31 +603,6 @@ export function ComplaintDetailView({
               ))}
             </div>
           </div>
-
-          {/* Related / Nearby Complaints */}
-          <div className="bg-surface rounded-3xl border border-outline-variant/60 p-6 sm:p-7 shadow-sm space-y-4">
-            <h3 className="text-title-md font-extrabold text-on-surface flex items-center gap-2">
-              <span className="material-symbols-outlined text-blue-600 text-[20px]">near_me</span>
-              Nearby Grievances in Ward 174 ({NEARBY_COMPLAINTS.length})
-            </h3>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {NEARBY_COMPLAINTS.map((c) => (
-                <div
-                  key={c.id}
-                  onClick={() => navigate(ROUTES.COMPLAINT_LIST)}
-                  className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/40 hover:border-primary hover:shadow-md transition-all cursor-pointer space-y-1.5"
-                >
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-extrabold text-primary">{c.id}</span>
-                    <span className="text-[10px] font-bold text-on-surface-variant">{c.distance}</span>
-                  </div>
-                  <p className="text-body-sm font-bold text-on-surface">{c.category}</p>
-                  <p className="text-[11px] text-on-surface-variant">{c.ward}</p>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
 
         {/* ── Right Column (30% - 3 cols): Assignment & SLA Sidebar ───── */}
@@ -563,13 +618,13 @@ export function ComplaintDetailView({
               {/* Handling Officer Avatar & Info */}
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white font-black flex items-center justify-center text-lg shadow-md shrink-0">
-                  PM
+                  {officerAvatar}
                 </div>
                 <div>
-                  <p className="text-body-md font-extrabold text-on-surface leading-tight">Er. Priya Menon</p>
-                  <p className="text-[12px] text-on-surface-variant font-medium">Assistant Engineer • EMP-4091</p>
+                  <p className="text-body-md font-extrabold text-on-surface leading-tight">{officerName}</p>
+                  <p className="text-[12px] text-on-surface-variant font-medium">{officerSub}</p>
                   <span className="inline-block text-[10px] font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.2 rounded mt-1">
-                    On Duty &bull; Ward 174
+                    {officerDuty}
                   </span>
                 </div>
               </div>
@@ -577,17 +632,17 @@ export function ComplaintDetailView({
               <div className="border-t border-outline-variant/30 pt-3 space-y-2.5 text-xs">
                 <div className="flex justify-between">
                   <span className="text-on-surface-variant font-medium">DEPARTMENT</span>
-                  <span className="font-bold text-on-surface">BBMP Roads Division</span>
+                  <span className="font-bold text-on-surface">{departmentName}</span>
                 </div>
 
                 <div className="flex justify-between">
                   <span className="text-on-surface-variant font-medium">CONTRACTOR</span>
-                  <span className="font-bold text-on-surface">Apex Infra Tech</span>
+                  <span className="font-bold text-on-surface">{contractorName}</span>
                 </div>
 
                 <div className="flex justify-between">
                   <span className="text-on-surface-variant font-medium">WORK ORDER</span>
-                  <span className="font-mono font-bold text-primary">#WO-9021</span>
+                  <span className="font-mono font-bold text-primary">{workOrderNumber}</span>
                 </div>
               </div>
 
@@ -608,23 +663,36 @@ export function ComplaintDetailView({
           <div className="bg-surface rounded-3xl border border-outline-variant/60 p-6 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-title-md font-extrabold text-on-surface">SLA Resolution Timer</h3>
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase tracking-wider">
-                ON SCHEDULE
+              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                slaHealth === "COMPLETED"
+                  ? "bg-emerald-100 text-emerald-800"
+                  : slaHealth === "OVERDUE"
+                  ? "bg-red-100 text-red-800"
+                  : slaHealth === "NEAR_EXPIRATION"
+                  ? "bg-amber-100 text-amber-800"
+                  : "bg-blue-100 text-blue-800"
+              }`}>
+                {slaHealth.replace("_", " ")}
               </span>
             </div>
 
             <p className="text-body-sm text-on-surface-variant">
-              Expected Target: <strong className="text-on-surface">Jul 15, 2026 (5:00 PM)</strong>
+              Expected Target: <strong className="text-on-surface">{slaDeadlineText}</strong>
             </p>
 
             {/* SLA Progress Bar */}
             <div className="space-y-1.5">
               <div className="h-2.5 rounded-full bg-outline-variant/30 overflow-hidden">
-                <div className="h-full bg-blue-600 rounded-full w-[70%] transition-all duration-500" />
+                <div
+                  className={`h-full rounded-full transition-all duration-500 ${
+                    slaHealth === "OVERDUE" ? "bg-red-600" : slaHealth === "NEAR_EXPIRATION" ? "bg-amber-600" : "bg-blue-600"
+                  }`}
+                  style={{ width: `${slaElapsedPct}%` }}
+                />
               </div>
               <div className="flex justify-between text-[11px] font-bold text-on-surface-variant">
-                <span>70% Elapsed (48h)</span>
-                <span className="text-blue-700 dark:text-blue-400 font-extrabold">24h Remaining</span>
+                <span>{slaElapsedText} ({slaElapsedPct}%)</span>
+                <span className="text-blue-700 dark:text-blue-400 font-extrabold">{slaRemainingText}</span>
               </div>
             </div>
 
@@ -634,7 +702,7 @@ export function ComplaintDetailView({
                 verified
               </span>
               <p className="leading-snug">
-                SLA health is normal. Material staging verified on site.
+                {slaCalloutText}
               </p>
             </div>
           </div>

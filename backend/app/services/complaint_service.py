@@ -168,13 +168,152 @@ class ComplaintService:
         )
         await self.complaints.commit()
         resp = _to_response(complaint)
+        await self._enrich_complaint_response(complaint, resp)
+        return resp
+
+    async def _enrich_complaint_response(self, complaint: Complaint, resp: ComplaintResponse) -> None:
+        from datetime import datetime, timedelta, timezone
+        from sqlalchemy import select
+        from app.db.models.assignment import Assignment
+        from app.db.models.work_order import WorkOrder
+        from app.db.models.department import Department
+        from app.db.models.user import DepartmentOfficer, ExecutionProvider, User
+        from app.db.models.policy import SLAPolicy
+        from app.db.models.complaint import ComplaintStatusHistory
+
+        # 1. Category & Issue Type Name
         if complaint.category_id:
             cat = await self.categories.get_by_id(complaint.category_id)
             resp.category = cat.category_name if cat else None
         if complaint.issue_type_id:
             issue = await self.issue_types.get_by_id(complaint.issue_type_id)
             resp.issue_type = issue.issue_name if issue else None
-        return resp
+
+        # 2. Location details
+        loc = await self.complaints.get_location(complaint.complaint_id)
+        if loc:
+            resp.location = loc.address
+            resp.ward = loc.ward
+            resp.landmark = getattr(loc, "landmark", None) or (f"Near {loc.address}" if loc.address else "Not provided")
+            resp.latitude = float(loc.latitude) if loc.latitude is not None else None
+            resp.longitude = float(loc.longitude) if loc.longitude is not None else None
+            resp.district = loc.district
+
+        # 3. Latest update timestamp
+        hist_stmt = (
+            select(ComplaintStatusHistory)
+            .where(ComplaintStatusHistory.complaint_id == complaint.complaint_id)
+            .order_by(ComplaintStatusHistory.updated_at.desc())
+        )
+        latest_hist = (await self.db.execute(hist_stmt)).scalars().first()
+        resp.updated_at = latest_hist.updated_at if latest_hist else complaint.submission_date
+
+        # 4. Department default by category
+        dept_default_map = {
+            "Roads & Infrastructure": "BBMP Roads Division",
+            "Water Supply & Drainage": "BWSSB Water & Drainage Division",
+            "Solid Waste & Sanitation": "BBMP Solid Waste Management",
+            "Electricity & Streetlighting": "BESCOM Electrical Division",
+            "Footpaths & Pedestrian Safety": "BBMP Pedestrian Safety Cell",
+            "Public Parks & Environment": "BBMP Parks & Environment Wing",
+            "Traffic & Road Safety": "Bengaluru Traffic Engineering Dept",
+            "Sewerage & Manholes": "BWSSB Underground Drainage Cell",
+            "Public Toilets & Hygiene": "BBMP Health & Sanitation Department",
+            "Stray Animals & Pest Control": "BBMP Animal Husbandry & Vector Control",
+            "Illegal Construction & Encroachment": "BBMP Town Planning & Vigilance",
+            "Noise & Public Nuisance": "BBMP Public Nuisance Control",
+        }
+        cat_name = resp.category or ""
+        resp.department_name = dept_default_map.get(cat_name, "BBMP Municipal Department")
+
+        # 5. Assignments & Handling Officer
+        asgn_stmt = select(Assignment).where(Assignment.complaint_id == complaint.complaint_id)
+        asgn = (await self.db.execute(asgn_stmt)).scalars().first()
+
+        if asgn:
+            resp.priority = asgn.priority.value if hasattr(asgn.priority, "value") else str(asgn.priority)
+            if asgn.department_id:
+                dept_stmt = select(Department).where(Department.department_id == asgn.department_id)
+                dept_obj = (await self.db.execute(dept_stmt)).scalars().first()
+                if dept_obj:
+                    resp.department_name = dept_obj.department_name
+
+            if asgn.assigned_by:
+                off_stmt = (
+                    select(DepartmentOfficer, User)
+                    .join(User, User.user_id == DepartmentOfficer.user_id)
+                    .where(DepartmentOfficer.user_id == asgn.assigned_by)
+                )
+                off_row = (await self.db.execute(off_stmt)).first()
+                if off_row:
+                    officer, user_obj = off_row
+                    resp.officer_name = user_obj.full_name or "Assigned Officer"
+                    resp.officer_employee_id = officer.employee_id
+                    resp.officer_designation = officer.designation or "Municipal Inspector"
+                    resp.officer_ward = resp.ward
+
+            # Work order query
+            wo_stmt = select(WorkOrder).where(WorkOrder.assignment_id == asgn.assignment_id)
+            wo = (await self.db.execute(wo_stmt)).scalars().first()
+            if wo:
+                resp.work_order_number = f"WO-{wo.work_order_id:04d}"
+                resp.work_order_status = wo.work_status.value if hasattr(wo.work_status, "value") else str(wo.work_status)
+                if wo.execution_provider_id:
+                    ep_stmt = (
+                        select(ExecutionProvider, User)
+                        .join(User, User.user_id == ExecutionProvider.user_id)
+                        .where(ExecutionProvider.user_id == wo.execution_provider_id)
+                    )
+                    ep_row = (await self.db.execute(ep_stmt)).first()
+                    if ep_row:
+                        ep_obj, ep_user = ep_row
+                        resp.contractor_name = ep_obj.organization_name or ep_user.full_name or "Contracted Provider"
+        else:
+            resp.priority = "MEDIUM"
+
+        # Defaults for unassigned fields
+        if not resp.officer_name:
+            resp.officer_name = "Not assigned"
+        if not resp.contractor_name:
+            resp.contractor_name = "Not assigned"
+        if not resp.work_order_number:
+            resp.work_order_number = "Not created"
+
+        # 6. SLA Calculation
+        threshold_days = 3
+        if complaint.category_id:
+            sla_stmt = select(SLAPolicy).where(SLAPolicy.category_id == complaint.category_id)
+            sla_pol = (await self.db.execute(sla_stmt)).scalars().first()
+            if sla_pol and sla_pol.threshold_days:
+                threshold_days = sla_pol.threshold_days
+
+        sub_dt = complaint.submission_date
+        if sub_dt.tzinfo is None:
+            sub_dt = sub_dt.replace(tzinfo=timezone.utc)
+        now = datetime.now(timezone.utc)
+
+        deadline = sub_dt + timedelta(days=threshold_days)
+        resp.sla_target_hours = threshold_days * 24
+        resp.sla_deadline = deadline
+
+        total_sec = float(threshold_days * 86400)
+        elapsed_sec = float((now - sub_dt).total_seconds())
+        remaining_sec = float((deadline - now).total_seconds())
+
+        resp.sla_elapsed_hours = round(max(0.0, elapsed_sec / 3600.0), 1)
+        resp.sla_remaining_hours = round(max(0.0, remaining_sec / 3600.0), 1)
+        resp.sla_elapsed_pct = min(100.0, max(0.0, round((elapsed_sec / total_sec) * 100.0, 1)))
+
+        if complaint.status in [ComplaintStatus.RESOLVED, ComplaintStatus.REJECTED]:
+            resp.sla_health = "COMPLETED"
+            resp.sla_elapsed_pct = 100.0
+            resp.sla_remaining_hours = 0.0
+        elif remaining_sec < 0:
+            resp.sla_health = "OVERDUE"
+        elif remaining_sec < 86400:
+            resp.sla_health = "NEAR_EXPIRATION"
+        else:
+            resp.sla_health = "ON_SCHEDULE"
 
     async def get_complaint(self, *, complaint_id: int, requester: CurrentUser) -> ComplaintResponse:
         complaint = await self.complaints.get_by_id(complaint_id)
@@ -182,16 +321,7 @@ class ComplaintService:
             raise NotFoundError("Complaint not found.")
         await self._assert_can_view(complaint, requester)
         resp = _to_response(complaint)
-        if complaint.category_id:
-            cat = await self.categories.get_by_id(complaint.category_id)
-            resp.category = cat.category_name if cat else None
-        if complaint.issue_type_id:
-            issue = await self.issue_types.get_by_id(complaint.issue_type_id)
-            resp.issue_type = issue.issue_name if issue else None
-        loc = await self.complaints.get_location(complaint.complaint_id)
-        if loc:
-            resp.location = loc.address
-            resp.ward = loc.ward
+        await self._enrich_complaint_response(complaint, resp)
         return resp
 
     async def get_complaint_by_docket(self, *, docket_number: str, requester: CurrentUser) -> ComplaintResponse:
@@ -202,16 +332,7 @@ class ComplaintService:
             raise NotFoundError("Complaint not found with this docket number.")
         await self._assert_can_view(complaint, requester)
         resp = _to_response(complaint)
-        if complaint.category_id:
-            cat = await self.categories.get_by_id(complaint.category_id)
-            resp.category = cat.category_name if cat else None
-        if complaint.issue_type_id:
-            issue = await self.issue_types.get_by_id(complaint.issue_type_id)
-            resp.issue_type = issue.issue_name if issue else None
-        loc = await self.complaints.get_location(complaint.complaint_id)
-        if loc:
-            resp.location = loc.address
-            resp.ward = loc.ward
+        await self._enrich_complaint_response(complaint, resp)
         return resp
 
     async def list_complaints(
@@ -250,11 +371,8 @@ class ComplaintService:
 
         result_items = []
         for c in items:
-            loc = await self.complaints.get_location(c.complaint_id)
             resp = _to_response(c)
-            resp.category = categories.get(c.category_id) if c.category_id else None
-            resp.location = loc.address if loc else None
-            resp.ward = loc.ward if loc else None
+            await self._enrich_complaint_response(c, resp)
             result_items.append(resp)
 
         return result_items, total

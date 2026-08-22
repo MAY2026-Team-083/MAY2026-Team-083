@@ -1,36 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
 import { getComplaintById, getComplaintByDocket, getComplaintHistory } from "../api";
 
-/** Fetches a complaint and its status history when a valid identifier is supplied. */
-export function useComplaintDetail(complaintId: number) {
-  const enabled = complaintId > 0;
+/** Unified hook that fetches a complaint by numeric ID or docket string with strict query-key isolation. */
+export function useComplaintByIdentifier(identifier: string | number, options?: { enableLivePolling?: boolean }) {
+  const clean = String(identifier ?? "").trim();
+  const enabled = Boolean(clean) && clean !== "0";
+  const enableLivePolling = options?.enableLivePolling ?? false;
 
   const complaint = useQuery({
-    queryKey: ["complaints", complaintId] as const,
-    queryFn: () => getComplaintById(complaintId),
-    enabled,
-    retry: false,
-  });
-
-  const history = useQuery({
-    queryKey: ["complaints", complaintId, "history"] as const,
-    queryFn: () => getComplaintHistory(complaintId),
-    enabled,
-    retry: false,
-  });
-
-  return { complaint, history };
-}
-
-/** Fetches a complaint by docket number and its status history with live polling option. */
-export function useComplaintByDocket(docketNumber: string, options?: { enableLivePolling?: boolean }) {
-  const clean = docketNumber.trim();
-  const enabled = Boolean(clean);
-  const enableLivePolling = options?.enableLivePolling ?? true;
-
-  const complaint = useQuery({
-    queryKey: ["complaints", "by-docket", clean] as const,
-    queryFn: () => getComplaintByDocket(clean),
+    queryKey: ["complaints", "detail", clean] as const,
+    queryFn: () => {
+      if (/^\d+$/.test(clean)) {
+        return getComplaintById(parseInt(clean, 10));
+      }
+      return getComplaintByDocket(clean);
+    },
     enabled,
     retry: false,
     refetchInterval: enableLivePolling ? 15000 : false,
@@ -40,13 +24,21 @@ export function useComplaintByDocket(docketNumber: string, options?: { enableLiv
   const complaintId = complaint.data?.complaintId;
 
   const history = useQuery({
-    queryKey: ["complaints", complaintId, "history"] as const,
+    queryKey: ["complaints", "detail", clean, "history", complaintId] as const,
     queryFn: () => getComplaintHistory(complaintId!),
     enabled: Boolean(complaintId),
     retry: false,
-    refetchInterval: enableLivePolling && Boolean(complaintId) ? 15000 : false,
-    refetchIntervalInBackground: false,
   });
 
   return { complaint, history };
+}
+
+/** Legacy wrapper for numeric IDs */
+export function useComplaintDetail(complaintId: number) {
+  return useComplaintByIdentifier(complaintId);
+}
+
+/** Legacy wrapper for docket numbers */
+export function useComplaintByDocket(docketNumber: string, options?: { enableLivePolling?: boolean }) {
+  return useComplaintByIdentifier(docketNumber, options);
 }

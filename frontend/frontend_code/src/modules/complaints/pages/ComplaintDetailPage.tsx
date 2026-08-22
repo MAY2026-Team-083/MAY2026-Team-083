@@ -1,7 +1,7 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ROUTES } from "@/config/routes";
-import { useComplaintDetail } from "../hooks/useComplaintDetail";
+import { useComplaintByIdentifier } from "../hooks/useComplaintDetail";
 import { ComplaintDetailView } from "../components/ComplaintDetailView";
 import { mediaApi } from "../media.api";
 import { Button } from "@/components/ui/Button";
@@ -10,15 +10,18 @@ export function ComplaintDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const complaintId = parseInt(id ?? "", 10) || 0;
+  const identifier = id?.trim() ?? "";
+  const { complaint, history } = useComplaintByIdentifier(identifier);
 
-  const { complaint, history } = useComplaintDetail(complaintId);
+  const complaintId = complaint.data?.complaintId ?? 0;
+
   const media = useQuery({
-    queryKey: ["complaints", complaintId, "media"] as const,
+    queryKey: ["complaints", "detail", identifier, "media", complaintId] as const,
     queryFn: () => mediaApi.listMediaForComplaint(complaintId),
     enabled: complaintId > 0,
   });
-  const isLoading = complaint.isLoading || history.isLoading;
+
+  const isLoading = complaint.isLoading || (complaintId > 0 && history.isLoading);
 
   const handleBack = () => {
     navigate(ROUTES.COMPLAINT_LIST);

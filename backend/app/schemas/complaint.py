@@ -122,8 +122,30 @@ class ComplaintResponse(CamelModel):
     category: str | None = None
     issue_type: str | None = None
     location: str | None = None
+    landmark: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    district: str | None = None
     ward: str | None = None
+    priority: str | None = None
+    updated_at: datetime | None = None
     reinforcement_count: int = 0
+    department_name: str | None = None
+    officer_name: str | None = None
+    officer_employee_id: str | None = None
+    officer_designation: str | None = None
+    officer_ward: str | None = None
+    contractor_name: str | None = None
+    work_order_number: str | None = None
+    work_order_status: str | None = None
+    sla_target_hours: int | None = None
+    sla_deadline: datetime | None = None
+    sla_elapsed_hours: float | None = None
+    sla_remaining_hours: float | None = None
+    sla_elapsed_pct: float | None = None
+    sla_health: str | None = None
+    ai_summary: str | None = None
+    ai_verified: bool = False
 
 
 class ComplaintStatusHistoryItem(CamelModel):

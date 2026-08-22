@@ -57,18 +57,37 @@ export interface ComplaintResponse {
   resolutionDate?: string | null;
   category?: string;
   issueType?: string;
+  location?: string | ComplaintLocation;
+  landmark?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  district?: string | null;
+  ward?: string | null;
+  priority?: PriorityLevel | string | null;
+  updatedAt?: string | null;
+  reinforcementCount?: number;
+  departmentName?: string | null;
+  officerName?: string | null;
+  officerEmployeeId?: string | null;
+  officerDesignation?: string | null;
+  officerWard?: string | null;
+  contractorName?: string | null;
+  workOrderNumber?: string | null;
+  workOrderStatus?: string | null;
+  slaTargetHours?: number | null;
+  slaDeadline?: string | null;
+  slaElapsedHours?: number | null;
+  slaRemainingHours?: number | null;
+  slaElapsedPct?: number | null;
+  slaHealth?: string | null;
+  aiSummary?: string | null;
+  aiVerified?: boolean;
 }
 
 export interface ComplaintDetail extends ComplaintResponse {
   aiRecommendedCategory?: number | null;
   aiCategoryConfidence?: number | null;
   createdAt?: string;
-  category?: string;
-  issueType?: string;
-  location?: string | ComplaintLocation;
-  ward?: string;
-  priority?: PriorityLevel;
-  updatedAt?: string;
 }
 
 export interface IssueTypeResponse {
@@ -110,6 +129,8 @@ export interface ComplaintLocation {
   ward?: string | null;
   /** Optional district name */
   district?: string | null;
+  /** Optional landmark string */
+  landmark?: string | null;
   /** GPS captured flag */
   isGpsCaptured?: boolean;
 }
