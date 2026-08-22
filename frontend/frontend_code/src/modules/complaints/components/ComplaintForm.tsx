@@ -6,7 +6,8 @@ import { createComplaintSchema, type CreateComplaintFormValues } from "../schema
 import { ComplaintWizardStepper } from "./ComplaintWizardStepper";
 import { ComplaintCategoryCard, type CategoryOption } from "./ComplaintCategoryCard";
 import { Button } from "@/components/ui/Button";
-import { useCategories, useIssueTypes, useAnalyzeComplaint } from "../hooks/useComplaints";
+import { useCategories, useIssueTypes, useAnalyzeComplaint, useCheckDuplicates, useReinforceComplaint } from "../hooks/useComplaints";
+import type { CandidateDuplicateItem, ComplaintReinforceResponse } from "../types";
 import { LocationMap } from "./LocationMap";
 import { reverseGeocode, validateLocation } from "../api";
 
@@ -158,12 +159,21 @@ export function ComplaintForm({
   const [locationStatusMessage, setLocationStatusMessage] = useState<string | null>(null);
 
   type AiAnalysisStatus = "IDLE" | "ANALYZING" | "ANALYZED" | "STALE" | "UNAVAILABLE" | "STANDARD_VALIDATION_ACCEPTED" | "ERROR";
+  type DuplicateStatus = "IDLE" | "CHECKING" | "CHECKED" | "REINFORCING" | "REINFORCED" | "REPORT_SEPARATELY";
 
   const analyzeMutation = useAnalyzeComplaint();
+  const checkDuplicatesMutation = useCheckDuplicates();
+  const reinforceMutation = useReinforceComplaint();
+
   const [aiStatus, setAiStatus] = useState<AiAnalysisStatus>("IDLE");
   const [dismissedAiCategory, setDismissedAiCategory] = useState(false);
   const [dismissedAiTitle, setDismissedAiTitle] = useState(false);
   const [dismissedAiDescription, setDismissedAiDescription] = useState(false);
+
+  const [duplicateStatus, setDuplicateStatus] = useState<DuplicateStatus>("IDLE");
+  const [selectedCandidate, setSelectedCandidate] = useState<CandidateDuplicateItem | null>(null);
+  const [reinforcedResult, setReinforcedResult] = useState<ComplaintReinforceResponse | null>(null);
+  const [reinforcementNotes, setReinforcementNotes] = useState("");
 
   const currentTitle = watch("title");
   const currentDesc = watch("description");
@@ -204,6 +214,63 @@ export function ComplaintForm({
       }
     }
   }, [selectedCategoryId, selectedIssueTypeId, currentTitle, currentDesc, selectedFiles, aiStatus]);
+
+  const currentLat = watch("location.latitude");
+  const currentLng = watch("location.longitude");
+
+  const prevDupInputsRef = useRef({
+    cat: selectedCategoryId,
+    issue: selectedIssueTypeId,
+    lat: currentLat,
+    lng: currentLng,
+    title: currentTitle,
+    desc: currentDesc,
+  });
+
+  useEffect(() => {
+    const prev = prevDupInputsRef.current;
+    if (
+      prev.cat !== selectedCategoryId ||
+      prev.issue !== selectedIssueTypeId ||
+      prev.lat !== currentLat ||
+      prev.lng !== currentLng ||
+      prev.title !== currentTitle ||
+      prev.desc !== currentDesc
+    ) {
+      prevDupInputsRef.current = {
+        cat: selectedCategoryId,
+        issue: selectedIssueTypeId,
+        lat: currentLat,
+        lng: currentLng,
+        title: currentTitle,
+        desc: currentDesc,
+      };
+      if (duplicateStatus === "CHECKED" || duplicateStatus === "REPORT_SEPARATELY") {
+        setDuplicateStatus("IDLE");
+        setSelectedCandidate(null);
+      }
+    }
+  }, [selectedCategoryId, selectedIssueTypeId, currentLat, currentLng, currentTitle, currentDesc, duplicateStatus]);
+
+  const handleReinforceComplaint = async () => {
+    if (!selectedCandidate) return;
+    setDuplicateStatus("REINFORCING");
+    try {
+      const res = await reinforceMutation.mutateAsync({
+        parentComplaintId: selectedCandidate.complaintId,
+        description: reinforcementNotes.trim() || currentDesc || undefined,
+        latitude: currentLat ?? undefined,
+        longitude: currentLng ?? undefined,
+      });
+      setReinforcedResult(res);
+      setDuplicateStatus("REINFORCED");
+      toast.success(`Complaint ${res.docketNumber} reinforced successfully!`);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to reinforce complaint.";
+      toast.error(msg);
+      setDuplicateStatus("CHECKED");
+    }
+  };
 
   const handleRunAiAnalysis = async () => {
     setDismissedAiCategory(false);
@@ -564,6 +631,48 @@ export function ComplaintForm({
         }
       } catch {
         // Backend validation endpoint fallback
+      }
+
+      if (duplicateStatus === "REINFORCED") {
+        return;
+      }
+
+      if (duplicateStatus === "IDLE" && selectedCategoryId && selectedIssueTypeId) {
+        setDuplicateStatus("CHECKING");
+        try {
+          const dupRes = await checkDuplicatesMutation.mutateAsync({
+            categoryId: selectedCategoryId,
+            issueTypeId: selectedIssueTypeId,
+            latitude: lat,
+            longitude: lng,
+            title: currentTitle,
+            description: currentDesc,
+          });
+
+          const candidates = dupRes.candidates || [];
+          const potentialCandidate = candidates.find((c) => c.confidence === "HIGH" || c.confidence === "POSSIBLE");
+
+          if (dupRes.hasPotentialDuplicates && potentialCandidate) {
+            setSelectedCandidate(potentialCandidate);
+            setDuplicateStatus("CHECKED");
+            toast.info("We found a potential existing complaint nearby. Review options below.");
+            return;
+          } else {
+            setDuplicateStatus("REPORT_SEPARATELY");
+            setCurrentStep(4);
+            return;
+          }
+        } catch {
+          setDuplicateStatus("REPORT_SEPARATELY");
+          setCurrentStep(4);
+          return;
+        }
+      }
+
+      if (duplicateStatus === "CHECKED") {
+        setDuplicateStatus("REPORT_SEPARATELY");
+        setCurrentStep(4);
+        return;
       }
 
       setCurrentStep(4);
@@ -1416,6 +1525,134 @@ export function ComplaintForm({
               <p className="text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 p-3 rounded-xl border border-amber-200 dark:border-amber-800 text-center">
                 Please click or drag on the map above to select the incident location.
               </p>
+            )}
+
+            {/* ── DUPLICATE DETECTION CARDS ── */}
+            {duplicateStatus === "CHECKING" && (
+              <div className="p-4 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/40 flex items-center gap-3 text-xs text-blue-800 dark:text-blue-200 animate-pulse">
+                <span className="material-symbols-outlined text-[20px] animate-spin">sync</span>
+                <div>
+                  <p className="font-bold">Checking for similar nearby complaints…</p>
+                  <p className="text-[11px] opacity-80">Searching geographic radius for active duplicate tickets</p>
+                </div>
+              </div>
+            )}
+
+            {duplicateStatus === "CHECKED" && selectedCandidate && (
+              <div className="p-5 rounded-2xl border-2 border-amber-300 dark:border-amber-700 bg-amber-50/80 dark:bg-amber-950/50 space-y-4 shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[22px] text-amber-600 dark:text-amber-400">search</span>
+                    <div>
+                      <h4 className="text-body-md font-bold text-amber-900 dark:text-amber-100">
+                        🔎 Potential Existing Complaint Found Nearby
+                      </h4>
+                      <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                        {selectedCandidate.reason}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="px-2.5 py-1 text-[10px] font-bold rounded-full uppercase tracking-wider bg-amber-200 dark:bg-amber-800 text-amber-900 dark:text-amber-100 shrink-0">
+                    {selectedCandidate.confidence} Match
+                  </span>
+                </div>
+
+                <div className="p-3.5 bg-surface rounded-xl border border-amber-200/80 dark:border-amber-800/80 text-xs space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/30 pb-2">
+                    <span className="font-mono font-bold text-primary">{selectedCandidate.docketNumber}</span>
+                    <div className="flex items-center gap-2 text-[11px]">
+                      <span className="font-semibold text-emerald-700 dark:text-emerald-400">{selectedCandidate.status}</span>
+                      <span>•</span>
+                      <span className="text-on-surface-variant">📍 {selectedCandidate.distanceMeters}m away</span>
+                    </div>
+                  </div>
+                  {selectedCandidate.title && (
+                    <p className="font-bold text-on-surface">{selectedCandidate.title}</p>
+                  )}
+                  {selectedCandidate.description && (
+                    <p className="text-on-surface-variant line-clamp-2 text-[11px]">{selectedCandidate.description}</p>
+                  )}
+                  <div className="pt-1 flex items-center justify-between text-[11px] text-on-surface-variant">
+                    <span>Category: {selectedCategory?.title}</span>
+                    <span>👥 {selectedCandidate.reinforcementCount || 0} citizen report(s)</span>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[11px] font-bold text-amber-900 dark:text-amber-100 block">
+                    Add optional details to support this existing report:
+                  </label>
+                  <input
+                    type="text"
+                    value={reinforcementNotes}
+                    onChange={(e) => setReinforcementNotes(e.target.value)}
+                    placeholder="e.g. Same issue present for 3 days, water flooding onto walkway..."
+                    className="w-full px-3 h-9 text-xs bg-surface border border-amber-300 dark:border-amber-700 rounded-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+
+                <div className="pt-2 flex flex-col sm:flex-row items-center justify-end gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setDuplicateStatus("REPORT_SEPARATELY");
+                      setCurrentStep(4);
+                    }}
+                    className="w-full sm:w-auto h-9 px-4 text-xs rounded-xl font-semibold border-amber-300 dark:border-amber-700 hover:bg-amber-100/50 dark:hover:bg-amber-900/50"
+                  >
+                    Report Separately
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    disabled={reinforceMutation.isPending}
+                    onClick={handleReinforceComplaint}
+                    className="w-full sm:w-auto h-9 px-5 text-xs rounded-xl font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-md flex items-center justify-center gap-1.5"
+                  >
+                    {reinforceMutation.isPending ? (
+                      <span className="material-symbols-outlined text-[16px] animate-spin">sync</span>
+                    ) : (
+                      <span className="material-symbols-outlined text-[16px]">thumb_up</span>
+                    )}
+                    Reinforce Existing Complaint
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {duplicateStatus === "REINFORCED" && reinforcedResult && (
+              <div className="p-5 rounded-2xl border-2 border-emerald-500/80 bg-emerald-50/90 dark:bg-emerald-950/60 space-y-3 shadow-md">
+                <div className="flex items-center gap-2.5 text-emerald-800 dark:text-emerald-200">
+                  <span className="material-symbols-outlined text-[26px] text-emerald-600 dark:text-emerald-400">check_circle</span>
+                  <div>
+                    <h4 className="text-body-md font-bold">✓ Complaint Reinforced Successfully</h4>
+                    <p className="text-xs text-emerald-700 dark:text-emerald-300">
+                      Your report has been added as supporting evidence to docket <strong className="font-mono">{reinforcedResult.docketNumber}</strong>.
+                    </p>
+                  </div>
+                </div>
+                <div className="p-3 bg-surface rounded-xl border border-emerald-200 text-xs text-on-surface-variant space-y-1">
+                  <p>• Total citizen reports confirming this issue: <strong className="font-bold text-emerald-700">{reinforcedResult.totalReinforcements}</strong></p>
+                  <p>• Your reinforcement helps municipal officers prioritize this active ticket.</p>
+                </div>
+                <div className="pt-2 flex items-center justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    onClick={() => {
+                      if (onCancel) onCancel();
+                      else window.location.href = "/dashboard";
+                    }}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-9 px-5 rounded-xl text-xs"
+                  >
+                    Done / Return to Dashboard
+                  </Button>
+                </div>
+              </div>
             )}
 
             <div className="pt-4 flex items-center justify-between">

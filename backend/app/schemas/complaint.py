@@ -123,6 +123,7 @@ class ComplaintResponse(CamelModel):
     issue_type: str | None = None
     location: str | None = None
     ward: str | None = None
+    reinforcement_count: int = 0
 
 
 class ComplaintStatusHistoryItem(CamelModel):
@@ -132,3 +133,52 @@ class ComplaintStatusHistoryItem(CamelModel):
     remarks: str | None
     updated_by: int
     updated_at: datetime
+
+
+class ComplaintDuplicateCheckRequest(CamelModel):
+    category_id: int
+    issue_type_id: int
+    latitude: float = Field(..., ge=-90, le=90)
+    longitude: float = Field(..., ge=-180, le=180)
+    title: str | None = None
+    description: str | None = None
+
+
+class CandidateDuplicateItem(CamelModel):
+    complaint_id: int
+    docket_number: str
+    distance_meters: float
+    category_match: bool
+    issue_type_match: bool
+    similarity_score: float | None = None
+    status: str
+    confidence: str
+    recommendation: str
+    reason: str
+    title: str | None = None
+    description: str | None = None
+    submission_date: str | None = None
+    reinforcement_count: int = 0
+
+
+class ComplaintDuplicateCheckResponse(CamelModel):
+    has_potential_duplicates: bool
+    is_ai_available: bool = True
+    model_used: str | None = None
+    used_fallback: bool = False
+    candidates: list[CandidateDuplicateItem] = Field(default_factory=list)
+
+
+class ComplaintReinforceRequest(CamelModel):
+    parent_complaint_id: int
+    description: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+
+
+class ComplaintReinforceResponse(CamelModel):
+    reinforcement_id: int
+    parent_complaint_id: int
+    docket_number: str
+    message: str
+    total_reinforcements: int

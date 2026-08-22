@@ -1,17 +1,25 @@
+import math
 from datetime import datetime
+from decimal import Decimal
 
+from sqlalchemy import select, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import CurrentUser, PageParams
 from app.core.exceptions import BadRequestError, ConflictError, ForbiddenError, NotFoundError
 from app.db.enums import AssignmentRole, ComplaintStatus, UserRole
-from app.db.models.complaint import Complaint, ComplaintLocation, ComplaintStatusHistory
+from app.db.models.complaint import Complaint, ComplaintCategory, ComplaintIssueType, ComplaintLocation, ComplaintReinforcement, ComplaintStatusHistory
 from app.repositories.category_repo import CategoryRepository, IssueTypeRepository
 from app.repositories.complaint_repo import ComplaintFilters, ComplaintRepository
 from app.schemas.complaint import (
+    CandidateDuplicateItem,
     ComplaintConfirmRequest,
     ComplaintCreateRequest,
+    ComplaintDuplicateCheckRequest,
+    ComplaintDuplicateCheckResponse,
+    ComplaintReinforceRequest,
+    ComplaintReinforceResponse,
     ComplaintReopenRequest,
     ComplaintResponse,
     ComplaintStatusHistoryItem,
@@ -20,7 +28,18 @@ from app.schemas.complaint import (
 from app.schemas.location import LocationInput
 from app.services import docket
 from app.services.ai_suggestions import CategorySuggester, NoOpCategorySuggester
+from app.services.gemini_service import GeminiService
 from app.services.state_machine import assert_complaint_transition
+
+
+def _calculate_haversine(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    R = 6371000.0
+    phi1 = math.radians(lat1)
+    phi2 = math.radians(lat2)
+    d_phi = math.radians(lat2 - lat1)
+    d_lam = math.radians(lon2 - lon1)
+    a = math.sin(d_phi / 2.0) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(d_lam / 2.0) ** 2
+    return R * (2.0 * math.atan2(math.sqrt(a), math.sqrt(1.0 - a)))
 
 
 def _to_response(complaint: Complaint) -> ComplaintResponse:
@@ -430,3 +449,191 @@ class ComplaintService:
 
         await self.complaints.commit()
         return location
+
+    async def check_duplicates(
+        self, *, body: ComplaintDuplicateCheckRequest
+    ) -> ComplaintDuplicateCheckResponse:
+        """Two-Stage Duplicate Complaint Detection:
+        Stage 1: Deterministic geographic + category + issue type candidate retrieval.
+        Stage 2: Semantic verification via multi-model Gemini fallback chain.
+        """
+        cat_obj = await self.categories.get_by_id(body.category_id)
+        issue_obj = await self.issue_types.get_by_id(body.issue_type_id)
+        cat_name = cat_obj.category_name if cat_obj else "Municipal Category"
+        issue_name = issue_obj.issue_name if issue_obj else "Civic Issue"
+
+        issue_lower = issue_name.lower()
+        search_radius_meters = 100.0
+        if "pothole" in issue_lower or "road" in issue_lower:
+            search_radius_meters = 100.0
+        elif "street" in issue_lower or "light" in issue_lower:
+            search_radius_meters = 50.0
+        elif "garbage" in issue_lower or "dump" in issue_lower:
+            search_radius_meters = 100.0
+        elif "water" in issue_lower or "leak" in issue_lower:
+            search_radius_meters = 100.0
+        elif "footpath" in issue_lower or "walk" in issue_lower:
+            search_radius_meters = 75.0
+        elif "facility" in issue_lower or "park" in issue_lower:
+            search_radius_meters = 200.0
+
+        stmt = (
+            select(Complaint, ComplaintLocation)
+            .join(ComplaintLocation, Complaint.complaint_id == ComplaintLocation.complaint_id)
+            .where(Complaint.status.notin_([ComplaintStatus.RESOLVED, ComplaintStatus.REJECTED]))
+            .order_by(Complaint.submission_date.desc())
+            .limit(100)
+        )
+        res = await self.db.execute(stmt)
+        rows = res.all()
+
+        candidate_list: list[dict[str, Any]] = []
+        for comp, loc in rows:
+            if loc.latitude is None or loc.longitude is None:
+                continue
+            dist = _calculate_haversine(
+                float(body.latitude), float(body.longitude),
+                float(loc.latitude), float(loc.longitude)
+            )
+            if dist <= max(search_radius_meters, 200.0):
+                reinf_cnt = await self.db.scalar(
+                    select(func.count(ComplaintReinforcement.reinforcement_id))
+                    .where(ComplaintReinforcement.parent_complaint_id == comp.complaint_id)
+                ) or 0
+                candidate_list.append({
+                    "complaint_id": comp.complaint_id,
+                    "docket_number": comp.docket_number,
+                    "title": comp.title or "",
+                    "description": comp.description or "",
+                    "category_id": comp.category_id,
+                    "issue_type_id": comp.issue_type_id,
+                    "status": comp.status.value,
+                    "submission_date": comp.submission_date.isoformat(),
+                    "distance_meters": dist,
+                    "reinforcement_count": reinf_cnt,
+                })
+
+        candidate_list.sort(key=lambda c: c["distance_meters"])
+        top_candidates = candidate_list[:5]
+
+        if not top_candidates:
+            return ComplaintDuplicateCheckResponse(
+                has_potential_duplicates=False,
+                is_ai_available=True,
+                model_used=None,
+                used_fallback=False,
+                candidates=[],
+            )
+
+        ai_map, model_used, used_fallback = await GeminiService(self.db).analyze_duplicates(
+            new_title=body.title or "",
+            new_description=body.description or "",
+            category_name=cat_name,
+            issue_name=issue_name,
+            candidates=top_candidates,
+        )
+
+        final_candidates: list[CandidateDuplicateItem] = []
+        has_potentials = False
+
+        for idx, cand in enumerate(top_candidates):
+            cat_match = (cand["category_id"] == body.category_id)
+            issue_match = (cand["issue_type_id"] == body.issue_type_id)
+            dist = cand["distance_meters"]
+
+            ai_info = ai_map.get(idx)
+            is_ai_match = ai_info.get("is_likely_duplicate", False) if ai_info else False
+            similarity = ai_info.get("confidence") if ai_info else None
+            ai_reason = ai_info.get("reason") if ai_info else None
+
+            if ai_info:
+                if is_ai_match and issue_match and dist <= search_radius_meters:
+                    conf = "HIGH"
+                    rec = "REINFORCE"
+                    reason = ai_reason or f"Same issue type and nearby ({dist:.0f}m) with high description similarity."
+                elif is_ai_match:
+                    conf = "POSSIBLE"
+                    rec = "REINFORCE"
+                    reason = ai_reason or f"Potentially related complaint located {dist:.0f}m away."
+                else:
+                    conf = "LOW"
+                    rec = "REPORT_SEPARATELY"
+                    reason = ai_reason or "Different issue details or sufficient distance."
+            else:
+                if issue_match and dist <= search_radius_meters:
+                    conf = "POSSIBLE"
+                    rec = "REINFORCE"
+                    reason = f"Nearby active complaint found {dist:.0f}m away for the same issue type."
+                elif cat_match and dist <= (search_radius_meters / 2):
+                    conf = "POSSIBLE"
+                    rec = "REINFORCE"
+                    reason = f"Nearby active complaint found {dist:.0f}m away in the same category."
+                else:
+                    conf = "LOW"
+                    rec = "REPORT_SEPARATELY"
+                    reason = "No strong similarity detected."
+
+            if conf in ("HIGH", "POSSIBLE"):
+                has_potentials = True
+
+            final_candidates.append(
+                CandidateDuplicateItem(
+                    complaint_id=cand["complaint_id"],
+                    docket_number=cand["docket_number"],
+                    distance_meters=round(dist, 1),
+                    category_match=cat_match,
+                    issue_type_match=issue_match,
+                    similarity_score=similarity,
+                    status=cand["status"],
+                    confidence=conf,
+                    recommendation=rec,
+                    reason=reason,
+                    title=cand["title"],
+                    description=cand["description"],
+                    submission_date=cand["submission_date"],
+                    reinforcement_count=cand["reinforcement_count"],
+                )
+            )
+
+        return ComplaintDuplicateCheckResponse(
+            has_potential_duplicates=has_potentials,
+            is_ai_available=bool(model_used is not None or not top_candidates),
+            model_used=model_used,
+            used_fallback=used_fallback,
+            candidates=final_candidates,
+        )
+
+    async def reinforce_complaint(
+        self, *, citizen_id: int, body: ComplaintReinforceRequest
+    ) -> ComplaintReinforceResponse:
+        """Reinforces an existing complaint with citizen confirmation and details."""
+        parent = await self.complaints.get_by_id(body.parent_complaint_id)
+        if parent is None:
+            raise NotFoundError("Target parent complaint not found.")
+
+        if parent.status in (ComplaintStatus.RESOLVED, ComplaintStatus.REJECTED):
+            raise ConflictError("Cannot reinforce a resolved or rejected complaint.")
+
+        reinforcement = ComplaintReinforcement(
+            parent_complaint_id=parent.complaint_id,
+            citizen_id=citizen_id,
+            description=body.description,
+            latitude=Decimal(str(body.latitude)) if body.latitude is not None else None,
+            longitude=Decimal(str(body.longitude)) if body.longitude is not None else None,
+        )
+        self.db.add(reinforcement)
+        await self.db.flush()
+
+        total_reinf = await self.db.scalar(
+            select(func.count(ComplaintReinforcement.reinforcement_id))
+            .where(ComplaintReinforcement.parent_complaint_id == parent.complaint_id)
+        ) or 1
+
+        await self.db.commit()
+        return ComplaintReinforceResponse(
+            reinforcement_id=reinforcement.reinforcement_id,
+            parent_complaint_id=parent.complaint_id,
+            docket_number=parent.docket_number,
+            message=f"Your confirmation has been added to complaint {parent.docket_number}.",
+            total_reinforcements=total_reinf,
+        )

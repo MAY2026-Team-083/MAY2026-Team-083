@@ -12,6 +12,10 @@ from app.db.models.complaint import Complaint
 from app.schemas.complaint import (
     ComplaintConfirmRequest,
     ComplaintCreateRequest,
+    ComplaintDuplicateCheckRequest,
+    ComplaintDuplicateCheckResponse,
+    ComplaintReinforceRequest,
+    ComplaintReinforceResponse,
     ComplaintReopenRequest,
     ComplaintResponse,
     ComplaintStatusHistoryItem,
@@ -22,6 +26,33 @@ from app.services.complaint_service import ComplaintService
 from app.services.verification_service import VerificationService
 
 router = APIRouter(prefix="/complaints", tags=["complaints"])
+
+
+@router.post(
+    "/check-duplicates",
+    response_model=Envelope[ComplaintDuplicateCheckResponse],
+)
+async def check_duplicates(
+    body: ComplaintDuplicateCheckRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    data = await ComplaintService(db).check_duplicates(body=body)
+    return Envelope(data=data)
+
+
+@router.post(
+    "/reinforce",
+    status_code=status.HTTP_201_CREATED,
+    response_model=Envelope[ComplaintReinforceResponse],
+    dependencies=[Depends(require_roles(UserRole.CITIZEN))],
+)
+async def reinforce_complaint(
+    body: ComplaintReinforceRequest,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    data = await ComplaintService(db).reinforce_complaint(citizen_id=current_user.user_id, body=body)
+    return Envelope(data=data)
 
 
 @router.post(

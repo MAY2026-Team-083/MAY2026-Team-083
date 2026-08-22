@@ -257,3 +257,36 @@ export interface ComplaintAnalysisResponse {
   titleSuggestion: TextSuggestion;
   descriptionSuggestion: TextSuggestion;
 }
+
+export interface CandidateDuplicateItem {
+  complaintId: number;
+  docketNumber: string;
+  distanceMeters: number;
+  categoryMatch: boolean;
+  issueTypeMatch: boolean;
+  similarityScore?: number | null;
+  status: string;
+  confidence: "HIGH" | "POSSIBLE" | "LOW";
+  recommendation: "REINFORCE" | "REPORT_SEPARATELY";
+  reason: string;
+  title?: string | null;
+  description?: string | null;
+  submissionDate?: string | null;
+  reinforcementCount?: number;
+}
+
+export interface ComplaintDuplicateCheckResponse {
+  hasPotentialDuplicates: boolean;
+  isAiAvailable: boolean;
+  modelUsed?: string | null;
+  usedFallback?: boolean;
+  candidates: CandidateDuplicateItem[];
+}
+
+export interface ComplaintReinforceResponse {
+  reinforcementId: number;
+  parentComplaintId: number;
+  docketNumber: string;
+  message: string;
+  totalReinforcements: number;
+}

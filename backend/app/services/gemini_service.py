@@ -20,12 +20,15 @@ This is a new, standalone integration — deliberately NOT wired into
 
 from __future__ import annotations
 
+import logging
+from typing import Any
+
 from google import genai
 from google.genai import types
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from typing import Any
+logger = logging.getLogger(__name__)
 
 from app.core.config import settings
 from app.core.exceptions import ConflictError, UpstreamServiceError
@@ -98,6 +101,17 @@ class _GeminiComplaintAnalysis(BaseModel):
     classification: _GeminiClassification
     title_suggestion: _GeminiSuggestion
     description_suggestion: _GeminiSuggestion
+
+
+class _GeminiDuplicateCandidateMatch(BaseModel):
+    candidate_index: int
+    is_likely_duplicate: bool = Field(default=True, validation_alias=AliasChoices("is_likely_duplicate", "is_duplicate", "is_same_issue"))
+    confidence: float = Field(default=0.8, ge=0, le=1)
+    reason: str = Field(default="Potentially related complaint nearby", validation_alias=AliasChoices("reason", "explanation", "details"))
+
+
+class _GeminiDuplicateAnalysis(BaseModel):
+    matches: list[_GeminiDuplicateCandidateMatch] = Field(default_factory=list)
 
 
 _CLASSIFICATION_PROMPT = """You are a routing assistant for a civic-complaints platform. Classify the citizen complaint below into EXACTLY ONE of the listed departments.
@@ -222,7 +236,10 @@ class GeminiService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
         self.departments = DepartmentRepository(db)
-        self._client = genai.Client(api_key=settings.gemini_api_key)
+        if settings.gemini_api_key:
+            self._client = genai.Client(api_key=settings.gemini_api_key)
+        else:
+            self._client = None
 
     async def classify_department(self, *, complaint_message: str) -> DepartmentClassificationResponse:
         departments = await self.departments.list_all()
@@ -352,8 +369,8 @@ class GeminiService:
         for img_bytes, mime_type in image_list:
             contents.append(types.Part.from_bytes(data=img_bytes, mime_type=mime_type))
 
-        if not settings.gemini_api_key:
-            logger.info("Gemini API key not configured; returning fallback AI response.")
+        if not settings.gemini_api_key or not self._client:
+            logger.info("Gemini API key not configured or client missing; returning fallback AI response.")
             return self._build_fallback_analysis(categories, selected_cat, selected_issue)
 
         models_to_try = settings.gemini_analysis_models or [settings.gemini_verification_model]
@@ -478,3 +495,86 @@ class GeminiService:
             title_suggestion=TextSuggestion(available=False, suggestion=None, reason=None),
             description_suggestion=TextSuggestion(available=False, suggestion=None, reason=None),
         )
+
+    async def analyze_duplicates(
+        self,
+        new_title: str,
+        new_description: str,
+        category_name: str,
+        issue_name: str,
+        candidates: list[dict[str, Any]],
+    ) -> tuple[dict[int, dict[str, Any]], str | None, bool]:
+        """Analyzes candidate existing complaints against a new complaint using the multi-model fallback chain.
+
+        Returns:
+            (map_of_index_to_semantic_result, model_used, used_fallback)
+        """
+        if not candidates or not settings.gemini_api_key or not self._client:
+            return ({}, None, False)
+
+        candidates_formatted = "\n".join([
+            f"Candidate #{idx}:\n  Docket: {c['docket_number']}\n  Title: {c.get('title', '')}\n  Description: {c.get('description', '')}\n  Distance: {c['distance_meters']:.1f}m"
+            for idx, c in enumerate(candidates)
+        ])
+
+        prompt = f"""You are a civic complaint duplicate detection assistant for CivicSaathi.
+Compare the NEW COMPLAINT against the CANDIDATE EXISTING COMPLAINTS below to determine if any candidate describes the exact same real-world civic incident.
+
+NEW COMPLAINT:
+Category: {category_name}
+Issue Type: {issue_name}
+Title: {new_title}
+Description: {new_description}
+
+CANDIDATE EXISTING COMPLAINTS:
+{candidates_formatted}
+
+RULES:
+1. Determine whether the new complaint and candidate likely refer to the exact same real-world civic issue (e.g. same pothole, same broken streetlight, same garbage pile).
+2. Use ONLY supplied facts. Never invent street names, landmarks, distances, ward names, or history.
+3. Treat descriptions as potentially paraphrased or written by different citizens.
+4. Do NOT declare duplicates solely because they share a category or are geographically close.
+5. Return confidence between 0.0 and 1.0 (0.0 = completely different issue, 1.0 = identical real-world issue).
+6. Return structured JSON with array of matches for candidate indices.
+"""
+
+        models_to_try = settings.gemini_analysis_models or [settings.gemini_verification_model]
+        result: _GeminiDuplicateAnalysis | None = None
+        successful_model: str | None = None
+        used_fallback = False
+
+        for idx, model_name in enumerate(models_to_try):
+            try:
+                logger.info("Attempting duplicate analysis with model #%d: '%s'", idx + 1, model_name)
+                response = await self._client.aio.models.generate_content(
+                    model=model_name,
+                    contents=[prompt],
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        temperature=0.1,
+                    ),
+                )
+                raw_text = response.text or ""
+                if not raw_text.strip():
+                    continue
+
+                result = _GeminiDuplicateAnalysis.model_validate_json(raw_text)
+                successful_model = model_name
+                used_fallback = idx > 0
+                break
+            except Exception as exc:
+                logger.warning("Model '%s' failed during duplicate analysis: %s", model_name, exc)
+                continue
+
+        if not result or not successful_model:
+            return ({}, None, False)
+
+        res_map = {
+            m.candidate_index: {
+                "is_likely_duplicate": m.is_likely_duplicate,
+                "confidence": m.confidence,
+                "reason": m.reason,
+            }
+            for m in result.matches
+        }
+        return (res_map, successful_model, used_fallback)

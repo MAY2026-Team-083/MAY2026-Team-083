@@ -7,6 +7,20 @@ export function useAnalyzeComplaint() {
   });
 }
 
+export function useCheckDuplicates() {
+  return useMutation({
+    mutationFn: (data: { categoryId: number; issueTypeId: number; latitude: number; longitude: number; title?: string; description?: string }) =>
+      complaintsApi.checkDuplicates(data),
+  });
+}
+
+export function useReinforceComplaint() {
+  return useMutation({
+    mutationFn: (data: { parentComplaintId: number; description?: string; latitude?: number; longitude?: number }) =>
+      complaintsApi.reinforceComplaint(data),
+  });
+}
+
 /** Filterable list of complaints — used by ComplaintListPage and dashboard recent-complaint tables. */
 export function useRecentComplaints(params: ListComplaintsParams = { limit: 5 }) {
   return useQuery({

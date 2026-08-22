@@ -10,6 +10,8 @@ import type {
   ComplaintTimelineEvent,
   IssueTypeResponse,
   ComplaintAnalysisResponse,
+  ComplaintDuplicateCheckResponse,
+  ComplaintReinforceResponse,
 } from "./types";
 import type { CreateComplaintRequest, UpdateComplaintRequest, ReopenComplaintRequest } from "./schemas";
 import type { MediaResponse } from "./media.api";
@@ -179,5 +181,13 @@ export const complaintsApi = {
       .post<Envelope<ComplaintAnalysisResponse>>("/ai/analyze-complaint", formData, {
         headers: { "Content-Type": "multipart/form-data" },
       })
+      .then((res) => res.data.data),
+  checkDuplicates: (data: { categoryId: number; issueTypeId: number; latitude: number; longitude: number; title?: string; description?: string }) =>
+    apiClient
+      .post<Envelope<ComplaintDuplicateCheckResponse>>("/complaints/check-duplicates", data)
+      .then((res) => res.data.data),
+  reinforceComplaint: (data: { parentComplaintId: number; description?: string; latitude?: number; longitude?: number }) =>
+    apiClient
+      .post<Envelope<ComplaintReinforceResponse>>("/complaints/reinforce", data)
       .then((res) => res.data.data),
 };

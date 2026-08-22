@@ -109,3 +109,21 @@ class ComplaintStatusHistory(Base):
     remarks: Mapped[str | None] = mapped_column(String, nullable=True)
     updated_by: Mapped[int] = mapped_column(Integer, ForeignKey("users.user_id"), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
+
+
+class ComplaintReinforcement(Base):
+    __tablename__ = "complaint_reinforcements"
+    __table_args__ = (
+        Index("idx_reinforcement_parent", "parent_complaint_id"),
+        Index("idx_reinforcement_citizen", "citizen_id"),
+    )
+
+    reinforcement_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    parent_complaint_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("complaints.complaint_id"), nullable=False
+    )
+    citizen_id: Mapped[int] = mapped_column(Integer, ForeignKey("citizens.user_id"), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    latitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6), nullable=True)
+    longitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
