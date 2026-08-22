@@ -221,6 +221,9 @@ export function ComplaintDetailView({
     toast.info("Generating Case Summary PDF Report...");
     try {
       const blob = await complaintsApi.exportComplaintPDF(targetIdentifier);
+      if (!blob || !(blob instanceof Blob) || blob.size === 0) {
+        throw new Error("Received empty or invalid PDF stream from server");
+      }
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -230,9 +233,11 @@ export function ComplaintDetailView({
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
       toast.success("Case Summary PDF downloaded successfully!");
-    } catch (err) {
-      console.error("PDF Export Error:", err);
-      toast.error("Failed to export PDF report.");
+    } catch (err: any) {
+      console.error("PDF Export Error Details:", err);
+      const statusCode = err?.response?.status;
+      const statusText = statusCode ? ` (HTTP ${statusCode})` : "";
+      toast.error(`Failed to export PDF report${statusText}.`);
     } finally {
       setIsExporting(false);
     }

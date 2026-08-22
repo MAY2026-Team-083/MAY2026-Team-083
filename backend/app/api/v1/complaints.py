@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -237,6 +237,18 @@ async def get_complaint_by_docket(
     return Envelope(data=data)
 
 
+@router.get("/{complaint_id}/export")
+@router.get("/{complaint_id}/pdf")
+async def export_complaint_pdf(
+    complaint_id: str, current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+):
+    service = ComplaintService(db)
+    content, content_type, filename = await service.export_complaint_pdf(identifier=complaint_id, requester=current_user)
+    return Response(
+        content=content, media_type=content_type, headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+    )
+
+
 @router.get("/{complaint_id}", response_model=Envelope[ComplaintResponse])
 async def get_complaint(
     complaint_id: str, current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
@@ -248,18 +260,6 @@ async def get_complaint(
     else:
         data = await service.get_complaint_by_docket(docket_number=clean, requester=current_user)
     return Envelope(data=data)
-
-
-@router.get("/{complaint_id}/export")
-@router.get("/{complaint_id}/pdf")
-async def export_complaint_pdf(
-    complaint_id: str, current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
-):
-    service = ComplaintService(db)
-    content, content_type, filename = await service.export_complaint_pdf(identifier=complaint_id, requester=current_user)
-    return Response(
-        content=content, media_type=content_type, headers={"Content-Disposition": f'attachment; filename="{filename}"'}
-    )
 
 
 @router.put("/{complaint_id}", response_model=Envelope[ComplaintResponse])
