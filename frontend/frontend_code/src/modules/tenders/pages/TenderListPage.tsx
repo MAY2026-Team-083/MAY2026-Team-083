@@ -347,8 +347,11 @@ export function TenderListPage() {
             <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">PARTICIPATION</span>
             <span className="material-symbols-outlined text-purple-500 text-[18px]">groups</span>
           </div>
-          <p className="text-2xl font-black text-on-surface">7.2 Bids</p>
+          <p className="text-2xl font-black text-on-surface">
+            {summary?.avgBidsPerTender !== undefined ? `${summary.avgBidsPerTender} Bids` : "0 Bids"}
+          </p>
           <p className="text-[10px] font-bold text-purple-600">Avg per tender</p>
+
         </div>
 
         {/* Total Procurement Pool */}

@@ -446,12 +446,13 @@ export function ProjectListPage() {
         </span>
         {[
           { key: "ALL", label: "All Projects" },
-          { key: "IN_PROGRESS", label: "Active Execution (9)" },
-          { key: "PLANNED", label: "Planned Phase (4)" },
-          { key: "COMPLETED", label: "Completed (3)" },
-          { key: "DELAYED", label: "Delayed SLA (2)" },
+          { key: "IN_PROGRESS", label: "Active Execution" },
+          { key: "PLANNED", label: "Planned Phase" },
+          { key: "COMPLETED", label: "Completed" },
+          { key: "DELAYED", label: "Delayed SLA" },
           { key: "HIGH_BUDGET", label: "High Capital (> ₹50L)" },
         ].map((chip) => {
+
           const isSelected = activeChip === chip.key;
           return (
             <button

@@ -55,27 +55,43 @@ class ProjectService:
         )
         rows = (await self.db.execute(paged_stmt)).all()
 
+        from datetime import date
+        from app.db.models.complaint import MunicipalWard
+        from app.db.models.tender import ProjectMilestone
+        now_date = date.today()
+
         result = []
         for p, dept, user_rec, tender_rec in rows:
+            ward_name = "N/A"
+            if p.ward_id:
+                ward_name = (await self.db.scalar(select(MunicipalWard.ward_name).where(MunicipalWard.ward_id == p.ward_id))) or "N/A"
+
+            total_m = (await self.db.scalar(select(func.count(ProjectMilestone.milestone_id)).where(ProjectMilestone.project_id == p.project_id))) or 0
+            completed_m = (await self.db.scalar(select(func.count(ProjectMilestone.milestone_id)).where(ProjectMilestone.project_id == p.project_id, ProjectMilestone.is_completed.is_(True)))) or 0
+
+            days_rem = 0
+            if p.target_completion:
+                days_rem = max(0, (p.target_completion - now_date).days)
+
             result.append(
                 {
                     "projectId": p.project_id,
                     "projectName": p.project_name or f"Project #{p.project_id}",
                     "departmentName": dept.department_name if dept else "N/A",
                     "teamName": user_rec.full_name if user_rec and hasattr(user_rec, "full_name") and user_rec.full_name else (user_rec.email if user_rec else "N/A"),
-                    "budgetAmount": 0,
-                    "budgetSpent": 0,
+                    "budgetAmount": float(p.budget_amount or 0),
+                    "budgetSpent": float(p.budget_spent or 0),
                     "progressPercentage": p.progress_percentage or 0,
-                    "completedMilestones": 0,
-                    "totalMilestones": 0,
+                    "completedMilestones": int(completed_m),
+                    "totalMilestones": int(total_m),
                     "status": p.status.value if hasattr(p.status, "value") else str(p.status),
-                    "priority": "N/A",
+                    "priority": "MEDIUM",
                     "currentPhase": p.status.value if hasattr(p.status, "value") else str(p.status),
-                    "startDate": "N/A",
-                    "targetCompletion": "N/A",
-                    "daysRemaining": 0,
-                    "ward": "N/A",
-                    "projectManager": "N/A",
+                    "startDate": p.start_date.strftime("%Y-%m-%d") if p.start_date else "N/A",
+                    "targetCompletion": p.target_completion.strftime("%Y-%m-%d") if p.target_completion else "N/A",
+                    "daysRemaining": days_rem,
+                    "ward": ward_name,
+                    "projectManager": p.project_manager or "N/A",
                     "associatedTenderId": f"TND-{p.tender_id}" if p.tender_id else "N/A",
                 }
             )
@@ -114,15 +130,20 @@ class ProjectService:
             delayed_stmt = delayed_stmt.where(Project.department_id == department_id)
         delayed_risks = (await self.db.scalar(delayed_stmt)) or 0
 
+        budget_stmt = select(func.sum(Project.budget_amount))
+        if department_id:
+            budget_stmt = budget_stmt.where(Project.department_id == department_id)
+        total_budget_sum = (await self.db.scalar(budget_stmt)) or 0
+        total_budget_crores = round(float(total_budget_sum) / 10000000.0, 2)
+
         return {
             "totalProjects": total_projects,
             "activeExecution": active_execution,
             "plannedPhase": planned_phase,
             "completed": completed,
             "delayedRisks": delayed_risks,
-            "totalBudgetPool": 0.0,
+            "totalBudgetPool": total_budget_crores,
         }
-
 
     async def get_project(self, project_id: int, requester: CurrentUser) -> dict:
         stmt = (
@@ -138,23 +159,39 @@ class ProjectService:
             raise NotFoundError("Project not found.")
 
         p, dept, user_rec, tender_rec = row
+        from datetime import date
+        from app.db.models.complaint import MunicipalWard
+        from app.db.models.tender import ProjectMilestone
+        now_date = date.today()
+
+        ward_name = "N/A"
+        if p.ward_id:
+            ward_name = (await self.db.scalar(select(MunicipalWard.ward_name).where(MunicipalWard.ward_id == p.ward_id))) or "N/A"
+
+        total_m = (await self.db.scalar(select(func.count(ProjectMilestone.milestone_id)).where(ProjectMilestone.project_id == p.project_id))) or 0
+        completed_m = (await self.db.scalar(select(func.count(ProjectMilestone.milestone_id)).where(ProjectMilestone.project_id == p.project_id, ProjectMilestone.is_completed.is_(True)))) or 0
+
+        days_rem = 0
+        if p.target_completion:
+            days_rem = max(0, (p.target_completion - now_date).days)
+
         return {
             "projectId": p.project_id,
             "projectName": p.project_name or f"Project #{p.project_id}",
             "departmentName": dept.department_name if dept else "N/A",
             "teamName": user_rec.full_name if user_rec and hasattr(user_rec, "full_name") and user_rec.full_name else (user_rec.email if user_rec else "N/A"),
-            "budgetAmount": 0,
-            "budgetSpent": 0,
+            "budgetAmount": float(p.budget_amount or 0),
+            "budgetSpent": float(p.budget_spent or 0),
             "progressPercentage": p.progress_percentage or 0,
-            "completedMilestones": 0,
-            "totalMilestones": 0,
+            "completedMilestones": int(completed_m),
+            "totalMilestones": int(total_m),
             "status": p.status.value if hasattr(p.status, "value") else str(p.status),
-            "priority": "N/A",
+            "priority": "MEDIUM",
             "currentPhase": p.status.value if hasattr(p.status, "value") else str(p.status),
-            "startDate": "N/A",
-            "targetCompletion": "N/A",
-            "daysRemaining": 0,
-            "ward": "N/A",
-            "projectManager": "N/A",
+            "startDate": p.start_date.strftime("%Y-%m-%d") if p.start_date else "N/A",
+            "targetCompletion": p.target_completion.strftime("%Y-%m-%d") if p.target_completion else "N/A",
+            "daysRemaining": days_rem,
+            "ward": ward_name,
+            "projectManager": p.project_manager or "N/A",
             "associatedTenderId": f"TND-{p.tender_id}" if p.tender_id else "N/A",
         }

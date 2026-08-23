@@ -57,26 +57,32 @@ class TenderService:
                 days_rem = max(0, diff)
 
             dept_name = "N/A"
-            proj_stmt = (
-                select(Department.department_name)
-                .join(Project, Project.department_id == Department.department_id)
-                .where(Project.tender_id == t.tender_id)
-            )
-            found_dept = await self.db.scalar(proj_stmt)
-            if found_dept:
-                dept_name = found_dept
+            if t.department_id:
+                dept_name = (await self.db.scalar(select(Department.department_name).where(Department.department_id == t.department_id))) or "N/A"
+            else:
+                proj_stmt = (
+                    select(Department.department_name)
+                    .join(Project, Project.department_id == Department.department_id)
+                    .where(Project.tender_id == t.tender_id)
+                )
+                found_dept = await self.db.scalar(proj_stmt)
+                if found_dept:
+                    dept_name = found_dept
+
+            from app.db.models.tender import TenderBid
+            bids_count = (await self.db.scalar(select(func.count(TenderBid.bid_id)).where(TenderBid.tender_id == t.tender_id))) or 0
 
             result.append(
                 {
                     "tenderId": t.tender_id,
                     "title": t.title or f"Tender Notice #{t.tender_id}",
                     "departmentName": dept_name,
-                    "budgetAmount": 0,
+                    "budgetAmount": float(t.budget_amount or 0),
                     "status": t.status.value if hasattr(t.status, "value") else str(t.status),
                     "closingDate": t.closing_date.strftime("%Y-%m-%d") if t.closing_date else "N/A",
                     "daysRemaining": days_rem,
-                    "biddersCount": 0,
-                    "category": "N/A",
+                    "biddersCount": int(bids_count),
+                    "category": t.category or "N/A",
                     "ward": "N/A",
                 }
             )
@@ -92,31 +98,46 @@ class TenderService:
 
         stmt_total = select(func.count(Tender.tender_id))
         if department_id:
-            stmt_total = stmt_total.join(Project, Project.tender_id == Tender.tender_id).where(Project.department_id == department_id)
+            stmt_total = stmt_total.where((Tender.department_id == department_id) | (Tender.tender_id.in_(select(Project.tender_id).where(Project.department_id == department_id))))
         total = (await self.db.scalar(stmt_total)) or 0
 
         stmt_open = select(func.count(Tender.tender_id)).where(Tender.status == TenderStatus.PUBLISHED)
         if department_id:
-            stmt_open = stmt_open.join(Project, Project.tender_id == Tender.tender_id).where(Project.department_id == department_id)
+            stmt_open = stmt_open.where((Tender.department_id == department_id) | (Tender.tender_id.in_(select(Project.tender_id).where(Project.department_id == department_id))))
         open_bids = (await self.db.scalar(stmt_open)) or 0
 
         stmt_eval = select(func.count(Tender.tender_id)).where(Tender.status == TenderStatus.CLOSED)
         if department_id:
-            stmt_eval = stmt_eval.join(Project, Project.tender_id == Tender.tender_id).where(Project.department_id == department_id)
+            stmt_eval = stmt_eval.where((Tender.department_id == department_id) | (Tender.tender_id.in_(select(Project.tender_id).where(Project.department_id == department_id))))
         evaluating = (await self.db.scalar(stmt_eval)) or 0
 
         stmt_awarded = select(func.count(Tender.tender_id)).where(Tender.status == TenderStatus.AWARDED)
         if department_id:
-            stmt_awarded = stmt_awarded.join(Project, Project.tender_id == Tender.tender_id).where(Project.department_id == department_id)
+            stmt_awarded = stmt_awarded.where((Tender.department_id == department_id) | (Tender.tender_id.in_(select(Project.tender_id).where(Project.department_id == department_id))))
         awarded = (await self.db.scalar(stmt_awarded)) or 0
+
+        stmt_budget = select(func.sum(Tender.budget_amount))
+        if department_id:
+            stmt_budget = stmt_budget.where((Tender.department_id == department_id) | (Tender.tender_id.in_(select(Project.tender_id).where(Project.department_id == department_id))))
+        total_budget_sum = (await self.db.scalar(stmt_budget)) or 0
+        total_budget_crores = round(float(total_budget_sum) / 10000000.0, 2)
+
+        from app.db.models.tender import TenderBid
+        stmt_bids = select(func.count(TenderBid.bid_id))
+        if department_id:
+            stmt_bids = stmt_bids.join(Tender, Tender.tender_id == TenderBid.tender_id).where(
+                (Tender.department_id == department_id) | (Tender.tender_id.in_(select(Project.tender_id).where(Project.department_id == department_id)))
+            )
+        total_bids = (await self.db.scalar(stmt_bids)) or 0
+        avg_bids = round(float(total_bids) / float(total), 1) if total > 0 else 0.0
 
         return {
             "activeNotices": total,
             "openBids": open_bids,
             "underEvaluation": evaluating,
             "awarded": awarded,
-            "totalBudgetCrores": 0.0,
-            "avgBidsPerTender": 0,
+            "totalBudgetCrores": total_budget_crores,
+            "avgBidsPerTender": avg_bids,
         }
 
     async def get_tender(self, tender_id: int, requester: CurrentUser) -> dict:
@@ -132,24 +153,30 @@ class TenderService:
             days_rem = max(0, diff)
 
         dept_name = "N/A"
-        proj_stmt = (
-            select(Department.department_name)
-            .join(Project, Project.department_id == Department.department_id)
-            .where(Project.tender_id == t.tender_id)
-        )
-        found_dept = await self.db.scalar(proj_stmt)
-        if found_dept:
-            dept_name = found_dept
+        if t.department_id:
+            dept_name = (await self.db.scalar(select(Department.department_name).where(Department.department_id == t.department_id))) or "N/A"
+        else:
+            proj_stmt = (
+                select(Department.department_name)
+                .join(Project, Project.department_id == Department.department_id)
+                .where(Project.tender_id == t.tender_id)
+            )
+            found_dept = await self.db.scalar(proj_stmt)
+            if found_dept:
+                dept_name = found_dept
+
+        from app.db.models.tender import TenderBid
+        bids_count = (await self.db.scalar(select(func.count(TenderBid.bid_id)).where(TenderBid.tender_id == t.tender_id))) or 0
 
         return {
             "tenderId": t.tender_id,
             "title": t.title or f"Tender Notice #{t.tender_id}",
             "departmentName": dept_name,
-            "budgetAmount": 0,
+            "budgetAmount": float(t.budget_amount or 0),
             "status": t.status.value if hasattr(t.status, "value") else str(t.status),
             "closingDate": t.closing_date.strftime("%Y-%m-%d") if t.closing_date else "N/A",
             "daysRemaining": days_rem,
-            "biddersCount": 0,
-            "category": "N/A",
+            "biddersCount": int(bids_count),
+            "category": t.category or "N/A",
             "ward": "N/A",
         }
