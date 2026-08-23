@@ -58,6 +58,11 @@ export interface ComplaintDetail extends ComplaintResponse {
   aiRecommendedCategory?: number | null;
   aiCategoryConfidence?: number | null;
   createdAt?: string;
+  category?: string;
+  location?: string | ComplaintLocation;
+  ward?: string;
+  priority?: PriorityLevel;
+  updatedAt?: string;
 }
 
 /** History record for a complaint's status changes – mirrors backend ComplaintStatusHistoryItem schema. */

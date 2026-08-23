@@ -31,6 +31,10 @@ export function CreateEditDepartmentPage() {
 
     createDepartment.mutate(
       {
+        departmentName: name,
+        description,
+        email,
+        contactNumber: phone,
         name,
         code: name.slice(0, 4).toUpperCase(),
         jurisdiction: "City Wide",

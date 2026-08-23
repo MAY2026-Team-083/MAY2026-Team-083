@@ -60,6 +60,7 @@ export function SLAPolicyPage() {
     }
     createPolicyMutation.mutate(
       {
+        categoryId: Number(policyCategory) || 1,
         category: policyCategory,
         thresholdDays: Number(policyThreshold),
         recurrenceCount: Number(policyRecurrence),

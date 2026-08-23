@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { departmentsApi } from "../api";
-import type { Department } from "../types";
+import type { DepartmentCreateRequest } from "../types";
 
 export interface DepartmentPayload {
   name: string;
@@ -31,7 +31,7 @@ export function useDepartmentDetail(id: number | string) {
 export function useCreateDepartment() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: Partial<Department>) => departmentsApi.create(payload),
+    mutationFn: (payload: DepartmentCreateRequest) => departmentsApi.create(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["departments"] });
     },

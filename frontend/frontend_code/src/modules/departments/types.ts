@@ -5,16 +5,13 @@ export interface DepartmentOfficer {
   employeeId: string;
   fullName?: string | null;
   designation?: string | null;
-}
-
-export interface DepartmentOfficerUI extends DepartmentOfficer {
-  id?: string;
+  email?: string | null;
+  id?: string | number;
   name?: string;
   role?: string;
-  email?: string;
   focus?: string;
   workload?: number;
-  status?: "Available" | "Busy" | "Training";
+  status?: "Available" | "Busy" | "Training" | string;
 }
 
 export interface DepartmentSlaPolicy {
@@ -64,6 +61,11 @@ export interface DepartmentCreateRequest {
   description?: string;
   email?: string;
   contactNumber?: string;
+  name?: string;
+  code?: string;
+  jurisdiction?: string;
+  head?: string;
+  color?: string;
 }
 
 export interface OfficerCreateRequest {
@@ -80,4 +82,11 @@ export interface OfficerCreateResponse {
   employeeId: string;
   departmentId: number;
   email: string;
+}
+
+export interface DepartmentOfficerResponse {
+  userId: number;
+  employeeId: string;
+  fullName?: string | null;
+  designation?: string | null;
 }
