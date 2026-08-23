@@ -20,7 +20,6 @@ export interface AuthUser {
   mustChangePassword?: boolean;
   phoneNumber?: string;
   address?: string;
-  ward?: string;
   avatarUrl?: string;
 }
 

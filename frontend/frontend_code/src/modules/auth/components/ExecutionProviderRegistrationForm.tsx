@@ -1,10 +1,16 @@
 import { useState, useEffect, useRef, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
-import { OPERATING_WARDS as FALLBACK_WARDS } from "@/constants/wards";
+import {
+  INDIAN_STATES,
+  INDIAN_UNION_TERRITORIES,
+  ALL_INDIAN_STATES_AND_UTS,
+  isCityInState,
+  normalizeCityName,
+} from "@/constants/locations";
 import { isValidPhoneNumber, normalizePhoneNumber } from "@/lib/phoneValidation";
 import { apiClient } from "@/lib/api-client";
 import { ROUTES } from "@/config/routes";
@@ -27,57 +33,51 @@ interface FieldErrors {
   email?: string;
   phone?: string;
   serviceCategory?: string;
-  operatingWards?: string;
+  city?: string;
+  stateVal?: string;
   password?: string;
   confirmPassword?: string;
   terms?: string;
 }
 
 export function ExecutionProviderRegistrationForm() {
+  const navigate = useNavigate();
+
   const [companyName, setCompanyName]         = useState("");
   const [licenseNumber, setLicenseNumber]     = useState("");
   const [contactPerson, setContactPerson]     = useState("");
   const [email, setEmail]                     = useState("");
   const [phone, setPhone]                     = useState("");
   const [serviceCategory, setServiceCategory] = useState("Road Repair & Potholes");
-  const [operatingWards, setOperatingWards]   = useState<string>(FALLBACK_WARDS[0]);
+  const [city, setCity]                       = useState("");
+  const [stateVal, setStateVal]               = useState("");
   const [password, setPassword]               = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword]       = useState(false);
   const [agreedToTerms, setAgreedToTerms]     = useState(false);
 
   const [categories, setCategories]           = useState<string[]>([...FALLBACK_SERVICE_CATEGORIES]);
-  const [wards, setWards]                     = useState<string[]>([...FALLBACK_WARDS]);
   const [isLoadingDropdowns, setIsLoadingDropdowns] = useState(false);
 
   const [fieldErrors, setFieldErrors]         = useState<FieldErrors>({});
   const [isSubmitting, setIsSubmitting]       = useState(false);
   const [errorMsg, setErrorMsg]               = useState<string | null>(null);
-  const [successMsg, setSuccessMsg]           = useState<string | null>(null);
-  const [isDraftRestored, setIsDraftRestored] = useState(false);
 
   const isSubmittingRef = useRef(false);
 
-  // 1. Fetch Dynamic Service Categories & Municipal Wards
+  // 1. Fetch Dynamic Service Categories from Backend
   useEffect(() => {
     let isMounted = true;
     async function fetchDropdownData() {
       setIsLoadingDropdowns(true);
       try {
-        const [catRes, wardRes] = await Promise.allSettled([
-          apiClient.get<{ data: Array<{ categoryName?: string; name?: string }> }>("/categories/public"),
-          apiClient.get<{ data: string[] }>("/locations/wards"),
-        ]);
+        const catRes = await apiClient.get<{ data: Array<{ categoryName?: string; name?: string }> }>("/categories/public");
 
         if (!isMounted) return;
 
-        if (catRes.status === "fulfilled" && Array.isArray(catRes.value.data?.data) && catRes.value.data.data.length > 0) {
-          const names = catRes.value.data.data.map((c) => c.categoryName || c.name || "").filter(Boolean);
+        if (catRes.data?.data && Array.isArray(catRes.data.data) && catRes.data.data.length > 0) {
+          const names = catRes.data.data.map((c) => c.categoryName || c.name || "").filter(Boolean);
           if (names.length > 0) setCategories(names);
-        }
-
-        if (wardRes.status === "fulfilled" && Array.isArray(wardRes.value.data?.data) && wardRes.value.data.data.length > 0) {
-          setWards(wardRes.value.data.data);
         }
       } catch (err) {
         // Soft fallback to static constants
@@ -105,9 +105,9 @@ export function ExecutionProviderRegistrationForm() {
           if (parsed.email) setEmail(parsed.email);
           if (parsed.phone) setPhone(parsed.phone);
           if (parsed.serviceCategory) setServiceCategory(parsed.serviceCategory);
-          if (parsed.operatingWards) setOperatingWards(parsed.operatingWards);
+          if (parsed.city) setCity(parsed.city);
+          if (parsed.stateVal) setStateVal(parsed.stateVal);
           if (parsed.agreedToTerms !== undefined) setAgreedToTerms(Boolean(parsed.agreedToTerms));
-          setIsDraftRestored(true);
         }
       }
     } catch (e) {
@@ -125,38 +125,17 @@ export function ExecutionProviderRegistrationForm() {
         email,
         phone,
         serviceCategory,
-        operatingWards,
+        city,
+        stateVal,
         agreedToTerms,
       };
-      // Only persist if user has entered non-empty fields
-      if (companyName || licenseNumber || contactPerson || email || phone) {
+      if (companyName || licenseNumber || contactPerson || email || phone || city) {
         localStorage.setItem(DRAFT_KEY, JSON.stringify(draftData));
       }
     } catch (e) {
       // Ignore localStorage errors
     }
-  }, [companyName, licenseNumber, contactPerson, email, phone, serviceCategory, operatingWards, agreedToTerms]);
-
-  const handleClearDraft = () => {
-    try {
-      localStorage.removeItem(DRAFT_KEY);
-    } catch (e) {
-      // Ignore
-    }
-    setCompanyName("");
-    setLicenseNumber("");
-    setContactPerson("");
-    setEmail("");
-    setPhone("");
-    setServiceCategory(categories[0] || FALLBACK_SERVICE_CATEGORIES[0]);
-    setOperatingWards(wards[0] || FALLBACK_WARDS[0]);
-    setPassword("");
-    setConfirmPassword("");
-    setAgreedToTerms(false);
-    setFieldErrors({});
-    setIsDraftRestored(false);
-    toast.info("Registration draft cleared.");
-  };
+  }, [companyName, licenseNumber, contactPerson, email, phone, serviceCategory, city, stateVal, agreedToTerms]);
 
   const validateForm = (): boolean => {
     const errors: FieldErrors = {};
@@ -208,21 +187,55 @@ export function ExecutionProviderRegistrationForm() {
       errors.phone = "Please enter a valid 10 to 15-digit phone number.";
     }
 
-    // 6. Password Validation
+    // 6. Service Category Validation
+    if (!serviceCategory || !serviceCategory.trim()) {
+      errors.serviceCategory = "Please select a valid service category.";
+    }
+
+    // 7. City Validation
+    const trimmedCity = city.trim();
+    if (!trimmedCity) {
+      errors.city = "Please enter your operational city.";
+    } else if (trimmedCity.length < 2) {
+      errors.city = "City name must be at least 2 characters long.";
+    }
+
+    // 8. State / UT Validation
+    const trimmedState = stateVal.trim();
+    if (!trimmedState) {
+      errors.stateVal = "Please select your state or union territory.";
+    } else if (!ALL_INDIAN_STATES_AND_UTS.includes(trimmedState as any)) {
+      errors.stateVal = "Please select a valid state or union territory.";
+    }
+
+    // 9. City ↔ State Consistency Validation
+    if (trimmedCity && trimmedCity.length >= 2 && trimmedState && ALL_INDIAN_STATES_AND_UTS.includes(trimmedState as any)) {
+      const check = isCityInState(trimmedCity, trimmedState);
+      if (!check.valid) {
+        if (check.isUnknownCity) {
+          errors.city = `Please enter a recognized Indian city.`;
+        } else if (check.actualState) {
+          const normCity = normalizeCityName(trimmedCity);
+          errors.city = `City "${normCity}" does not belong to "${trimmedState}" (it is in ${check.actualState}).`;
+        }
+      }
+    }
+
+    // 10. Password Validation
     if (!password) {
       errors.password = "Please enter a password.";
     } else if (password.length < 8) {
       errors.password = "Password must be at least 8 characters long.";
     }
 
-    // 7. Confirm Password Validation
+    // 11. Confirm Password Validation
     if (!confirmPassword) {
       errors.confirmPassword = "Please confirm your password.";
     } else if (password !== confirmPassword) {
       errors.confirmPassword = "Passwords do not match. Please re-enter.";
     }
 
-    // 8. Terms Checkbox Validation
+    // 12. Terms Checkbox Validation
     if (!agreedToTerms) {
       errors.terms = "Please accept the Master Agreement and Compliance Standards to continue.";
     }
@@ -237,6 +250,9 @@ export function ExecutionProviderRegistrationForm() {
         contactPerson: "contact person",
         email: "official email",
         phone: "phone number",
+        serviceCategory: "service category",
+        city: "city",
+        stateVal: "state/union territory",
         password: "password",
         confirmPassword: "confirm password",
         terms: "master agreement checkbox",
@@ -261,6 +277,8 @@ export function ExecutionProviderRegistrationForm() {
         firstKey === "contactPerson" ? "ep-contactPerson" :
         firstKey === "email" ? "ep-email" :
         firstKey === "phone" ? "ep-phone" :
+        firstKey === "city" ? "ep-city" :
+        firstKey === "stateVal" ? "ep-state" :
         firstKey === "password" ? "ep-password" :
         firstKey === "confirmPassword" ? "ep-confirmPassword" :
         "ep-agreedToTerms";
@@ -275,7 +293,6 @@ export function ExecutionProviderRegistrationForm() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    setSuccessMsg(null);
 
     if (isSubmittingRef.current || isSubmitting) return;
 
@@ -293,7 +310,8 @@ export function ExecutionProviderRegistrationForm() {
         email: email.trim(),
         phoneNumber: normalizedPhone,
         serviceCategory,
-        operatingWards,
+        city: city.trim(),
+        state: stateVal.trim(),
         password,
       });
 
@@ -304,120 +322,83 @@ export function ExecutionProviderRegistrationForm() {
         // Ignore
       }
 
-      const successNotice = "Application submitted successfully. Your application is pending Municipal Department Administrator verification.";
-      setSuccessMsg(successNotice);
-      toast.success(successNotice);
-
-      // Reset form
-      setCompanyName("");
-      setLicenseNumber("");
-      setContactPerson("");
-      setEmail("");
-      setPhone("");
-      setPassword("");
-      setConfirmPassword("");
-      setAgreedToTerms(false);
-      setFieldErrors({});
-      setIsDraftRestored(false);
+      toast.success("Execution Provider application submitted successfully! You can now log in.");
+      navigate("/login", { replace: true });
     } catch (err: any) {
       const isConflict = err.response?.status === 409;
-      if (isConflict) {
-        const conflictMsg = "An account or application with this email address already exists. Please log in or contact your department administrator.";
-        setErrorMsg(conflictMsg);
-        toast.error(conflictMsg);
-        setFieldErrors((prev) => ({ ...prev, email: "Email is already registered." }));
-      } else {
-        const genMsg = err.response?.data?.error?.message || "Failed to submit execution provider application. Please try again.";
-        setErrorMsg(genMsg);
-        toast.error(genMsg);
-      }
+      const detail =
+        err.response?.data?.error?.message ||
+        err.response?.data?.detail ||
+        (isConflict
+          ? "This email address is already registered as an execution provider."
+          : "Registration failed. Please verify your details and try again.");
+      setErrorMsg(detail);
+      toast.error(detail);
     } finally {
-      setIsSubmitting(false);
       isSubmittingRef.current = false;
+      setIsSubmitting(false);
     }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-      {/* Notice Banner */}
-      <div className="p-3.5 rounded-xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/60 text-amber-900 dark:text-amber-200 text-body-sm flex items-start gap-2.5">
-        <span className="material-symbols-outlined text-[20px] text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true">
-          info
-        </span>
-        <p className="leading-snug font-semibold">
-          Execution Provider contractor accounts are provisioned by Municipal Department Administrators during contract onboarding.
-        </p>
-      </div>
-
-      {/* Draft Restored Banner */}
-      {isDraftRestored && (
-        <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-700/50 text-blue-900 dark:text-blue-200 text-body-xs flex items-center justify-between animate-in fade-in">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-[18px] text-blue-600 dark:text-blue-400">restore</span>
-            <span className="font-bold">Your previous form details were restored.</span>
+      {errorMsg && (
+        <div
+          role="alert"
+          className="p-3.5 rounded-xl bg-red-100 dark:bg-red-950/80 border border-red-300 dark:border-red-800 text-red-900 dark:text-red-200 text-body-sm font-semibold flex items-center justify-between gap-2.5 animate-in fade-in duration-200"
+        >
+          <div className="flex items-center gap-2.5">
+            <span className="material-symbols-outlined text-[20px] text-red-600 dark:text-red-400 shrink-0">
+              error
+            </span>
+            <p className="leading-snug">{errorMsg}</p>
           </div>
           <button
             type="button"
-            onClick={handleClearDraft}
-            className="font-bold text-blue-700 dark:text-blue-300 hover:underline uppercase text-[10px] tracking-wider"
+            onClick={() => setErrorMsg(null)}
+            className="text-red-700 dark:text-red-300 hover:opacity-80 p-0.5 rounded-lg shrink-0"
+            aria-label="Dismiss error"
           >
-            Clear Draft
+            <span className="material-symbols-outlined text-[18px]">close</span>
           </button>
         </div>
       )}
 
-      {/* Global Error Banner */}
-      {errorMsg && (
-        <div role="alert" className="p-3.5 rounded-xl bg-red-600 text-white text-body-sm font-semibold flex items-center gap-2.5 shadow-md animate-in fade-in duration-200">
-          <span className="material-symbols-outlined text-[20px] shrink-0">error</span>
-          <span>{errorMsg}</span>
+      {/* Organization / Company Name */}
+      <div>
+        <label htmlFor="ep-companyName" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+          AGENCY / COMPANY NAME <span className="text-error">*</span>
+        </label>
+        <div className="relative">
+          <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none" aria-hidden="true">
+            apartment
+          </span>
+          <Input
+            id="ep-companyName"
+            type="text"
+            required
+            value={companyName}
+            onChange={(e) => {
+              setCompanyName(e.target.value);
+              if (fieldErrors.companyName) setFieldErrors((p) => ({ ...p, companyName: undefined }));
+            }}
+            placeholder="e.g. Metro Infra Services Pvt Ltd"
+            className={`pl-10 h-11 text-body-md rounded-xl ${fieldErrors.companyName ? "border-red-500 focus:ring-red-500" : ""}`}
+          />
         </div>
-      )}
+        {fieldErrors.companyName && (
+          <p className="text-xs text-red-600 dark:text-red-400 font-semibold mt-1 flex items-center gap-1">
+            <span className="material-symbols-outlined text-[14px]">error</span>
+            {fieldErrors.companyName}
+          </p>
+        )}
+      </div>
 
-      {/* Global Success Banner */}
-      {successMsg && (
-        <div role="status" className="p-3.5 rounded-xl bg-emerald-600 text-white text-body-sm font-semibold flex items-center gap-2.5 shadow-md animate-in fade-in duration-200">
-          <span className="material-symbols-outlined text-[20px] shrink-0">check_circle</span>
-          <span>{successMsg}</span>
-        </div>
-      )}
-
-      {/* Company Name & License Number */}
+      {/* License Number & Contact Person Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label htmlFor="ep-companyName" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-            COMPANY NAME <span className="text-error">*</span>
-          </label>
-          <div className="relative">
-            <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none" aria-hidden="true">
-              domain
-            </span>
-            <Input
-              id="ep-companyName"
-              type="text"
-              required
-              autoFocus
-              value={companyName}
-              onChange={(e) => {
-                setCompanyName(e.target.value);
-                if (fieldErrors.companyName) setFieldErrors((p) => ({ ...p, companyName: undefined }));
-              }}
-              placeholder="e.g. Apex Infra Ltd"
-              className={`pl-10 h-11 text-body-md rounded-xl ${fieldErrors.companyName ? "border-red-500 focus:ring-red-500" : ""}`}
-              aria-invalid={Boolean(fieldErrors.companyName)}
-              aria-describedby={fieldErrors.companyName ? "ep-companyName-error" : undefined}
-            />
-          </div>
-          {fieldErrors.companyName && (
-            <p id="ep-companyName-error" className="text-body-xs font-semibold text-red-600 mt-1">
-              {fieldErrors.companyName}
-            </p>
-          )}
-        </div>
-
-        <div>
           <label htmlFor="ep-licenseNumber" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-            REGISTRATION / LICENSE # <span className="text-error">*</span>
+            REGISTRATION / LICENSE NO. <span className="text-error">*</span>
           </label>
           <div className="relative">
             <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none" aria-hidden="true">
@@ -432,25 +413,21 @@ export function ExecutionProviderRegistrationForm() {
                 setLicenseNumber(e.target.value);
                 if (fieldErrors.licenseNumber) setFieldErrors((p) => ({ ...p, licenseNumber: undefined }));
               }}
-              placeholder="MUNI-LIC-2026-889"
+              placeholder="e.g. MUNICIPAL-REG-9876"
               className={`pl-10 h-11 text-body-md rounded-xl ${fieldErrors.licenseNumber ? "border-red-500 focus:ring-red-500" : ""}`}
-              aria-invalid={Boolean(fieldErrors.licenseNumber)}
-              aria-describedby={fieldErrors.licenseNumber ? "ep-licenseNumber-error" : undefined}
             />
           </div>
           {fieldErrors.licenseNumber && (
-            <p id="ep-licenseNumber-error" className="text-body-xs font-semibold text-red-600 mt-1">
+            <p className="text-xs text-red-600 dark:text-red-400 font-semibold mt-1 flex items-center gap-1">
+              <span className="material-symbols-outlined text-[14px]">error</span>
               {fieldErrors.licenseNumber}
             </p>
           )}
         </div>
-      </div>
 
-      {/* Contact Person & Email */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label htmlFor="ep-contactPerson" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-            CONTACT PERSON <span className="text-error">*</span>
+            PRIMARY CONTACT PERSON <span className="text-error">*</span>
           </label>
           <div className="relative">
             <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none" aria-hidden="true">
@@ -467,17 +444,19 @@ export function ExecutionProviderRegistrationForm() {
               }}
               placeholder="e.g. Rajesh Sharma"
               className={`pl-10 h-11 text-body-md rounded-xl ${fieldErrors.contactPerson ? "border-red-500 focus:ring-red-500" : ""}`}
-              aria-invalid={Boolean(fieldErrors.contactPerson)}
-              aria-describedby={fieldErrors.contactPerson ? "ep-contactPerson-error" : undefined}
             />
           </div>
           {fieldErrors.contactPerson && (
-            <p id="ep-contactPerson-error" className="text-body-xs font-semibold text-red-600 mt-1">
+            <p className="text-xs text-red-600 dark:text-red-400 font-semibold mt-1 flex items-center gap-1">
+              <span className="material-symbols-outlined text-[14px]">error</span>
               {fieldErrors.contactPerson}
             </p>
           )}
         </div>
+      </div>
 
+      {/* Official Email & Phone Number Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label htmlFor="ep-email" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
             OFFICIAL EMAIL <span className="text-error">*</span>
@@ -495,25 +474,21 @@ export function ExecutionProviderRegistrationForm() {
                 setEmail(e.target.value);
                 if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: undefined }));
               }}
-              placeholder="vendor@company.gov"
+              placeholder="contact@metroinfra.in"
               className={`pl-10 h-11 text-body-md rounded-xl ${fieldErrors.email ? "border-red-500 focus:ring-red-500" : ""}`}
-              aria-invalid={Boolean(fieldErrors.email)}
-              aria-describedby={fieldErrors.email ? "ep-email-error" : undefined}
             />
           </div>
           {fieldErrors.email && (
-            <p id="ep-email-error" className="text-body-xs font-semibold text-red-600 mt-1">
+            <p className="text-xs text-red-600 dark:text-red-400 font-semibold mt-1 flex items-center gap-1">
+              <span className="material-symbols-outlined text-[14px]">error</span>
               {fieldErrors.email}
             </p>
           )}
         </div>
-      </div>
 
-      {/* Phone Number & Service Category */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label htmlFor="ep-phone" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-            PHONE NUMBER <span className="text-error">*</span>
+            CONTACT PHONE <span className="text-error">*</span>
           </label>
           <div className="relative">
             <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none" aria-hidden="true">
@@ -528,66 +503,127 @@ export function ExecutionProviderRegistrationForm() {
                 setPhone(e.target.value);
                 if (fieldErrors.phone) setFieldErrors((p) => ({ ...p, phone: undefined }));
               }}
-              placeholder="+91 98765 43210"
+              placeholder="10-digit mobile number"
               className={`pl-10 h-11 text-body-md rounded-xl ${fieldErrors.phone ? "border-red-500 focus:ring-red-500" : ""}`}
-              aria-invalid={Boolean(fieldErrors.phone)}
-              aria-describedby={fieldErrors.phone ? "ep-phone-error" : undefined}
             />
           </div>
           {fieldErrors.phone && (
-            <p id="ep-phone-error" className="text-body-xs font-semibold text-red-600 mt-1">
+            <p className="text-xs text-red-600 dark:text-red-400 font-semibold mt-1 flex items-center gap-1">
+              <span className="material-symbols-outlined text-[14px]">error</span>
               {fieldErrors.phone}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* Service Category */}
+      <div>
+        <label htmlFor="ep-serviceCategory" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+          SERVICE CATEGORY <span className="text-error">*</span>
+        </label>
+        <div className="relative">
+          <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none z-10" aria-hidden="true">
+            handyman
+          </span>
+          <Select
+            id="ep-serviceCategory"
+            disabled={isLoadingDropdowns}
+            value={serviceCategory}
+            onChange={(e) => {
+              setServiceCategory(e.target.value);
+              if (fieldErrors.serviceCategory) setFieldErrors((p) => ({ ...p, serviceCategory: undefined }));
+            }}
+            className="pl-10 h-11 text-body-md rounded-xl"
+          >
+            {categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </Select>
+        </div>
+        {fieldErrors.serviceCategory && (
+          <p className="text-xs text-red-600 dark:text-red-400 font-semibold mt-1 flex items-center gap-1">
+            <span className="material-symbols-outlined text-[14px]">error</span>
+            {fieldErrors.serviceCategory}
+          </p>
+        )}
+      </div>
+
+      {/* Operational City & State Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label htmlFor="ep-city" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+            OPERATIONAL CITY <span className="text-error">*</span>
+          </label>
+          <div className="relative">
+            <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none" aria-hidden="true">
+              location_city
+            </span>
+            <Input
+              id="ep-city"
+              type="text"
+              required
+              value={city}
+              onChange={(e) => {
+                setCity(e.target.value);
+                if (fieldErrors.city) setFieldErrors((p) => ({ ...p, city: undefined }));
+              }}
+              placeholder="e.g. Mumbai, Bengaluru, Delhi"
+              className={`pl-10 h-11 text-body-md rounded-xl ${fieldErrors.city ? "border-red-500 focus:ring-red-500" : ""}`}
+            />
+          </div>
+          {fieldErrors.city && (
+            <p className="text-xs text-red-600 dark:text-red-400 font-semibold mt-1 flex items-center gap-1">
+              <span className="material-symbols-outlined text-[14px]">error</span>
+              {fieldErrors.city}
             </p>
           )}
         </div>
 
         <div>
-          <label htmlFor="ep-serviceCategory" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-            SERVICE CATEGORY
+          <label htmlFor="ep-state" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
+            STATE / UNION TERRITORY <span className="text-error">*</span>
           </label>
           <div className="relative">
             <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none z-10" aria-hidden="true">
-              handyman
+              map
             </span>
             <Select
-              id="ep-serviceCategory"
-              disabled={isLoadingDropdowns}
-              value={serviceCategory}
-              onChange={(e) => setServiceCategory(e.target.value)}
-              className="pl-10 h-11 text-body-md rounded-xl"
+              id="ep-state"
+              required
+              value={stateVal}
+              onChange={(e) => {
+                setStateVal(e.target.value);
+                if (fieldErrors.stateVal) setFieldErrors((p) => ({ ...p, stateVal: undefined }));
+              }}
+              className={`pl-10 h-11 text-body-md rounded-xl ${fieldErrors.stateVal ? "border-red-500 focus:ring-red-500" : ""}`}
             >
-              {categories.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
+              <option value="" disabled hidden={Boolean(stateVal)}>
+                Select state or union territory
+              </option>
+              <optgroup label="States">
+                {INDIAN_STATES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Union Territories">
+                {INDIAN_UNION_TERRITORIES.map((ut) => (
+                  <option key={ut} value={ut}>
+                    {ut}
+                  </option>
+                ))}
+              </optgroup>
             </Select>
           </div>
-        </div>
-      </div>
-
-      {/* Operating Wards */}
-      <div>
-        <label htmlFor="ep-operatingWards" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-          OPERATING WARDS
-        </label>
-        <div className="relative">
-          <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none z-10" aria-hidden="true">
-            map
-          </span>
-          <Select
-            id="ep-operatingWards"
-            disabled={isLoadingDropdowns}
-            value={operatingWards}
-            onChange={(e) => setOperatingWards(e.target.value)}
-            className="pl-10 h-11 text-body-md rounded-xl"
-          >
-            {wards.map((w) => (
-              <option key={w} value={w}>
-                {w}
-              </option>
-            ))}
-          </Select>
+          {fieldErrors.stateVal && (
+            <p className="text-xs text-red-600 dark:text-red-400 font-semibold mt-1 flex items-center gap-1">
+              <span className="material-symbols-outlined text-[14px]">error</span>
+              {fieldErrors.stateVal}
+            </p>
+          )}
         </div>
       </div>
 
@@ -612,8 +648,6 @@ export function ExecutionProviderRegistrationForm() {
               }}
               placeholder="Minimum 8 characters"
               className={`pl-10 pr-10 h-11 text-body-md rounded-xl ${fieldErrors.password ? "border-red-500 focus:ring-red-500" : ""}`}
-              aria-invalid={Boolean(fieldErrors.password)}
-              aria-describedby={fieldErrors.password ? "ep-password-error" : undefined}
             />
             <button
               type="button"
@@ -627,7 +661,8 @@ export function ExecutionProviderRegistrationForm() {
             </button>
           </div>
           {fieldErrors.password && (
-            <p id="ep-password-error" className="text-body-xs font-semibold text-red-600 mt-1">
+            <p className="text-xs text-red-600 dark:text-red-400 font-semibold mt-1 flex items-center gap-1">
+              <span className="material-symbols-outlined text-[14px]">error</span>
               {fieldErrors.password}
             </p>
           )}
@@ -653,12 +688,11 @@ export function ExecutionProviderRegistrationForm() {
               }}
               placeholder="Re-enter password"
               className={`pl-10 h-11 text-body-md rounded-xl ${fieldErrors.confirmPassword ? "border-red-500 focus:ring-red-500" : ""}`}
-              aria-invalid={Boolean(fieldErrors.confirmPassword)}
-              aria-describedby={fieldErrors.confirmPassword ? "ep-confirmPassword-error" : undefined}
             />
           </div>
           {fieldErrors.confirmPassword && (
-            <p id="ep-confirmPassword-error" className="text-body-xs font-semibold text-red-600 mt-1">
+            <p className="text-xs text-red-600 dark:text-red-400 font-semibold mt-1 flex items-center gap-1">
+              <span className="material-symbols-outlined text-[14px]">error</span>
               {fieldErrors.confirmPassword}
             </p>
           )}
@@ -666,8 +700,8 @@ export function ExecutionProviderRegistrationForm() {
       </div>
 
       {/* Terms & Vendor Agreement Checkbox */}
-      <div className="space-y-1 pt-1">
-        <div className="flex items-start gap-2">
+      <div>
+        <div className="flex items-start gap-2 pt-1">
           <input
             type="checkbox"
             id="ep-agreedToTerms"
@@ -677,9 +711,7 @@ export function ExecutionProviderRegistrationForm() {
               setAgreedToTerms(e.target.checked);
               if (fieldErrors.terms) setFieldErrors((p) => ({ ...p, terms: undefined }));
             }}
-            className={`rounded border-outline-variant text-primary focus:ring-primary h-4 w-4 mt-0.5 cursor-pointer ${fieldErrors.terms ? "ring-2 ring-red-500" : ""}`}
-            aria-invalid={Boolean(fieldErrors.terms)}
-            aria-describedby={fieldErrors.terms ? "ep-terms-error" : undefined}
+            className="rounded border-outline-variant text-primary focus:ring-primary h-4 w-4 mt-0.5 cursor-pointer"
           />
           <label htmlFor="ep-agreedToTerms" className="text-body-sm text-on-surface-variant cursor-pointer select-none leading-tight">
             I agree to the{" "}
@@ -693,7 +725,8 @@ export function ExecutionProviderRegistrationForm() {
           </label>
         </div>
         {fieldErrors.terms && (
-          <p id="ep-terms-error" className="text-body-xs font-semibold text-red-600 pl-6">
+          <p className="text-xs text-red-600 dark:text-red-400 font-semibold mt-1 flex items-center gap-1">
+            <span className="material-symbols-outlined text-[14px]">error</span>
             {fieldErrors.terms}
           </p>
         )}

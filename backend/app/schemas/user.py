@@ -12,6 +12,8 @@ class RegisterRequest(CamelModel):
     phone_number: str
     password: str = Field(min_length=8)
     address: str | None = None
+    city: str | None = None
+    state: str | None = None
 
     @field_validator("full_name")
     @classmethod
@@ -42,7 +44,8 @@ class ExecutionProviderRegisterRequest(CamelModel):
     email: EmailStr
     phone_number: str
     service_category: str | None = None
-    operating_wards: str | None = None
+    city: str | None = None
+    state: str | None = None
     password: str = Field(min_length=8)
 
     @field_validator("company_name")
