@@ -58,7 +58,7 @@ export function ReportForm({ departments, isSubmitting, onSubmit }: ReportFormPr
           <Select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
             <option value="">All Departments</option>
             {departments.map((dept) => (
-              <option key={dept.departmentId} value={dept.departmentId}>{dept.name}</option>
+              <option key={dept.departmentId} value={dept.departmentId}>{dept.departmentName || (dept as any).name}</option>
             ))}
           </Select>
         </div>

@@ -9,21 +9,28 @@ export interface EscalationKpiSummary {
 }
 
 export interface SLAPolicy {
-  id: number;
-  category: string;
+  policyId: number;
+  categoryId: number;
   thresholdDays: number;
   recurrenceCount: number;
   recurrenceWindowDays: number;
-  createdBy: string;
-  department: string;
+  createdBy?: number | null;
+  createdAt?: string;
+}
+
+export interface SLAPolicyUI extends SLAPolicy {
+  id?: number;
+  category?: string;
+  department?: string;
 }
 
 export interface CreateSLAPolicyRequest {
-  category: string;
+  categoryId: number;
   thresholdDays: number;
-  recurrenceCount: number;
-  recurrenceWindowDays: number;
-  department: string;
+  recurrenceCount?: number;
+  recurrenceWindowDays?: number;
+  category?: string;
+  department?: string;
 }
 
 export interface OverdueComplaintItem {

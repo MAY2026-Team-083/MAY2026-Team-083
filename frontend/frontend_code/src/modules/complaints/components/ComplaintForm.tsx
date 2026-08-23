@@ -11,7 +11,7 @@ import { useCategories } from "../hooks/useComplaints";
 export interface ComplaintFormProps {
   initialValues?: Partial<CreateComplaintFormValues>;
   loading?: boolean;
-  onSubmit: (values: CreateComplaintFormValues) => void;
+  onSubmit: (values: CreateComplaintFormValues, files: File[]) => void;
   onCancel?: () => void;
 }
 
@@ -29,6 +29,22 @@ export function ComplaintForm({
   onCancel,
 }: ComplaintFormProps) {
   const [currentStep, setCurrentStep] = useState(1);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      const newFiles = Array.from(e.target.files);
+      setSelectedFiles((prev) => [...prev, ...newFiles]);
+      const newPreviews = newFiles.map((file) => URL.createObjectURL(file));
+      setPreviews((prev) => [...prev, ...newPreviews]);
+    }
+  };
+
+  const handleRemoveImage = (index: number) => {
+    setPreviews((prev) => prev.filter((_, i) => i !== index));
+    setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
+  };
 
   const {
     register,
@@ -150,7 +166,7 @@ export function ComplaintForm({
         }}
       />
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <form onSubmit={handleSubmit((values) => onSubmit(values, selectedFiles))} noValidate>
         {/* ── STEP 1: Category Selection ─────────────────────────────── */}
         {currentStep === 1 && (
           <div className="bg-surface rounded-2xl border border-outline-variant/50 shadow-sm p-6 sm:p-8 space-y-6">
@@ -247,19 +263,66 @@ export function ComplaintForm({
                 )}
               </div>
 
-              {/* Media Attachments Placeholder */}
-              <div>
+              {/* Media Attachments */}
+              <div className="space-y-3">
                 <label className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
                   Photos &amp; Evidence (Optional)
                 </label>
-                <div className="border-2 border-dashed border-outline-variant/80 rounded-xl p-6 text-center hover:border-primary/60 transition-colors bg-surface-container-lowest cursor-pointer">
+                <input
+                  type="file"
+                  id="complaint-media-input"
+                  multiple
+                  accept="image/jpeg,image/png,video/mp4"
+                  onChange={handleFileChange}
+                  className="hidden"
+                  disabled={loading}
+                />
+                <div
+                  onClick={() => !loading && document.getElementById("complaint-media-input")?.click()}
+                  className="border-2 border-dashed border-outline-variant/80 rounded-xl p-6 text-center hover:border-primary/60 transition-colors bg-surface-container-lowest cursor-pointer"
+                >
                   <span className="material-symbols-outlined text-[32px] text-primary mb-1" aria-hidden="true">
                     add_a_photo
                   </span>
                   <p className="text-body-sm font-semibold text-on-surface">Click to upload photos or drag and drop</p>
                   <p className="text-[11px] text-on-surface-variant/70 mt-0.5">JPG, PNG or MP4 up to 10MB</p>
-                  {/* TODO: Connect image gallery backend upload service. */}
                 </div>
+
+                {previews.length > 0 && (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4">
+                    {previews.map((src, index) => {
+                      const file = selectedFiles[index];
+                      const isVideo = file?.type.startsWith("video/");
+                      return (
+                        <div key={index} className="relative group rounded-xl overflow-hidden aspect-video bg-slate-100 border border-outline-variant/40">
+                          {isVideo ? (
+                            <div className="w-full h-full flex items-center justify-center bg-slate-200">
+                              <span className="material-symbols-outlined text-[32px] text-on-surface-variant">video_file</span>
+                            </div>
+                          ) : (
+                            <img src={src} alt={`Attachment preview ${index + 1}`} className="w-full h-full object-cover" />
+                          )}
+                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-between p-2">
+                            <span className="text-[9px] text-white font-mono bg-black/60 px-2 py-0.5 rounded truncate max-w-[80px]">
+                              {file?.name || `FILE_${index + 1}`}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={loading}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleRemoveImage(index);
+                              }}
+                              className="w-6 h-6 rounded-full bg-red-600 text-white flex items-center justify-center shadow hover:bg-red-700 disabled:opacity-50 animate-in fade-in"
+                            >
+                              <span className="material-symbols-outlined text-[14px]">close</span>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
 

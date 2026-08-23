@@ -1,5 +1,6 @@
 import { useState, useEffect, type FormEvent } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useComplaintDetail } from "@/modules/complaints/hooks/useComplaintDetail";
 import { confirmComplaint } from "@/modules/complaints/api";
@@ -7,6 +8,7 @@ import { ROUTES } from "@/config/routes";
 import { Button } from "@/components/ui/Button";
 import { useDepartments } from "@/modules/departments/hooks/useDepartments";
 import { useCreateAssignment } from "@/modules/assignments/hooks/useAssignments";
+import { workOrdersApi } from "../api";
 import { AssignmentRole, PriorityLevel, SeverityLevel, ComplaintStatus } from "@/types/enums";
 
 
@@ -21,12 +23,6 @@ interface ContractorOption {
   busy: boolean;
   workload: string;
 }
-
-const CONTRACTORS: ContractorOption[] = [
-  { id: "elite",   name: "Elite Roadworks Ltd.",    rating: 4.8, availability: "Available Now", busy: false, workload: "3 active" },
-  { id: "metro",   name: "Metro Infra Solutions",   rating: 4.2, availability: "Busy (2 Jobs)",  busy: true,  workload: "5 active" },
-  { id: "city",    name: "City Maintenance Squad",  rating: 3.9, availability: "Available Now", busy: false, workload: "1 active" },
-];
 
 const DEPARTMENTS = ["Public Works (PWD)", "Traffic Police", "Water & Sewage"];
 
@@ -60,7 +56,34 @@ export function ReviewComplaintPage() {
 
   const { data: dbDepartments = [], isLoading: loadingDepts } = useDepartments();
   const [department,  setDepartment]  = useState("");
-const createAssignmentMutation = useCreateAssignment();
+  const createAssignmentMutation = useCreateAssignment();
+
+  /* Fetch live execution providers */
+  const { data: liveProviders, isLoading: loadingProviders, isError: providersError } = useQuery({
+    queryKey: ["execution-providers"],
+    queryFn: () => workOrdersApi.listExecutionProviders(),
+  });
+
+  const contractorOptions: ContractorOption[] = (liveProviders && liveProviders.length > 0)
+    ? liveProviders.map((ep: any) => ({
+        id: String(ep.userId),
+        name: ep.organizationName || ep.fullName,
+        rating: 4.5,
+        availability: (ep.currentWorkload ?? 0) < 3 ? "Available Now" : `Busy (${ep.currentWorkload} Jobs)`,
+        busy: (ep.currentWorkload ?? 0) >= 3,
+        workload: `${ep.currentWorkload ?? 0} active`,
+      }))
+    : [];
+
+  const [contractor, setContractor] = useState<string>("");
+
+  useEffect(() => {
+    if (contractorOptions.length > 0 && (!contractor || !contractorOptions.some(c => c.id === contractor))) {
+      setContractor(contractorOptions[0].id);
+    } else if (contractorOptions.length === 0) {
+      setContractor("");
+    }
+  }, [contractorOptions, contractor]);
 
   useEffect(() => {
     if (dbDepartments.length > 0 && !department) {
@@ -72,70 +95,71 @@ const createAssignmentMutation = useCreateAssignment();
     ? dbDepartments.map((d) => (d as any).departmentName || d.name)
     : DEPARTMENTS;
 
-  const [contractor,  setContractor]  = useState(CONTRACTORS[0].id);
   const [notes,       setNotes]       = useState("");
   const [loading,     setLoading]     = useState(false);
   const [showReject,  setShowReject]  = useState(false);
 
   const handleDispatch = async (e: FormEvent) => {
-  e.preventDefault();
-  setLoading(true);
-  try {
-    // Resolve department ID
-    const selectedDept = (dbDepartments as any[]).find(
-      (d) => ((d as any).departmentName || d.name) === department
-    );
-    const departmentId = selectedDept?.departmentId;
-    if (!departmentId) {
-      throw new Error("Department ID not found");
+    e.preventDefault();
+    setLoading(true);
+    try {
+      // Resolve department ID
+      const selectedDept = (dbDepartments as any[]).find(
+        (d) => ((d as any).departmentName || d.name) === department
+      );
+      const departmentId = selectedDept?.departmentId;
+      if (!departmentId) {
+        throw new Error("Department ID not found");
+      }
+
+      // Map priority
+      const priorityMap: Record<string, PriorityLevel> = {
+        "1": PriorityLevel.LOW,
+        "2": PriorityLevel.MEDIUM,
+        "3": PriorityLevel.HIGH,
+        "4": PriorityLevel.CRITICAL,
+      };
+      const mappedPriority = priorityMap[dispatchPri] || PriorityLevel.MEDIUM;
+
+      // Map severity to backend string enums locally
+      const severityMap: Record<UISeverity, SeverityLevel> = {
+        "LOW": SeverityLevel.MINOR,
+        "MEDIUM": SeverityLevel.MODERATE,
+        "HIGH": SeverityLevel.SEVERE,
+        "CRITICAL": SeverityLevel.HAZARDOUS,
+      };
+      const mappedSeverity = severityMap[severity as UISeverity] || SeverityLevel.MODERATE;
+
+      // If the complaint is currently SUBMITTED or ACKNOWLEDGED, confirm it first to transition to CONFIRMED status
+      if (c?.status === ComplaintStatus.SUBMITTED || c?.status === ComplaintStatus.ACKNOWLEDGED) {
+        await confirmComplaint(numId);
+      }
+
+      // Create Assignment
+      const assignment = await createAssignmentMutation.mutateAsync({
+        complaintId: numId,
+        body: {
+          departmentId,
+          role: AssignmentRole.OWNER,
+          priority: mappedPriority,
+          severity: mappedSeverity,
+          completionDeadline: undefined,
+        },
+      });
+
+      toast.success("Assignment created successfully");
+      navigate(ROUTES.CREATE_WORK_ORDER, {
+        state: { complaintId: numId, assignmentId: assignment.assignmentId, executionProviderId: contractor },
+      });
+    } catch (err) {
+      console.error(err);
+      toast.error((err as any).message ?? "Failed to create assignment");
+    } finally {
+      setLoading(false);
     }
+  };
 
-    // Map priority
-    const priorityMap: Record<string, PriorityLevel> = {
-      "1": PriorityLevel.LOW,
-      "2": PriorityLevel.MEDIUM,
-      "3": PriorityLevel.HIGH,
-      "4": PriorityLevel.CRITICAL,
-    };
-    const mappedPriority = priorityMap[dispatchPri] || PriorityLevel.MEDIUM;
-
-    // Map severity to backend string enums locally
-    const severityMap: Record<UISeverity, SeverityLevel> = {
-      "LOW": SeverityLevel.MINOR,
-      "MEDIUM": SeverityLevel.MODERATE,
-      "HIGH": SeverityLevel.SEVERE,
-      "CRITICAL": SeverityLevel.HAZARDOUS,
-    };
-    const mappedSeverity = severityMap[severity as UISeverity] || SeverityLevel.MODERATE;
-
-    // If the complaint is currently SUBMITTED or ACKNOWLEDGED, confirm it first to transition to CONFIRMED status
-    if (c?.status === ComplaintStatus.SUBMITTED || c?.status === ComplaintStatus.ACKNOWLEDGED) {
-      await confirmComplaint(numId);
-    }
-
-    // Create Assignment
-    const assignment = await createAssignmentMutation.mutateAsync({
-      complaintId: numId,
-      body: {
-        departmentId,
-        role: AssignmentRole.OWNER,
-        priority: mappedPriority,
-        severity: mappedSeverity,
-        completionDeadline: undefined,
-      },
-    });
-
-    toast.success("Assignment created successfully");
-    navigate(ROUTES.CREATE_WORK_ORDER, {
-      state: { complaintId: numId, assignmentId: assignment.assignmentId },
-    });
-  } catch (err) {
-    console.error(err);
-    toast.error((err as any).message ?? "Failed to create assignment");
-  } finally {
-    setLoading(false);
-  }
-};
+  const isDispatchDisabled = loading || loadingProviders || contractorOptions.length === 0 || !contractor;
 
   const handleReject = () => {
     toast.warning("Complaint rejected.");
@@ -182,7 +206,8 @@ const createAssignmentMutation = useCreateAssignment();
             size="md"
             onClick={handleDispatch}
             isLoading={loading}
-            className="h-10 px-5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md flex items-center gap-1.5"
+            disabled={isDispatchDisabled}
+            className="h-10 px-5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md flex items-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none"
           >
             <span className="material-symbols-outlined text-[18px]">bolt</span>
             Approve and Dispatch
@@ -411,48 +436,61 @@ const createAssignmentMutation = useCreateAssignment();
                 EXECUTION TEAM (CONTRACTOR)
               </p>
               <div className="space-y-2.5">
-                {CONTRACTORS.map((ct) => {
-                  const isSelected = contractor === ct.id;
-                  return (
-                    <label
-                      key={ct.id}
-                      className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
-                        isSelected
-                          ? "border-blue-600 bg-blue-50/40 ring-1 ring-blue-500/30"
-                          : "border-outline-variant/40 hover:bg-surface-container-low"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="contractor"
-                        value={ct.id}
-                        checked={isSelected}
-                        onChange={() => setContractor(ct.id)}
-                        className="w-4 h-4 accent-blue-600"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="text-body-sm font-bold text-on-surface truncate">{ct.name}</p>
-                          <span className="text-[10px] font-semibold text-on-surface-variant shrink-0">Load</span>
+                {loadingProviders ? (
+                  <p className="text-xs text-on-surface-variant p-3 bg-surface-container-low rounded-xl">
+                    Loading execution providers...
+                  </p>
+                ) : providersError ? (
+                  <p className="text-xs text-red-600 p-3 bg-red-50 border border-red-200 rounded-xl font-medium">
+                    Failed to load execution providers. Please try again.
+                  </p>
+                ) : contractorOptions.length === 0 ? (
+                  <p className="text-xs text-amber-800 p-3 bg-amber-50 border border-amber-200 rounded-xl font-medium">
+                    No execution providers available.
+                  </p>
+                ) : (
+                  contractorOptions.map((ct) => {
+                    const isSelected = contractor === ct.id;
+                    return (
+                      <label
+                        key={ct.id}
+                        className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
+                          isSelected
+                            ? "border-blue-600 bg-blue-50/40 ring-1 ring-blue-500/30"
+                            : "border-outline-variant/40 hover:bg-surface-container-low"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="contractor"
+                          value={ct.id}
+                          checked={isSelected}
+                          onChange={() => setContractor(ct.id)}
+                          className="w-4 h-4 accent-blue-600"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-body-sm font-bold text-on-surface truncate">{ct.name}</p>
+                            <span className="text-[10px] font-semibold text-on-surface-variant shrink-0">Load</span>
+                          </div>
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className="text-[11px] text-amber-600 font-bold">★ {ct.rating}</span>
+                            <span className="text-[11px] text-on-surface-variant">•</span>
+                            <span className={`text-[11px] font-semibold ${ct.busy ? "text-orange-600" : "text-emerald-700"}`}>
+                              {ct.availability}
+                            </span>
+                          </div>
+                          {/* Workload bar */}
+                          <div className="mt-1.5 h-1.5 rounded-full bg-outline-variant/30 overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${ct.busy ? "bg-orange-400 w-[65%]" : "bg-emerald-500 w-[30%]"}`}
+                            />
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2 mt-1">
-                          <span className="text-[11px] text-amber-600 font-bold">★ {ct.rating}</span>
-                          <span className="text-[11px] text-on-surface-variant">•</span>
-                          <span className={`text-[11px] font-semibold ${ct.busy ? "text-orange-600" : "text-emerald-700"}`}>
-                            {ct.availability}
-                          </span>
-                        </div>
-                        {/* Workload bar */}
-                        <div className="mt-1.5 h-1.5 rounded-full bg-outline-variant/30 overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${ct.busy ? "bg-orange-400 w-[65%]" : "bg-emerald-500 w-[30%]"}`}
-                          />
-                        </div>
-                      </div>
-                    </label>
-                  );
-                })}
-                {/* TODO: Connect contractor availability endpoint. */}
+                      </label>
+                    );
+                  })
+                )}
               </div>
             </div>
 
@@ -477,7 +515,8 @@ const createAssignmentMutation = useCreateAssignment();
               variant="primary"
               size="lg"
               isLoading={loading}
-              className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white font-extrabold rounded-xl shadow-md tracking-wide flex items-center justify-center gap-2 text-base"
+              disabled={isDispatchDisabled}
+              className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white font-extrabold rounded-xl shadow-md tracking-wide flex items-center justify-center gap-2 text-base disabled:opacity-50 disabled:pointer-events-none"
             >
               <span className="material-symbols-outlined text-[20px]">send</span>
               Confirm &amp; Dispatch Team

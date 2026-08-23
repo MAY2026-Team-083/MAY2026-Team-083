@@ -7,99 +7,96 @@ import type { PriorityLevel, WorkStatus } from "@/types/enums";
  */
 export interface WorkOrderListItem {
   workOrderId: number;
-  orderNumber: string;
-  title: string;
-  location: string;
-  priority: PriorityLevel;
-  status: WorkStatus;
-  deadline: string;
-  assignedTo?: string;
-}
-
-/**
- * Dashboard KPI response.
- */
-export interface WorkOrderDashboardSummary {
-  assigned: number;
-  dueToday: number;
-  overdue: number;
-  completedThisWeek: number;
-  efficiencyPct: number;
-}
-
-/**
- * Geographic location attached to a work order.
- */
-export interface WorkOrderLocation {
-  address: string;
-  lat: number;
-  lng: number;
+  assignmentId?: number;
+  executionProviderId?: number | null;
+  workOrderBatchId?: number | null;
+  workStatus?: WorkStatus;
+  scheduledDate?: string | null;
+  completionDeadline?: string | null;
+  instructions?: string | null;
+  completedAt?: string | null;
+  docketNumber?: string | null;
+  title?: string | null;
+  category?: string | null;
+  description?: string | null;
+  location?: string | null;
+  complaintId?: number | null;
+  priority?: string | null;
+  providerName?: string | null;
 }
 
 /**
  * Completion evidence.
  */
 export interface WorkOrderEvidence {
-  beforeImages: string[];
-  afterImages: string[];
+  beforeImages?: string[];
+  afterImages?: string[];
 }
 
 /**
  * Timeline/status history entry.
  */
 export interface StatusUpdate {
-  status: WorkStatus;
-  updatedAt: string;
-  updatedBy: string;
+  status?: WorkStatus;
+  updatedAt?: string;
+  updatedBy?: string;
   comment?: string;
 }
 
 /**
- * Full work order.
+ * Completion evidence.
  */
-export interface WorkOrder {
-  id: string;
+export interface WorkOrderEvidence {
+  beforeImages?: string[];
+  afterImages?: string[];
+}
 
-  // Human-readable work order number
-  orderNumber: string;
+/**
+ * Timeline/status history entry.
+ */
+export interface StatusUpdate {
+  status?: WorkStatus;
+  updatedAt?: string;
+  updatedBy?: string;
+  comment?: string;
+}
 
-  complaintId: number | string;
+/**
+ * Full work order API response schema (mirrors backend WorkOrderResponse).
+ */
+export interface WorkOrderResponse {
+  workOrderId: number;
+  assignmentId: number;
+  executionProviderId?: number | null;
+  workOrderBatchId?: number | null;
+  workStatus: WorkStatus;
+  scheduledDate?: string | null;
+  completionDeadline?: string | null;
+  instructions?: string | null;
+  completedAt?: string | null;
+  docketNumber?: string | null;
+  title?: string | null;
+  category?: string | null;
+  description?: string | null;
+  location?: string | null;
+  complaintId?: number | null;
+  priority?: string | null;
+  providerName?: string | null;
+}
 
-  complaintTitle: string;
-
-  // Optional if backend doesn't expose it separately
-  title?: string;
-
-  category: string;
-
-  description?: string;
-
-  priority: PriorityLevel;
-
-  status: WorkStatus;
-
+export interface WorkOrder extends WorkOrderResponse {
+  id?: string;
+  orderNumber?: string;
+  complaintTitle?: string;
+  status?: WorkStatus;
   departmentId?: string;
-
-  departmentName: string;
-
-  executionProviderId?: string;
-
-  workerName: string;
-
+  departmentName?: string;
+  workerName?: string;
   officerName?: string;
-
-  scheduledDate?: string;
-
-  deadline: string;
-
-  location?: WorkOrderLocation;
-
+  deadline?: string;
   evidence?: WorkOrderEvidence;
-
   timeline?: StatusUpdate[];
-
   createdAt?: string;
-
   updatedAt?: string;
 }
 

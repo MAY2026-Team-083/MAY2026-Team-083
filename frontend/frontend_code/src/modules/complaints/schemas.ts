@@ -143,10 +143,32 @@ export const updateComplaintSchema = z.object({
 export const reopenComplaintSchema = z.object({
   remarks: optionalTrimmedString(REMARKS_MAX_LENGTH, "Remarks"),
 });
-export type ComplaintLocationInput = z.infer<typeof complaintLocationSchema>;
-export type CreateComplaintRequest = z.infer<typeof createComplaintSchema>;
-export type UpdateComplaintRequest = z.infer<typeof updateComplaintSchema>;
-export type ReopenComplaintRequest = z.infer<typeof reopenComplaintSchema>;
+export interface ComplaintLocationInput {
+  latitude: number;
+  longitude: number;
+  address?: string;
+  ward?: string;
+  district?: string;
+  landmark?: string;
+  isGpsCaptured: boolean;
+}
+
+export interface CreateComplaintRequest {
+  title: string;
+  description: string;
+  categoryId?: number | null;
+  location: ComplaintLocationInput;
+}
+
+export interface UpdateComplaintRequest {
+  title?: string;
+  description?: string;
+  categoryId?: number | null;
+}
+
+export interface ReopenComplaintRequest {
+  remarks?: string | null;
+}
 
 export const complaintFilterSchema = z
   .object({

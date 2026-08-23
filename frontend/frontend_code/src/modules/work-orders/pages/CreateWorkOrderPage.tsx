@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ChangeEvent } from "react";
+import { useState, useEffect, type FormEvent, type ChangeEvent } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -103,9 +103,10 @@ interface AttachedFile {
 export function CreateWorkOrderPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const state = location.state as { complaintId?: number; assignmentId?: number } | undefined;
+  const state = location.state as { complaintId?: number; assignmentId?: number; executionProviderId?: string } | undefined;
   const complaintId = state?.complaintId || 1;
   const assignmentId = state?.assignmentId || 1;
+  const passedProviderId = state?.executionProviderId;
 
   const { complaint } = useComplaintDetail(complaintId);
   const c = complaint.data as any;
@@ -136,12 +137,19 @@ export function CreateWorkOrderPage() {
     : PROVIDERS;
 
   /* Form State */
-  const [provider, setProvider] = useState(PROVIDERS[0].id);
+  const [provider, setProvider] = useState<string>(passedProviderId || PROVIDERS[0].id);
   const [scheduledDate, setScheduledDate] = useState("2026-07-28T09:00");
   const [deadlineDate, setDeadlineDate] = useState("2026-07-30T18:00");
   const [instructions, setInstructions] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showMobilePreview, setShowMobilePreview] = useState(false);
+
+  // Sync passedProviderId if provider was not yet initialized
+  useEffect(() => {
+    if (passedProviderId) {
+      setProvider(passedProviderId);
+    }
+  }, [passedProviderId]);
 
   /* File Attachments State */
   const [attachments, setAttachments] = useState<AttachedFile[]>([
@@ -218,9 +226,8 @@ export function CreateWorkOrderPage() {
         },
         onError: (err) => {
           setIsSubmitting(false);
-          toast.error("Failed to create work order.");
+          toast.error((err as any)?.response?.data?.detail || (err as any)?.message || "Failed to create work order.");
           console.error("Failed to create work order:", err);
-          navigate(ROUTES.WORK_ORDER_LIST);
         },
       }
     );

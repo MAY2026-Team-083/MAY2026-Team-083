@@ -18,11 +18,19 @@ export const WorkOrderLocation: React.FC<{ workOrder: WorkOrder }> = ({ workOrde
       <div className="space-y-4">
         <div>
           <span className="text-sm text-on-surface-variant block mb-1">Address</span>
-          <span className="text-on-surface">{workOrder.location.address}</span>
+          <span className="text-on-surface">
+            {typeof workOrder.location === "string"
+              ? workOrder.location
+              : (workOrder.location as any)?.address || "N/A"}
+          </span>
         </div>
         <div>
           <span className="text-sm text-on-surface-variant block mb-1">Coordinates</span>
-          <span className="text-on-surface text-sm">Lat: {workOrder.location.lat}, Lng: {workOrder.location.lng}</span>
+          <span className="text-on-surface text-sm">
+            {typeof workOrder.location === "object" && workOrder.location
+              ? `Lat: ${(workOrder.location as any).lat}, Lng: ${(workOrder.location as any).lng}`
+              : "Coordinates N/A"}
+          </span>
         </div>
         <div className="w-full h-48 bg-surface-variant rounded flex items-center justify-center border">
           <span className="text-sm text-on-surface-variant">Map Placeholder</span>

@@ -4,6 +4,7 @@ import type {
   AnalyticsKpiSummary,
   CategoryDistributionSlice,
   ComplaintTrendPoint,
+  CreateReportScheduleRequest,
   DepartmentOption,
   DepartmentPerformance,
   GenerateReportRequest,
@@ -39,7 +40,7 @@ export const reportsApi = {
   listSchedules: () =>
     apiClient.get<Envelope<any[]>>("/report-schedules").then((res) => res.data.data),
 
-  createSchedule: (body: any) =>
+  createSchedule: (body: CreateReportScheduleRequest) =>
     apiClient.post<Envelope<any>>("/report-schedules", body).then((res) => res.data.data),
 
   updateSchedule: (id: number | string, body: any) =>

@@ -11,7 +11,7 @@ export interface ComplaintListTableProps {
   onRowClick?: (complaint: ComplaintListItem) => void;
 }
 
-const formatDate = (dateString: string | null): string => {
+const formatDate = (dateString?: string | null): string => {
   if (!dateString) return "-";
   try {
     return new Intl.DateTimeFormat("en-IN", {
@@ -119,9 +119,11 @@ export function ComplaintListTable({
 
                     {/* Priority */}
                     <td className="py-4 px-6">
-                      <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-wide ${PRIORITY_STYLES[c.priority]}`}>
-                        {c.priority}
-                      </span>
+                      {c.priority && (
+                        <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-wide ${PRIORITY_STYLES[c.priority]}`}>
+                          {c.priority}
+                        </span>
+                      )}
                     </td>
 
                     {/* Updated At */}

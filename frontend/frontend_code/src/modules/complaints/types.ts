@@ -3,14 +3,21 @@ export type { ComplaintStatus, EvidenceType, EvidenceRole };
 
 /** Row shape returned by GET /complaints — used by dashboard recent-complaint tables. */
 export interface ComplaintListItem {
-  complaintId:  number;
+  complaintId: number;
   docketNumber: string;
-  category:     string;
-  location:     string;
-  ward:         string;
-  status:       ComplaintStatus;
-  priority:     PriorityLevel;
-  updatedAt:    string;
+  parentTicketNumber?: string | null;
+  citizenId?: number;
+  categoryId?: number | null;
+  title?: string | null;
+  description?: string | null;
+  status: ComplaintStatus;
+  submissionDate: string;
+  resolutionDate?: string | null;
+  category?: string;
+  location?: string;
+  ward?: string;
+  priority?: PriorityLevel;
+  updatedAt?: string;
 }
 
 /** GET /complaints/dashboard-summary — powers the Overview KPI row on the citizen dashboard. */
@@ -33,52 +40,43 @@ export interface OfficerDashboardSummary {
   deptWorkloadPct:   number;
 }
 
-/** Detailed representation of a complaint entity – mirrors the `complaints` table. */
-export interface ComplaintDetail {
-  /** Primary key */
+/** Detailed representation of a complaint entity – mirrors backend ComplaintResponse schema. */
+export interface ComplaintResponse {
   complaintId: number;
-  /** Human‑readable docket/ ticket number */
   docketNumber: string;
-  /** Parent ticket number if this complaint was created from another ticket */
   parentTicketNumber?: string | null;
-  /** Identifier of the citizen who filed the complaint */
   citizenId: number;
-  /** Category identifier – required per DB schema */
-  categoryId: number;
-  /** AI‑recommended category (INT column) */
-  aiRecommendedCategory?: number | null;
-  /** Confidence score for the AI recommendation */
-  aiCategoryConfidence?: number | null;
-  /** Title of the complaint */
-  title: string;
-  /** Full description */
-  description: string;
-  /** Current status */
+  categoryId?: number | null;
+  title?: string | null;
+  description?: string | null;
   status: ComplaintStatus;
-  /** When the complaint was submitted */
   submissionDate: string;
-  /** When the complaint was resolved (nullable) */
   resolutionDate?: string | null;
-  /** Record creation timestamp */
-  createdAt: string;
 }
 
-/** History record for a complaint's status changes – mirrors `complaint_status_history`. */
+export interface ComplaintDetail extends ComplaintResponse {
+  aiRecommendedCategory?: number | null;
+  aiCategoryConfidence?: number | null;
+  createdAt?: string;
+  category?: string;
+  location?: string | ComplaintLocation;
+  ward?: string;
+  priority?: PriorityLevel;
+  updatedAt?: string;
+}
+
+/** History record for a complaint's status changes – mirrors backend ComplaintStatusHistoryItem schema. */
 export interface ComplaintTimelineEvent {
-  /** Primary key of the history record */
   historyId: number;
-  /** Foreign key to the complaint */
-  complaintId: number;
-  /** Status before the change (nullable) */
   oldStatus?: ComplaintStatus | null;
-  /** Status after the change */
   newStatus: ComplaintStatus;
-  /** Optional remarks supplied when changing status */
   remarks?: string | null;
-  /** Identifier of the user who performed the update */
   updatedBy: number;
-  /** Timestamp of the update */
   updatedAt: string;
+}
+
+export interface ComplaintTimelineEventUI extends ComplaintTimelineEvent {
+  complaintId?: number;
 }
 
 /** Location information attached to a complaint – mirrors `complaint_locations`. */
@@ -162,20 +160,21 @@ export interface ComplaintFilterParams {
   sortOrder?: "asc" | "desc";
 }
 
+export interface ComplaintLocationInput {
+  latitude: number;
+  longitude: number;
+  address?: string;
+  ward?: string;
+  district?: string;
+  landmark?: string;
+  isGpsCaptured: boolean;
+}
+
 export interface CreateComplaintRequest {
   title: string;
-
   description: string;
-
-  categoryId: number;
-
-  latitude: number;
-
-  longitude: number;
-
-  address?: string;
-
-  priority?: PriorityLevel;
+  categoryId?: number | null;
+  location: ComplaintLocationInput;
 }
 
 export interface UpdateComplaintRequest {

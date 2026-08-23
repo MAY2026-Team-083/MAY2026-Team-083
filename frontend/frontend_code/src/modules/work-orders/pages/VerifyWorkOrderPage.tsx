@@ -162,7 +162,7 @@ export const VerifyWorkOrderPage: React.FC = () => {
                 { label: "Complaint ID",  value: <span className="text-primary font-extrabold">{wo.complaintId ?? "CS-2026-000801"}</span> },
                 { label: "Department",   value: wo.departmentName },
                 { label: "Category",     value: wo.category },
-                { label: "Location",     value: wo.location?.address ?? "Roads" },
+                { label: "Location",     value: typeof wo.location === "string" ? wo.location : (wo.location as any)?.address ?? "Roads" },
                 { label: "Exec. Team",   value: wo.workerName },
                 { label: "Completion Date", value: completedDate },
               ].map(({ label, value }) => (
@@ -185,7 +185,7 @@ export const VerifyWorkOrderPage: React.FC = () => {
                 <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider mb-2">BEFORE</p>
                 {wo.evidence?.beforeImages && wo.evidence.beforeImages.length > 0 ? (
                   <div className="space-y-2">
-                    {wo.evidence.beforeImages.slice(0, 2).map((src, i) => (
+                    {wo.evidence.beforeImages.slice(0, 2).map((src: string, i: number) => (
                       <div key={i} className="aspect-video rounded-xl overflow-hidden bg-slate-100 border border-outline-variant/40">
                         <img src={src} alt={`Before ${i + 1}`} className="w-full h-full object-cover" />
                       </div>
@@ -206,7 +206,7 @@ export const VerifyWorkOrderPage: React.FC = () => {
                 <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider mb-2">AFTER</p>
                 {wo.evidence?.afterImages && wo.evidence.afterImages.length > 0 ? (
                   <div className="space-y-2">
-                    {wo.evidence.afterImages.slice(0, 2).map((src, i) => (
+                    {wo.evidence.afterImages.slice(0, 2).map((src: string, i: number) => (
                       <div key={i} className="aspect-video rounded-xl overflow-hidden bg-slate-100 border border-outline-variant/40">
                         <img src={src} alt={`After ${i + 1}`} className="w-full h-full object-cover" />
                       </div>
@@ -333,7 +333,7 @@ export const VerifyWorkOrderPage: React.FC = () => {
       {/* ── Approve Modal ───────────────────────────────────────────────────── */}
       {showApprove && (
         <ApprovalDialog
-          workOrderId={wo.orderNumber}
+          workOrderId={wo.orderNumber || wo.docketNumber || String(wo.workOrderId || "WO-001")}
           onCancel={() => setShowApprove(false)}
           onConfirm={handleApproveConfirm}
           isPending={isPending}

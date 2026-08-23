@@ -4,12 +4,10 @@ import type { Envelope } from "@/types/api";
 export interface MediaResponse {
   mediaId: number;
   complaintId: number;
+  mediaUrl?: string | null;
   mediaType: string;
-  fileUrl: string;
-  filename?: string;
-  contentType?: string;
-  remarks?: string;
   uploadedAt: string;
+  uploadedBy?: number | null;
 }
 
 export const mediaApi = {

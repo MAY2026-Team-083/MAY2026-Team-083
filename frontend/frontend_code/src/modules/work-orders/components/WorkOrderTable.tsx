@@ -57,15 +57,17 @@ export const WorkOrderTable: React.FC<Props> = ({ workOrders }) => {
                 <div className="text-xs text-on-surface-variant">{wo.workerName}</div>
               </td>
               <td className="px-6 py-4">
-                <Badge className={getPriorityColor(wo.priority)}>
+                <Badge className={getPriorityColor((wo.priority as PriorityLevel) || PriorityLevel.LOW)}>
                   {wo.priority}
                 </Badge>
               </td>
               <td className="px-6 py-4">
-                <Badge variant="outline">{wo.status}</Badge>
+                <Badge variant="outline">{wo.status || wo.workStatus}</Badge>
               </td>
               <td className="px-6 py-4">
-                {new Date(wo.deadline).toLocaleDateString()}
+                {wo.deadline || wo.completionDeadline
+                  ? new Date(wo.deadline || wo.completionDeadline || "").toLocaleDateString()
+                  : "N/A"}
               </td>
               <td className="px-6 py-4">
                 <Button variant="ghost" size="sm" onClick={() => navigate(`/work-orders/${wo.id}`)}>

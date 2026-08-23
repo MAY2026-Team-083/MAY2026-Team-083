@@ -1,4 +1,4 @@
-﻿import { clsx, type ClassValue } from "clsx";
+import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
 /** Merges Tailwind classes safely — use everywhere instead of template literals */
@@ -7,15 +7,21 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /** Format ISO date string to "Jul 20, 2026" */
-export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-IN", {
+export function formatDate(iso: string | null | undefined): string {
+  if (!iso) return "N/A";
+  const date = new Date(iso);
+  if (isNaN(date.getTime())) return "N/A";
+  return date.toLocaleDateString("en-IN", {
     day: "numeric", month: "short", year: "numeric",
   });
 }
 
 /** Format ISO date string to "Jul 20, 2026 at 6:30 PM" */
-export function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString("en-IN", {
+export function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return "N/A";
+  const date = new Date(iso);
+  if (isNaN(date.getTime())) return "N/A";
+  return date.toLocaleString("en-IN", {
     day: "numeric", month: "short", year: "numeric",
     hour: "2-digit", minute: "2-digit",
   });
@@ -33,8 +39,11 @@ export function truncate(text: string, maxLength: number): string {
 }
 
 /** Relative time — ISO string → "15 mins ago" / "3 hours ago" / "2 days ago" */
-export function timeAgo(iso: string): string {
-  const diffMs = Date.now() - new Date(iso).getTime();
+export function timeAgo(iso: string | null | undefined): string {
+  if (!iso) return "N/A";
+  const date = new Date(iso);
+  if (isNaN(date.getTime())) return "N/A";
+  const diffMs = Date.now() - date.getTime();
   const minutes = Math.floor(diffMs / 60000);
   if (minutes < 1)   return "just now";
   if (minutes < 60)  return `${minutes} min${minutes === 1 ? "" : "s"} ago`;
