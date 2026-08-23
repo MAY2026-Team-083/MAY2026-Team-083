@@ -34,7 +34,8 @@ class Settings(BaseSettings):
     supabase_storage_bucket: str = "evidence"
 
     # CORS — the Vite dev server origin by default
-    cors_origins: list[str] = ["http://localhost:5173"]
+    cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:3000", "http://127.0.0.1:3000"]
+
 
     # In-process cache TTLs (see core/cache.py)
     reference_data_cache_ttl_seconds: int = 300
