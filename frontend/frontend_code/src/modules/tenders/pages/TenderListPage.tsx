@@ -1,7 +1,8 @@
 import React, { useState, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { useTenders, useCreateTender } from "../hooks/useTenders";
+import { useTenders, useCreateTender, useTenderDashboardSummary } from "../hooks/useTenders";
+
 import { UserRole } from "@/types/enums";
 import { TenderUiStatus } from "../types";
 import { Button } from "@/components/ui/Button";
@@ -11,167 +12,36 @@ import { SubmitBidModal } from "../components/SubmitBidModal";
 /* ─────────────────────────────────────────────────────────────────────────────
  * Rich Mock Tender Dataset (8 comprehensive procurement notices)
  * ───────────────────────────────────────────────────────────────────────────── */
-interface RichTender {
-  tenderId: number;
-  title: string;
-  departmentName: string;
-  departmentIcon: string;
-  budgetAmount: number;
-  budgetCategory: string;
-  status: TenderUiStatus;
-  closingDate: string;
-  daysRemaining: number;
-  biddersCount: number;
-  lowestBid: number;
-  highestBid: number;
-  category: string;
-  ward: string;
-  officer: string;
-  scopeDescription: string;
-  contractType: string;
-  rfpDocumentName: string;
-}
 
-const RICH_MOCK_TENDERS: RichTender[] = [
-  {
-    tenderId: 501,
-    title: "Zone West Smart Grid LED Retrofit & Automated Circuit Control",
-    departmentName: "Public Works & Electrical",
-    departmentIcon: "lightbulb",
-    budgetAmount: 4500000,
-    budgetCategory: "High Value Project",
-    status: TenderUiStatus.PUBLISHED,
-    closingDate: "2026-08-15",
-    daysRemaining: 16,
-    biddersCount: 8,
-    lowestBid: 4150000,
-    highestBid: 4620000,
-    category: "Electrical & Lighting",
-    ward: "Ward 174 — HSR Layout",
-    officer: "Er. Priya Menon",
-    scopeDescription: "Replacement of 4,200 sodium streetlights with IoT-enabled 120W LED fixtures including central supervisory control and data acquisition (SCADA) integration.",
-    contractType: "EPC Turnkey",
-    rfpDocumentName: "RFP_SmartGrid_LED_ZoneWest.pdf",
-  },
-  {
-    tenderId: 502,
-    title: "Central Ward Automated Water Pipeline Desalination & Pumping Upgrade",
-    departmentName: "Water Supply & Sewerage",
-    departmentIcon: "water_drop",
-    budgetAmount: 7200000,
-    budgetCategory: "Major Infrastructure",
-    status: TenderUiStatus.EVALUATING,
-    closingDate: "2026-07-25",
-    daysRemaining: 0,
-    biddersCount: 5,
-    lowestBid: 6890000,
-    highestBid: 7350000,
-    category: "Water Supply",
-    ward: "Ward 150 — Bellandur",
-    officer: "Er. Amit Patil",
-    scopeDescription: "Installation of 500 KL/hr reverse osmosis filtration unit and replacement of 2.4 km trunk line ductile iron pipes.",
-    contractType: "Item Rate Contract",
-    rfpDocumentName: "RFP_Water_Pipeline_Upgrade_Central.pdf",
-  },
-  {
-    tenderId: 503,
-    title: "Municipal Solid Waste Collection Fleet Maintenance & GPS Tracking",
-    departmentName: "Solid Waste Management",
-    departmentIcon: "delete_sweep",
-    budgetAmount: 3100000,
-    budgetCategory: "Standard Contract",
-    status: TenderUiStatus.AWARDED,
-    closingDate: "2026-06-20",
-    daysRemaining: 0,
-    biddersCount: 12,
-    lowestBid: 2950000,
-    highestBid: 3280000,
-    category: "Waste Management",
-    ward: "Ward 160 — Koramangala",
-    officer: "Eng. Rajesh Sharma",
-    scopeDescription: "Annual maintenance contract (AMC) for 85 compactor trucks, including real-time Telematics GPS tracking software subscription.",
-    contractType: "Annual Maintenance (AMC)",
-    rfpDocumentName: "RFP_Fleet_Maintenance_SWM.pdf",
-  },
-  {
-    tenderId: 504,
-    title: "Sector 4 Storm Water Drain Concrete Desilting & Channel Box Culverts",
-    departmentName: "Public Works & Stormwater",
-    departmentIcon: "foundation",
-    budgetAmount: 8900000,
-    budgetCategory: "Major Infrastructure",
-    status: TenderUiStatus.PUBLISHED,
-    closingDate: "2026-08-05",
-    daysRemaining: 6,
-    biddersCount: 6,
-    lowestBid: 8300000,
-    highestBid: 9100000,
-    category: "Civil & Drainage",
-    ward: "Ward 148 — BTM Layout",
-    officer: "Er. Priya Menon",
-    scopeDescription: "Construction of 1.8 km reinforced cement concrete (RCC) box culvert drain to prevent monsoon flash flooding.",
-    contractType: "EPC Turnkey",
-    rfpDocumentName: "RFP_SWD_Culvert_Sector4.pdf",
-  },
-  {
-    tenderId: 505,
-    title: "Urban Eco-Park Botanical Landscaping & Automated Drip Irrigation",
-    departmentName: "Horticulture & Parks",
-    departmentIcon: "park",
-    budgetAmount: 2200000,
-    budgetCategory: "Standard Contract",
-    status: TenderUiStatus.DRAFT,
-    closingDate: "2026-08-30",
-    daysRemaining: 31,
-    biddersCount: 0,
-    lowestBid: 0,
-    highestBid: 0,
-    category: "Horticulture",
-    ward: "Ward 162 — Jayanagar",
-    officer: "Eng. Sunita Rao",
-    scopeDescription: "Landscaping 12 acres of municipal park ground, planting native shade trees, and setting solar-powered drip irrigation system.",
-    contractType: "Works Contract",
-    rfpDocumentName: "RFP_EcoPark_Landscaping.pdf",
-  },
-  {
-    tenderId: 506,
-    title: "Outer Ring Road Arterial Asphalt Resurfacing & Thermoplastic Marking",
-    departmentName: "Public Works & Roads",
-    departmentIcon: "engineering",
-    budgetAmount: 12500000,
-    budgetCategory: "Mega Infrastructure",
-    status: TenderUiStatus.PUBLISHED,
-    closingDate: "2026-08-10",
-    daysRemaining: 11,
-    biddersCount: 14,
-    lowestBid: 11800000,
-    highestBid: 12900000,
-    category: "Roads & Highways",
-    ward: "Ward 155 — Whitefield",
-    officer: "Er. Kiran Bhat",
-    scopeDescription: "Milling and 80mm dense bituminous macadam overlay across 6 km dual carriageway stretch with cat-eye reflectors and retro-reflective signage.",
-    contractType: "EPC Turnkey",
-    rfpDocumentName: "RFP_ORR_Asphalt_Resurfacing.pdf",
-  },
-];
+
+
+
+
 
 export function TenderListPage() {
   const navigate = useNavigate();
-  const { data: tendersData = [], isLoading } = useTenders();
-  const createTender = useCreateTender();
-  const { user } = useAuth();
+  const summaryQuery = useTenderDashboardSummary();
+  const summary = summaryQuery.data;
 
-  /* Local UI State */
   const [searchQuery, setSearchQuery]       = useState("");
   const [activeChip, setActiveChip]         = useState("ALL");
   const [statusFilter, setStatusFilter]     = useState<string>("ALL");
   const [deptFilter, setDeptFilter]         = useState<string>("ALL");
+
+  const { data: tendersData = [], isLoading } = useTenders({
+    status: statusFilter !== "ALL" ? (statusFilter as any) : undefined,
+    search: searchQuery || undefined,
+  });
+
+  const createTender = useCreateTender();
+  const { user } = useAuth();
+
   const [viewMode, setViewMode]             = useState<"table" | "card">("table");
   const [selectedIds, setSelectedIds]       = useState<number[]>([]);
   const [expandedTenderId, setExpandedTenderId] = useState<number | null>(null);
   const [showInsightsPanel, setShowInsightsPanel] = useState(false);
   const [biddingTender, setBiddingTender] = useState<any | null>(null);
-  const [submittedBidIds, setSubmittedBidIds] = useState<number[]>([501]);
+  const [submittedBidIds, setSubmittedBidIds] = useState<number[]>([]);
 
   /* Expanded Modal Form State */
   const [isCreating, setIsCreating] = useState(false);
@@ -223,22 +93,30 @@ export function TenderListPage() {
     return Math.round((filled / fields.length) * 100);
   }, [newTitle, scopeDescription, newBudget, closingDate, officerName, certifications]);
 
-  /* Merge API Data with Rich Mock Data */
+  /* Map API Data directly from PostgreSQL without mock fallbacks */
   const allTenders = useMemo(() => {
-    if (tendersData.length === 0) return RICH_MOCK_TENDERS;
-    return tendersData.map((t, index) => {
-      const fallback = RICH_MOCK_TENDERS[index % RICH_MOCK_TENDERS.length];
-      return {
-        ...fallback,
-        tenderId: t.tenderId,
-        title: t.title || fallback.title,
-        budgetAmount: t.budgetAmount || fallback.budgetAmount,
-        status: (t.status as TenderUiStatus) || fallback.status,
-        departmentName: t.departmentName || fallback.departmentName,
-        closingDate: t.closingDate || fallback.closingDate,
-      };
-    });
+    return (tendersData || []).map((t: any) => ({
+      tenderId: t.tenderId,
+      title: t.title || `Tender Notice #${t.tenderId}`,
+      departmentName: t.departmentName || "N/A",
+      departmentIcon: "gavel",
+      budgetAmount: t.budgetAmount || 0,
+      budgetCategory: "Standard Contract",
+      status: (t.status as TenderUiStatus) || TenderUiStatus.DRAFT,
+      closingDate: t.closingDate || "N/A",
+      daysRemaining: t.daysRemaining || 0,
+      biddersCount: t.biddersCount || 0,
+      lowestBid: 0,
+      highestBid: 0,
+      category: t.category || "N/A",
+      ward: t.ward || "N/A",
+      officer: "Assigned Officer",
+      scopeDescription: t.description || `Procurement notice for ${t.title || "Tender"}`,
+      contractType: "Works Contract",
+      rfpDocumentName: `RFP_${t.tenderId}.pdf`,
+    }));
   }, [tendersData]);
+
 
   /* Quick Chip Selection handler */
   const handleChipClick = (chipKey: string) => {
@@ -328,10 +206,12 @@ export function TenderListPage() {
   };
 
   /* Executive Metrics */
-  const totalBudget = allTenders.reduce((sum, t) => sum + (t.budgetAmount || 0), 0);
-  const openCount = allTenders.filter((t) => t.status === TenderUiStatus.PUBLISHED).length;
-  const evalCount = allTenders.filter((t) => t.status === TenderUiStatus.EVALUATING).length;
-  const awardedCount = allTenders.filter((t) => t.status === TenderUiStatus.AWARDED).length;
+  const activeCount   = summary?.activeNotices ?? allTenders.length;
+  const openCount     = summary?.openBids ?? allTenders.filter((t) => t.status === TenderUiStatus.PUBLISHED).length;
+  const evalCount     = summary?.underEvaluation ?? allTenders.filter((t) => t.status === TenderUiStatus.EVALUATING).length;
+  const awardedCount  = summary?.awarded ?? allTenders.filter((t) => t.status === TenderUiStatus.AWARDED).length;
+  const totalBudgetCrores = summary?.totalBudgetCrores ?? 0;
+
 
   return (
     <div className="space-y-6 pb-16 font-sans text-on-surface max-w-7xl mx-auto w-full">
@@ -344,7 +224,8 @@ export function TenderListPage() {
             </h1>
             <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 font-extrabold text-xs border border-blue-300 dark:border-blue-800">
               <span className="w-2 h-2 rounded-full bg-blue-500 animate-ping" />
-              {allTenders.length} Active Notice{allTenders.length > 1 ? "s" : ""}
+              {activeCount} Active Notice{activeCount !== 1 ? "s" : ""}
+
             </span>
           </div>
           <p className="text-body-sm text-on-surface-variant max-w-2xl">
@@ -477,8 +358,9 @@ export function TenderListPage() {
             <span className="material-symbols-outlined text-emerald-500 text-[18px]">payments</span>
           </div>
           <p className="text-xl font-black text-emerald-600 dark:text-emerald-400 truncate">
-            ₹{(totalBudget / 10000000).toFixed(2)} Cr
+            ₹{totalBudgetCrores.toFixed(2)} Cr
           </p>
+
           <p className="text-[10px] font-bold text-on-surface-variant">Allocated budget pool</p>
         </div>
       </div>

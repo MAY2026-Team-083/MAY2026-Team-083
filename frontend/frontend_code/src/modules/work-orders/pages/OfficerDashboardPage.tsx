@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
-import { useOfficerDashboardSummary, useRecentComplaints } from "@/modules/complaints/hooks/useComplaints";
+import { useOfficerDashboardSummary, useRecentComplaints, useOfficerComplaintVolume } from "@/modules/complaints/hooks/useComplaints";
 import { ROUTES } from "@/config/routes";
 import { PriorityLevel } from "@/types/enums";
 import { Card } from "@/components/ui/Card";
@@ -41,12 +41,17 @@ export function OfficerDashboardPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const summary = useOfficerDashboardSummary();
+  const volumeQuery = useOfficerComplaintVolume();
   const highPriorityLevelComplaints = useRecentComplaints({
     limit: 5,
     priority: [PriorityLevel.CRITICAL, PriorityLevel.HIGH],
   });
 
   const officerName = user?.fullName ?? "Officer Rajesh K.";
+  const departmentName = user?.departmentName ?? "Department";
+
+  const volumeData = volumeQuery.data ?? [];
+  const maxCount = Math.max(1, ...volumeData.map((d) => d.count));
 
   return (
     <div className="space-y-6 pb-10">
@@ -64,7 +69,7 @@ export function OfficerDashboardPage() {
         <div className="flex items-center gap-3 shrink-0">
           <div className="text-right hidden sm:block">
             <p className="text-body-sm font-bold text-on-surface">{officerName}</p>
-            <p className="text-[11px] text-on-surface-variant">Public Works Dept.</p>
+            <p className="text-[11px] text-on-surface-variant font-medium">{departmentName}</p>
           </div>
         </div>
       </div>
@@ -83,7 +88,7 @@ export function OfficerDashboardPage() {
               </span>
             </div>
             <span className="text-[11px] font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full">
-              {summary.data?.pendingTrend ?? "+12% vs last week"}
+              {summary.data?.pendingTrend ?? "Active Queue"}
             </span>
           </div>
           <div className="mt-4">
@@ -91,7 +96,7 @@ export function OfficerDashboardPage() {
               Pending Complaints
             </p>
             <p className="text-3xl font-extrabold text-blue-700 mt-1">
-              {summary.data?.pendingComplaints ?? 142}
+              {summary.data?.pendingComplaints ?? 0}
             </p>
           </div>
         </Card>
@@ -108,7 +113,7 @@ export function OfficerDashboardPage() {
               </span>
             </div>
             <span className="text-[11px] font-bold text-red-700 bg-red-50 px-2.5 py-1 rounded-full">
-              Critical Action
+              {summary.data?.overdueSla === 0 ? "Within SLA" : "Action Required"}
             </span>
           </div>
           <div className="mt-4">
@@ -116,7 +121,7 @@ export function OfficerDashboardPage() {
               Overdue (SLA)
             </p>
             <p className="text-3xl font-extrabold text-red-600 mt-1">
-              {summary.data?.overdueSla ?? 28}
+              {summary.data?.overdueSla ?? 0}
             </p>
           </div>
         </Card>
@@ -133,7 +138,7 @@ export function OfficerDashboardPage() {
               </span>
             </div>
             <span className="text-[11px] font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full">
-              -4h improvement
+              {summary.data?.avgResolutionDays != null ? "Overall Avg" : "No Resolved Data"}
             </span>
           </div>
           <div className="mt-4">
@@ -141,7 +146,7 @@ export function OfficerDashboardPage() {
               Avg. Resolution (MTTR)
             </p>
             <p className="text-3xl font-extrabold text-on-surface mt-1">
-              {summary.data ? `${summary.data.avgResolutionDays} days` : "3.2 days"}
+              {summary.data?.avgResolutionDays != null ? `${summary.data.avgResolutionDays} days` : "N/A"}
             </p>
           </div>
         </Card>
@@ -158,7 +163,7 @@ export function OfficerDashboardPage() {
               </span>
             </div>
             <span className="text-[11px] font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full">
-              {summary.data?.deptWorkloadPct ?? 87}% Capacity
+              {summary.data?.deptWorkloadPct != null ? `${summary.data.deptWorkloadPct}% Active Workload` : "N/A"}
             </span>
           </div>
           <div className="mt-4 space-y-1.5">
@@ -167,13 +172,13 @@ export function OfficerDashboardPage() {
             </p>
             <div className="flex items-center justify-between">
               <span className="text-2xl font-extrabold text-on-surface">
-                {summary.data?.deptWorkloadPct ?? 87}%
+                {summary.data?.deptWorkloadPct != null ? `${summary.data.deptWorkloadPct}%` : "N/A"}
               </span>
             </div>
             <div className="h-2 rounded-full bg-outline-variant/30 overflow-hidden">
               <div
-                className="h-full bg-blue-600 rounded-full"
-                style={{ width: `${summary.data?.deptWorkloadPct ?? 87}%` }}
+                className="h-full bg-blue-600 rounded-full transition-all"
+                style={{ width: `${summary.data?.deptWorkloadPct ?? 0}%` }}
               />
             </div>
           </div>
@@ -217,36 +222,40 @@ export function OfficerDashboardPage() {
               </div>
             </div>
 
-            {/* Bar Chart Visualization Placeholder */}
+            {/* Bar Chart Visualization */}
             <div className="relative min-h-[220px] flex flex-col justify-end pt-8 pb-2 px-2 bg-surface-container-lowest rounded-xl border border-outline-variant/30">
-              <div className="flex items-end justify-between gap-2 h-44 px-4">
-                {[
-                  { day: "Mon", height: "45%" },
-                  { day: "Tue", height: "60%" },
-                  { day: "Wed", height: "85%" },
-                  { day: "Thu", height: "40%" },
-                  { day: "Fri", height: "70%" },
-                  { day: "Sat", height: "30%" },
-                  { day: "Sun", height: "20%" },
-                  { day: "Mon", height: "55%" },
-                  { day: "Tue", height: "65%" },
-                  { day: "Wed", height: "90%" },
-                  { day: "Thu", height: "50%" },
-                  { day: "Fri", height: "75%" },
-                ].map((item, idx) => (
-                  <div key={idx} className="flex flex-col items-center gap-2 flex-1 group">
-                    <div className="w-full max-w-[28px] bg-blue-100 group-hover:bg-blue-600 transition-colors rounded-t-md relative" style={{ height: item.height }}>
-                      <div className="absolute -top-6 left-1/2 -translate-x-1/2 text-[10px] font-bold text-primary opacity-0 group-hover:opacity-100 transition-opacity">
-                        {item.height}
+              {volumeQuery.isLoading ? (
+                <div className="h-44 flex items-center justify-center text-body-sm text-on-surface-variant">
+                  Loading activity volume...
+                </div>
+              ) : volumeData.length === 0 ? (
+                <div className="h-44 flex items-center justify-center text-body-sm text-on-surface-variant">
+                  No activity recorded for this period
+                </div>
+              ) : (
+                <div className="flex items-end justify-between gap-1 sm:gap-2 h-44 px-2 sm:px-4">
+                  {volumeData.map((item, idx) => {
+                    const heightPct = item.count > 0 ? Math.max(12, Math.round((item.count / maxCount) * 100)) : 4;
+                    return (
+                      <div key={item.date || idx} className="flex flex-col items-center gap-2 flex-1 group">
+                        <div
+                          className={`w-full max-w-[28px] transition-all rounded-t-md relative ${
+                            item.count > 0 ? "bg-blue-600 group-hover:bg-blue-500 shadow-sm" : "bg-outline-variant/30"
+                          }`}
+                          style={{ height: `${heightPct}%` }}
+                        >
+                          <div className="absolute -top-6 left-1/2 -translate-x-1/2 text-[10px] font-bold text-primary opacity-0 group-hover:opacity-100 transition-opacity bg-surface px-1.5 py-0.5 rounded border border-outline-variant shadow-sm z-10 whitespace-nowrap">
+                            {item.count} complaints
+                          </div>
+                        </div>
+                        <span className="text-[10px] font-bold text-on-surface-variant/70 uppercase">
+                          {item.day}
+                        </span>
                       </div>
-                    </div>
-                    <span className="text-[10px] font-bold text-on-surface-variant/70 uppercase">
-                      {item.day}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              {/* TODO: Connect analytics chart endpoint. */}
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </Card>
         </div>
@@ -271,7 +280,7 @@ export function OfficerDashboardPage() {
                       <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${
                         c.priority === PriorityLevel.CRITICAL ? "bg-red-100 text-red-700" : "bg-orange-100 text-orange-700"
                       }`}>
-                        &bull; {c.priority}
+                        &bull; {c.priority ?? "HIGH"}
                       </span>
                       <span className="text-[11px] font-semibold text-on-surface-variant">
                         #{c.docketNumber}
@@ -279,7 +288,7 @@ export function OfficerDashboardPage() {
                     </div>
 
                     <p className="text-body-sm font-bold text-on-surface leading-snug">
-                      {c.category}: {c.location}
+                      {c.category || c.title || "Complaint"}: {typeof c.location === "string" ? c.location : (c.location && typeof c.location === "object" && "address" in c.location ? String((c.location as Record<string, unknown>).address || "") : c.ward || "Location specified")}
                     </p>
 
                     <div className="flex items-center justify-between pt-1">
@@ -303,47 +312,15 @@ export function OfficerDashboardPage() {
                   </div>
                 ))
               ) : (
-                // Fallback queue matching reference design mockup
-                <>
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-red-100 text-red-700">
-                        &bull; Critical
-                      </span>
-                      <span className="text-[11px] font-semibold text-on-surface-variant">#COMP-4291</span>
-                    </div>
-                    <p className="text-body-sm font-bold text-on-surface leading-snug">Sewage Leak: Sector 42 Market</p>
-                    <p className="text-[12px] text-on-surface-variant line-clamp-1">Major leakage reported near main entrance...</p>
-                    <div className="flex items-center justify-between pt-1">
-                      <span className="text-[11px] font-bold text-on-surface-variant/80">+3 assigned</span>
-                      <button type="button" onClick={() => navigate("/complaints/5/review")} className="text-body-sm font-bold text-primary hover:underline">
-                        Assign Now
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="pt-3.5 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-orange-100 text-orange-700">
-                        &bull; High
-                      </span>
-                      <span className="text-[11px] font-semibold text-on-surface-variant">#COMP-3820</span>
-                    </div>
-                    <p className="text-body-sm font-bold text-on-surface leading-snug">Street Light Outage: 12th Cross</p>
-                    <p className="text-[12px] text-on-surface-variant line-clamp-1">Dark zone reported by residents...</p>
-                    <div className="flex items-center justify-between pt-1">
-                      <span className="text-[11px] font-bold text-on-surface-variant/80">1 assigned</span>
-                      <button type="button" onClick={() => navigate("/complaints/6/review")} className="text-body-sm font-bold text-primary hover:underline">
-                        Assign Now
-                      </button>
-                    </div>
-                  </div>
-                </>
+                <div className="py-6 text-center text-body-sm text-on-surface-variant">
+                  No high priority complaints currently require action.
+                </div>
               )}
             </div>
           </Card>
         </div>
       </div>
+
 
       {/* ── Quick Actions (Bottom Row - 3 Cards) ─────────────────────────── */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

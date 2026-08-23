@@ -1,7 +1,8 @@
 import React, { useState, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { useProjects, useCreateProject } from "../hooks/useProjects";
+import { useProjects, useCreateProject, useProjectDashboardSummary } from "../hooks/useProjects";
+
 import { PriorityLevel, UserRole } from "@/types/enums";
 import { ProjectUiStatus } from "../types";
 import { Button } from "@/components/ui/Button";
@@ -10,189 +11,31 @@ import { useAuth } from "@/context/AuthContext";
 /* ─────────────────────────────────────────────────────────────────────────────
  * Rich Mock Infrastructure Projects Dataset (8 comprehensive project records)
  * ───────────────────────────────────────────────────────────────────────────── */
-interface RichProject {
-  projectId: number;
-  projectName: string;
-  departmentName: string;
-  departmentIcon: string;
-  teamName: string;
-  contractorAvatar: string;
-  contractorColor: string;
-  budgetAmount: number;
-  budgetSpent: number;
-  progressPercentage: number;
-  completedMilestones: number;
-  totalMilestones: number;
-  status: ProjectUiStatus | "DELAYED";
-  priority: PriorityLevel;
-  currentPhase: string;
-  startDate: string;
-  targetCompletion: string;
-  daysRemaining: number;
-  ward: string;
-  projectManager: string;
-  associatedTenderId: string;
-  scopeSummary: string;
-}
 
-const RICH_MOCK_PROJECTS: RichProject[] = [
-  {
-    projectId: 601,
-    projectName: "Zone West Smart LED Grid Modernization Project",
-    departmentName: "Public Works & Roads",
-    departmentIcon: "lightbulb",
-    teamName: "Electra Corp Ltd. Field Unit A",
-    contractorAvatar: "EC",
-    contractorColor: "bg-blue-600",
-    budgetAmount: 4500000,
-    budgetSpent: 3060000,
-    progressPercentage: 68,
-    completedMilestones: 6,
-    totalMilestones: 8,
-    status: ProjectUiStatus.IN_PROGRESS,
-    priority: PriorityLevel.HIGH,
-    currentPhase: "Execution & SCADA Integration",
-    startDate: "2026-05-10",
-    targetCompletion: "2026-09-30",
-    daysRemaining: 62,
-    ward: "Ward 174 — HSR Layout",
-    projectManager: "Er. Priya Menon",
-    associatedTenderId: "TND-501",
-    scopeSummary: "Deployment of 4,200 IoT smart LED streetlights, automated transformer sensors, and central control room SCADA dashboard.",
-  },
-  {
-    projectId: 602,
-    projectName: "Central Ward Waste Fleet Overhaul & GPS Automation",
-    departmentName: "Solid Waste Management",
-    departmentIcon: "delete_sweep",
-    teamName: "Sanitation Squad Alpha",
-    contractorAvatar: "SS",
-    contractorColor: "bg-amber-500",
-    budgetAmount: 3100000,
-    budgetSpent: 465000,
-    progressPercentage: 15,
-    completedMilestones: 1,
-    totalMilestones: 6,
-    status: ProjectUiStatus.PLANNED,
-    priority: PriorityLevel.MEDIUM,
-    currentPhase: "Fleet Onboarding & Vendor Procurement",
-    startDate: "2026-07-01",
-    targetCompletion: "2026-11-15",
-    daysRemaining: 108,
-    ward: "Ward 160 — Koramangala",
-    projectManager: "Er. Amit Patil",
-    associatedTenderId: "TND-503",
-    scopeSummary: "Equipping 85 municipal compactor trucks with Telematics GPS transponders and automated route optimization sensors.",
-  },
-  {
-    projectId: 603,
-    projectName: "Bellandur Main Water Trunk Pipeline Desalination Plant",
-    departmentName: "Water Supply & Sewerage",
-    departmentIcon: "water_drop",
-    teamName: "BWSSB Hydro Technical Crew",
-    contractorAvatar: "HC",
-    contractorColor: "bg-emerald-600",
-    budgetAmount: 7200000,
-    budgetSpent: 6912000,
-    progressPercentage: 96,
-    completedMilestones: 9,
-    totalMilestones: 9,
-    status: ProjectUiStatus.COMPLETED,
-    priority: PriorityLevel.CRITICAL,
-    startDate: "2026-02-15",
-    targetCompletion: "2026-07-20",
-    daysRemaining: 0,
-    currentPhase: "Final Quality Signoff & Handover",
-    ward: "Ward 150 — Bellandur",
-    projectManager: "Eng. Rajesh Sharma",
-    associatedTenderId: "TND-502",
-    scopeSummary: "Installation of 500 KL/hr reverse osmosis water treatment plant and 2.4 km ductile iron main supply pipeline.",
-  },
-  {
-    projectId: 604,
-    projectName: "Sector 4 Storm Water Drain Reinforced Box Culvert",
-    departmentName: "Public Works & Stormwater",
-    departmentIcon: "foundation",
-    teamName: "Apex Infra Developers",
-    contractorAvatar: "AI",
-    contractorColor: "bg-purple-600",
-    budgetAmount: 8900000,
-    budgetSpent: 4272000,
-    progressPercentage: 48,
-    completedMilestones: 4,
-    totalMilestones: 8,
-    status: "DELAYED",
-    priority: PriorityLevel.HIGH,
-    currentPhase: "Excavation & Box Culvert Casting",
-    startDate: "2026-04-01",
-    targetCompletion: "2026-08-15",
-    daysRemaining: 16,
-    ward: "Ward 148 — BTM Layout",
-    projectManager: "Er. Priya Menon",
-    associatedTenderId: "TND-504",
-    scopeSummary: "Construction of 1.8 km concrete box culvert storm drain to eliminate seasonal flooding in Sector 4 residential zones.",
-  },
-  {
-    projectId: 605,
-    projectName: "Jayanagar Botanical Eco-Park & Solar Drip Irrigation",
-    departmentName: "Horticulture & Parks",
-    departmentIcon: "park",
-    teamName: "GreenScape Infra Unit",
-    contractorAvatar: "GS",
-    contractorColor: "bg-emerald-500",
-    budgetAmount: 2200000,
-    budgetSpent: 110000,
-    progressPercentage: 5,
-    completedMilestones: 0,
-    totalMilestones: 5,
-    status: ProjectUiStatus.PLANNED,
-    priority: PriorityLevel.LOW,
-    startDate: "2026-08-01",
-    targetCompletion: "2026-12-30",
-    daysRemaining: 153,
-    currentPhase: "Site Survey & Soil Testing",
-    ward: "Ward 162 — Jayanagar",
-    projectManager: "Eng. Sunita Rao",
-    associatedTenderId: "TND-505",
-    scopeSummary: "Development of 12-acre municipal eco-park with solar-powered automated drip irrigation network.",
-  },
-  {
-    projectId: 606,
-    projectName: "Outer Ring Road Arterial Highway Bituminous Resurfacing",
-    departmentName: "Public Works & Roads",
-    departmentIcon: "engineering",
-    teamName: "Civic Repairs Highway Unit",
-    contractorAvatar: "CR",
-    contractorColor: "bg-blue-500",
-    budgetAmount: 12500000,
-    budgetSpent: 8750000,
-    progressPercentage: 70,
-    completedMilestones: 7,
-    totalMilestones: 10,
-    status: ProjectUiStatus.IN_PROGRESS,
-    priority: PriorityLevel.CRITICAL,
-    startDate: "2026-03-20",
-    targetCompletion: "2026-09-15",
-    daysRemaining: 47,
-    currentPhase: "Asphalt Laying & Marking",
-    ward: "Ward 155 — Whitefield",
-    projectManager: "Er. Kiran Bhat",
-    associatedTenderId: "TND-506",
-    scopeSummary: "Milling and 80mm dense bituminous macadam overlay across 6 km Outer Ring Road corridor with retro-reflective lane markings.",
-  },
-];
+
+
+
+
 
 export function ProjectListPage() {
   const navigate = useNavigate();
-  const { data: projectsData = [], isLoading } = useProjects();
-  const createProject = useCreateProject();
-  const { user } = useAuth();
+  const summaryQuery = useProjectDashboardSummary();
+  const summary = summaryQuery.data;
 
-  /* Local UI State */
   const [searchQuery, setSearchQuery]       = useState("");
   const [activeChip, setActiveChip]         = useState("ALL");
   const [statusFilter, setStatusFilter]     = useState<string>("ALL");
   const [deptFilter, setDeptFilter]         = useState<string>("ALL");
+
+  const { data: projectsData = [], isLoading } = useProjects({
+    status: statusFilter !== "ALL" ? (statusFilter as any) : undefined,
+    search: searchQuery || undefined,
+  });
+
+
+  const createProject = useCreateProject();
+  const { user } = useAuth();
+
   const [viewMode, setViewMode]             = useState<"table" | "card">("table");
   const [selectedIds, setSelectedIds]       = useState<number[]>([]);
   const [expandedProjectId, setExpandedProjectId] = useState<number | null>(null);
@@ -276,22 +119,34 @@ export function ProjectListPage() {
     toast.info(`Auto-populated details from Awarded Tender #${selectedId}`);
   };
 
-  /* Merge API Data with Rich Mock Data */
+  /* Map API Data directly from PostgreSQL without mock fallbacks */
   const allProjects = useMemo(() => {
-    if (projectsData.length === 0) return RICH_MOCK_PROJECTS;
-    return projectsData.map((p, index) => {
-      const fallback = RICH_MOCK_PROJECTS[index % RICH_MOCK_PROJECTS.length];
-      return {
-        ...fallback,
-        projectId: p.projectId,
-        projectName: p.projectName || fallback.projectName,
-        progressPercentage: p.progressPercentage || fallback.progressPercentage,
-        status: (p.status as ProjectUiStatus) || fallback.status,
-        departmentName: p.departmentName || fallback.departmentName,
-        teamName: p.teamName || fallback.teamName,
-      };
-    });
+    return (projectsData || []).map((p: any) => ({
+      projectId: p.projectId,
+      projectName: p.projectName || `Project #${p.projectId}`,
+      departmentName: p.departmentName || "N/A",
+      departmentIcon: "domain",
+      teamName: p.teamName || "N/A",
+      contractorAvatar: "CU",
+      contractorColor: "bg-blue-500",
+      budgetAmount: p.budgetAmount || 0,
+      budgetSpent: p.budgetSpent || 0,
+      progressPercentage: p.progressPercentage || 0,
+      completedMilestones: p.completedMilestones || 0,
+      totalMilestones: p.totalMilestones || 0,
+      status: (p.status as ProjectUiStatus) || ProjectUiStatus.PLANNED,
+      priority: p.priority || "MEDIUM",
+      startDate: p.startDate || "N/A",
+      targetCompletion: p.targetCompletion || "N/A",
+      daysRemaining: p.daysRemaining || 0,
+      currentPhase: p.currentPhase || "Execution",
+      ward: p.ward || "N/A",
+      projectManager: p.projectManager || "N/A",
+      associatedTenderId: p.associatedTenderId || "N/A",
+      scopeSummary: p.scopeSummary || `Infrastructure project dossier for ${p.projectName || "Project"}`,
+    }));
   }, [projectsData]);
+
 
   /* Quick Chip Selection handler */
   const handleChipClick = (chipKey: string) => {
@@ -380,11 +235,13 @@ export function ProjectListPage() {
   };
 
   /* Executive Metrics */
-  const totalBudget = allProjects.reduce((sum, p) => sum + (p.budgetAmount || 0), 0);
-  const activeCount = allProjects.filter((p) => p.status === ProjectUiStatus.IN_PROGRESS).length;
-  const plannedCount = allProjects.filter((p) => p.status === ProjectUiStatus.PLANNED).length;
-  const completedCount = allProjects.filter((p) => p.status === ProjectUiStatus.COMPLETED).length;
-  const delayedCount = allProjects.filter((p) => p.status === "DELAYED").length;
+  const totalBudget = summary?.totalBudgetPool ?? 0;
+  const activeCount = summary?.activeExecution ?? allProjects.filter((p) => p.status === ProjectUiStatus.IN_PROGRESS).length;
+  const plannedCount = summary?.plannedPhase ?? allProjects.filter((p) => p.status === ProjectUiStatus.PLANNED).length;
+  const completedCount = summary?.completed ?? allProjects.filter((p) => p.status === ProjectUiStatus.COMPLETED).length;
+  const delayedCount = summary?.delayedRisks ?? allProjects.filter((p) => (p.status as any) === "DELAYED").length;
+
+
 
   return (
     <div className="space-y-6 pb-16 font-sans text-on-surface max-w-7xl mx-auto w-full">
@@ -1296,7 +1153,8 @@ export function ProjectListPage() {
                 {filteredProjects.map((p) => {
                   const isExpanded = expandedProjectId === p.projectId;
                   const isSelected = selectedIds.includes(p.projectId);
-                  const isDelayed = p.status === "DELAYED";
+                  const isDelayed = (p.status as any) === "DELAYED";
+
 
                   return (
                     <React.Fragment key={p.projectId}>

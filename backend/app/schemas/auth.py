@@ -18,6 +18,8 @@ class AuthUser(CamelModel):
     role: UserRole
     status: AccountStatus
     must_change_password: bool = False
+    department_id: int | None = None
+    department_name: str | None = None
 
 
 class TokenPairData(CamelModel):

@@ -38,15 +38,49 @@ class AnalyticsService:
         }
 
     async def get_complaint_volume(self, requester: CurrentUser) -> list[dict]:
-        return [
-            {"label": "Jan", "submitted": 120, "resolved": 110},
-            {"label": "Feb", "submitted": 140, "resolved": 135},
-            {"label": "Mar", "submitted": 180, "resolved": 170},
-            {"label": "Apr", "submitted": 160, "resolved": 155},
-            {"label": "May", "submitted": 210, "resolved": 198},
-            {"label": "Jun", "submitted": 250, "resolved": 240},
-            {"label": "Jul", "submitted": 188, "resolved": 167},
-        ]
+        from datetime import timedelta
+        from app.core.security import utc_now_naive
+        from app.db.enums import UserRole
+        from app.db.models.assignment import Assignment
+        from app.repositories.user_repo import UserRepository
+
+        department_id = None
+        if requester.role == UserRole.DEPARTMENT_OFFICER:
+            officer = await UserRepository(self.db).get_officer(requester.user_id)
+            if officer:
+                department_id = officer.department_id
+
+        today = utc_now_naive().date()
+        start_date = today - timedelta(days=13)
+
+        stmt = select(
+            func.date(Complaint.submission_date).label("c_date"),
+            func.count().label("c_count")
+        ).where(func.date(Complaint.submission_date) >= start_date)
+
+        if department_id is not None:
+            stmt = stmt.join(Assignment, Assignment.complaint_id == Complaint.complaint_id).where(
+                Assignment.department_id == department_id
+            )
+
+        stmt = stmt.group_by(func.date(Complaint.submission_date))
+        rows = (await self.db.execute(stmt)).all()
+        counts_by_date = {r.c_date: r.c_count for r in rows if r.c_date}
+
+        result = []
+        for i in range(14):
+            curr_date = start_date + timedelta(days=i)
+            day_name = curr_date.strftime("%a")
+            date_str = curr_date.strftime("%Y-%m-%d")
+            c_count = int(counts_by_date.get(curr_date, 0))
+            result.append({
+                "date": date_str,
+                "day": day_name,
+                "count": c_count,
+                "submitted": c_count,
+            })
+
+        return result
 
     async def get_categories(self, requester: CurrentUser) -> list[dict]:
         return [

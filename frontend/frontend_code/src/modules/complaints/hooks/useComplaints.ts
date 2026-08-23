@@ -65,6 +65,13 @@ export function useOfficerDashboardSummary() {
   });
 }
 
+export function useOfficerComplaintVolume() {
+  return useQuery({
+    queryKey: ["analytics", "complaint-volume"],
+    queryFn:  complaintsApi.getOfficerComplaintVolume,
+  });
+}
+
 export function useCategories() {
   return useQuery({
     queryKey: ["categories"],

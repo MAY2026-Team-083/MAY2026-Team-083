@@ -9,6 +9,14 @@ export function useProjects(params?: ProjectFilterParams) {
   });
 }
 
+export function useProjectDashboardSummary() {
+  return useQuery({
+    queryKey: ["projects", "summary"],
+    queryFn: projectsApi.getProjectSummary,
+  });
+}
+
+
 export function useProjectDetail(id: number) {
   return useQuery({
     queryKey: ["projects", id],

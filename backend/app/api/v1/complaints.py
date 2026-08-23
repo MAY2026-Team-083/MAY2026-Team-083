@@ -82,8 +82,10 @@ async def list_complaints(
     search: str | None = Query(default=None),
     citizen_id: int | None = Query(default=None, alias="citizenId"),
     department_id: int | None = Query(default=None, alias="departmentId"),
+    priority: str | None = Query(default=None),
     date_from: datetime | None = Query(default=None, alias="dateFrom"),
     date_to: datetime | None = Query(default=None, alias="dateTo"),
+    sla_status: str | None = Query(default=None, alias="slaStatus"),
     current_user: CurrentUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -96,10 +98,14 @@ async def list_complaints(
         search=search,
         citizen_id=citizen_id,
         department_id=department_id,
+        priority=priority,
         date_from=date_from,
         date_to=date_to,
+        sla_status=sla_status,
     )
+
     return ListEnvelope(data=items, meta=build_meta(params=params, total_items=total))
+
 
 
 @router.get("/my", response_model=ListEnvelope[ComplaintResponse], dependencies=[Depends(require_roles(UserRole.CITIZEN))])
@@ -221,13 +227,20 @@ async def get_officer_dashboard_summary(
         select(func.avg(func.extract("epoch", subq.c.resolution_date - subq.c.submission_date) / 86400.0))
     )
 
+    total_assigned_count = await db.scalar(
+        select(func.count()).select_from(subq)
+    ) or 0
+
+    dept_workload_pct = round((pending / total_assigned_count) * 100) if total_assigned_count > 0 else 0
+    avg_res_days = round(float(avg_resolution_days), 1) if avg_resolution_days is not None else None
+
     return Envelope(
         data={
             "pendingComplaints": int(pending),
-            "pendingTrend": "+0%",
+            "pendingTrend": "Active Queue",
             "overdueSla": int(overdue_sla),
-            "avgResolutionDays": float(avg_resolution_days) if avg_resolution_days is not None else None,
-            "deptWorkloadPct": 0,
+            "avgResolutionDays": avg_res_days,
+            "deptWorkloadPct": int(dept_workload_pct),
         }
     )
 

@@ -18,10 +18,12 @@ from app.api.v1 import (
     notifications,
     reports,
     tenders,
+    projects,
     users,
     work_order_batches,
     work_orders,
 )
+
 from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
@@ -73,8 +75,10 @@ for router_module in (
     ai,
     analytics,
     tenders,
+    projects,
 ):
     app.include_router(router_module.router, prefix=API_V1_PREFIX)
+
 
 
 @app.get("/health")

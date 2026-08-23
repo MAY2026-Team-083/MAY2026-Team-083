@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import CurrentUser, PageParams, get_current_user, get_db, page_params
@@ -9,14 +9,35 @@ from app.services.tender_service import TenderService
 router = APIRouter(prefix="/tenders", tags=["tenders"])
 
 
-@router.get("", response_model=ListEnvelope[dict])
-async def list_tenders(
-    params: PageParams = Depends(page_params),
+@router.get("/summary", response_model=Envelope[dict])
+async def get_tender_summary(
+    department_id: int | None = Query(default=None, alias="departmentId"),
     current_user: CurrentUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    items = await TenderService(db).list_tenders(current_user)
-    return ListEnvelope(data=items, meta=build_meta(params=params, total_items=len(items)))
+    data = await TenderService(db).get_summary(current_user, department_id=department_id)
+    return Envelope(data=data)
+
+
+
+@router.get("", response_model=ListEnvelope[dict])
+async def list_tenders(
+    params: PageParams = Depends(page_params),
+    status_filter: str | None = Query(default=None, alias="status"),
+    search: str | None = Query(default=None),
+    department_id: int | None = Query(default=None, alias="departmentId"),
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    items, total = await TenderService(db).list_tenders(
+        current_user,
+        status=status_filter,
+        search=search,
+        department_id=department_id,
+        page=params.page,
+        page_size=params.page_size,
+    )
+    return ListEnvelope(data=items, meta=build_meta(params=params, total_items=total))
 
 
 @router.get("/{tender_id}", response_model=Envelope[dict])

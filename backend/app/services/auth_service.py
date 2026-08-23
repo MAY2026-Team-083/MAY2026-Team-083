@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from cachetools import TTLCache
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, ForbiddenError, UnauthorizedError
@@ -14,7 +15,8 @@ from app.core.security import (
     utc_now_naive,
     verify_password,
 )
-from app.db.enums import AccountStatus
+from app.db.enums import AccountStatus, UserRole
+from app.db.models.department import Department
 from app.db.models.user import User, UserSession, UserActivityLog
 from app.repositories.user_repo import UserRepository
 from app.schemas.auth import AuthUser, TokenPairData
@@ -37,6 +39,7 @@ def _to_auth_user(user: User) -> AuthUser:
         status=user.status,
         must_change_password=user.must_change_password,
     )
+
 
 
 class AuthService:
@@ -67,6 +70,27 @@ class AuthService:
 
         return await self._issue_tokens(user)
 
+    async def to_auth_user(self, user: User) -> AuthUser:
+        dept_id = None
+        dept_name = None
+        if user.role == UserRole.DEPARTMENT_OFFICER:
+            officer = await self.users.get_officer(user.user_id)
+            if officer and officer.department_id:
+                dept_id = officer.department_id
+                dept = await self.db.scalar(select(Department).where(Department.department_id == dept_id))
+                if dept:
+                    dept_name = dept.department_name
+        return AuthUser(
+            user_id=user.user_id,
+            full_name=user.full_name,
+            email=user.email,
+            role=user.role,
+            status=user.status,
+            must_change_password=user.must_change_password,
+            department_id=dept_id,
+            department_name=dept_name,
+        )
+
     async def _issue_tokens(self, user: User) -> TokenPairData:
         raw_refresh_token = generate_refresh_token()
         session = UserSession(
@@ -85,7 +109,7 @@ class AuthService:
             access_token=access_token,
             refresh_token=raw_refresh_token,
             expires_at=expires_at,
-            user=_to_auth_user(user),
+            user=await self.to_auth_user(user),
         )
 
     async def logout(self, *, session_id: str | None) -> None:
@@ -114,14 +138,14 @@ class AuthService:
             access_token=access_token,
             refresh_token=raw_refresh_token,
             expires_at=expires_at,
-            user=_to_auth_user(user),
+            user=await self.to_auth_user(user),
         )
 
     async def me(self, *, user_id: int) -> AuthUser:
         user = await self.users.get_by_id(user_id)
         if user is None:
             raise UnauthorizedError("User no longer exists.")
-        return _to_auth_user(user)
+        return await self.to_auth_user(user)
 
     async def forgot_password(self, *, email: str) -> None:
         # No user-enumeration: always behave the same regardless of match.

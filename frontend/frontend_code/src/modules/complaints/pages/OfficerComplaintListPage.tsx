@@ -6,8 +6,9 @@ import { ROUTES } from "@/config/routes";
 import { ComplaintStatus, PriorityLevel } from "@/types/enums";
 import { Button } from "@/components/ui/Button";
 import { complaintsApi } from "../api";
-import { useWards } from "../hooks/useComplaints";
+import { useWards, useComplaintDashboardSummary } from "../hooks/useComplaints";
 import type { ComplaintListItem } from "../types";
+
 
 
 /* ──────────────────────────────────────────────────────────────────────────
@@ -91,9 +92,22 @@ export function OfficerComplaintListPage() {
     setSearchParams(params, { replace: true });
   }, [search, status, priority, category, department, ward, slaStatus, currentPage, setSearchParams]);
 
+  const summaryQuery = useComplaintDashboardSummary();
+  const summary = summaryQuery.data;
+
   const { data: complaintsData } = useQuery({
-    queryKey: ["complaints", "officer", { status, priority, page: currentPage }],
-    queryFn: () => complaintsApi.list({ status: (status as ComplaintStatus) || undefined, priority: (priority as PriorityLevel) || undefined, page: currentPage }),
+    queryKey: ["complaints", "officer", { status, priority, category, department, ward, slaStatus, search, page: currentPage }],
+    queryFn: () =>
+      complaintsApi.list({
+        status: (status as ComplaintStatus) || undefined,
+        priority: (priority as PriorityLevel) || undefined,
+        search: search || undefined,
+        ward: ward || undefined,
+        slaStatus: slaStatus || undefined,
+        page: currentPage,
+        pageSize: PAGE_SIZE,
+      }),
+
   });
 
   const { data: serverWards = [] } = useWards();
@@ -105,28 +119,26 @@ export function OfficerComplaintListPage() {
     citizenPhone: "+91 98765 43210",
     category: c.category || "General",
     priority: c.priority || "MEDIUM",
-    department: "Municipal Dept",
+    department: (c as any).departmentName || "Municipal Dept",
     status: c.status || "SUBMITTED",
-    submitted: new Date(c.updatedAt || Date.now()).toLocaleDateString(),
+    submitted: c.updatedAt ? new Date(c.updatedAt).toLocaleDateString() : new Date().toLocaleDateString(),
     description: c.description || `Grievance docket for ${c.category || "General"}`,
-    location: c.location || c.ward || "Ward Area",
+    location: typeof c.location === "string" ? c.location : (c.location && typeof c.location === "object" && "address" in c.location ? String((c.location as Record<string, unknown>).address || "") : c.ward || "Location specified"),
     ward: c.ward || null,
     gps: "12.9716° N, 77.5946° E",
-    officer: "Assigned Officer",
+    officer: (c as any).officerName || "Assigned Officer",
     isOverdue: false,
   }));
 
   const filteredComplaints = liveComplaints;
+  const totalItems = complaintsData?.meta?.totalItems ?? liveComplaints.length;
+  const totalPages = complaintsData?.meta?.totalPages ?? Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const pagedComplaints = liveComplaints;
+  const startIdx = (safePage - 1) * PAGE_SIZE;
+  const endIdx = Math.min(safePage * PAGE_SIZE, totalItems);
 
 
-
-  /* Pagination math */
-  const totalItems  = filteredComplaints.length;
-  const totalPages  = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
-  const safePage    = Math.min(currentPage, totalPages);
-  const startIdx    = (safePage - 1) * PAGE_SIZE;
-  const endIdx      = Math.min(startIdx + PAGE_SIZE, totalItems);
-  const pagedComplaints = filteredComplaints.slice(startIdx, endIdx);
 
   /* Smart page-number list: always include 1, last, current±2, with ellipses */
   const getPageNumbers = useCallback((): (number | "...")[] => {
@@ -194,7 +206,7 @@ export function OfficerComplaintListPage() {
               Grievance Operations Command
             </h1>
             <span className="px-3 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 font-extrabold text-xs border border-blue-200 dark:border-blue-800">
-              1,247 Dockets Total
+              {summary?.total ?? totalItems} Dockets Total
             </span>
           </div>
           <p className="text-body-sm text-on-surface-variant mt-1">
@@ -242,9 +254,9 @@ export function OfficerComplaintListPage() {
             <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">ALL TICKETS</span>
             <span className="material-symbols-outlined text-blue-600 text-[18px]">inbox</span>
           </div>
-          <p className="text-2xl font-black text-on-surface">1,247</p>
+          <p className="text-2xl font-black text-on-surface">{summary?.total ?? totalItems}</p>
           <p className="text-[10px] font-bold text-emerald-600 flex items-center gap-0.5">
-            <span className="material-symbols-outlined text-[12px]">trending_up</span> +12% this week
+            Active Registry
           </p>
         </div>
 
@@ -261,7 +273,7 @@ export function OfficerComplaintListPage() {
             <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">NEW SUBMITTED</span>
             <span className="material-symbols-outlined text-amber-600 text-[18px]">new_releases</span>
           </div>
-          <p className="text-2xl font-black text-amber-600">284</p>
+          <p className="text-2xl font-black text-amber-600">{summary?.submitted ?? 0}</p>
           <p className="text-[10px] font-bold text-amber-600">Awaiting Triage</p>
         </div>
 
@@ -278,7 +290,7 @@ export function OfficerComplaintListPage() {
             <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">IN PROGRESS</span>
             <span className="material-symbols-outlined text-indigo-600 text-[18px]">engineering</span>
           </div>
-          <p className="text-2xl font-black text-indigo-600">412</p>
+          <p className="text-2xl font-black text-indigo-600">{summary?.inProgress ?? 0}</p>
           <p className="text-[10px] font-bold text-indigo-600">Field Dispatch Active</p>
         </div>
 
@@ -295,7 +307,7 @@ export function OfficerComplaintListPage() {
             <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">RESOLVED</span>
             <span className="material-symbols-outlined text-emerald-600 text-[18px]">task_alt</span>
           </div>
-          <p className="text-2xl font-black text-emerald-600">501</p>
+          <p className="text-2xl font-black text-emerald-600">{summary?.resolved ?? 0}</p>
           <p className="text-[10px] font-bold text-emerald-600">Site Verified</p>
         </div>
 
@@ -312,7 +324,7 @@ export function OfficerComplaintListPage() {
             <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">SLA OVERDUE</span>
             <span className="material-symbols-outlined text-red-600 text-[18px] animate-pulse">warning</span>
           </div>
-          <p className="text-2xl font-black text-red-600">50</p>
+          <p className="text-2xl font-black text-red-600">{summary?.overdue ?? 0}</p>
           <p className="text-[10px] font-bold text-red-600">Needs Escalation</p>
         </div>
 
@@ -329,12 +341,13 @@ export function OfficerComplaintListPage() {
             <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">CRITICAL</span>
             <span className="material-symbols-outlined text-purple-600 text-[18px]">e911_emergency</span>
           </div>
-          <p className="text-2xl font-black text-purple-600">35</p>
+          <p className="text-2xl font-black text-purple-600">{summary?.critical ?? 0}</p>
           <p className="text-[10px] font-bold text-purple-600">Immediate Action</p>
         </div>
       </div>
 
       {/* ── 3. Premium Filter Toolbar ───────────────────────────────────── */}
+
       <div className="bg-surface rounded-3xl border border-outline-variant/60 p-5 shadow-sm space-y-4">
         {/* Preset Quick Chips */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-outline-variant/40">

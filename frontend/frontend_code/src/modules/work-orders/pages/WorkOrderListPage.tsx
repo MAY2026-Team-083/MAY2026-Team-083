@@ -33,11 +33,14 @@ export const WorkOrderListPage: React.FC = () => {
   const [currentPage, setCurrentPage]       = useState<number>(1);
 
   const { data: workOrdersData, isLoading } = useWorkOrders({
-    workStatus: statusFilter as any || undefined,
+    workStatus: (statusFilter as WorkStatus) || undefined,
     overdue: overdueOnly || undefined,
+    priority: (priorityFilter as PriorityLevel) || undefined,
+    search: searchQuery || undefined,
     page: currentPage,
-    pageSize: 20,
+    pageSize: 10,
   });
+
 
   /* Sync Quick Chips → Filters */
   const handleChipClick = (chipKey: string) => {
@@ -157,10 +160,11 @@ export const WorkOrderListPage: React.FC = () => {
   };
 
   /* KPI values */
-  const kpiActive    = summary.data?.assigned        ?? 84;
-  const kpiDueToday  = summary.data?.dueToday        ?? 12;
-  const kpiOverdue   = summary.data?.overdue         ?? 5;
-  const kpiCompleted = summary.data?.completedThisWeek ?? 142;
+  const kpiActive    = summary.data?.assigned        ?? 0;
+  const kpiDueToday  = summary.data?.dueToday        ?? 0;
+  const kpiOverdue   = summary.data?.overdue         ?? 0;
+  const kpiCompleted = summary.data?.completedThisWeek ?? 0;
+
 
   return (
     <div className="space-y-6 pb-16 font-sans text-on-surface max-w-7xl mx-auto w-full">

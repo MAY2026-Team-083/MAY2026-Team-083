@@ -2,7 +2,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import CurrentUser, PageParams
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
-from app.db.enums import ComplaintStatus, NotificationEvent, UserRole, WorkStatus
+from app.db.enums import ComplaintStatus, NotificationEvent, PriorityLevel, UserRole, WorkStatus
+
 from app.db.models.work_order import WorkOrder, WorkOrderBatch
 from app.repositories.assignment_repo import AssignmentRepository
 from app.repositories.complaint_repo import ComplaintRepository
@@ -237,6 +238,8 @@ class WorkOrderService:
         execution_provider_id: int | None,
         work_status: WorkStatus | None,
         overdue: bool | None,
+        priority: PriorityLevel | str | None = None,
+        search: str | None = None,
     ) -> tuple[list[WorkOrderResponse], int]:
         department_id = None
         if requester.role == UserRole.EXECUTION_PROVIDER:
@@ -250,12 +253,15 @@ class WorkOrderService:
             work_status=work_status,
             department_id=department_id,
             overdue=overdue,
+            priority=priority,
+            search=search,
         )
         items, total = await self.work_orders.list(params, filters)
         responses = []
         for w in items:
             responses.append(await self._to_response_enriched(w))
         return responses, total
+
 
     async def update_work_order(
         self, *, work_order_id: int, requester: CurrentUser, body: WorkOrderUpdateRequest

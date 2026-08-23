@@ -4,7 +4,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import CurrentUser, PageParams, get_current_user, get_db, page_params, require_roles
 from app.core.pagination import build_meta
 from app.core.schemas import Envelope, ListEnvelope
-from app.db.enums import UserRole, WorkStatus
+from app.db.enums import PriorityLevel, UserRole, WorkStatus
+
 from app.schemas.verification import ReturnWorkOrderRequest, VerificationResponse, VerifyRequest
 from app.schemas.work_order import WorkOrderCreateRequest, WorkOrderResponse, WorkOrderUpdateRequest
 from app.services.verification_service import VerificationService
@@ -30,11 +31,13 @@ async def create_work_order(
 
 
 @router.get("/work-orders/dashboard-summary")
+@router.get("/work-orders/summary")
 async def get_work_order_dashboard_summary(
     current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ):
     data = await WorkOrderService(db).get_dashboard_summary(requester=current_user)
     return Envelope(data=data)
+
 
 
 @router.get("/work-orders/{work_order_id}", response_model=Envelope[WorkOrderResponse])
@@ -50,6 +53,8 @@ async def list_work_orders(
     params: PageParams = Depends(page_params),
     execution_provider_id: int | None = Query(default=None, alias="executionProviderId"),
     work_status: WorkStatus | None = Query(default=None, alias="workStatus"),
+    priority: PriorityLevel | None = Query(default=None),
+    search: str | None = Query(default=None),
     overdue: bool | None = None,
     current_user: CurrentUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -60,8 +65,11 @@ async def list_work_orders(
         execution_provider_id=execution_provider_id,
         work_status=work_status,
         overdue=overdue,
+        priority=priority,
+        search=search,
     )
     return ListEnvelope(data=items, meta=build_meta(params=params, total_items=total))
+
 
 
 @router.patch(

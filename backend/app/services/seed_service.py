@@ -526,8 +526,169 @@ SAMPLE_CITIZEN_COMPLAINTS = {
                 "district": "Bengaluru Urban",
             },
         },
+        {
+            "docket_number": "CS-2026-200006",
+            "title": "Overflowing sewage manhole on main arterial corridor",
+            "description": "Raw effluent overflowing from manhole cover during peak commute.",
+            "status": ComplaintStatus.SUBMITTED,
+            "priority": PriorityLevel.CRITICAL,
+            "category_name": "Water Supply & Drainage",
+            "issue_name": "Open Drain / Uncovered Gutter",
+            "location": {
+                "latitude": 12.9750,
+                "longitude": 77.6050,
+                "address": "MG Road Junction",
+                "ward": "Ward 1 - East",
+                "district": "Bengaluru Urban",
+            },
+        },
+        {
+            "docket_number": "CS-2026-200007",
+            "title": "Broken transformer fence exposing high voltage cables",
+            "description": "Safety perimeter chainlink broken around roadside distribution transformer.",
+            "status": ComplaintStatus.ASSIGNED,
+            "priority": PriorityLevel.CRITICAL,
+            "category_name": "Electricity & Streetlighting",
+            "issue_name": "Exposed Cable / Damaged Transformer",
+            "location": {
+                "latitude": 12.9810,
+                "longitude": 77.6120,
+                "address": "Ulsoor Lake Road",
+                "ward": "Ward 1 - East",
+                "district": "Bengaluru Urban",
+            },
+        },
+        {
+            "docket_number": "CS-2026-200008",
+            "title": "Fallen tree branch blocking traffic lane",
+            "description": "Heavy storm branch snapped and resting across left driving lane.",
+            "status": ComplaintStatus.IN_PROGRESS,
+            "priority": PriorityLevel.HIGH,
+            "category_name": "Public Health & Safety",
+            "issue_name": "Fallen Tree Branch / Dangerous Overhang",
+            "location": {
+                "latitude": 12.9620,
+                "longitude": 77.6480,
+                "address": "HAL Airport Road",
+                "ward": "Ward 7 - Whitefield",
+                "district": "Bengaluru Urban",
+            },
+        },
+        {
+            "docket_number": "CS-2026-200009",
+            "title": "Uncollected commercial waste dump near IT park gate",
+            "description": "Massive pileup of wet food waste attracting stray animals.",
+            "status": ComplaintStatus.SUBMITTED,
+            "priority": PriorityLevel.HIGH,
+            "category_name": "Solid Waste & Sanitation",
+            "issue_name": "Uncollected Garbage & Overflowing Bins",
+            "location": {
+                "latitude": 12.9800,
+                "longitude": 77.7500,
+                "address": "ITPL Main Road",
+                "ward": "Ward 7 - Whitefield",
+                "district": "Bengaluru Urban",
+            },
+        },
+        {
+            "docket_number": "CS-2026-200010",
+            "title": "Damaged storm water drain slab causing foot hazard",
+            "description": "Broken concrete footpath slab over deep storm drain.",
+            "status": ComplaintStatus.ASSIGNED,
+            "priority": PriorityLevel.MEDIUM,
+            "category_name": "Roads & Infrastructure",
+            "issue_name": "Broken Footpath / Damaged Sidewalk",
+            "location": {
+                "latitude": 12.8450,
+                "longitude": 77.6600,
+                "address": "Electronic City Phase 1",
+                "ward": "Ward 8 - Electronic City",
+                "district": "Bengaluru Urban",
+            },
+        },
+        {
+            "docket_number": "CS-2026-200011",
+            "title": "Low water pressure in municipal supply line",
+            "description": "Insufficient water pressure reaching residential units during morning hours.",
+            "status": ComplaintStatus.IN_PROGRESS,
+            "priority": PriorityLevel.MEDIUM,
+            "category_name": "Water Supply & Drainage",
+            "issue_name": "Low Water Pressure / Supply Disruption",
+            "location": {
+                "latitude": 12.9100,
+                "longitude": 77.6500,
+                "address": "Sector 2, HSR Layout",
+                "ward": "Ward 6 - HSR Layout",
+                "district": "Bengaluru Urban",
+            },
+        },
+        {
+            "docket_number": "CS-2026-200012",
+            "title": "Flickering high-mast solar streetlight at crossroad",
+            "description": "Solar charging unit failing; light cuts off after 9 PM.",
+            "status": ComplaintStatus.RESOLVED,
+            "priority": PriorityLevel.LOW,
+            "category_name": "Electricity & Streetlighting",
+            "issue_name": "Dark Streetlight / Lamp Failure",
+            "location": {
+                "latitude": 12.9900,
+                "longitude": 77.5500,
+                "address": "Rajajinagar 1st Block",
+                "ward": "Ward 9 - Rajajinagar",
+                "district": "Bengaluru Urban",
+            },
+        },
+        {
+            "docket_number": "CS-2026-200013",
+            "title": "Illegal road cutting without municipal permit",
+            "description": "Unregistered contractor trenching road surface without backfilling.",
+            "status": ComplaintStatus.SUBMITTED,
+            "priority": PriorityLevel.HIGH,
+            "category_name": "Roads & Infrastructure",
+            "issue_name": "Pothole / Road Surface Crater",
+            "location": {
+                "latitude": 13.0350,
+                "longitude": 77.5970,
+                "address": "Hebbal Flyover Service Road",
+                "ward": "Ward 10 - Hebbal",
+                "district": "Bengaluru Urban",
+            },
+        },
+        {
+            "docket_number": "CS-2026-200014",
+            "title": "Open manhole cover on school pedestrian route",
+            "description": "Heavy cast iron lid missing; high risk for children walking to school.",
+            "status": ComplaintStatus.ASSIGNED,
+            "priority": PriorityLevel.CRITICAL,
+            "category_name": "Water Supply & Drainage",
+            "issue_name": "Open Drain / Uncovered Gutter",
+            "location": {
+                "latitude": 13.0380,
+                "longitude": 77.5900,
+                "address": "Hebbal Main Road",
+                "ward": "Ward 10 - Hebbal",
+                "district": "Bengaluru Urban",
+            },
+        },
+        {
+            "docket_number": "CS-2026-200015",
+            "title": "Overgrown park vegetation encroaching electric wires",
+            "description": "Tree canopy touching medium-voltage overhead conductors.",
+            "status": ComplaintStatus.IN_PROGRESS,
+            "priority": PriorityLevel.MEDIUM,
+            "category_name": "Public Health & Safety",
+            "issue_name": "Fallen Tree Branch / Dangerous Overhang",
+            "location": {
+                "latitude": 12.9920,
+                "longitude": 77.5550,
+                "address": "Rajajinagar 3rd Block Park",
+                "ward": "Ward 9 - Rajajinagar",
+                "district": "Bengaluru Urban",
+            },
+        },
     ],
 }
+
 
 DEFAULT_DEVELOPMENT_PASSWORD = "TestPass123!"
 
@@ -725,9 +886,11 @@ class SeedService:
         await self._ensure_complaints(cat_map, issue_map, summary, verbose=verbose)
         asgn_map = await self._ensure_assignments(summary, verbose=verbose)
         await self._ensure_work_orders(asgn_map, summary, verbose=verbose)
-        await self._ensure_notifications(summary, verbose=verbose)
+        await self.db.commit()
+        await self._ensure_tenders_and_projects(summary, verbose=verbose)
 
         if verbose:
+
             logger.info(
                 "Development data initialization completed. "
                 "Summary: departments(+%d/✓%d), categories(+%d/✓%d), issue_types(+%d/✓%d), slas(+%d/✓%d), users(+%d/✓%d), complaints(+%d/✓%d)",
@@ -1012,8 +1175,10 @@ class SeedService:
             for comp_data in complaints_data:
                 docket_num = comp_data["docket_number"]
                 cat_name = comp_data["category_name"]
-                cat_id = cat_map.get(cat_name, 1)
+                first_cat_id = list(cat_map.values())[0] if cat_map else 1
+                cat_id = cat_map.get(cat_name, first_cat_id)
                 issue_name = comp_data.get("issue_name")
+
                 issue_id = issue_map.get(f"{cat_name}:{issue_name}") if issue_name else None
 
                 # Stable seed fingerprint search (docket OR citizen+cat+title)
@@ -1077,16 +1242,18 @@ class SeedService:
                         updated_by=user.user_id,
                     )
                     self.db.add(history_entry)
-                    summary["complaints_created"] += 1
                     if verbose:
                         logger.info("  + Created Complaint: %s for %s", docket_num, email)
 
         await self.db.commit()
 
+
     async def _ensure_assignments(self, summary: dict[str, Any], *, verbose: bool) -> dict[str, int]:
+
         from app.db.models.assignment import Assignment
         from app.db.models.department import Department
         from app.db.models.user import DepartmentOfficer, User
+        from app.db.enums import AssignmentRole, PriorityLevel, SeverityLevel
 
         asgn_map: dict[str, int] = {}
         off_stmt = (
@@ -1095,69 +1262,41 @@ class SeedService:
             .where(User.email == "officer.test@civicsaathi.gov.in")
         )
         off_row = (await self.db.execute(off_stmt)).first()
-        if not off_row:
-            return asgn_map
+        officer_user_id = off_row[0].user_id if off_row else 1
 
-        officer, officer_user = off_row
+        depts = (await self.db.execute(select(Department))).scalars().all()
+        dept_by_name = {d.department_name.lower(): d for d in depts}
+        default_dept = depts[0] if depts else None
 
-        # 1. Roads Complaint Assignment (CS-2026-100004) -> Roads Department
-        dept_stmt = select(Department).where(
-            (Department.department_name == "Roads & Transport Department")
-            | (Department.department_name == "BBMP Roads Division")
-            | (Department.department_name.ilike("%Roads%"))
-        )
-        roads_dept = (await self.db.execute(dept_stmt)).scalars().first()
-
-        comp_stmt = select(Complaint).where(Complaint.docket_number == "CS-2026-100004")
-        roads_comp = (await self.db.execute(comp_stmt)).scalars().first()
-
-        if roads_comp and roads_dept:
-            stmt = select(Assignment).where(Assignment.complaint_id == roads_comp.complaint_id)
+        comps = (await self.db.execute(select(Complaint))).scalars().all()
+        for comp in comps:
+            stmt = select(Assignment).where(Assignment.complaint_id == comp.complaint_id)
             asgn = (await self.db.execute(stmt)).scalars().first()
-            if not asgn:
+            if not asgn and comp.status in (ComplaintStatus.ASSIGNED, ComplaintStatus.IN_PROGRESS, ComplaintStatus.RESOLVED, ComplaintStatus.CLOSED):
+                # Determine department from complaint category
+                dept = default_dept
+                cat_id = comp.category_id
+                if cat_id == 1: # Roads
+                    dept = next((d for k, d in dept_by_name.items() if "road" in k), default_dept)
+                elif cat_id == 2: # Water
+                    dept = next((d for k, d in dept_by_name.items() if "water" in k), default_dept)
+                elif cat_id == 3: # Sanitation
+                    dept = next((d for k, d in dept_by_name.items() if "sanitat" in k or "waste" in k), default_dept)
+                elif cat_id == 4: # Electricity
+                    dept = next((d for k, d in dept_by_name.items() if "electric" in k or "power" in k or "energy" in k), default_dept)
+
                 asgn = Assignment(
-                    complaint_id=roads_comp.complaint_id,
-                    department_id=roads_dept.department_id,
+                    complaint_id=comp.complaint_id,
+                    department_id=dept.department_id if dept else 1,
                     role=AssignmentRole.OWNER,
-                    assigned_by=officer.user_id,
-                    priority=PriorityLevel.HIGH,
-                    severity=SeverityLevel.SEVERE,
+                    assigned_by=officer_user_id,
+                    priority=PriorityLevel.HIGH if comp.priority == PriorityLevel.CRITICAL else PriorityLevel.MEDIUM,
+                    severity=SeverityLevel.SEVERE if comp.priority in (PriorityLevel.CRITICAL, PriorityLevel.HIGH) else SeverityLevel.MODERATE,
                 )
                 self.db.add(asgn)
                 await self.db.flush()
-                if verbose:
-                    logger.info("  + Created Assignment for Roads Complaint: CS-2026-100004")
-            asgn_map["CS-2026-100004"] = asgn.assignment_id
-
-        # 2. Sanitation Complaint Assignment (CS-2026-100009) -> Sanitation Department
-        san_dept_stmt = select(Department).where(
-            (Department.department_name == "Solid Waste Management Department")
-            | (Department.department_name == "BBMP Health & Sanitation Department")
-            | (Department.department_name.ilike("%Sanitation%"))
-            | (Department.department_name.ilike("%Waste%"))
-        )
-        san_dept = (await self.db.execute(san_dept_stmt)).scalars().first()
-
-        san_comp_stmt = select(Complaint).where(Complaint.docket_number == "CS-2026-100009")
-        san_comp = (await self.db.execute(san_comp_stmt)).scalars().first()
-
-        if san_comp and san_dept:
-            stmt = select(Assignment).where(Assignment.complaint_id == san_comp.complaint_id)
-            asgn = (await self.db.execute(stmt)).scalars().first()
-            if not asgn:
-                asgn = Assignment(
-                    complaint_id=san_comp.complaint_id,
-                    department_id=san_dept.department_id,
-                    role=AssignmentRole.OWNER,
-                    assigned_by=officer.user_id,
-                    priority=PriorityLevel.MEDIUM,
-                    severity=SeverityLevel.MODERATE,
-                )
-                self.db.add(asgn)
-                await self.db.flush()
-                if verbose:
-                    logger.info("  + Created Assignment for Sanitation Complaint: CS-2026-100009")
-            asgn_map["CS-2026-100009"] = asgn.assignment_id
+            if asgn:
+                asgn_map[comp.docket_number] = asgn.assignment_id
 
         await self.db.commit()
         return asgn_map
@@ -1165,36 +1304,63 @@ class SeedService:
     async def _ensure_work_orders(self, asgn_map: dict[str, int], summary: dict[str, Any], *, verbose: bool) -> None:
         from app.db.models.work_order import WorkOrder
         from app.db.models.user import ExecutionProvider, User
+        from app.db.enums import WorkStatus
+        from datetime import timedelta
+        from app.core.security import utc_now_naive
 
         ep_stmt = (
             select(ExecutionProvider, User)
             .join(User, User.user_id == ExecutionProvider.user_id)
-            .where(User.email == "provider.test@civicsaathi.gov.in")
         )
-        ep_row = (await self.db.execute(ep_stmt)).first()
-        if not ep_row:
-            return
+        ep_rows = (await self.db.execute(ep_stmt)).all()
+        provider_ids = [row[0].user_id for row in ep_rows] if ep_rows else [1]
+        now = utc_now_naive()
 
-        provider, provider_user = ep_row
+        # Seed work orders across multiple assignments
+        assignments_list = (await self.db.execute(select(Assignment))).scalars().all()
+        wo_specs = [
+            # (status, instructions, days_until_deadline, is_overdue)
+            (WorkStatus.IN_PROGRESS, "Patch asphalt crater and reconstruct sub-base layer.", -2, True), # OVERDUE
+            (WorkStatus.IN_PROGRESS, "Repair high-pressure water trunk line joint leakage.", 3, False),
+            (WorkStatus.IN_PROGRESS, "Replace failed 100W LED street lamp fixture and ballast.", -5, True), # OVERDUE
+            (WorkStatus.IN_PROGRESS, "Clear storm drain channel silt using mechanized excavator.", 7, False),
+            (WorkStatus.SCHEDULED, "Conduct preventive inspection on distribution transformer.", 4, False),
+            (WorkStatus.SCHEDULED, "Prune dangerous tree branches near overhead power lines.", -1, True), # OVERDUE
+            (WorkStatus.SCHEDULED, "Deploy emergency water tanker supply to affected sector.", 2, False),
+            (WorkStatus.SCHEDULED, "Backfill illegal road cut and level asphalt surface.", 5, False),
+            (WorkStatus.COMPLETED, "Resurface 200m damaged asphalt corridor and paint lane markings.", -10, False),
+            (WorkStatus.COMPLETED, "Clear uncollected solid waste dump and sanitize site.", -12, False),
+            (WorkStatus.COMPLETED, "Replaced damaged cast iron manhole cover lid.", -8, False),
+            (WorkStatus.COMPLETED, "Repaired underground cable junction box short circuit.", -14, False),
+            (WorkStatus.CANCELLED, "Duplicate work order issued for same complaint locus.", -15, False),
+            (WorkStatus.RETURNED, "Vendor requested additional equipment specification for heavy excavation.", 1, False),
+        ]
 
-        # Work order for Roads Complaint (CS-2026-100004)
-        roads_asgn_id = asgn_map.get("CS-2026-100004")
-        if roads_asgn_id:
-            wo_stmt = select(WorkOrder).where(WorkOrder.assignment_id == roads_asgn_id)
-            wo = (await self.db.execute(wo_stmt)).scalars().first()
-            if not wo:
+        created_wo = 0
+        for i, asgn in enumerate(assignments_list):
+            if i >= len(wo_specs):
+                break
+            status, instructions, days_deadline, _overdue = wo_specs[i]
+            stmt = select(WorkOrder).where(WorkOrder.assignment_id == asgn.assignment_id)
+            existing = (await self.db.execute(stmt)).scalars().first()
+            if not existing:
+                prov_id = provider_ids[i % len(provider_ids)]
+                deadline = now + timedelta(days=days_deadline)
                 wo = WorkOrder(
-                    assignment_id=roads_asgn_id,
-                    execution_provider_id=provider.user_id,
-                    work_status=WorkStatus.IN_PROGRESS,
-                    instructions="Patch pothole and resurface main commuter roadway.",
+                    assignment_id=asgn.assignment_id,
+                    execution_provider_id=prov_id,
+                    work_status=status,
+                    instructions=instructions,
+                    scheduled_date=now - timedelta(days=5),
+                    completion_deadline=deadline,
+                    completed_at=now - timedelta(days=2) if status == WorkStatus.COMPLETED else None,
                 )
                 self.db.add(wo)
-                await self.db.flush()
-                if verbose:
-                    logger.info("  + Created WorkOrder for Roads Assignment: %d", roads_asgn_id)
+                created_wo += 1
 
         await self.db.commit()
+        if verbose and created_wo > 0:
+            logger.info("  + Created %d development WorkOrders", created_wo)
 
     async def _ensure_notifications(self, summary: dict[str, Any], *, verbose: bool) -> None:
         from app.db.models.notification import Notification
@@ -1355,3 +1521,193 @@ class SeedService:
         await self.db.commit()
         if verbose:
             logger.info("  + Notifications seed: +%d created, ✓%d skipped", created, skipped)
+
+    async def _ensure_tenders_and_projects(self, summary: dict[str, Any], *, verbose: bool = True) -> None:
+        from app.db.models.tender import Tender, Project
+        from app.db.models.user import GovernmentAnalyst, ExecutionProvider
+        from app.db.models.department import Department
+        from app.db.enums import TenderStatus, ProjectStatus
+        from datetime import datetime, timedelta
+        from app.core.security import utc_now_naive
+
+        analyst = (await self.db.execute(select(GovernmentAnalyst))).scalars().first()
+        if not analyst:
+            return
+
+        depts = (await self.db.execute(select(Department))).scalars().all()
+        dept_ids = [d.department_id for d in depts] if depts else [1]
+
+        provider = (await self.db.execute(select(ExecutionProvider))).scalars().first()
+        provider_id = provider.user_id if provider else None
+        now = utc_now_naive()
+
+        tenders_data = [
+            {
+                "title": "Smart Grid LED Pole Retrofit — Sector 4",
+                "status": TenderStatus.PUBLISHED,
+                "publish_date": now - timedelta(days=10),
+                "closing_date": now + timedelta(days=16),
+            },
+            {
+                "title": "Central Ward Automated Water Pipeline Desalination & Pumping Upgrade",
+                "status": TenderStatus.PUBLISHED,
+                "publish_date": now - timedelta(days=20),
+                "closing_date": now + timedelta(days=5),
+            },
+            {
+                "title": "East Zone Stormwater Drain Box Culvert Infrastructure",
+                "status": TenderStatus.PUBLISHED,
+                "publish_date": now - timedelta(days=5),
+                "closing_date": now + timedelta(days=25),
+            },
+            {
+                "title": "Automated Municipal Waste Sorting & Composting Facility",
+                "status": TenderStatus.PUBLISHED,
+                "publish_date": now - timedelta(days=12),
+                "closing_date": now + timedelta(days=18),
+            },
+            {
+                "title": "Municipal Solid Waste Collection Fleet Maintenance & GPS Tracking",
+                "status": TenderStatus.CLOSED,
+                "publish_date": now - timedelta(days=40),
+                "closing_date": now - timedelta(days=10),
+            },
+            {
+                "title": "Suburban Water Treatment Plant Membrane Bio-Reactor Modernization",
+                "status": TenderStatus.CLOSED,
+                "publish_date": now - timedelta(days=45),
+                "closing_date": now - timedelta(days=15),
+            },
+            {
+                "title": "Sector 4 Storm Water Drain Concrete Desilting & Channel Box Culverts",
+                "status": TenderStatus.AWARDED,
+                "publish_date": now - timedelta(days=60),
+                "closing_date": now - timedelta(days=30),
+            },
+            {
+                "title": "Arterial Corridor Flyover Structural Health Monitoring Grid",
+                "status": TenderStatus.AWARDED,
+                "publish_date": now - timedelta(days=75),
+                "closing_date": now - timedelta(days=45),
+            },
+            {
+                "title": "Urban Eco-Park Botanical Landscaping & Automated Drip Irrigation",
+                "status": TenderStatus.DRAFT,
+                "publish_date": now,
+                "closing_date": now + timedelta(days=30),
+            },
+            {
+                "title": "Smart Traffic Signal AI Control System Retrofit",
+                "status": TenderStatus.DRAFT,
+                "publish_date": now,
+                "closing_date": now + timedelta(days=45),
+            },
+        ]
+
+        seeded_tenders = []
+        for t_info in tenders_data:
+            stmt = select(Tender).where(Tender.title == t_info["title"])
+            existing = (await self.db.execute(stmt)).scalars().first()
+            if not existing:
+                t = Tender(
+                    created_by=analyst.user_id,
+                    title=t_info["title"],
+                    status=t_info["status"],
+                    publish_date=t_info["publish_date"],
+                    closing_date=t_info["closing_date"],
+                )
+                self.db.add(t)
+                await self.db.flush()
+                seeded_tenders.append(t)
+            else:
+                seeded_tenders.append(existing)
+
+        if seeded_tenders:
+            projects_data = [
+                {
+                    "tender_id": seeded_tenders[0].tender_id,
+                    "dept_id": dept_ids[0],
+                    "project_name": "Zone West Smart LED Grid Modernization Project",
+                    "status": ProjectStatus.IN_PROGRESS,
+                    "progress_percentage": 68,
+                },
+                {
+                    "tender_id": seeded_tenders[1].tender_id,
+                    "dept_id": dept_ids[1 % len(dept_ids)],
+                    "project_name": "Central Ward Automated Water Pipeline Upgrade",
+                    "status": ProjectStatus.NOT_STARTED,
+                    "progress_percentage": 15,
+                },
+                {
+                    "tender_id": seeded_tenders[2].tender_id,
+                    "dept_id": dept_ids[0],
+                    "project_name": "East Zone Concrete Box Culvert Drainage Construction",
+                    "status": ProjectStatus.IN_PROGRESS,
+                    "progress_percentage": 45,
+                },
+                {
+                    "tender_id": seeded_tenders[3].tender_id,
+                    "dept_id": dept_ids[2 % len(dept_ids)],
+                    "project_name": "Integrated Solid Waste Automated Processing Facility",
+                    "status": ProjectStatus.IN_PROGRESS,
+                    "progress_percentage": 85,
+                },
+                {
+                    "tender_id": seeded_tenders[4].tender_id,
+                    "dept_id": dept_ids[2 % len(dept_ids)],
+                    "project_name": "Bellandur Main Water Trunk Pipeline Desalination Plant",
+                    "status": ProjectStatus.COMPLETED,
+                    "progress_percentage": 100,
+                },
+                {
+                    "tender_id": seeded_tenders[5].tender_id,
+                    "dept_id": dept_ids[1 % len(dept_ids)],
+                    "project_name": "Suburban Water Treatment Plant MBR System Upgrade",
+                    "status": ProjectStatus.COMPLETED,
+                    "progress_percentage": 100,
+                },
+                {
+                    "tender_id": seeded_tenders[6].tender_id,
+                    "dept_id": dept_ids[0],
+                    "project_name": "Sector 4 Storm Water Drain Reinforced Box Culvert",
+                    "status": ProjectStatus.ON_HOLD,
+                    "progress_percentage": 42,
+                },
+                {
+                    "tender_id": seeded_tenders[7].tender_id,
+                    "dept_id": dept_ids[0],
+                    "project_name": "Arterial Flyover Structural Sensor Mesh Installation",
+                    "status": ProjectStatus.ON_HOLD,
+                    "progress_percentage": 25,
+                },
+                {
+                    "tender_id": seeded_tenders[8].tender_id,
+                    "dept_id": dept_ids[3 % len(dept_ids)] if len(dept_ids) > 3 else dept_ids[0],
+                    "project_name": "Urban Botanical Garden Drip Irrigation & Landscaping",
+                    "status": ProjectStatus.NOT_STARTED,
+                    "progress_percentage": 0,
+                },
+                {
+                    "tender_id": seeded_tenders[9].tender_id,
+                    "dept_id": dept_ids[0],
+                    "project_name": "Smart City Traffic Junction Adaptive Signal Automation",
+                    "status": ProjectStatus.NOT_STARTED,
+                    "progress_percentage": 0,
+                },
+            ]
+
+            for p_info in projects_data:
+                stmt = select(Project).where(Project.project_name == p_info["project_name"])
+                existing = (await self.db.execute(stmt)).scalars().first()
+                if not existing:
+                    p = Project(
+                        tender_id=p_info["tender_id"],
+                        execution_provider_id=provider_id,
+                        department_id=p_info["dept_id"],
+                        project_name=p_info["project_name"],
+                        status=p_info["status"],
+                        progress_percentage=p_info["progress_percentage"],
+                    )
+                    self.db.add(p)
+
+        await self.db.commit()

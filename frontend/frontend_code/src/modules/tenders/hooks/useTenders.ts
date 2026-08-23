@@ -9,6 +9,14 @@ export function useTenders(params?: TenderFilterParams) {
   });
 }
 
+export function useTenderDashboardSummary() {
+  return useQuery({
+    queryKey: ["tenders", "summary"],
+    queryFn: tendersApi.getTenderSummary,
+  });
+}
+
+
 export function useTenderDetail(id: number) {
   return useQuery({
     queryKey: ["tenders", id],

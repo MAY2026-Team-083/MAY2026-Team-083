@@ -21,11 +21,15 @@ class WorkOrderFilters:
         work_status: WorkStatus | None = None,
         department_id: int | None = None,
         overdue: bool | None = None,
+        priority: PriorityLevel | str | None = None,
+        search: str | None = None,
     ) -> None:
         self.execution_provider_id = execution_provider_id
         self.work_status = work_status
         self.department_id = department_id
         self.overdue = overdue
+        self.priority = priority
+        self.search = search
 
 
 class WorkOrderRepository(BaseRepository):
@@ -49,7 +53,19 @@ class WorkOrderRepository(BaseRepository):
                 WorkOrder.completion_deadline < utc_now_naive(),
                 WorkOrder.work_status.notin_(_TERMINAL_STATUSES),
             )
+        if filters.priority:
+            p_val = filters.priority.value if hasattr(filters.priority, "value") else str(filters.priority)
+            stmt = stmt.where(Assignment.priority == p_val)
+        if filters.search:
+            from app.db.models.complaint import Complaint
+            term = f"%{filters.search.strip()}%"
+            stmt = stmt.join(Complaint, Complaint.complaint_id == Assignment.complaint_id).where(
+                (Complaint.docket_number.ilike(term))
+                | (WorkOrder.instructions.ilike(term))
+                | (Complaint.title.ilike(term))
+            )
         return stmt
+
 
     async def list(self, params: PageParams, filters: WorkOrderFilters) -> tuple[list[WorkOrder], int]:
         base = self._build_query(filters)

@@ -4,6 +4,7 @@ import type { ComplaintStatus, PriorityLevel } from "@/types/enums";
 import type {
   ComplaintDashboardSummary,
   OfficerDashboardSummary,
+  DailyComplaintVolumeItem,
   ComplaintListItem,
   ComplaintDetail,
   ComplaintResponse,
@@ -29,9 +30,11 @@ export interface ListComplaintsParams {
   departmentId?: number;
   dateFrom?:   string;
   dateTo?:     string;
+  slaStatus?:  string;
   sortBy?:     string;
   sortOrder?:  "asc" | "desc";
 }
+
 
 /** Fetch a single complaint by its identifier. */
 export const getComplaintById = (complaintId: number) =>
@@ -171,6 +174,9 @@ export const complaintsApi = {
 
   officerDashboardSummary: () =>
     apiClient.get<Envelope<OfficerDashboardSummary>>("/complaints/officer-dashboard-summary").then((res) => res.data.data),
+
+  getOfficerComplaintVolume: () =>
+    apiClient.get<Envelope<DailyComplaintVolumeItem[]>>("/analytics/complaint-volume").then((res) => res.data.data),
 
   getComplaintById,
   getComplaintHistory,

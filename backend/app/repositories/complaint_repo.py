@@ -20,8 +20,10 @@ class ComplaintFilters:
         search: str | None = None,
         citizen_id: int | None = None,
         department_id: int | None = None,
+        priority: list[str] | str | None = None,
         date_from: datetime | None = None,
         date_to: datetime | None = None,
+        sla_status: str | None = None,
     ) -> None:
         self.status = status
         self.category_id = category_id
@@ -29,8 +31,10 @@ class ComplaintFilters:
         self.search = search
         self.citizen_id = citizen_id
         self.department_id = department_id
+        self.priority = priority
         self.date_from = date_from
         self.date_to = date_to
+        self.sla_status = sla_status
 
 
 class ComplaintRepository(BaseRepository):
@@ -64,12 +68,25 @@ class ComplaintRepository(BaseRepository):
             stmt = stmt.join(ComplaintLocation, ComplaintLocation.complaint_id == Complaint.complaint_id).where(
                 ComplaintLocation.ward == filters.ward
             )
-        if filters.department_id is not None:
+        if filters.sla_status == "OVERDUE":
+            from datetime import timedelta
+            from app.core.security import utc_now_naive
+            three_days_ago = utc_now_naive() - timedelta(days=3)
+            stmt = stmt.where(
+                Complaint.submission_date < three_days_ago,
+                Complaint.status.notin_([ComplaintStatus.RESOLVED, ComplaintStatus.CLOSED, ComplaintStatus.REJECTED]),
+            )
+        if filters.department_id is not None or filters.priority:
             from app.db.models.assignment import Assignment
 
-            stmt = stmt.join(Assignment, Assignment.complaint_id == Complaint.complaint_id).where(
-                Assignment.department_id == filters.department_id
-            )
+            stmt = stmt.join(Assignment, Assignment.complaint_id == Complaint.complaint_id)
+            if filters.department_id is not None:
+                stmt = stmt.where(Assignment.department_id == filters.department_id)
+            if filters.priority:
+                priorities = filters.priority if isinstance(filters.priority, list) else [p.strip() for p in str(filters.priority).split(",") if p.strip()]
+                if priorities:
+                    stmt = stmt.where(Assignment.priority.in_(priorities))
+
         if filters.search:
             from app.db.models.complaint import ComplaintCategory
             term = f"%{filters.search.strip()}%"
@@ -86,6 +103,7 @@ class ComplaintRepository(BaseRepository):
                 )
             )
         return stmt
+
 
     async def list(self, params: PageParams, filters: ComplaintFilters) -> tuple[list[Complaint], int]:
         base = self._apply_filters(select(Complaint), filters)

@@ -28,18 +28,29 @@ export interface ComplaintDashboardSummary {
   resolved:          number;
   inProgress:        number;
   pending:           number;
+  submitted?:        number;
+  overdue?:          number;
+  critical?:         number;
   newThisMonth:      number;
   resolutionRatePct: number;
   avgResolutionDays: number;
 }
+
 
 /** GET /complaints/officer-dashboard-summary — powers the Overview KPI row on the officer "Department Overview" dashboard. */
 export interface OfficerDashboardSummary {
   pendingComplaints: number;
   pendingTrend:      string;
   overdueSla:        number;
-  avgResolutionDays: number;
-  deptWorkloadPct:   number;
+  avgResolutionDays: number | null;
+  deptWorkloadPct:   number | null;
+}
+
+export interface DailyComplaintVolumeItem {
+  date:  string;
+  day:   string;
+  count: number;
+  submitted?: number;
 }
 
 /** Detailed representation of a complaint entity – mirrors backend ComplaintResponse schema. */

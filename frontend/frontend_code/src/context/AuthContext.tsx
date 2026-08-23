@@ -18,6 +18,8 @@ export interface AuthUser {
   emailNotifications?: boolean;
   pushNotifications?: boolean;
   slaWarnings?: boolean;
+  departmentId?: number;
+  departmentName?: string;
   avatarUrl?: string;
 }
 
