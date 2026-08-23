@@ -24,6 +24,12 @@ class User(Base):
         _pg_enum(AccountStatus, "account_status"), nullable=False, default=AccountStatus.ACTIVE
     )
     must_change_password: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    email_notifications: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    push_notifications: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    sla_warnings: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    is_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    previous_login_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
 
 
@@ -38,7 +44,6 @@ class Citizen(Base):
     )
     organization_name: Mapped[str | None] = mapped_column(String, nullable=True)
     address: Mapped[str | None] = mapped_column(String, nullable=True)
-    ward: Mapped[str | None] = mapped_column(String, nullable=True)
 
     user: Mapped[User] = relationship(User, lazy="joined")
 
@@ -87,3 +92,27 @@ class UserSession(Base):
     token: Mapped[str] = mapped_column(String, nullable=False)
     login_time: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
     expiry_time: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class UserActivityLog(Base):
+    __tablename__ = "user_activity_logs"
+
+    log_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False)
+    action: Mapped[str] = mapped_column(String, nullable=False)
+    details: Mapped[str | None] = mapped_column(String, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
+
+    user: Mapped[User] = relationship(User, lazy="joined")
+
+
+class SystemFeedback(Base):
+    __tablename__ = "system_feedback"
+
+    feedback_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False)
+    category: Mapped[str] = mapped_column(String, nullable=False)
+    message: Mapped[str] = mapped_column(String, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
+
+    user: Mapped[User] = relationship(User, lazy="joined")

@@ -7,11 +7,16 @@ export interface UserProfile {
   phoneNumber?: string | null;
   role: UserRole;
   status: string;
+  isVerified?: boolean;
+  lastLoginAt?: string | null;
+  previousLoginAt?: string | null;
+  emailNotifications?: boolean;
+  pushNotifications?: boolean;
+  slaWarnings?: boolean;
   createdAt?: string;
 
   // Citizen
   address?: string | null;
-  ward?: string | null;
   customerRef?: string | null;
 
   // Officer / Analyst
@@ -31,11 +36,47 @@ export interface UpdateProfileRequest {
   fullName?: string;
   phoneNumber?: string;
   address?: string;
-  ward?: string;
   designation?: string;
+  emailNotifications?: boolean;
+  pushNotifications?: boolean;
+  slaWarnings?: boolean;
 }
 
-export interface ChangePasswordRequest {
-  currentPassword: string;
-  newPassword: string;
+export interface QuickStats {
+  submitted: number;
+  resolved: number;
+  pending: number;
+  avgDays: string;
+}
+
+export interface UserActivityLog {
+  logId: number;
+  action: string;
+  details?: string | null;
+  createdAt: string;
+}
+
+export interface SystemFeedbackRequest {
+  category: string;
+  message: string;
+}
+
+export interface SystemFeedbackResponse {
+  feedbackId: number;
+  category: string;
+  message: string;
+  createdAt: string;
+}
+
+export interface RolePermissionItem {
+  permissionId: string;
+  name: string;
+  description: string;
+  granted: boolean;
+}
+
+export interface RolePermissionsResponse {
+  role: UserRole;
+  roleName: string;
+  permissions: RolePermissionItem[];
 }

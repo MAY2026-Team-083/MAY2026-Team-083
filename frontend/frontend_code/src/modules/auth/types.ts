@@ -14,6 +14,9 @@ export interface AuthUser {
   email: string;
   role: UserRole;
   status: string;
+  isVerified?: boolean;
+  lastLoginAt?: string | null;
+  previousLoginAt?: string | null;
   mustChangePassword?: boolean;
   phoneNumber?: string;
   address?: string;

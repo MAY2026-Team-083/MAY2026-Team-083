@@ -7,10 +7,8 @@ import { createPortal } from "react-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useNotificationContext } from "@/context/NotificationContext";
 import {
-  PRESENCE_CONFIG,
   ROLE_BADGE,
   ROLE_LABEL,
-  type UserPresenceStatus,
 } from "./types";
 import { ProfileAvatar } from "./ProfileAvatar";
 import { ProfileDrawer } from "./ProfileDrawer";
@@ -23,7 +21,6 @@ export function SidebarProfileCard({ isCollapsed }: SidebarProfileCardProps) {
   const { user } = useAuth();
   const { unreadCount } = useNotificationContext();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [presence] = useState<UserPresenceStatus>("available");
   const [showTooltip, setShowTooltip] = useState(false);
   const cardRef = useRef<HTMLButtonElement>(null);
 
@@ -39,8 +36,7 @@ export function SidebarProfileCard({ isCollapsed }: SidebarProfileCardProps) {
   if (!user) return null;
 
   const roleBadge = ROLE_BADGE[user.role] ?? ROLE_BADGE.CITIZEN;
-  const roleLabel  = ROLE_LABEL[user.role] ?? "User";
-  const presenceCfg = PRESENCE_CONFIG[presence];
+  const roleLabel = ROLE_LABEL[user.role] ?? "User";
 
   return (
     <>
@@ -71,8 +67,7 @@ export function SidebarProfileCard({ isCollapsed }: SidebarProfileCardProps) {
           fullName={user.fullName || ""}
           avatarUrl={user.avatarUrl}
           size={isCollapsed ? "sm" : "md"}
-          presence={presence}
-          showPresence
+          showPresence={false}
         />
 
         {/* Expanded state: user info */}
@@ -83,25 +78,20 @@ export function SidebarProfileCard({ isCollapsed }: SidebarProfileCardProps) {
               <span className="text-sm font-extrabold text-on-surface truncate leading-tight max-w-[110px]">
                 {user.fullName}
               </span>
-              <span
-                className="material-symbols-outlined text-blue-400 shrink-0"
-                style={{ fontSize: "14px" }}
-                title="Verified"
-              >
-                verified
-              </span>
+              {user.isVerified && (
+                <span
+                  className="material-symbols-outlined text-blue-400 shrink-0 text-[14px]"
+                  title="Verified Account"
+                >
+                  verified
+                </span>
+              )}
             </div>
 
             {/* Role label */}
             <span className={`inline-flex items-center text-[10px] font-black capitalize tracking-wide ${roleBadge.color}`}>
               {roleLabel}
             </span>
-
-            {/* Presence */}
-            <div className={`flex items-center gap-1 mt-0.5 ${presenceCfg.color}`}>
-              <span className={`w-1.5 h-1.5 rounded-full ${presenceCfg.dot}`} />
-              <span className="text-[10px] font-bold">{presenceCfg.label}</span>
-            </div>
           </div>
         )}
 
@@ -149,7 +139,7 @@ export function SidebarProfileCard({ isCollapsed }: SidebarProfileCardProps) {
               fullName={user.fullName || ""}
               avatarUrl={user.avatarUrl}
               size="md"
-              presence={presence}
+              showPresence={false}
             />
             <div>
               <p className="text-sm font-black text-on-surface leading-tight">{user.fullName}</p>

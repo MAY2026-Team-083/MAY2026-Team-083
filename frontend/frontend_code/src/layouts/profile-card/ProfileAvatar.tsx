@@ -8,7 +8,7 @@ interface ProfileAvatarProps {
   fullName: string;
   avatarUrl?: string;
   size?: "sm" | "md" | "lg";
-  presence: UserPresenceStatus;
+  presence?: UserPresenceStatus;
   showPresence?: boolean;
   className?: string;
 }
@@ -23,8 +23,8 @@ export function ProfileAvatar({
   fullName,
   avatarUrl,
   size = "md",
-  presence,
-  showPresence = true,
+  presence = "available",
+  showPresence = false,
   className = "",
 }: ProfileAvatarProps) {
   const initials = fullName

@@ -71,46 +71,8 @@ export const PRESENCE_CONFIG: Record<UserPresenceStatus, { label: string; color:
   invisible:  { label: "Invisible",  color: "text-slate-400",   dot: "bg-slate-400"   },
 };
 
-/** Role-specific quick stats */
-export function getRoleStats(role: string): SidebarProfileStats[] {
-  switch (role) {
-    case UserRole.DEPARTMENT_OFFICER:
-      return [
-        { label: "Assigned",     value: 24, icon: "assignment",   color: "text-blue-400"   },
-        { label: "Resolved",     value: 12, icon: "check_circle", color: "text-emerald-400"},
-        { label: "Pending",      value: 7,  icon: "pending",      color: "text-amber-400"  },
-        { label: "Avg. Days",    value: "3.2d", icon: "timer",    color: "text-purple-400" },
-      ];
-    case UserRole.EXECUTION_PROVIDER:
-      return [
-        { label: "Active",       value: 8,  icon: "construction", color: "text-blue-400"   },
-        { label: "Work Orders",  value: 31, icon: "work",         color: "text-emerald-400"},
-        { label: "SLA Score",    value: "94%",icon: "policy",     color: "text-amber-400"  },
-        { label: "Rating",       value: "4.7★", icon: "star",     color: "text-yellow-400" },
-      ];
-    case UserRole.GOVERNMENT_ANALYST:
-      return [
-        { label: "Reports",      value: 18, icon: "description",  color: "text-blue-400"   },
-        { label: "Dashboards",   value: 4,  icon: "dashboard",    color: "text-purple-400" },
-        { label: "Alerts",       value: 2,  icon: "warning",      color: "text-amber-400"  },
-        { label: "Queries",      value: 96, icon: "query_stats",  color: "text-emerald-400"},
-      ];
-    case UserRole.CITIZEN:
-    default:
-      return [
-        { label: "Submitted",    value: 6,  icon: "report",       color: "text-blue-400"   },
-        { label: "Resolved",     value: 4,  icon: "check_circle", color: "text-emerald-400"},
-        { label: "Pending",      value: 2,  icon: "pending",      color: "text-amber-400"  },
-        { label: "Avg. Days",    value: "5.8d", icon: "timer",    color: "text-purple-400" },
-      ];
-  }
-}
-
 /** Full profile menu sections */
-export function getMenuSections(role: string, notifCount: number): ProfileMenuSection[] {
-  const isAnalyst = role === UserRole.GOVERNMENT_ANALYST;
-  const isOfficer = role === UserRole.DEPARTMENT_OFFICER;
-
+export function getMenuSections(_role: string, notifCount: number): ProfileMenuSection[] {
   return [
     {
       items: [
@@ -120,31 +82,23 @@ export function getMenuSections(role: string, notifCount: number): ProfileMenuSe
       ],
     },
     {
-      heading: "Preferences",
+      heading: "Preferences & Account",
       items: [
         { label: "Account Settings", icon: "settings",       to: "/profile"     },
-        { label: "Appearance",        icon: "palette",        action: "appearance"},
-        { label: "Language",          icon: "translate",      action: "language" },
-        { label: "Accessibility",     icon: "accessibility",  action: "a11y"     },
-        { label: "Keyboard Shortcuts",icon: "keyboard",       action: "shortcuts"},
       ],
     },
     {
-      heading: "Activity",
+      heading: "Activity & System",
       items: [
-        { label: "Activity Log",      icon: "history",        to: "/profile"     },
-        { label: "Role & Permissions",icon: "verified_user",  to: "/profile"     },
-        ...(isAnalyst || isOfficer
-          ? [{ label: "API Keys",     icon: "key",            to: "/profile"     }]
-          : []),
+        { label: "Activity Log",      icon: "history",        action: "activity"  },
+        { label: "Role & Permissions",icon: "verified_user",  action: "permissions"},
       ],
     },
     {
-      heading: "Help",
+      heading: "Support & Information",
       items: [
-        { label: "Help Center",        icon: "help",           action: "help"    },
-        { label: "Send Feedback",      icon: "feedback",       action: "feedback"},
-        { label: "About CivicSaathi",  icon: "info",           action: "about"   },
+        { label: "Send Feedback",      icon: "feedback",       action: "feedback" },
+        { label: "About CivicSaathi",  icon: "info",           action: "about"    },
       ],
     },
     {

@@ -1,6 +1,13 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { getProfile, updateProfile, changePassword } from "../api";
-import type { UpdateProfileRequest, ChangePasswordRequest, UserProfile } from "../types";
+import {
+  getProfile,
+  updateProfile,
+  getMyStats,
+  getMyActivity,
+  submitFeedback,
+  getMyPermissions,
+} from "../api";
+import type { UpdateProfileRequest, UserProfile, SystemFeedbackRequest } from "../types";
 import { useAuth } from "@/context/AuthContext";
 
 export function useProfile() {
@@ -20,7 +27,6 @@ export function useUpdateProfile() {
       return updateProfile(user.userId, request);
     },
 
-    // Optimistic Update: Update React Query Cache & AuthContext immediately
     onMutate: async (newProfileData: UpdateProfileRequest) => {
       await queryClient.cancelQueries({ queryKey: ["profile"] });
       await queryClient.cancelQueries({ queryKey: ["me"] });
@@ -44,7 +50,6 @@ export function useUpdateProfile() {
         updateUser({
           fullName: context.previousProfileResponse.fullName ?? undefined,
           address: context.previousProfileResponse.address ?? undefined,
-          ward: context.previousProfileResponse.ward ?? undefined,
           phoneNumber: context.previousProfileResponse.phoneNumber ?? undefined,
         });
       }
@@ -58,12 +63,35 @@ export function useUpdateProfile() {
   });
 }
 
-export function useChangePassword() {
-  const { user } = useAuth();
+export function useMyStats() {
+  return useQuery({
+    queryKey: ["my-stats"],
+    queryFn: getMyStats,
+    staleTime: 5000,
+  });
+}
+
+export function useMyActivity() {
+  return useQuery({
+    queryKey: ["my-activity"],
+    queryFn: getMyActivity,
+    staleTime: 5000,
+  });
+}
+
+export function useSubmitFeedback() {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (request: ChangePasswordRequest) => {
-      if (!user?.userId) throw new Error("No authenticated user ID found.");
-      return changePassword(user.userId, request);
+    mutationFn: (request: SystemFeedbackRequest) => submitFeedback(request),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["my-activity"] });
     },
+  });
+}
+
+export function useMyPermissions() {
+  return useQuery({
+    queryKey: ["my-permissions"],
+    queryFn: getMyPermissions,
   });
 }

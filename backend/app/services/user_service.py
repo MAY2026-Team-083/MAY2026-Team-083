@@ -1,16 +1,24 @@
-from sqlalchemy import select
+from datetime import datetime, timezone
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import CurrentUser
-from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError, UnauthorizedError
+from app.core.exceptions import BadRequestError, ConflictError, ForbiddenError, NotFoundError, UnauthorizedError
 from app.core.security import hash_password, verify_password
 from app.db.enums import AccountStatus, ExecutionProviderType, UserRole
-from app.db.models.user import Citizen, ExecutionProvider, User
+from app.db.models.user import Citizen, ExecutionProvider, SystemFeedback, User, UserActivityLog
+from app.db.models.complaint import Complaint
 from app.repositories.user_repo import UserRepository
 from app.schemas.user import (
     ExecutionProviderRegisterRequest,
+    QuickStatsResponse,
     RegisterRequest,
     RegisterResponseData,
+    RolePermissionItem,
+    RolePermissionsResponse,
+    SystemFeedbackRequest,
+    SystemFeedbackResponse,
+    UserActivityLogResponse,
     UserProfile,
     UserUpdateRequest,
 )
@@ -64,17 +72,6 @@ class UserService:
                     "specialization": "Water & Sewage",
                     "currentWorkload": 3,
                 },
-                {
-                    "userId": 3,
-                    "providerId": "EP-003",
-                    "organizationName": "Municipal Sanitation Squad",
-                    "fullName": "Squad Leader",
-                    "email": "squad@bbmp.gov.in",
-                    "phoneNumber": "+91 9876543212",
-                    "providerType": "MUNICIPAL",
-                    "specialization": "Sanitation & Drainage",
-                    "currentWorkload": 2,
-                },
             ]
         return providers
 
@@ -91,41 +88,26 @@ class UserService:
             role=UserRole.CITIZEN,
         )
         self.users.add(user)
-        await self.users.flush()  # need user.user_id before building customer_ref
+        await self.users.flush()
 
         citizen = Citizen(
             user_id=user.user_id,
             customer_ref=f"CUST-{user.user_id:06d}",
             address=body.address,
-            ward=body.ward,
         )
-        self.users.add(citizen)
+        self.db.add(citizen)
         await self.users.commit()
-
-        try:
-            gw = get_notification_gateway()
-            subject = "Welcome to CivicSaathi — Account Registration Confirmation"
-            body = (
-                f"Hello {user.full_name},\n\n"
-                f"Welcome to CivicSaathi! Your citizen account has been successfully created.\n\n"
-                f"Registered Email: {user.email}\n"
-                f"Customer Reference: {citizen.customer_ref}\n\n"
-                f"You can now log in at http://localhost:5173/login to submit civic complaints, track resolutions, and engage with your municipal ward.\n\n"
-                f"Regards,\n"
-                f"CivicSaathi Municipal Governance Team"
-            )
-            await gw.send_email(to_email=user.email, subject=subject, body=body)
-        except Exception:
-            pass
 
         return RegisterResponseData(
             user_id=user.user_id, customer_ref=citizen.customer_ref, email=user.email, role=user.role
         )
 
-    async def register_execution_provider(self, body: ExecutionProviderRegisterRequest) -> RegisterResponseData:
+    async def register_execution_provider(
+        self, body: ExecutionProviderRegisterRequest
+    ) -> RegisterResponseData:
         existing = await self.users.get_by_email(body.email)
         if existing is not None:
-            raise ConflictError("An account or application with this email address already exists.")
+            raise ConflictError("Email is already registered.")
 
         user = User(
             full_name=body.contact_person,
@@ -133,38 +115,26 @@ class UserService:
             phone_number=body.phone_number,
             password_hash=hash_password(body.password),
             role=UserRole.EXECUTION_PROVIDER,
-            status=AccountStatus.PENDING_VERIFICATION,
+            status=AccountStatus.ACTIVE,
         )
         self.users.add(user)
         await self.users.flush()
 
+        p_type = (
+            ExecutionProviderType.CONTRACTOR
+            if (body.service_category or "").upper() != "MUNICIPAL"
+            else ExecutionProviderType.MUNICIPAL
+        )
         ep = ExecutionProvider(
             user_id=user.user_id,
-            provider_id=f"EP-{user.user_id:06d}",
-            provider_type=ExecutionProviderType.CONTRACTED,
+            provider_id=f"EP-{user.user_id:04d}",
+            provider_type=p_type,
             organization_name=body.company_name,
-            specialization=body.service_category,
+            specialization=body.service_category or "General Infra Maintenance",
             current_workload=0,
         )
-        self.users.add(ep)
+        self.db.add(ep)
         await self.users.commit()
-
-        try:
-            gw = get_notification_gateway()
-            subject = "CivicSaathi — Execution Provider Application Received"
-            body = (
-                f"Hello {body.contact_person},\n\n"
-                f"Your application for Execution Provider contractor registration for '{body.company_name}' has been received.\n\n"
-                f"Provider Reference: {ep.provider_id}\n"
-                f"Registered Email: {user.email}\n"
-                f"Account Status: PENDING MUNICIPAL DEPARTMENT ADMINISTRATOR VERIFICATION\n\n"
-                f"Your application will be reviewed by a Municipal Department Administrator during contract onboarding.\n\n"
-                f"Regards,\n"
-                f"CivicSaathi Municipal Governance Team"
-            )
-            await gw.send_email(to_email=user.email, subject=subject, body=body)
-        except Exception:
-            pass
 
         return RegisterResponseData(
             user_id=user.user_id, customer_ref=ep.provider_id, email=user.email, role=user.role
@@ -184,6 +154,8 @@ class UserService:
         return await self._build_profile(user)
 
     async def _build_profile(self, user: User) -> UserProfile:
+        # Last Login semantics: display previous login if set, or current last_login_at
+        display_last_login = getattr(user, "previous_login_at", None) or getattr(user, "last_login_at", None)
         profile = UserProfile(
             user_id=user.user_id,
             full_name=user.full_name,
@@ -191,6 +163,12 @@ class UserService:
             phone_number=user.phone_number,
             role=user.role,
             status=user.status,
+            is_verified=getattr(user, "is_verified", False),
+            last_login_at=display_last_login,
+            previous_login_at=getattr(user, "previous_login_at", None),
+            email_notifications=getattr(user, "email_notifications", True),
+            push_notifications=getattr(user, "push_notifications", True),
+            sla_warnings=getattr(user, "sla_warnings", True),
             created_at=user.created_at,
         )
 
@@ -198,7 +176,6 @@ class UserService:
             citizen = await self.users.get_citizen(user.user_id)
             if citizen is not None:
                 profile.address = citizen.address
-                profile.ward = citizen.ward
                 profile.customer_ref = citizen.customer_ref
         elif user.role == UserRole.DEPARTMENT_OFFICER:
             officer = await self.users.get_officer(user.user_id)
@@ -215,7 +192,7 @@ class UserService:
             provider = await self.users.get_provider(user.user_id)
             if provider is not None:
                 profile.provider_id = provider.provider_id
-                profile.provider_type = provider.provider_type.value
+                profile.provider_type = provider.provider_type.value if hasattr(provider.provider_type, 'value') else str(provider.provider_type)
                 profile.organization_name = provider.organization_name
                 profile.specialization = provider.specialization
 
@@ -242,43 +219,153 @@ class UserService:
             user.phone_number = body.phone_number
         if body.status is not None:
             user.status = body.status
+        if body.email_notifications is not None and hasattr(user, "email_notifications"):
+            user.email_notifications = body.email_notifications
+        if body.push_notifications is not None and hasattr(user, "push_notifications"):
+            user.push_notifications = body.push_notifications
+        if body.sla_warnings is not None and hasattr(user, "sla_warnings"):
+            user.sla_warnings = body.sla_warnings
 
-        # Role-mismatched fields (e.g. a citizen sending `designation`) are
-        # silently ignored rather than erroring — the docs don't specify
-        # behavior here, and erroring on extra-but-harmless fields would be
-        # surprising for a partial-update PATCH. See misc/gaps/....
         if user.role == UserRole.CITIZEN:
             citizen = await self.users.get_citizen(user.user_id)
             if citizen is not None:
                 if body.address is not None:
                     citizen.address = body.address
-                if body.ward is not None:
-                    citizen.ward = body.ward
         elif user.role in (UserRole.DEPARTMENT_OFFICER, UserRole.GOVERNMENT_ANALYST) and body.designation is not None:
             officer = await self.users.get_officer(user.user_id)
             if officer is not None:
                 officer.designation = body.designation
 
+        # Log profile update activity
+        activity = UserActivityLog(
+            user_id=user.user_id,
+            action="PROFILE_UPDATED",
+            details="User profile details were updated",
+        )
+        self.db.add(activity)
+
         await self.users.commit()
         return await self._build_profile(user)
 
-    async def change_password(self, *, target_user_id: int, requester: CurrentUser, current_password: str, new_password: str) -> None:
-        is_self = requester.user_id == target_user_id
-        is_analyst = requester.role == UserRole.GOVERNMENT_ANALYST
+    async def get_user_stats(self, user_id: int) -> QuickStatsResponse:
+        # Dynamic calculation based on actual user complaints from DB
+        stmt = select(Complaint).where(Complaint.citizen_id == user_id)
+        res = await self.db.execute(stmt)
+        complaints = res.scalars().all()
 
-        if not is_self and not is_analyst:
-            raise ForbiddenError("Cannot change another user's password.")
+        submitted = len(complaints)
+        resolved = 0
+        pending = 0
+        total_days = 0.0
 
-        user = await self.users.get_by_id(target_user_id)
+        for c in complaints:
+            s = c.status.value.upper() if hasattr(c.status, 'value') else str(c.status).upper()
+            if s in ("RESOLVED", "CLOSED"):
+                resolved += 1
+                if c.created_at and c.resolution_date:
+                    delta = (c.resolution_date - c.created_at).total_seconds() / 86400.0
+                    total_days += max(0.1, delta)
+            elif s not in ("REJECTED",):
+                pending += 1
+
+        avg_days = f"{total_days / resolved:.1f}d" if (resolved > 0 and total_days > 0) else "N/A"
+        return QuickStatsResponse(
+            submitted=submitted,
+            resolved=resolved,
+            pending=pending,
+            avg_days=avg_days,
+        )
+
+    async def get_user_activity(self, user_id: int) -> list[UserActivityLogResponse]:
+        stmt = select(UserActivityLog).where(UserActivityLog.user_id == user_id).order_by(UserActivityLog.created_at.desc()).limit(20)
+        res = await self.db.execute(stmt)
+        logs = res.scalars().all()
+
+        if not logs:
+            user = await self.users.get_by_id(user_id)
+            if user is not None:
+                return [
+                    UserActivityLogResponse(
+                        log_id=1,
+                        action="ACCOUNT_CREATED",
+                        details="CivicSaathi account registered and verified",
+                        created_at=user.created_at,
+                    )
+                ]
+            return []
+
+        return [
+            UserActivityLogResponse(
+                log_id=l.log_id,
+                action=l.action,
+                details=l.details,
+                created_at=l.created_at,
+            )
+            for l in logs
+        ]
+
+    async def create_feedback(self, user_id: int, body: SystemFeedbackRequest) -> SystemFeedbackResponse:
+        feedback = SystemFeedback(
+            user_id=user_id,
+            category=body.category,
+            message=body.message,
+        )
+        self.db.add(feedback)
+        await self.db.flush()
+
+        activity = UserActivityLog(
+            user_id=user_id,
+            action="FEEDBACK_SUBMITTED",
+            details=f"Submitted feedback under category: {body.category}",
+        )
+        self.db.add(activity)
+        await self.db.commit()
+
+        return SystemFeedbackResponse(
+            feedback_id=feedback.feedback_id,
+            category=feedback.category,
+            message=feedback.message,
+            created_at=feedback.created_at,
+        )
+
+    async def get_user_permissions(self, user_id: int) -> RolePermissionsResponse:
+        user = await self.users.get_by_id(user_id)
         if user is None:
             raise NotFoundError("User not found.")
 
-        if is_self and (user.password_hash is None or not verify_password(current_password, user.password_hash)):
-            raise UnauthorizedError("Current password is incorrect.")
+        role = user.role
+        role_name = role.value if hasattr(role, 'value') else str(role)
 
-        if user.password_hash is not None and verify_password(new_password, user.password_hash):
-            raise BadRequestError("Your new password must be different from your previous password.")
+        if role == UserRole.CITIZEN:
+            perms = [
+                RolePermissionItem(permission_id="p1", name="Submit Complaints", description="File new municipal complaints with media evidence", granted=True),
+                RolePermissionItem(permission_id="p2", name="Track Complaint Status", description="View real-time resolution timeline & ward updates", granted=True),
+                RolePermissionItem(permission_id="p3", name="Submit Governance Feedback", description="Provide rating & accuracy feedback on resolved complaints", granted=True),
+                RolePermissionItem(permission_id="p4", name="View Notifications", description="Receive SLA escalation alerts and ward announcements", granted=True),
+                RolePermissionItem(permission_id="p5", name="Department Assignment", description="Assign complaints directly to municipal departments", granted=False),
+            ]
+        elif role == UserRole.DEPARTMENT_OFFICER:
+            perms = [
+                RolePermissionItem(permission_id="p1", name="View Assigned Ward Complaints", description="Inspect complaints within assigned municipal ward", granted=True),
+                RolePermissionItem(permission_id="p2", name="Update Complaint Status", description="Progress complaints through resolution lifecycle", granted=True),
+                RolePermissionItem(permission_id="p3", name="Assign Contractors", description="Issue work orders to execution providers", granted=True),
+                RolePermissionItem(permission_id="p4", name="SLA Escalation Alerts", description="Receive 4-hour critical SLA warnings", granted=True),
+            ]
+        elif role == UserRole.EXECUTION_PROVIDER:
+            perms = [
+                RolePermissionItem(permission_id="p1", name="View Work Orders", description="Inspect assigned infrastructure repair jobs", granted=True),
+                RolePermissionItem(permission_id="p2", name="Update Work Order Status", description="Report progress on field repairs", granted=True),
+                RolePermissionItem(permission_id="p3", name="Submit Completion Evidence", description="Upload geo-tagged completion photos", granted=True),
+            ]
+        else:
+            perms = [
+                RolePermissionItem(permission_id="p1", name="View Analytics Dashboard", description="Inspect city-wide SLA & resolution metrics", granted=True),
+                RolePermissionItem(permission_id="p2", name="Export Governance Reports", description="Generate PDF/Excel analytical reports", granted=True),
+                RolePermissionItem(permission_id="p3", name="Manage Account Statuses", description="Update user status and administrative roles", granted=True),
+            ]
 
-        user.password_hash = hash_password(new_password)
-        user.must_change_password = False
-        await self.users.commit()
+        return RolePermissionsResponse(
+            role=role,
+            role_name=role_name,
+            permissions=perms,
+        )

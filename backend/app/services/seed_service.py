@@ -580,6 +580,24 @@ class SeedService:
             text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS issue_type_id INTEGER REFERENCES complaint_issue_types(issue_type_id);")
         )
         await self.db.execute(
+            text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS ai_summary TEXT;")
+        )
+        await self.db.execute(
+            text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS ai_verified BOOLEAN NOT NULL DEFAULT FALSE;")
+        )
+        await self.db.execute(
+            text("ALTER TABLE users ADD COLUMN IF NOT EXISTS email_notifications BOOLEAN NOT NULL DEFAULT TRUE;")
+        )
+        await self.db.execute(
+            text("ALTER TABLE users ADD COLUMN IF NOT EXISTS push_notifications BOOLEAN NOT NULL DEFAULT TRUE;")
+        )
+        await self.db.execute(
+            text("ALTER TABLE users ADD COLUMN IF NOT EXISTS sla_warnings BOOLEAN NOT NULL DEFAULT TRUE;")
+        )
+        await self.db.execute(
+            text("ALTER TABLE citizens DROP COLUMN IF EXISTS ward;")
+        )
+        await self.db.execute(
             text("""
                 CREATE TABLE IF NOT EXISTS complaint_reinforcements (
                     reinforcement_id SERIAL PRIMARY KEY,
@@ -669,6 +687,35 @@ class SeedService:
         if verbose:
             logger.info("Starting development data initialization...")
 
+        # Idempotent schema migration for new user columns & tables
+        from sqlalchemy import text
+        try:
+            await self.db.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_verified BOOLEAN NOT NULL DEFAULT FALSE;"))
+            await self.db.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMP WITHOUT TIME ZONE;"))
+            await self.db.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS previous_login_at TIMESTAMP WITHOUT TIME ZONE;"))
+            await self.db.execute(text("""
+                CREATE TABLE IF NOT EXISTS user_activity_logs (
+                    log_id SERIAL PRIMARY KEY,
+                    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+                    action VARCHAR NOT NULL,
+                    details VARCHAR,
+                    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW()
+                );
+            """))
+            await self.db.execute(text("""
+                CREATE TABLE IF NOT EXISTS system_feedback (
+                    feedback_id SERIAL PRIMARY KEY,
+                    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+                    category VARCHAR NOT NULL,
+                    message VARCHAR NOT NULL,
+                    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW()
+                );
+            """))
+            await self.db.commit()
+        except Exception as e:
+            logger.warning("Schema migration notice: %s", e)
+            await self.db.rollback()
+
         dept_map = await self._ensure_departments(summary, verbose=verbose)
         cat_map = await self._ensure_categories(summary, verbose=verbose)
         await self._ensure_wards(summary, verbose=verbose)
@@ -678,6 +725,7 @@ class SeedService:
         await self._ensure_complaints(cat_map, issue_map, summary, verbose=verbose)
         asgn_map = await self._ensure_assignments(summary, verbose=verbose)
         await self._ensure_work_orders(asgn_map, summary, verbose=verbose)
+        await self._ensure_notifications(summary, verbose=verbose)
 
         if verbose:
             logger.info(
@@ -872,13 +920,14 @@ class SeedService:
             email = acc["email"].strip().lower()
             stmt = select(User).where(User.email == email)
             existing = (await self.db.execute(stmt)).scalar_one_or_none()
+            if test_pwd_hash is None:
+                test_pwd_hash = hash_password(DEFAULT_DEVELOPMENT_PASSWORD)
             if existing is not None:
+                existing.password_hash = test_pwd_hash
                 summary["users_skipped"] += 1
                 if verbose:
-                    logger.info("  ✓ Existing Test User: %s (%s)", email, existing.role.value)
+                    logger.info("  ✓ Existing Test User updated to default pwd: %s (%s)", email, existing.role.value)
             else:
-                if test_pwd_hash is None:
-                    test_pwd_hash = hash_password(DEFAULT_DEVELOPMENT_PASSWORD)
                 try:
                     new_user = User(
                         full_name=acc["full_name"],
@@ -897,7 +946,6 @@ class SeedService:
                                 user_id=new_user.user_id,
                                 customer_ref=f"CUST-{new_user.user_id:06d}",
                                 address="123 Civic Ward St",
-                                ward="Ward 1 - Kempegowda",
                             )
                         )
                     elif acc["extra_type"] == "officer":
@@ -983,10 +1031,19 @@ class SeedService:
                     # Update issue_type_id if missing
                     if issue_id and not existing.issue_type_id:
                         existing.issue_type_id = issue_id
+                    if docket_num == "CS-2026-100001" and not existing.ai_summary:
+                        existing.ai_summary = "Grievance #CS-2026-100001 (Pothole on Main Road) regarding Roads & Infrastructure in Ward 2 - Malleshwaram. Severe asphalt crater causing traffic congestion. Status: IN_PROGRESS."
+                        existing.ai_verified = True
                     summary["complaints_skipped"] += 1
                     if verbose:
                         logger.info("  ✓ Existing Complaint: %s (%s)", docket_num, email)
                 else:
+                    ai_sum = comp_data.get("ai_summary")
+                    ai_ver = comp_data.get("ai_verified", False)
+                    if docket_num == "CS-2026-100001":
+                        ai_sum = "Grievance #CS-2026-100001 (Pothole on Main Road) regarding Roads & Infrastructure in Ward 2 - Malleshwaram. Severe asphalt crater causing traffic congestion. Status: IN_PROGRESS."
+                        ai_ver = True
+
                     new_complaint = Complaint(
                         docket_number=docket_num,
                         citizen_id=user.user_id,
@@ -995,6 +1052,8 @@ class SeedService:
                         title=comp_data["title"],
                         description=comp_data["description"],
                         status=comp_data["status"],
+                        ai_summary=ai_sum,
+                        ai_verified=ai_ver,
                     )
                     self.db.add(new_complaint)
                     await self.db.flush()
@@ -1136,3 +1195,163 @@ class SeedService:
                     logger.info("  + Created WorkOrder for Roads Assignment: %d", roads_asgn_id)
 
         await self.db.commit()
+
+    async def _ensure_notifications(self, summary: dict[str, Any], *, verbose: bool) -> None:
+        from app.db.models.notification import Notification
+        from app.db.models.user import User
+        from app.db.models.complaint import Complaint
+        from app.db.models.work_order import WorkOrder
+        from app.db.enums import NotificationEvent, NotificationChannel
+
+        # Fetch Citizen test user
+        cit_stmt = select(User).where(User.email == "citizen.test@civicsaathi.gov.in")
+        cit_user = (await self.db.execute(cit_stmt)).scalars().first()
+
+        # Fetch Officer test user
+        off_stmt = select(User).where(User.email == "officer.test@civicsaathi.gov.in")
+        off_user = (await self.db.execute(off_stmt)).scalars().first()
+
+        # Fetch Vendor test user
+        ven_stmt = select(User).where(User.email == "provider.test@civicsaathi.gov.in")
+        ven_user = (await self.db.execute(ven_stmt)).scalars().first()
+
+        if not cit_user:
+            return
+
+        # Fetch existing complaints
+        complaints_res = await self.db.execute(select(Complaint).order_by(Complaint.complaint_id.asc()))
+        comps = list(complaints_res.scalars().all())
+        if not comps:
+            return
+
+        c1 = comps[0]
+        c2 = comps[1] if len(comps) > 1 else c1
+        c3 = comps[2] if len(comps) > 2 else c1
+        c4 = comps[3] if len(comps) > 3 else c1
+
+        # Fetch work order if any
+        wo_res = await self.db.execute(select(WorkOrder).limit(1))
+        wo_obj = wo_res.scalars().first()
+
+        # List of deterministic notification specs for Citizen User
+        notif_specs = [
+            {
+                "recipient_user_id": cit_user.user_id,
+                "complaint_id": c1.complaint_id,
+                "event_type": NotificationEvent.COMPLAINT_SUBMITTED,
+                "channel": NotificationChannel.EMAIL,
+                "message": f"Complaint {c1.docket_number} ('{c1.title}') has been successfully submitted.",
+                "is_read": True,
+            },
+            {
+                "recipient_user_id": cit_user.user_id,
+                "complaint_id": c1.complaint_id,
+                "event_type": NotificationEvent.COMPLAINT_ASSIGNED,
+                "channel": NotificationChannel.PUSH,
+                "message": f"Water leakage complaint {c1.docket_number} was assigned to Roads & Transport Department.",
+                "is_read": True,
+            },
+            {
+                "recipient_user_id": cit_user.user_id,
+                "complaint_id": c1.complaint_id,
+                "event_type": NotificationEvent.PROGRESS_UPDATED,
+                "channel": NotificationChannel.PUSH,
+                "message": f"Complaint {c1.docket_number} municipal ward was updated from 'Ward 2 - Malleshwaram' to 'Ward 3 - Indiranagar'.",
+                "is_read": False,
+            },
+            {
+                "recipient_user_id": cit_user.user_id,
+                "complaint_id": c2.complaint_id,
+                "event_type": NotificationEvent.COMPLAINT_VERIFIED,
+                "channel": NotificationChannel.EMAIL,
+                "message": f"Resolution for complaint {c2.docket_number} was verified by Field Inspector.",
+                "is_read": True,
+            },
+            {
+                "recipient_user_id": cit_user.user_id,
+                "complaint_id": c3.complaint_id,
+                "event_type": NotificationEvent.COMPLAINT_CLOSED,
+                "channel": NotificationChannel.EMAIL,
+                "message": f"Grievance dossier {c3.docket_number} has been closed after citizen confirmation.",
+                "is_read": True,
+            },
+            {
+                "recipient_user_id": cit_user.user_id,
+                "complaint_id": c1.complaint_id,
+                "event_type": NotificationEvent.WORK_ORDER_CREATED,
+                "channel": NotificationChannel.PUSH,
+                "message": f"Work Order #WO-{wo_obj.work_order_id if wo_obj else 101} assigned for road resurfacing on docket {c1.docket_number}.",
+                "is_read": False,
+            },
+            {
+                "recipient_user_id": cit_user.user_id,
+                "complaint_id": c1.complaint_id,
+                "event_type": NotificationEvent.WORK_ORDER_UPDATED if hasattr(NotificationEvent, "WORK_ORDER_UPDATED") else NotificationEvent.PROGRESS_UPDATED,
+                "channel": NotificationChannel.PUSH,
+                "message": f"Completion proof for Work Order #WO-{wo_obj.work_order_id if wo_obj else 101} approved by Officer.",
+                "is_read": True,
+            },
+            {
+                "recipient_user_id": cit_user.user_id,
+                "complaint_id": c4.complaint_id,
+                "event_type": NotificationEvent.ESCALATION_GENERATED,
+                "channel": NotificationChannel.PUSH,
+                "message": f"Complaint {c4.docket_number} breached its 48h SLA threshold and was escalated to Senior Officer.",
+                "is_read": False,
+            },
+        ]
+
+        if off_user:
+            notif_specs.append({
+                "recipient_user_id": off_user.user_id,
+                "complaint_id": c1.complaint_id,
+                "event_type": NotificationEvent.COMPLAINT_ASSIGNED,
+                "channel": NotificationChannel.EMAIL,
+                "message": f"New grievance case {c1.docket_number} assigned to your department.",
+                "is_read": False,
+            })
+            notif_specs.append({
+                "recipient_user_id": off_user.user_id,
+                "complaint_id": c4.complaint_id,
+                "event_type": NotificationEvent.ESCALATION_GENERATED,
+                "channel": NotificationChannel.EMAIL,
+                "message": f"SLA Breach Escalation Notice for complaint {c4.docket_number}.",
+                "is_read": False,
+            })
+
+        if ven_user:
+            notif_specs.append({
+                "recipient_user_id": ven_user.user_id,
+                "complaint_id": c1.complaint_id,
+                "event_type": NotificationEvent.WORK_ORDER_CREATED,
+                "channel": NotificationChannel.EMAIL,
+                "message": f"Work Order #WO-{wo_obj.work_order_id if wo_obj else 101} assigned for execution.",
+                "is_read": False,
+            })
+
+        created = 0
+        skipped = 0
+        for spec in notif_specs:
+            chk_stmt = select(Notification).where(
+                Notification.recipient_user_id == spec["recipient_user_id"],
+                Notification.event_type == spec["event_type"],
+                Notification.message == spec["message"],
+            )
+            existing = (await self.db.execute(chk_stmt)).scalars().first()
+            if not existing:
+                n = Notification(
+                    recipient_user_id=spec["recipient_user_id"],
+                    complaint_id=spec["complaint_id"],
+                    event_type=spec["event_type"],
+                    channel=spec["channel"],
+                    message=spec["message"],
+                    is_read=spec["is_read"],
+                )
+                self.db.add(n)
+                created += 1
+            else:
+                skipped += 1
+
+        await self.db.commit()
+        if verbose:
+            logger.info("  + Notifications seed: +%d created, ✓%d skipped", created, skipped)

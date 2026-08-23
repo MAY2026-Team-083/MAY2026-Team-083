@@ -8,11 +8,16 @@ export interface AuthUser {
   email:    string;
   role:     UserRole;
   status:   string;
+  isVerified?: boolean;
+  lastLoginAt?: string | null;
+  previousLoginAt?: string | null;
   mustChangePassword?: boolean;
   phoneNumber?: string;
   address?: string | null;
-  ward?:    string | null;
   designation?: string | null;
+  emailNotifications?: boolean;
+  pushNotifications?: boolean;
+  slaWarnings?: boolean;
   avatarUrl?: string;
 }
 
