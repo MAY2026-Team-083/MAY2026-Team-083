@@ -479,7 +479,9 @@ class ComplaintService:
 
         avg_resolution_days = await self.db.scalar(
             select(func.avg(func.extract("epoch", subq.c.resolution_date - subq.c.submission_date) / 86400.0))
+            .where(subq.c.status.in_([ComplaintStatus.RESOLVED, ComplaintStatus.CLOSED]))
         )
+
 
         total_assigned_count = await self.db.scalar(
             select(func.count()).select_from(subq)

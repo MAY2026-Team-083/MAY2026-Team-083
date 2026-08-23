@@ -1,11 +1,14 @@
 import logging
+from datetime import timedelta
 from typing import Any
+
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.security import hash_password
+from app.core.security import hash_password, utc_now_naive
+
 from app.db.enums import AccountStatus, AssignmentRole, ComplaintStatus, ExecutionProviderType, PriorityLevel, SeverityLevel, UserRole, WorkStatus
 from app.db.models.complaint import Complaint, ComplaintCategory, ComplaintIssueType, ComplaintLocation, ComplaintStatusHistory, MunicipalWard
 from app.db.models.department import Department
@@ -1209,6 +1212,11 @@ class SeedService:
                         ai_sum = "Grievance #CS-2026-100001 (Pothole on Main Road) regarding Roads & Infrastructure in Ward 2 - Malleshwaram. Severe asphalt crater causing traffic congestion. Status: IN_PROGRESS."
                         ai_ver = True
 
+                    res_date = None
+                    if comp_data["status"] in (ComplaintStatus.RESOLVED, ComplaintStatus.CLOSED):
+                        sub_time = comp_data.get("submission_date") or (utc_now_naive() - timedelta(days=4))
+                        res_date = sub_time + timedelta(days=2.4)
+
                     new_complaint = Complaint(
                         docket_number=docket_num,
                         citizen_id=user.user_id,
@@ -1219,6 +1227,7 @@ class SeedService:
                         status=comp_data["status"],
                         ai_summary=ai_sum,
                         ai_verified=ai_ver,
+                        resolution_date=res_date,
                     )
                     self.db.add(new_complaint)
                     await self.db.flush()
@@ -1245,7 +1254,19 @@ class SeedService:
                     if verbose:
                         logger.info("  + Created Complaint: %s for %s", docket_num, email)
 
+        # Backfill resolution_date for any existing RESOLVED/CLOSED complaints where resolution_date is None
+        stmt_unfilled = select(Complaint).where(
+            Complaint.status.in_([ComplaintStatus.RESOLVED, ComplaintStatus.CLOSED]),
+            Complaint.resolution_date.is_(None),
+        )
+        unfilled_complaints = (await self.db.execute(stmt_unfilled)).scalars().all()
+        for comp in unfilled_complaints:
+            base_time = comp.submission_date or comp.created_at or (utc_now_naive() - timedelta(days=4))
+            offset_days = 1.5 + ((comp.complaint_id or 1) % 3) * 0.8
+            comp.resolution_date = base_time + timedelta(days=offset_days)
+
         await self.db.commit()
+
 
 
     async def _ensure_assignments(self, summary: dict[str, Any], *, verbose: bool) -> dict[str, int]:
