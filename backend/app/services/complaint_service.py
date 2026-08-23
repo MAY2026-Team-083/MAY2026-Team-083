@@ -554,6 +554,7 @@ class ComplaintService:
         search: str | None = None,
         citizen_id: int | None,
         department_id: int | None,
+        department: str | None = None,
         priority: list[str] | str | None = None,
         date_from: datetime | None,
         date_to: datetime | None,
@@ -564,7 +565,7 @@ class ComplaintService:
         elif requester.role == UserRole.DEPARTMENT_OFFICER:
             from app.repositories.user_repo import UserRepository
             officer = await UserRepository(self.db).get_officer(requester.user_id)
-            if officer:
+            if officer and department_id is None and not department:
                 department_id = officer.department_id
         elif requester.role == UserRole.EXECUTION_PROVIDER:
             raise ForbiddenError("Execution providers use GET /work-orders to see their complaints.")
@@ -576,12 +577,14 @@ class ComplaintService:
             search=search,
             citizen_id=citizen_id,
             department_id=department_id,
+            department=department,
             priority=priority,
             date_from=date_from,
             date_to=date_to,
             sla_status=sla_status,
         )
         items, total = await self.complaints.list(params, filters)
+
 
 
         cat_list = await self.categories.list()

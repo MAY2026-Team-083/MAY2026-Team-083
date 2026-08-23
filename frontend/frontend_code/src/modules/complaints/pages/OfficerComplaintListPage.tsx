@@ -101,14 +101,16 @@ export function OfficerComplaintListPage() {
       complaintsApi.list({
         status: (status as ComplaintStatus) || undefined,
         priority: (priority as PriorityLevel) || undefined,
+        department: department || undefined,
+        categoryId: category ? Number(category) : undefined,
         search: search || undefined,
         ward: ward || undefined,
         slaStatus: slaStatus || undefined,
         page: currentPage,
         pageSize: PAGE_SIZE,
       }),
-
   });
+
 
   const { data: serverWards = [] } = useWards();
 
@@ -243,9 +245,9 @@ export function OfficerComplaintListPage() {
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {/* KPI 1 — All Complaints */}
         <div
-          onClick={() => { setStatus(""); setPriorityLevel(""); setSlaStatus(""); }}
+          onClick={() => { setStatus(""); setPriorityLevel(""); setSlaStatus(""); setSearch(""); setDepartment(""); setCategory(""); setWard(""); setCurrentPage(1); }}
           className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-1 ${
-            !status && !priority && !slaStatus
+            !status && !priority && !slaStatus && !search && !department
               ? "bg-blue-50/90 dark:bg-blue-950/60 border-blue-400 dark:border-blue-700 shadow-md scale-[1.02]"
               : "bg-surface border-outline-variant/60 hover:border-blue-300 hover:shadow-sm"
           }`}
@@ -262,7 +264,7 @@ export function OfficerComplaintListPage() {
 
         {/* KPI 2 — Open / Submitted */}
         <div
-          onClick={() => { setStatus(ComplaintStatus.SUBMITTED); setPriorityLevel(""); setSlaStatus(""); }}
+          onClick={() => { setStatus(ComplaintStatus.SUBMITTED); setPriorityLevel(""); setSlaStatus(""); setSearch(""); setDepartment(""); setCategory(""); setWard(""); setCurrentPage(1); }}
           className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-1 ${
             status === ComplaintStatus.SUBMITTED
               ? "bg-amber-50/90 dark:bg-amber-950/60 border-amber-400 dark:border-amber-700 shadow-md scale-[1.02]"
@@ -279,7 +281,7 @@ export function OfficerComplaintListPage() {
 
         {/* KPI 3 — In Progress */}
         <div
-          onClick={() => { setStatus(ComplaintStatus.IN_PROGRESS); setPriorityLevel(""); setSlaStatus(""); }}
+          onClick={() => { setStatus(ComplaintStatus.IN_PROGRESS); setPriorityLevel(""); setSlaStatus(""); setSearch(""); setDepartment(""); setCategory(""); setWard(""); setCurrentPage(1); }}
           className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-1 ${
             status === ComplaintStatus.IN_PROGRESS
               ? "bg-indigo-50/90 dark:bg-indigo-950/60 border-indigo-400 dark:border-indigo-700 shadow-md scale-[1.02]"
@@ -296,7 +298,7 @@ export function OfficerComplaintListPage() {
 
         {/* KPI 4 — Resolved */}
         <div
-          onClick={() => { setStatus(ComplaintStatus.RESOLVED); setPriorityLevel(""); setSlaStatus(""); }}
+          onClick={() => { setStatus(ComplaintStatus.RESOLVED); setPriorityLevel(""); setSlaStatus(""); setSearch(""); setDepartment(""); setCategory(""); setWard(""); setCurrentPage(1); }}
           className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-1 ${
             status === ComplaintStatus.RESOLVED
               ? "bg-emerald-50/90 dark:bg-emerald-950/60 border-emerald-400 dark:border-emerald-700 shadow-md scale-[1.02]"
@@ -313,7 +315,7 @@ export function OfficerComplaintListPage() {
 
         {/* KPI 5 — Overdue SLA */}
         <div
-          onClick={() => { setSlaStatus("OVERDUE"); setStatus(""); setPriorityLevel(""); }}
+          onClick={() => { setSlaStatus("OVERDUE"); setStatus(""); setPriorityLevel(""); setSearch(""); setDepartment(""); setCategory(""); setWard(""); setCurrentPage(1); }}
           className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-1 ${
             slaStatus === "OVERDUE"
               ? "bg-red-50/90 dark:bg-red-950/60 border-red-400 dark:border-red-700 shadow-md scale-[1.02]"
@@ -330,7 +332,7 @@ export function OfficerComplaintListPage() {
 
         {/* KPI 6 — Critical PriorityLevel */}
         <div
-          onClick={() => { setPriorityLevel(PriorityLevel.CRITICAL); setStatus(""); setSlaStatus(""); }}
+          onClick={() => { setPriorityLevel(PriorityLevel.CRITICAL); setStatus(""); setSlaStatus(""); setSearch(""); setDepartment(""); setCategory(""); setWard(""); setCurrentPage(1); }}
           className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-1 ${
             priority === PriorityLevel.CRITICAL
               ? "bg-purple-50/90 dark:bg-purple-950/60 border-purple-400 dark:border-purple-700 shadow-md scale-[1.02]"
@@ -357,9 +359,9 @@ export function OfficerComplaintListPage() {
             </span>
             <button
               type="button"
-              onClick={() => { setStatus(""); setPriorityLevel(""); setSlaStatus(""); setSearch(""); setDepartment(""); }}
+              onClick={() => { setStatus(""); setPriorityLevel(""); setSlaStatus(""); setSearch(""); setDepartment(""); setCategory(""); setWard(""); setCurrentPage(1); }}
               className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all ${
-                !status && !priority && !slaStatus && !search
+                !status && !priority && !slaStatus && !search && !department
                   ? "bg-blue-600 text-white shadow-xs"
                   : "bg-surface-container-low text-on-surface-variant hover:text-on-surface"
               }`}
@@ -368,7 +370,7 @@ export function OfficerComplaintListPage() {
             </button>
             <button
               type="button"
-              onClick={() => { setStatus(ComplaintStatus.SUBMITTED); setPriorityLevel(""); setSlaStatus(""); }}
+              onClick={() => { setStatus(ComplaintStatus.SUBMITTED); setPriorityLevel(""); setSlaStatus(""); setSearch(""); setDepartment(""); setCategory(""); setWard(""); setCurrentPage(1); }}
               className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all ${
                 status === ComplaintStatus.SUBMITTED
                   ? "bg-amber-600 text-white shadow-xs"
@@ -379,7 +381,7 @@ export function OfficerComplaintListPage() {
             </button>
             <button
               type="button"
-              onClick={() => { setSlaStatus("OVERDUE"); setStatus(""); setPriorityLevel(""); }}
+              onClick={() => { setSlaStatus("OVERDUE"); setStatus(""); setPriorityLevel(""); setSearch(""); setDepartment(""); setCategory(""); setWard(""); setCurrentPage(1); }}
               className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all ${
                 slaStatus === "OVERDUE"
                   ? "bg-red-600 text-white shadow-xs"
@@ -390,7 +392,7 @@ export function OfficerComplaintListPage() {
             </button>
             <button
               type="button"
-              onClick={() => { setDepartment("BBMP Roads"); setStatus(""); setPriorityLevel(""); }}
+              onClick={() => { setDepartment("BBMP Roads"); setStatus(""); setPriorityLevel(""); setSlaStatus(""); setSearch(""); setCategory(""); setWard(""); setCurrentPage(1); }}
               className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all ${
                 department === "BBMP Roads"
                   ? "bg-indigo-600 text-white shadow-xs"
@@ -423,14 +425,14 @@ export function OfficerComplaintListPage() {
             <input
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
               placeholder="Search docket, citizen, issue..."
               className="w-full pl-9 pr-8 py-2 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary shadow-xs"
             />
             {search && (
               <button
                 type="button"
-                onClick={() => setSearch("")}
+                onClick={() => { setSearch(""); setCurrentPage(1); }}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface"
               >
                 &times;
@@ -441,7 +443,7 @@ export function OfficerComplaintListPage() {
           {/* Status Dropdown */}
           <select
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onChange={(e) => { setStatus(e.target.value); setCurrentPage(1); }}
             className="px-3 py-2 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="">All Statuses</option>
@@ -455,7 +457,7 @@ export function OfficerComplaintListPage() {
           {/* PriorityLevel Dropdown */}
           <select
             value={priority}
-            onChange={(e) => setPriorityLevel(e.target.value)}
+            onChange={(e) => { setPriorityLevel(e.target.value); setCurrentPage(1); }}
             className="px-3 py-2 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="">All Priorities</option>
@@ -465,11 +467,10 @@ export function OfficerComplaintListPage() {
             <option value="CRITICAL">Critical Priority</option>
           </select>
 
-
           {/* Department Dropdown */}
           <select
             value={department}
-            onChange={(e) => setDepartment(e.target.value)}
+            onChange={(e) => { setDepartment(e.target.value); setCurrentPage(1); }}
             className="px-3 py-2 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="">All Departments</option>
@@ -482,7 +483,7 @@ export function OfficerComplaintListPage() {
           {/* SLA Status Dropdown */}
           <select
             value={slaStatus}
-            onChange={(e) => setSlaStatus(e.target.value)}
+            onChange={(e) => { setSlaStatus(e.target.value); setCurrentPage(1); }}
             className="px-3 py-2 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="">All SLA Deadlines</option>
@@ -491,6 +492,7 @@ export function OfficerComplaintListPage() {
           </select>
         </div>
       </div>
+
 
       {/* ── 4. Bulk Action Bar (When Rows Selected) ─────────────────────── */}
       {selectedIds.length > 0 && (

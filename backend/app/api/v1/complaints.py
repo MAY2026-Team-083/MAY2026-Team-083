@@ -82,6 +82,7 @@ async def list_complaints(
     search: str | None = Query(default=None),
     citizen_id: int | None = Query(default=None, alias="citizenId"),
     department_id: int | None = Query(default=None, alias="departmentId"),
+    department: str | None = Query(default=None),
     priority: str | None = Query(default=None),
     date_from: datetime | None = Query(default=None, alias="dateFrom"),
     date_to: datetime | None = Query(default=None, alias="dateTo"),
@@ -98,6 +99,7 @@ async def list_complaints(
         search=search,
         citizen_id=citizen_id,
         department_id=department_id,
+        department=department,
         priority=priority,
         date_from=date_from,
         date_to=date_to,
@@ -105,6 +107,7 @@ async def list_complaints(
     )
 
     return ListEnvelope(data=items, meta=build_meta(params=params, total_items=total))
+
 
 
 

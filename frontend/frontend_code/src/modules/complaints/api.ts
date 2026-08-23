@@ -28,12 +28,14 @@ export interface ListComplaintsParams {
   ward?:       string;
   citizenId?:  number;
   departmentId?: number;
+  department?: string;
   dateFrom?:   string;
   dateTo?:     string;
   slaStatus?:  string;
   sortBy?:     string;
   sortOrder?:  "asc" | "desc";
 }
+
 
 
 /** Fetch a single complaint by its identifier. */

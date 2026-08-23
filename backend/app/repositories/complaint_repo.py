@@ -20,6 +20,7 @@ class ComplaintFilters:
         search: str | None = None,
         citizen_id: int | None = None,
         department_id: int | None = None,
+        department: str | None = None,
         priority: list[str] | str | None = None,
         date_from: datetime | None = None,
         date_to: datetime | None = None,
@@ -31,6 +32,7 @@ class ComplaintFilters:
         self.search = search
         self.citizen_id = citizen_id
         self.department_id = department_id
+        self.department = department
         self.priority = priority
         self.date_from = date_from
         self.date_to = date_to
@@ -68,20 +70,45 @@ class ComplaintRepository(BaseRepository):
             stmt = stmt.join(ComplaintLocation, ComplaintLocation.complaint_id == Complaint.complaint_id).where(
                 ComplaintLocation.ward == filters.ward
             )
-        if filters.sla_status == "OVERDUE":
-            from datetime import timedelta
-            from app.core.security import utc_now_naive
-            three_days_ago = utc_now_naive() - timedelta(days=3)
-            stmt = stmt.where(
-                Complaint.submission_date < three_days_ago,
-                Complaint.status.notin_([ComplaintStatus.RESOLVED, ComplaintStatus.CLOSED, ComplaintStatus.REJECTED]),
-            )
-        if filters.department_id is not None or filters.priority:
-            from app.db.models.assignment import Assignment
 
-            stmt = stmt.join(Assignment, Assignment.complaint_id == Complaint.complaint_id)
+        if filters.sla_status == "OVERDUE":
+            from app.db.models.policy import SLAPolicy
+            from app.core.security import utc_now_naive
+            stmt = stmt.outerjoin(SLAPolicy, SLAPolicy.category_id == Complaint.category_id).where(
+                Complaint.status.notin_([ComplaintStatus.CLOSED, ComplaintStatus.REJECTED]),
+                func.extract("epoch", utc_now_naive() - Complaint.submission_date) / 86400.0 > func.coalesce(SLAPolicy.threshold_days, 3),
+            )
+        elif filters.sla_status == "ON_TRACK":
+            from app.db.models.policy import SLAPolicy
+            from app.core.security import utc_now_naive
+            stmt = stmt.outerjoin(SLAPolicy, SLAPolicy.category_id == Complaint.category_id).where(
+                Complaint.status.notin_([ComplaintStatus.CLOSED, ComplaintStatus.REJECTED]),
+                func.extract("epoch", utc_now_naive() - Complaint.submission_date) / 86400.0 <= func.coalesce(SLAPolicy.threshold_days, 3),
+            )
+
+        if filters.department_id is not None or filters.department or filters.priority:
+            from app.db.models.assignment import Assignment
+            from app.db.models.department import Department
+
+            stmt = stmt.outerjoin(Assignment, Assignment.complaint_id == Complaint.complaint_id).outerjoin(
+                Department, Department.department_id == Assignment.department_id
+            )
+
             if filters.department_id is not None:
                 stmt = stmt.where(Assignment.department_id == filters.department_id)
+
+            if filters.department:
+                dept_str = str(filters.department).strip()
+                if dept_str.isdigit():
+                    stmt = stmt.where(Assignment.department_id == int(dept_str))
+                else:
+                    clean_terms = [t for t in dept_str.replace("BBMP", "").replace("BWSSB", "").replace("BESCOM", "").strip().split() if len(t) > 2]
+                    if clean_terms:
+                        from sqlalchemy import or_
+                        stmt = stmt.where(or_(*[Department.department_name.ilike(f"%{t}%") for t in clean_terms]))
+                    else:
+                        stmt = stmt.where(Department.department_name.ilike(f"%{dept_str}%"))
+
             if filters.priority:
                 priorities = filters.priority if isinstance(filters.priority, list) else [p.strip() for p in str(filters.priority).split(",") if p.strip()]
                 if priorities:
@@ -103,6 +130,7 @@ class ComplaintRepository(BaseRepository):
                 )
             )
         return stmt
+
 
 
     async def list(self, params: PageParams, filters: ComplaintFilters) -> tuple[list[Complaint], int]:
