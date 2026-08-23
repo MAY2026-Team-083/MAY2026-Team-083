@@ -2,9 +2,10 @@ name: API Contract Validation
 
 on:
   push:
-    branches: [ main, dev, 'feature/**' ]
+    branches: [ main, dev, 'feature/**', 'test/**' ]
   pull_request:
-    branches: [ main, dev, 'feature/**' ]
+    branches: [ main, dev, 'feature/**', 'test/**' ]
+
 
 jobs:
   validate-contracts:
