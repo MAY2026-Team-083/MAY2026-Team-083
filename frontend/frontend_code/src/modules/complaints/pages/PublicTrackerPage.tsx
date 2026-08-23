@@ -253,17 +253,6 @@ export function PublicTrackerPage() {
               >
                 Track Grievance
               </Button>
-=======
-              {isAuthenticated && (
-                <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                  <span className="text-on-surface-variant/70 font-semibold text-[11px]">Your Recent:</span>
-                  {recentDockets.length === 0 ? <span className="text-xs text-on-surface-variant/60 italic">No recent complaints</span> : recentDockets.map((doc) => (
-                    <button key={doc} type="button" onClick={() => { setDocketInput(doc); setSearchedDocket(doc); navigate(`/track?docket=${encodeURIComponent(doc)}${searchParamsToKeep}`, { replace: true }); }} className="px-2.5 py-1 rounded-lg bg-surface-container-low hover:bg-surface-container dark:bg-slate-800 dark:hover:bg-slate-700 text-on-surface-variant hover:text-on-surface font-mono font-bold transition-colors border border-outline-variant/40">{doc}</button>
-                  ))}
-                </div>
-              )}
-              <Button type="submit" variant="primary" size="md" isLoading={isLoading} className="w-full sm:w-auto h-11 px-8 bg-blue-600 hover:bg-blue-700 text-white font-extrabold rounded-xl shadow-md transition-all shrink-0">Track Grievance</Button>
->>>>>>> 7b83191 (fix: resolve public tracker return navigation flow and origin tracking)
             </div>
           </form>
         </div>
