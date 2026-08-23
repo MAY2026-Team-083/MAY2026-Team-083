@@ -214,13 +214,26 @@ class WorkOrderService:
 
         efficiency_pct = round((completed / total_all * 100), 1) if total_all else 100.0
 
+        avg_dispatch_days_raw = await self.db.scalar(
+            select(func.avg(func.extract("epoch", subq.c.completed_at - subq.c.scheduled_date) / 86400.0))
+            .where(
+                subq.c.work_status == WorkStatus.COMPLETED,
+                subq.c.completed_at.isnot(None),
+                subq.c.scheduled_date.isnot(None),
+            )
+        )
+        avg_dispatch_days = round(float(avg_dispatch_days_raw), 1) if avg_dispatch_days_raw is not None else None
+
         return {
             "assigned": int(total_assigned),
             "dueToday": int(due_today),
             "overdue": int(overdue),
             "efficiencyPct": efficiency_pct,
             "completedThisWeek": int(completed),
+            "totalAll": int(total_all),
+            "avgDispatchDays": avg_dispatch_days,
         }
+
 
     async def get(self, *, work_order_id: int, requester: CurrentUser) -> WorkOrderResponse:
         work_order = await self.work_orders.get_by_id(work_order_id)

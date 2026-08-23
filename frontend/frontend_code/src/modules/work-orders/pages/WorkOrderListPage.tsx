@@ -97,34 +97,41 @@ export const WorkOrderListPage: React.FC = () => {
         }
         return true;
       })
-      .map((wo: any) => ({
-        id: wo.docket_number ?? String(wo.work_order_id),
-        complaintId: wo.docket_number ?? "-",
-        provider: wo.providerName ?? wo.provider_name ?? "Unassigned",
-        providerCompany: wo.providerName ?? wo.provider_name ?? "N/A",
-        providerInitial: (wo.providerName ?? wo.provider_name ?? "?")[0]?.toUpperCase() ?? "?",
-        providerColor: "bg-blue-500",
-        providerRating: 4.5,
-        providerSuccessRate: 90,
-        providerActiveJobs: 1,
-        providerAvgDays: 2,
-        status: wo.work_status ?? wo.workStatus,
-        priority: wo.priority ?? "MEDIUM",
-        scheduled: wo.scheduled_date ?? wo.scheduledDate ?? "-",
-        deadline: wo.completion_deadline ?? wo.completionDeadline ?? "-",
-        overdueDays: wo.completion_deadline && new Date(wo.completion_deadline) < new Date() && wo.work_status !== "COMPLETED" ? 1 : null,
-        progressPct: wo.work_status === "COMPLETED" ? 100 : wo.work_status === "IN_PROGRESS" ? 50 : 0,
-        completedTasks: wo.work_status === "COMPLETED" ? 1 : 0,
-        totalTasks: 1,
-        ward: wo.location?.ward ?? wo.ward ?? "-",
-        category: wo.category ?? "-",
-        officer: "-",
-        instructions: wo.instructions ?? "-",
-        location: wo.location?.address ?? wo.location ?? "-",
-        updatedAt: wo.updated_at ?? wo.updatedAt ?? "-",
-        hasPhotoProof: false,
-      }));
+      .map((wo: any) => {
+        const rawWoId = wo.workOrderId ?? wo.work_order_id;
+        const formattedWoId = rawWoId ? `WO-${rawWoId}` : (wo.docket_number ?? wo.docketNumber ?? "-");
+        const docket = wo.docketNumber ?? wo.docket_number ?? "-";
+        return {
+          id: formattedWoId,
+          rawWoId: rawWoId,
+          complaintId: docket,
+          provider: wo.providerName ?? wo.provider_name ?? "Unassigned",
+          providerCompany: wo.providerName ?? wo.provider_name ?? "N/A",
+          providerInitial: (wo.providerName ?? wo.provider_name ?? "?")[0]?.toUpperCase() ?? "?",
+          providerColor: "bg-blue-500",
+          providerRating: 4.5,
+          providerSuccessRate: 90,
+          providerActiveJobs: 1,
+          providerAvgDays: 2,
+          status: wo.work_status ?? wo.workStatus,
+          priority: wo.priority ?? "MEDIUM",
+          scheduled: wo.scheduled_date ?? wo.scheduledDate ?? "-",
+          deadline: wo.completion_deadline ?? wo.completionDeadline ?? "-",
+          overdueDays: wo.completion_deadline && new Date(wo.completion_deadline) < new Date() && (wo.work_status ?? wo.workStatus) !== "COMPLETED" ? 1 : null,
+          progressPct: (wo.work_status ?? wo.workStatus) === "COMPLETED" ? 100 : (wo.work_status ?? wo.workStatus) === "IN_PROGRESS" ? 50 : 0,
+          completedTasks: (wo.work_status ?? wo.workStatus) === "COMPLETED" ? 1 : 0,
+          totalTasks: 1,
+          ward: wo.location?.ward ?? wo.ward ?? "-",
+          category: wo.category ?? "-",
+          officer: "-",
+          instructions: wo.instructions ?? "-",
+          location: wo.location?.address ?? wo.location ?? "-",
+          updatedAt: wo.updated_at ?? wo.updatedAt ?? "-",
+          hasPhotoProof: false,
+        };
+      });
   }, [workOrdersData, providerFilter, searchQuery]);
+
 
   /* Reset Filters */
   const handleResetFilters = () => {
@@ -301,8 +308,10 @@ export const WorkOrderListPage: React.FC = () => {
             <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">AVG DISPATCH</span>
             <span className="material-symbols-outlined text-blue-500 text-[18px]">speed</span>
           </div>
-          <p className="text-2xl font-black text-on-surface">1.8 Days</p>
-          <p className="text-[10px] font-bold text-blue-600">-0.4d vs target SLA</p>
+          <p className="text-2xl font-black text-on-surface">
+            {summary.data?.avgDispatchDays != null ? `${summary.data.avgDispatchDays} Days` : "N/A"}
+          </p>
+          <p className="text-[10px] font-bold text-blue-600">Calculated from closed orders</p>
         </div>
 
         {/* Contractor Efficiency */}
@@ -311,8 +320,10 @@ export const WorkOrderListPage: React.FC = () => {
             <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">CONTRACTOR RATIO</span>
             <span className="material-symbols-outlined text-purple-500 text-[18px]">workspace_premium</span>
           </div>
-          <p className="text-2xl font-black text-purple-600">96.4%</p>
-          <p className="text-[10px] font-bold text-purple-600">Top Team Beta (98%)</p>
+          <p className="text-2xl font-black text-purple-600">
+            {summary.data?.efficiencyPct != null ? `${summary.data.efficiencyPct}%` : "N/A"}
+          </p>
+          <p className="text-[10px] font-bold text-purple-600">Overall completion rate</p>
         </div>
       </div>
 
@@ -335,21 +346,23 @@ export const WorkOrderListPage: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-bold">
             <div className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/50 space-y-1">
-              <p className="text-[10px] text-on-surface-variant uppercase">Top Performing Contractor</p>
-              <p className="text-sm font-black text-emerald-600 dark:text-emerald-400">Team Beta (Civic Repairs Ltd)</p>
-              <p className="text-[11px] text-on-surface-variant font-medium">98% Success Rate &bull; 1.4 Days Avg Resolution</p>
+              <p className="text-[10px] text-on-surface-variant uppercase">Contractor Efficiency Rate</p>
+              <p className="text-sm font-black text-emerald-600 dark:text-emerald-400">
+                {summary.data?.efficiencyPct != null ? `${summary.data.efficiencyPct}%` : "N/A"}
+              </p>
+              <p className="text-[11px] text-on-surface-variant font-medium">Work Order Completion Ratio</p>
             </div>
 
             <div className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/50 space-y-1">
-              <p className="text-[10px] text-on-surface-variant uppercase">Highest Workload Contractor</p>
-              <p className="text-sm font-black text-amber-600 dark:text-amber-400">Team Alpha (Apex Infra)</p>
-              <p className="text-[11px] text-on-surface-variant font-medium">5 Active Work Orders &bull; Heavy Queue</p>
+              <p className="text-[10px] text-on-surface-variant uppercase">Active Workload Queue</p>
+              <p className="text-sm font-black text-amber-600 dark:text-amber-400">{kpiActive} Active Orders</p>
+              <p className="text-[11px] text-on-surface-variant font-medium">Scheduled &amp; In-Progress</p>
             </div>
 
             <div className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/50 space-y-1">
-              <p className="text-[10px] text-on-surface-variant uppercase">Zone SLA Compliance Index</p>
-              <p className="text-sm font-black text-blue-600 dark:text-blue-400">94.2% On-Time Delivery</p>
-              <p className="text-[11px] text-on-surface-variant font-medium">5 Overdue &bull; 12 Due Today</p>
+              <p className="text-[10px] text-on-surface-variant uppercase">SLA Compliance Summary</p>
+              <p className="text-sm font-black text-blue-600 dark:text-blue-400">{kpiOverdue} Overdue Orders</p>
+              <p className="text-[11px] text-on-surface-variant font-medium">{kpiDueToday} Due Today</p>
             </div>
           </div>
         </div>
@@ -361,14 +374,15 @@ export const WorkOrderListPage: React.FC = () => {
           Quick Queues:
         </span>
         {[
-          { key: "ALL", label: "All Orders (84)" },
-          { key: "IN_PROGRESS", label: "In Progress (41)" },
-          { key: "PENDING", label: "Pending Triage (18)" },
-          { key: "VERIFICATION", label: "Awaiting Verification (8)" },
-          { key: "COMPLETED", label: "Completed (142)" },
-          { key: "OVERDUE", label: "Overdue SLA (5)" },
-          { key: "HIGH_PRIORITY", label: "High PriorityLevel" },
+          { key: "ALL", label: "All Orders" },
+          { key: "IN_PROGRESS", label: "In Progress" },
+          { key: "PENDING", label: "Pending Triage" },
+          { key: "VERIFICATION", label: "Awaiting Verification" },
+          { key: "COMPLETED", label: "Completed" },
+          { key: "OVERDUE", label: "Overdue SLA" },
+          { key: "HIGH_PRIORITY", label: "High Priority" },
         ].map((chip) => {
+
           const isSelected = activeChip === chip.key && (chip.key !== "OVERDUE" || overdueOnly);
           return (
             <button
