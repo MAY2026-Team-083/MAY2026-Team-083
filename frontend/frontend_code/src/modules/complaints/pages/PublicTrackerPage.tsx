@@ -25,13 +25,37 @@ const TIMELINE_STEPS = [
 export function PublicTrackerPage() {
   const { isAuthenticated, user } = useAuth();
   const [searchParams] = useSearchParams();
-  const initialDocket = searchParams.get("docket") || "CS-2026-000501";
-
   const navigate = useNavigate();
 
-  const [docketInput,    setDocketInput]    = useState(initialDocket);
+  const initialDocket = searchParams.get("docket") || "";
+
+  // Parse origin complaint navigation parameters
+  const rawFrom = searchParams.get("from") || "";
+  const rawComplaint = searchParams.get("complaint") || searchParams.get("fromDocket") || "";
+  const cleanComplaint = rawComplaint.trim();
+  const isValidOriginDocket = /^[A-Za-z0-9\-_]+$/.test(cleanComplaint);
+  const isFromComplaint = rawFrom.toLowerCase() === "complaint" && isValidOriginDocket;
+  const originComplaint = isFromComplaint ? cleanComplaint : null;
+
+  const [docketInput, setDocketInput] = useState(initialDocket);
   const [searchedDocket, setSearchedDocket] = useState(initialDocket);
-  const [activeStep,     setActiveStep]     = useState(2); // 0-indexed: 2 = In Progress
+  const [activeStep, setActiveStep] = useState(2); // 0-indexed: 2 = In Progress
+
+  const handleBack = () => {
+    if (isFromComplaint && originComplaint) {
+      navigate(`/complaints/${encodeURIComponent(originComplaint)}`);
+    } else {
+      if (window.history.length > 1 && document.referrer && document.referrer.includes(window.location.host)) {
+        navigate(-1);
+      } else {
+        navigate(isAuthenticated ? ROUTES.CITIZEN_DASHBOARD : ROUTES.LANDING);
+      }
+    }
+  };
+
+  const searchParamsToKeep = originComplaint
+    ? `&from=complaint&complaint=${encodeURIComponent(originComplaint)}`
+    : "";
 
   const numericId = parseInt(searchedDocket.replace(/\D/g, ""), 10) || 1;
   const { complaint } = useComplaintDetail(numericId);
@@ -45,7 +69,7 @@ export function PublicTrackerPage() {
     }
     const clean = docketInput.trim().toUpperCase();
     setSearchedDocket(clean);
-    navigate(`/track?docket=${encodeURIComponent(clean)}`, { replace: true });
+    navigate(`/track?docket=${encodeURIComponent(clean)}${searchParamsToKeep}`, { replace: true });
     toast.success(`Tracking grievance docket: ${clean}`);
   };
 
@@ -135,10 +159,24 @@ export function PublicTrackerPage() {
         </div>
       </header>
 
-      {/* ── Main Content Container ──────────────────────────────────────── */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6">
+        {/* Navigation / Return Control */}
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={handleBack}
+            aria-label={isFromComplaint && originComplaint ? `Back to Complaint ${originComplaint}` : "Go back to previous page"}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-surface dark:bg-slate-900 border border-outline-variant/60 text-xs font-extrabold text-on-surface hover:text-blue-600 dark:hover:text-blue-400 hover:bg-surface-container-low dark:hover:bg-slate-800 transition-all shadow-2xs focus:outline-none focus:ring-2 focus:ring-primary/40 active:scale-98"
+          >
+            <span className="material-symbols-outlined text-[18px]">arrow_back</span>
+            {isFromComplaint && originComplaint ? (
+              <span>Back to Complaint <strong className="font-mono text-blue-600 dark:text-blue-400">{originComplaint}</strong></span>
+            ) : (
+              <span>Back</span>
+            )}
+          </button>
+        </div>
 
-        {/* Hero Section */}
         <div className="text-center space-y-3">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/60 text-xs font-extrabold tracking-wide shadow-2xs">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -215,6 +253,17 @@ export function PublicTrackerPage() {
               >
                 Track Grievance
               </Button>
+=======
+              {isAuthenticated && (
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <span className="text-on-surface-variant/70 font-semibold text-[11px]">Your Recent:</span>
+                  {recentDockets.length === 0 ? <span className="text-xs text-on-surface-variant/60 italic">No recent complaints</span> : recentDockets.map((doc) => (
+                    <button key={doc} type="button" onClick={() => { setDocketInput(doc); setSearchedDocket(doc); navigate(`/track?docket=${encodeURIComponent(doc)}${searchParamsToKeep}`, { replace: true }); }} className="px-2.5 py-1 rounded-lg bg-surface-container-low hover:bg-surface-container dark:bg-slate-800 dark:hover:bg-slate-700 text-on-surface-variant hover:text-on-surface font-mono font-bold transition-colors border border-outline-variant/40">{doc}</button>
+                  ))}
+                </div>
+              )}
+              <Button type="submit" variant="primary" size="md" isLoading={isLoading} className="w-full sm:w-auto h-11 px-8 bg-blue-600 hover:bg-blue-700 text-white font-extrabold rounded-xl shadow-md transition-all shrink-0">Track Grievance</Button>
+>>>>>>> 7b83191 (fix: resolve public tracker return navigation flow and origin tracking)
             </div>
           </form>
         </div>

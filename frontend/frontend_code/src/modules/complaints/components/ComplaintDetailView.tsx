@@ -227,7 +227,7 @@ export function ComplaintDetailView({
             type="button"
             variant="primary"
             size="md"
-            onClick={() => navigate(`/track?docket=${encodeURIComponent(docketNo)}`)}
+            onClick={() => navigate(`/track?docket=${encodeURIComponent(docketNo)}&from=complaint&complaint=${encodeURIComponent(docketNo)}`)}
             className="h-10 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md flex items-center gap-1.5"
           >
             <span className="material-symbols-outlined text-[18px]">travel_explore</span>
