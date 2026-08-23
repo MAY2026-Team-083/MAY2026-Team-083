@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Link, useNavigate } from "react-router-dom";
 import type {
@@ -44,6 +44,299 @@ function getCategoryIcon(category?: string | null): string {
   return "engineering";
 }
 
+interface ReportInaccurateModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSubmit: (category: string, details: string) => Promise<void>;
+  isSubmitting: boolean;
+}
+
+function ReportInaccurateModal({ isOpen, onClose, onSubmit, isSubmitting }: ReportInaccurateModalProps) {
+  const [category, setCategory] = useState<string>("");
+  const [details, setDetails] = useState<string>("");
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setCategory("");
+      setDetails("");
+      setError(null);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isOpen && !isSubmitting) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, isSubmitting, onClose]);
+
+  if (!isOpen) return null;
+
+  const categories = [
+    "Complaint Details",
+    "Complaint Status",
+    "Location / GIS Information",
+    "Assigned Department / Officer",
+    "Work Order / Contractor",
+    "SLA Information",
+    "Timeline / Progress Update",
+    "Other",
+  ];
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!category.trim()) {
+      setError("Please select the information category that appears incorrect.");
+      return;
+    }
+    setError(null);
+    await onSubmit(category.trim(), details.trim());
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-surface rounded-3xl border border-outline-variant/60 p-6 sm:p-7 max-w-md w-full shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
+        <div className="flex items-start justify-between">
+          <div>
+            <h3 className="text-title-md font-extrabold text-on-surface flex items-center gap-2">
+              <span className="material-symbols-outlined text-red-600 text-[22px]">flag</span>
+              Report Inaccurate Information
+            </h3>
+            <p className="text-xs text-on-surface-variant mt-1 leading-snug">
+              Tell us what information appears to be incorrect so the case can be reviewed.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={isSubmitting}
+            onClick={onClose}
+            className="text-on-surface-variant hover:text-on-surface p-1 rounded-full hover:bg-surface-container-low transition-colors disabled:opacity-50"
+          >
+            <span className="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-xs font-extrabold text-on-surface mb-1.5">
+              Category of Inaccurate Item <span className="text-red-500">*</span>
+            </label>
+            <select
+              value={category}
+              disabled={isSubmitting}
+              onChange={(e) => {
+                setCategory(e.target.value);
+                if (error) setError(null);
+              }}
+              className="w-full h-11 px-3.5 rounded-xl border border-outline-variant/60 bg-surface-container-low text-xs font-semibold text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-60"
+            >
+              <option value="">-- Select issue category --</option>
+              {categories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+            {error && <p className="text-[11px] font-bold text-red-600 mt-1">{error}</p>}
+          </div>
+
+          <div>
+            <label className="block text-xs font-extrabold text-on-surface mb-1.5">
+              Additional Details <span className="text-on-surface-variant font-normal">(Optional)</span>
+            </label>
+            <textarea
+              rows={3}
+              value={details}
+              disabled={isSubmitting}
+              onChange={(e) => setDetails(e.target.value)}
+              placeholder="Describe the issue..."
+              className="w-full p-3 rounded-xl border border-outline-variant/60 bg-surface-container-low text-xs font-medium text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-60 resize-none"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-outline-variant/30">
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              disabled={isSubmitting}
+              onClick={onClose}
+              className="rounded-xl font-bold text-xs h-10 px-4"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              size="md"
+              disabled={isSubmitting}
+              className="bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-xs h-10 px-5 flex items-center gap-2 disabled:opacity-60"
+            >
+              {isSubmitting ? (
+                <>
+                  <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  Submitting...
+                </>
+              ) : (
+                "Submit Report"
+              )}
+            </Button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+interface RequestReviewModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSubmit: (reasonCategory: string, details: string) => Promise<void>;
+  isSubmitting: boolean;
+}
+
+function RequestReviewModal({ isOpen, onClose, onSubmit, isSubmitting }: RequestReviewModalProps) {
+  const [reasonCategory, setReasonCategory] = useState<string>("");
+  const [details, setDetails] = useState<string>("");
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setReasonCategory("");
+      setDetails("");
+      setError(null);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isOpen && !isSubmitting) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, isSubmitting, onClose]);
+
+  if (!isOpen) return null;
+
+  const reasons = [
+    "Status is incorrect",
+    "Progress update is incorrect",
+    "Timeline is incorrect",
+    "SLA information is incorrect",
+    "Other",
+  ];
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reasonCategory.trim()) {
+      setError("Please select a reason for requesting a review.");
+      return;
+    }
+    setError(null);
+    await onSubmit(reasonCategory.trim(), details.trim());
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-surface rounded-3xl border border-outline-variant/60 p-6 sm:p-7 max-w-md w-full shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
+        <div className="flex items-start justify-between">
+          <div>
+            <h3 className="text-title-md font-extrabold text-on-surface flex items-center gap-2">
+              <span className="material-symbols-outlined text-amber-600 text-[22px]">rate_review</span>
+              Request a Review
+            </h3>
+            <p className="text-xs text-on-surface-variant mt-1 leading-snug">
+              Tell us what appears to need review.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={isSubmitting}
+            onClick={onClose}
+            className="text-on-surface-variant hover:text-on-surface p-1 rounded-full hover:bg-surface-container-low transition-colors disabled:opacity-50"
+          >
+            <span className="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-xs font-extrabold text-on-surface mb-1.5">
+              Reason for Review <span className="text-red-500">*</span>
+            </label>
+            <select
+              value={reasonCategory}
+              disabled={isSubmitting}
+              onChange={(e) => {
+                setReasonCategory(e.target.value);
+                if (error) setError(null);
+              }}
+              className="w-full h-11 px-3.5 rounded-xl border border-outline-variant/60 bg-surface-container-low text-xs font-semibold text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-60"
+            >
+              <option value="">-- Select reason --</option>
+              {reasons.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+            {error && <p className="text-[11px] font-bold text-red-600 mt-1">{error}</p>}
+          </div>
+
+          <div>
+            <label className="block text-xs font-extrabold text-on-surface mb-1.5">
+              Additional Details <span className="text-on-surface-variant font-normal">(Optional)</span>
+            </label>
+            <textarea
+              rows={3}
+              value={details}
+              disabled={isSubmitting}
+              onChange={(e) => setDetails(e.target.value)}
+              placeholder="Describe what needs review..."
+              className="w-full p-3 rounded-xl border border-outline-variant/60 bg-surface-container-low text-xs font-medium text-on-surface placeholder:text-on-surface-variant/50 focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-60 resize-none"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-outline-variant/30">
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              disabled={isSubmitting}
+              onClick={onClose}
+              className="rounded-xl font-bold text-xs h-10 px-4"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              size="md"
+              disabled={isSubmitting}
+              className="bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-xs h-10 px-5 flex items-center gap-2 disabled:opacity-60"
+            >
+              {isSubmitting ? (
+                <>
+                  <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  Submitting...
+                </>
+              ) : (
+                "Submit Review Request"
+              )}
+            </Button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 function formatRelativeTime(dateStr?: string | null): string {
   if (!dateStr) return "Just now";
   const date = new Date(dateStr);
@@ -70,14 +363,39 @@ export function ComplaintDetailView({
     (m) => (m.mediaType?.toUpperCase() === "IMAGE" || m.mediaType?.toUpperCase() === "PHOTO") && (m.mediaId || m.mediaUrl)
   );
 
-  const [feedbackGiven, setFeedbackGiven]   = useState<string | null>(null);
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState<number | null>(null);
   const [copiedId, setCopiedId]             = useState(false);
   const [isExporting, setIsExporting]       = useState(false);
   const [isClosing, setIsClosing]           = useState(false);
+
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+  const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
+
   const [isFlagging, setIsFlagging]         = useState(false);
-  const [isFlagged, setIsFlagged]           = useState(false);
+  const [isFlagged, setIsFlagged]           = useState(Boolean(complaint?.userFeedbackStatus?.hasFlagged));
+  const [flagCategory, setFlagCategory]     = useState<string | null>(complaint?.userFeedbackStatus?.flagCategory || null);
+
   const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false);
+  const [governanceFeedback, setGovernanceFeedback]   = useState<"ACCURATE" | "NEEDS_REVIEW" | null>(
+    complaint?.userFeedbackStatus?.governanceFeedback || null
+  );
+  const [governanceReason, setGovernanceReason]       = useState<string | null>(
+    complaint?.userFeedbackStatus?.governanceReason || null
+  );
+
+  useEffect(() => {
+    if (complaint?.userFeedbackStatus) {
+      setIsFlagged(Boolean(complaint.userFeedbackStatus.hasFlagged));
+      setFlagCategory(complaint.userFeedbackStatus.flagCategory || null);
+      setGovernanceFeedback(complaint.userFeedbackStatus.governanceFeedback || null);
+      setGovernanceReason(complaint.userFeedbackStatus.governanceReason || null);
+    } else {
+      setIsFlagged(false);
+      setFlagCategory(null);
+      setGovernanceFeedback(null);
+      setGovernanceReason(null);
+    }
+  }, [complaint?.complaintId, complaint?.docketNumber, complaint?.userFeedbackStatus]);
 
   if (loading) {
     return (
@@ -274,40 +592,92 @@ export function ComplaintDetailView({
     toast.success("Department phone number copied");
   };
 
-  const handleReportInaccurateUpdate = async () => {
-    const targetIdentifier = complaint.docketNumber || complaint.complaintId;
-    if (!targetIdentifier || isFlagging || isFlagged) return;
+  const handleOpenReportModal = () => {
+    if (isFlagged) {
+      toast.info("You have already reported this complaint.");
+      return;
+    }
+    setIsReportModalOpen(true);
+  };
+
+  const handleReportSubmit = async (category: string, details: string) => {
+    const targetIdentifier = complaint?.docketNumber || complaint?.complaintId;
+    if (!targetIdentifier || isFlagging) return;
     setIsFlagging(true);
     try {
-      await complaintsApi.flagComplaint(targetIdentifier, "Inaccurate information reported by citizen");
+      await complaintsApi.flagComplaint(targetIdentifier, { category, details });
       setIsFlagged(true);
-      toast.success("Flagged for administrative review. Municipal Compliance Officer notified.");
+      setFlagCategory(category);
+      setIsReportModalOpen(false);
+      toast.success("Report submitted successfully.");
     } catch (err: any) {
       if (err?.response?.status === 409) {
         setIsFlagged(true);
-        toast.info("You have already flagged this complaint for review.");
+        setIsReportModalOpen(false);
+        toast.info("You have already reported this complaint.");
+      } else if (err?.response?.status === 401 || err?.response?.status === 403) {
+        toast.error("You must be logged in to submit a report.");
       } else {
-        toast.error("Failed to flag complaint.");
+        toast.error(err?.response?.data?.detail || "Unable to submit the report. Please try again.");
       }
     } finally {
       setIsFlagging(false);
     }
   };
 
-  const handleGovernanceFeedback = async (isAccurate: boolean) => {
-    const targetIdentifier = complaint.docketNumber || complaint.complaintId;
-    if (!targetIdentifier || isSubmittingFeedback || feedbackGiven) return;
+  const handleGovernanceYes = async () => {
+    const targetIdentifier = complaint?.docketNumber || complaint?.complaintId;
+    if (!targetIdentifier || isSubmittingFeedback || governanceFeedback) return;
     setIsSubmittingFeedback(true);
     try {
-      await complaintsApi.submitGovernanceFeedback(targetIdentifier, isAccurate);
-      setFeedbackGiven(isAccurate ? "yes" : "no");
-      toast.success("Thank you! Your governance feedback has been recorded.");
+      await complaintsApi.submitGovernanceFeedback(targetIdentifier, { isAccurate: true });
+      setGovernanceFeedback("ACCURATE");
+      toast.success("Thanks for confirming. Your feedback has been recorded.");
     } catch (err: any) {
       if (err?.response?.status === 409) {
-        setFeedbackGiven(isAccurate ? "yes" : "no");
+        setGovernanceFeedback("ACCURATE");
         toast.info("You have already submitted feedback for this complaint.");
+      } else if (err?.response?.status === 401 || err?.response?.status === 403) {
+        toast.error("You must be logged in to submit feedback.");
       } else {
-        toast.error("Failed to submit feedback.");
+        toast.error(err?.response?.data?.detail || "Failed to submit feedback. Please try again.");
+      }
+    } finally {
+      setIsSubmittingFeedback(false);
+    }
+  };
+
+  const handleGovernanceNoOpen = () => {
+    if (governanceFeedback) {
+      toast.info("You have already submitted feedback for this complaint.");
+      return;
+    }
+    setIsReviewModalOpen(true);
+  };
+
+  const handleReviewSubmit = async (reasonCategory: string, details: string) => {
+    const targetIdentifier = complaint?.docketNumber || complaint?.complaintId;
+    if (!targetIdentifier || isSubmittingFeedback) return;
+    setIsSubmittingFeedback(true);
+    try {
+      await complaintsApi.submitGovernanceFeedback(targetIdentifier, {
+        isAccurate: false,
+        reasonCategory,
+        details,
+      });
+      setGovernanceFeedback("NEEDS_REVIEW");
+      setGovernanceReason(reasonCategory);
+      setIsReviewModalOpen(false);
+      toast.success("Review request submitted. Thank you for helping improve case accuracy.");
+    } catch (err: any) {
+      if (err?.response?.status === 409) {
+        setGovernanceFeedback("NEEDS_REVIEW");
+        setIsReviewModalOpen(false);
+        toast.info("You have already submitted feedback for this complaint.");
+      } else if (err?.response?.status === 401 || err?.response?.status === 403) {
+        toast.error("You must be logged in to submit a review request.");
+      } else {
+        toast.error(err?.response?.data?.detail || "Failed to submit review request. Please try again.");
       }
     } finally {
       setIsSubmittingFeedback(false);
@@ -829,12 +1199,18 @@ export function ComplaintDetailView({
           <div className="bg-surface rounded-3xl border border-outline-variant/60 p-6 shadow-sm space-y-3">
             <button
               type="button"
-              disabled={isFlagging || isFlagged}
-              onClick={handleReportInaccurateUpdate}
-              className="w-full py-2.5 px-3 text-xs font-bold text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-xl transition-colors flex items-center justify-center gap-1.5 border border-red-200/60 disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={isFlagged}
+              onClick={handleOpenReportModal}
+              className={`w-full py-2.5 px-3 text-xs font-bold rounded-xl transition-colors flex items-center justify-center gap-1.5 border ${
+                isFlagged
+                  ? "bg-slate-100 dark:bg-slate-800 text-slate-500 border-slate-300 dark:border-slate-700 cursor-not-allowed"
+                  : "text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/40 border-red-200/60"
+              }`}
             >
-              <span className="material-symbols-outlined text-[16px]">flag</span>
-              {isFlagged ? "Information Flagged" : isFlagging ? "Submitting Flag..." : "Flag Inaccurate Information"}
+              <span className="material-symbols-outlined text-[16px]">
+                {isFlagged ? "check_circle" : "flag"}
+              </span>
+              {isFlagged ? (flagCategory ? `Reported (${flagCategory})` : "Report Submitted") : "Flag Inaccurate Information"}
             </button>
           </div>
 
@@ -843,10 +1219,26 @@ export function ComplaintDetailView({
             <p className="text-body-sm font-extrabold text-on-surface">Help Us Improve Governance</p>
             <p className="text-[11px] text-on-surface-variant">Are the progress updates accurate so far?</p>
 
-            {feedbackGiven ? (
-              <p className="text-xs font-bold text-emerald-600 pt-1">
-                Thank you! Your feedback has been recorded.
-              </p>
+            {governanceFeedback === "ACCURATE" ? (
+              <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-800/40 text-emerald-900 dark:text-emerald-200 text-xs text-center space-y-1">
+                <p className="font-extrabold flex items-center justify-center gap-1.5">
+                  <span className="material-symbols-outlined text-[18px] text-emerald-600">check_circle</span>
+                  Feedback Recorded (Accurate)
+                </p>
+                <p className="text-[11px] text-emerald-700 dark:text-emerald-300 font-medium">
+                  Thanks for confirming. Your feedback has been recorded.
+                </p>
+              </div>
+            ) : governanceFeedback === "NEEDS_REVIEW" ? (
+              <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/60 dark:border-amber-800/40 text-amber-900 dark:text-amber-200 text-xs text-center space-y-1">
+                <p className="font-extrabold flex items-center justify-center gap-1.5">
+                  <span className="material-symbols-outlined text-[18px] text-amber-600">rate_review</span>
+                  Review Requested {governanceReason ? `(${governanceReason})` : ""}
+                </p>
+                <p className="text-[11px] text-amber-700 dark:text-amber-300 font-medium">
+                  Review request submitted. Thank you for helping improve case accuracy.
+                </p>
+              </div>
             ) : (
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <Button
@@ -854,17 +1246,21 @@ export function ComplaintDetailView({
                   variant="outline"
                   size="md"
                   disabled={isSubmittingFeedback}
-                  onClick={() => handleGovernanceFeedback(true)}
-                  className="bg-surface hover:bg-surface-container font-bold rounded-xl h-9 text-xs disabled:opacity-50"
+                  onClick={handleGovernanceYes}
+                  className="bg-surface hover:bg-surface-container font-bold rounded-xl h-9 text-xs disabled:opacity-50 flex items-center justify-center gap-1"
                 >
-                  Yes, Accurate
+                  {isSubmittingFeedback ? (
+                    <span className="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                  ) : (
+                    "Yes, Accurate"
+                  )}
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   size="md"
                   disabled={isSubmittingFeedback}
-                  onClick={() => handleGovernanceFeedback(false)}
+                  onClick={handleGovernanceNoOpen}
                   className="bg-surface hover:bg-surface-container font-bold rounded-xl h-9 text-xs disabled:opacity-50"
                 >
                   No, Needs Review
@@ -874,6 +1270,21 @@ export function ComplaintDetailView({
           </div>
         </div>
       </div>
+
+      {/* Interactive Modals */}
+      <ReportInaccurateModal
+        isOpen={isReportModalOpen}
+        onClose={() => setIsReportModalOpen(false)}
+        onSubmit={handleReportSubmit}
+        isSubmitting={isFlagging}
+      />
+
+      <RequestReviewModal
+        isOpen={isReviewModalOpen}
+        onClose={() => setIsReviewModalOpen(false)}
+        onSubmit={handleReviewSubmit}
+        isSubmitting={isSubmittingFeedback}
+      />
 
       {/* ── Photo Lightbox Modal ──────────────────────────────────────── */}
       {selectedPhotoIndex !== null && photos[selectedPhotoIndex] && (

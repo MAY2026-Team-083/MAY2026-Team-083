@@ -147,6 +147,14 @@ class ComplaintResponse(CamelModel):
     sla_health: str | None = None
     ai_summary: str | None = None
     ai_verified: bool = False
+    user_feedback_status: "UserFeedbackStatus | None" = None
+
+
+class UserFeedbackStatus(CamelModel):
+    has_flagged: bool = False
+    flag_category: str | None = None
+    governance_feedback: str | None = None
+    governance_reason: str | None = None
 
 
 class ComplaintStatusHistoryItem(CamelModel):
@@ -210,9 +218,51 @@ class ComplaintReinforceResponse(CamelModel):
 
 
 class ComplaintFlagRequest(CamelModel):
+    category: str
+    details: str | None = None
     reason: str | None = None
+
+    @field_validator("category")
+    @classmethod
+    def validate_category(cls, v: str) -> str:
+        clean = v.strip() if v else ""
+        if not clean:
+            raise ValueError("Category is required")
+        return clean
+
+    @field_validator("details")
+    @classmethod
+    def validate_details(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        clean = v.strip()
+        if not clean:
+            return None
+        return clean
 
 
 class ComplaintGovernanceFeedbackRequest(CamelModel):
     is_accurate: bool
+    reason_category: str | None = None
+    details: str | None = None
     comments: str | None = None
+
+    @field_validator("reason_category")
+    @classmethod
+    def validate_reason_category(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        clean = v.strip()
+        if not clean:
+            return None
+        return clean
+
+    @field_validator("details")
+    @classmethod
+    def validate_details(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        clean = v.strip()
+        if not clean:
+            return None
+        return clean

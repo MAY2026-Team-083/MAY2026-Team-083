@@ -83,6 +83,14 @@ export interface ComplaintResponse {
   slaHealth?: string | null;
   aiSummary?: string | null;
   aiVerified?: boolean;
+  userFeedbackStatus?: UserFeedbackStatus | null;
+}
+
+export interface UserFeedbackStatus {
+  hasFlagged: boolean;
+  flagCategory?: string | null;
+  governanceFeedback?: "ACCURATE" | "NEEDS_REVIEW" | null;
+  governanceReason?: string | null;
 }
 
 export interface ComplaintDetail extends ComplaintResponse {

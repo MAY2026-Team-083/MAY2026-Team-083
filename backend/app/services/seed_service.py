@@ -604,11 +604,16 @@ class SeedService:
                     flag_id SERIAL PRIMARY KEY,
                     complaint_id INTEGER NOT NULL REFERENCES complaints(complaint_id) ON DELETE CASCADE,
                     user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+                    category VARCHAR(100),
+                    details TEXT,
                     reason TEXT,
                     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
                 );
             """)
         )
+        await self.db.execute(text("ALTER TABLE complaint_flags ADD COLUMN IF NOT EXISTS category VARCHAR(100);"))
+        await self.db.execute(text("ALTER TABLE complaint_flags ADD COLUMN IF NOT EXISTS details TEXT;"))
+
         await self.db.execute(
             text("""
                 CREATE TABLE IF NOT EXISTS complaint_governance_feedback (
@@ -616,11 +621,15 @@ class SeedService:
                     complaint_id INTEGER NOT NULL REFERENCES complaints(complaint_id) ON DELETE CASCADE,
                     user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
                     is_accurate BOOLEAN NOT NULL,
+                    reason_category VARCHAR(100),
+                    details TEXT,
                     comments TEXT,
                     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
                 );
             """)
         )
+        await self.db.execute(text("ALTER TABLE complaint_governance_feedback ADD COLUMN IF NOT EXISTS reason_category VARCHAR(100);"))
+        await self.db.execute(text("ALTER TABLE complaint_governance_feedback ADD COLUMN IF NOT EXISTS details TEXT;"))
         await self.db.commit()
 
     async def ensure_development_data(self, *, verbose: bool = True) -> dict[str, Any]:

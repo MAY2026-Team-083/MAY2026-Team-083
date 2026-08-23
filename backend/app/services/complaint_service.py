@@ -174,7 +174,7 @@ class ComplaintService:
         await self._enrich_complaint_response(complaint, resp)
         return resp
 
-    async def _enrich_complaint_response(self, complaint: Complaint, resp: ComplaintResponse) -> None:
+    async def _enrich_complaint_response(self, complaint: Complaint, resp: ComplaintResponse, requester: CurrentUser | None = None) -> None:
         from datetime import datetime, timedelta, timezone
         from sqlalchemy import select
         from app.db.models.assignment import Assignment
@@ -292,13 +292,37 @@ class ComplaintService:
                 else:
                     resp.sla_health = "ON_SCHEDULE"
 
+        # 7. User-Scoped Feedback Status
+        if requester:
+            from app.db.models.feedback import ComplaintFlag, ComplaintGovernanceFeedback
+            from app.schemas.complaint import UserFeedbackStatus
+
+            flag_stmt = select(ComplaintFlag).where(
+                ComplaintFlag.complaint_id == complaint.complaint_id,
+                ComplaintFlag.user_id == requester.user_id,
+            )
+            flag_record = (await self.db.execute(flag_stmt)).scalars().first()
+
+            fb_stmt = select(ComplaintGovernanceFeedback).where(
+                ComplaintGovernanceFeedback.complaint_id == complaint.complaint_id,
+                ComplaintGovernanceFeedback.user_id == requester.user_id,
+            )
+            fb_record = (await self.db.execute(fb_stmt)).scalars().first()
+
+            resp.user_feedback_status = UserFeedbackStatus(
+                has_flagged=flag_record is not None,
+                flag_category=flag_record.category if flag_record else None,
+                governance_feedback="ACCURATE" if (fb_record and fb_record.is_accurate) else ("NEEDS_REVIEW" if (fb_record and not fb_record.is_accurate) else None),
+                governance_reason=fb_record.reason_category if fb_record else None,
+            )
+
     async def get_complaint(self, *, complaint_id: int, requester: CurrentUser) -> ComplaintResponse:
         complaint = await self.complaints.get_by_id(complaint_id)
         if complaint is None:
             raise NotFoundError("Complaint not found.")
         await self._assert_can_view(complaint, requester)
         resp = _to_response(complaint)
-        await self._enrich_complaint_response(complaint, resp)
+        await self._enrich_complaint_response(complaint, resp, requester)
         return resp
 
     async def get_complaint_by_docket(self, *, docket_number: str, requester: CurrentUser) -> ComplaintResponse:
@@ -309,7 +333,7 @@ class ComplaintService:
             raise NotFoundError("Complaint not found with this docket number.")
         await self._assert_can_view(complaint, requester)
         resp = _to_response(complaint)
-        await self._enrich_complaint_response(complaint, resp)
+        await self._enrich_complaint_response(complaint, resp, requester)
         return resp
 
     async def export_complaint_pdf(self, *, identifier: str, requester: CurrentUser) -> tuple[bytes, str, str]:
@@ -446,11 +470,13 @@ class ComplaintService:
         flag = ComplaintFlag(
             complaint_id=c.complaint_id,
             user_id=requester.user_id,
-            reason=body.reason,
+            category=body.category,
+            details=body.details,
+            reason=body.reason or body.details or body.category,
         )
         self.db.add(flag)
         await self.db.commit()
-        return {"flag_id": flag.flag_id, "message": "Complaint flagged for administrative review."}
+        return {"flag_id": flag.flag_id, "message": "Report submitted successfully."}
 
     async def submit_governance_feedback(
         self, *, identifier: str, requester: CurrentUser, body: ComplaintGovernanceFeedbackRequest
@@ -477,7 +503,9 @@ class ComplaintService:
             complaint_id=c.complaint_id,
             user_id=requester.user_id,
             is_accurate=body.is_accurate,
-            comments=body.comments,
+            reason_category=body.reason_category,
+            details=body.details,
+            comments=body.comments or body.details or body.reason_category,
         )
         self.db.add(fb)
         await self.db.commit()
