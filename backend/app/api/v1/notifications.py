@@ -39,7 +39,15 @@ async def get_notification_summary(current_user: CurrentUser = Depends(get_curre
     unread_count = await db.scalar(
         select(func.count()).select_from(Notification).where(Notification.recipient_user_id == current_user.user_id, Notification.is_read.is_(False))
     ) or 0
-    return Envelope(data={"unreadCount": int(unread_count), "byType": {}})
+    type_counts_stmt = (
+        select(Notification.event_type, func.count(Notification.notification_id))
+        .where(Notification.recipient_user_id == current_user.user_id)
+        .group_by(Notification.event_type)
+    )
+    rows = (await db.execute(type_counts_stmt)).all()
+    by_type = {event_type.value if hasattr(event_type, "value") else str(event_type): int(count) for event_type, count in rows}
+    return Envelope(data={"unreadCount": int(unread_count), "byType": by_type})
+
 
 
 @router.get("/unread-count")
