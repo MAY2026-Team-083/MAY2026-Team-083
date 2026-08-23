@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
 import { createComplaintSchema, type CreateComplaintFormValues } from "../schemas";
 import { ComplaintWizardStepper } from "./ComplaintWizardStepper";
 import { ComplaintCategoryCard, CATEGORY_OPTIONS } from "./ComplaintCategoryCard";
@@ -11,6 +12,8 @@ import { useCategories } from "../hooks/useComplaints";
 export interface ComplaintFormProps {
   initialValues?: Partial<CreateComplaintFormValues>;
   loading?: boolean;
+  uploadingMedia?: boolean;
+  uploadProgress?: number[];
   onSubmit: (values: CreateComplaintFormValues, files: File[]) => void;
   onCancel?: () => void;
 }
@@ -25,25 +28,96 @@ const WIZARD_STEPS = [
 export function ComplaintForm({
   initialValues,
   loading = false,
+  uploadingMedia = false,
+  uploadProgress = [],
   onSubmit,
   onCancel,
 }: ComplaintFormProps) {
   const [currentStep, setCurrentStep] = useState(1);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
+  const [isDragging, setIsDragging] = useState(false);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      const newFiles = Array.from(e.target.files);
-      setSelectedFiles((prev) => [...prev, ...newFiles]);
-      const newPreviews = newFiles.map((file) => URL.createObjectURL(file));
+  const previewsRef = useRef<string[]>(previews);
+  previewsRef.current = previews;
+
+  useEffect(() => {
+    return () => {
+      previewsRef.current.forEach((url) => {
+        if (url && url.startsWith("blob:")) {
+          URL.revokeObjectURL(url);
+        }
+      });
+    };
+  }, []);
+
+  const addFiles = (incomingFiles: File[]) => {
+    const validFiles: File[] = [];
+    const newPreviews: string[] = [];
+
+    for (const file of incomingFiles) {
+      if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) {
+        toast.error(`"${file.name}" is not a supported photo or video.`);
+        continue;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        toast.error(`"${file.name}" exceeds the 10 MB limit.`);
+        continue;
+      }
+      validFiles.push(file);
+      newPreviews.push(URL.createObjectURL(file));
+    }
+
+    if (validFiles.length > 0) {
+      setSelectedFiles((prev) => [...prev, ...validFiles]);
       setPreviews((prev) => [...prev, ...newPreviews]);
     }
   };
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      addFiles(Array.from(e.target.files));
+    }
+  };
+
   const handleRemoveImage = (index: number) => {
-    setPreviews((prev) => prev.filter((_, i) => i !== index));
+    setPreviews((prev) => {
+      const targetUrl = prev[index];
+      if (targetUrl && targetUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(targetUrl);
+      }
+      return prev.filter((_, i) => i !== index);
+    });
     setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isDragging) setIsDragging(true);
+  };
+
+  const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    if (loading) return;
+
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      addFiles(Array.from(e.dataTransfer.files));
+    }
   };
 
   const {
@@ -278,8 +352,16 @@ export function ComplaintForm({
                   disabled={loading}
                 />
                 <div
+                  onDragOver={handleDragOver}
+                  onDragEnter={handleDragEnter}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
                   onClick={() => !loading && document.getElementById("complaint-media-input")?.click()}
-                  className="border-2 border-dashed border-outline-variant/80 rounded-xl p-6 text-center hover:border-primary/60 transition-colors bg-surface-container-lowest cursor-pointer"
+                  className={`border-2 border-dashed rounded-xl p-6 text-center transition-colors cursor-pointer ${
+                    isDragging
+                      ? "border-blue-600 bg-blue-50/70 dark:bg-blue-950/50"
+                      : "border-outline-variant/80 hover:border-primary/60 bg-surface-container-lowest"
+                  }`}
                 >
                   <span className="material-symbols-outlined text-[32px] text-primary mb-1" aria-hidden="true">
                     add_a_photo
@@ -517,6 +599,31 @@ export function ComplaintForm({
               </div>
             </div>
 
+            {uploadingMedia && selectedFiles.length > 0 && (
+              <div className="p-4 bg-surface-container-low rounded-xl border border-outline-variant/40 space-y-3">
+                <p className="text-body-sm font-semibold text-on-surface">
+                  Uploading {selectedFiles.length} attachment{selectedFiles.length > 1 ? "s" : ""}…
+                </p>
+                {selectedFiles.map((file, idx) => {
+                  const pct = uploadProgress[idx] ?? 0;
+                  return (
+                    <div key={`${file.name}-${idx}`} className="space-y-1">
+                      <div className="flex justify-between text-[11px] text-on-surface-variant">
+                        <span className="truncate max-w-[70%]">{file.name}</span>
+                        <span>{pct}%</span>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-outline-variant/30 overflow-hidden">
+                        <div
+                          className="h-full bg-blue-600 transition-all duration-200"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
             <div className="pt-4 flex items-center justify-between">
               <Button
                 type="button"
@@ -536,7 +643,7 @@ export function ComplaintForm({
                 isLoading={loading}
                 className="bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md h-11 px-8 rounded-xl flex items-center justify-center gap-2"
               >
-                {loading ? "Submitting..." : "Submit Complaint"}
+                {uploadingMedia ? "Uploading attachments..." : loading ? "Submitting..." : "Submit Complaint"}
               </Button>
             </div>
           </div>

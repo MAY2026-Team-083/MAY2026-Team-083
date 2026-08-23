@@ -26,8 +26,7 @@ class Settings(BaseSettings):
     refresh_token_ttl_days: int = 14
 
     # Media storage backend (see services/storage/)
-    storage_backend: str = "local"  # "local" | "supabase"
-    local_storage_dir: str = str(_BACKEND_DIR / "var" / "media")
+    storage_backend: str = "supabase"  # "supabase"
     supabase_url: str = ""
     supabase_service_key: str = ""
     supabase_storage_bucket: str = "evidence"
@@ -52,9 +51,9 @@ class Settings(BaseSettings):
     gemini_verification_model: str = "gemini-flash-latest"
 
     # Reverse Geocoding provider (see services/geocoding.py)
-    geocoding_provider: str = "null"  # "google" | "null"
+    geocoding_provider: str = "nominatim"  # "nominatim" | "google" | "null"
     geocoding_api_key: str = ""
-    geocoding_api_url: str = "https://maps.googleapis.com/maps/api/geocode/json"
+    geocoding_api_url: str = "https://nominatim.openstreetmap.org/reverse"
     geocoding_timeout_seconds: float = 5.0
 
     # Notification delivery gateways (see services/notification_gateway.py)

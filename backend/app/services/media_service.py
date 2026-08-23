@@ -1,3 +1,5 @@
+from typing import AsyncGenerator
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import CurrentUser
@@ -65,13 +67,14 @@ class MediaService:
         else:
             raise ForbiddenError("Only the submitting citizen or an assigned execution provider may upload media.")
 
-        url = await self.storage.save(filename=filename, content=content, content_type=content_type)
+        key = await self.storage.save(filename=filename, content=content, content_type=content_type)
 
         evidence = Evidence(
             complaint_id=complaint_id,
             evidence_type=media_type,
             evidence_role=evidence_role,
-            media_url=url,
+            media_url=key,
+            content_type=content_type,
             uploaded_by=requester.user_id,
         )
         self.evidence.add(evidence)
@@ -96,6 +99,32 @@ class MediaService:
             raise NotFoundError("Media not found.")
         await ComplaintService(self.db)._assert_can_view(complaint, requester)
         return _to_response(evidence)
+
+    async def get_content(self, *, media_id: int, requester: CurrentUser) -> tuple[bytes, str]:
+        evidence = await self.evidence.get_by_id(media_id)
+        if evidence is None or not evidence.media_url:
+            raise NotFoundError("Media not found.")
+        complaint = await self.complaints.get_by_id(evidence.complaint_id)
+        if complaint is None:
+            raise NotFoundError("Media not found.")
+        await ComplaintService(self.db)._assert_can_view(complaint, requester)
+
+        content = await self.storage.load(evidence.media_url)
+        return content, evidence.content_type or "application/octet-stream"
+
+    async def get_stream(
+        self, *, media_id: int, requester: CurrentUser
+    ) -> tuple[AsyncGenerator[bytes, None], str]:
+        evidence = await self.evidence.get_by_id(media_id)
+        if evidence is None or not evidence.media_url:
+            raise NotFoundError("Media not found.")
+        complaint = await self.complaints.get_by_id(evidence.complaint_id)
+        if complaint is None:
+            raise NotFoundError("Media not found.")
+        await ComplaintService(self.db)._assert_can_view(complaint, requester)
+
+        stream_gen = self.storage.stream(evidence.media_url)
+        return stream_gen, evidence.content_type or "application/octet-stream"
 
     async def delete(self, *, media_id: int, requester: CurrentUser) -> None:
         evidence = await self.evidence.get_by_id(media_id)

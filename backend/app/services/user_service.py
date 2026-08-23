@@ -4,10 +4,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import CurrentUser
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError, UnauthorizedError
 from app.core.security import hash_password, verify_password
-from app.db.enums import UserRole
+from app.db.enums import AccountStatus, ExecutionProviderType, UserRole
 from app.db.models.user import Citizen, ExecutionProvider, User
 from app.repositories.user_repo import UserRepository
-from app.schemas.user import RegisterRequest, RegisterResponseData, UserProfile, UserUpdateRequest
+from app.schemas.user import (
+    ExecutionProviderRegisterRequest,
+    RegisterRequest,
+    RegisterResponseData,
+    UserProfile,
+    UserUpdateRequest,
+)
 
 
 class UserService:
@@ -97,6 +103,37 @@ class UserService:
 
         return RegisterResponseData(
             user_id=user.user_id, customer_ref=citizen.customer_ref, email=user.email, role=user.role
+        )
+
+    async def register_execution_provider(self, body: ExecutionProviderRegisterRequest) -> RegisterResponseData:
+        existing = await self.users.get_by_email(body.email)
+        if existing is not None:
+            raise ConflictError("An account or application with this email address already exists.")
+
+        user = User(
+            full_name=body.contact_person,
+            email=body.email,
+            phone_number=body.phone_number,
+            password_hash=hash_password(body.password),
+            role=UserRole.EXECUTION_PROVIDER,
+            status=AccountStatus.PENDING_VERIFICATION,
+        )
+        self.users.add(user)
+        await self.users.flush()
+
+        ep = ExecutionProvider(
+            user_id=user.user_id,
+            provider_id=f"EP-{user.user_id:06d}",
+            provider_type=ExecutionProviderType.CONTRACTED,
+            organization_name=body.company_name,
+            specialization=body.service_category,
+            current_workload=0,
+        )
+        self.users.add(ep)
+        await self.users.commit()
+
+        return RegisterResponseData(
+            user_id=user.user_id, customer_ref=ep.provider_id, email=user.email, role=user.role
         )
 
     async def get_profile(self, *, target_user_id: int, requester: CurrentUser) -> UserProfile:

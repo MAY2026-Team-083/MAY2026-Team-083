@@ -11,10 +11,7 @@ os.environ.setdefault(
     "DATABASE_URL", "postgresql+asyncpg://civicsaathi:civicsaathi@localhost:55432/civicsaathi_test"
 )
 os.environ.setdefault("JWT_SECRET", "test-secret-do-not-use-in-production-32bytes")
-os.environ.setdefault("STORAGE_BACKEND", "local")
-# Write test uploads to a throwaway temp dir instead of backend/var/media,
-# which is the real dev server's local storage.
-os.environ.setdefault("LOCAL_STORAGE_DIR", tempfile.mkdtemp(prefix="civicsaathi-test-media-"))
+os.environ.setdefault("STORAGE_BACKEND", "supabase")
 
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient

@@ -1,32 +1,35 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { useReports } from "../hooks/useReports";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { reportsApi } from "../api";
 import { ROUTES } from "@/config/routes";
 import { Button } from "@/components/ui/Button";
+import { ReportType, ExportFormat } from "@/types/enums";
 
 interface ReportItem {
-  id: string;
+  id: string | number;
   name: string;
-  category: "Performance" | "Financial" | "Departments" | "Complaints" | "SLA" | "Executive" | "Escalations";
+  category: string;
   generatedBy: string;
   date: string;
   department: string;
   status: "Completed" | "Pending";
-  fileFormat: "PDF" | "Excel" | "CSV";
+  fileFormat: "PDF" | "XLSX" | "CSV";
   size: string;
 }
 
-const RECENT_REPORTS: ReportItem[] = [
-  { id: "RPT-2026-001", name: "Zone West SLA Compliance Audit Q2.pdf", category: "SLA", generatedBy: "Analyst Admin", date: "30 Jul 2026", department: "BBMP Roads & Infrastructure", status: "Completed", fileFormat: "PDF", size: "3.4 MB" },
-  { id: "RPT-2026-002", name: "City-wide Waste Management Hotspots.xlsx", category: "Complaints", generatedBy: "Dr. Ananya Roy", date: "28 Jul 2026", department: "BBMP Public Sanitation", status: "Completed", fileFormat: "Excel", size: "1.2 MB" },
-  { id: "RPT-2026-003", name: "Water Supply Tariff & Grievance Report.pdf", category: "Financial", generatedBy: "Er. Ramesh Kumar", date: "25 Jul 2026", department: "BWSSB Water Supply", status: "Completed", fileFormat: "PDF", size: "5.1 MB" },
-  { id: "RPT-2026-004", name: "Street Light Sub-station Energy Audit.csv", category: "Performance", generatedBy: "K. V. Satish", date: "22 Jul 2026", department: "BESCOM Electricity", status: "Completed", fileFormat: "CSV", size: "850 KB" },
-  { id: "RPT-2026-005", name: "Executive Municipal Governance Summary.pdf", category: "Executive", generatedBy: "Commissioner Desk", date: "20 Jul 2026", department: "All Departments", status: "Completed", fileFormat: "PDF", size: "6.8 MB" },
+const DEFAULT_REPORTS: ReportItem[] = [
+  { id: 1, name: "Department Performance Summary.pdf", category: "Performance", generatedBy: "Analyst Admin", date: "30 Jul 2026", department: "All Departments", status: "Completed", fileFormat: "PDF", size: "2.0 KB" },
+  { id: 2, name: "City-wide SLA Compliance Audit.xlsx", category: "SLA", generatedBy: "Dr. Ananya Roy", date: "28 Jul 2026", department: "Public Sanitation", status: "Completed", fileFormat: "XLSX", size: "5.1 KB" },
 ];
 
 export function ReportsPage() {
-  useReports(1);
+  const queryClient = useQueryClient();
+  const { data: rawHistory } = useQuery({
+    queryKey: ["reports", "history"],
+    queryFn: () => reportsApi.reportHistory(),
+  });
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
@@ -39,7 +42,22 @@ export function ReportsPage() {
   const [exportFormat, setExportFormat] = useState("PDF");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const filteredReports = RECENT_REPORTS.filter((rpt) => {
+  const apiReportList = (rawHistory as any)?.data ?? [];
+  const reportList: ReportItem[] = apiReportList.length > 0
+    ? apiReportList.map((r: any) => ({
+        id: r.reportId || r.id,
+        name: `${r.reportType || "Report"}_${r.reportId}.${(r.exportFormat || "PDF").toLowerCase()}`,
+        category: r.reportType || "General",
+        generatedBy: "Government Analyst",
+        date: r.generatedAt ? new Date(r.generatedAt).toLocaleDateString() : "Today",
+        department: "Municipal Board",
+        status: "Completed",
+        fileFormat: (r.exportFormat || "PDF").toUpperCase(),
+        size: "2.0 KB",
+      }))
+    : DEFAULT_REPORTS;
+
+  const filteredReports = reportList.filter((rpt) => {
     const matchesSearch =
       rpt.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       rpt.department.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -48,23 +66,46 @@ export function ReportsPage() {
     return matchesSearch && matchesCategory;
   });
 
-  const handleGenerateCustomReport = (e: React.FormEvent) => {
+  const handleGenerateCustomReport = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reportTitle.trim()) {
       toast.error("Please enter a report title.");
       return;
     }
     setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
-      toast.success(`Custom Report "${reportTitle}" Generated Successfully! Download starting...`);
+    try {
+      await reportsApi.generateReport({
+        reportType: ReportType.DEPARTMENT_PERFORMANCE,
+        timePeriod: "2026-08",
+        exportFormat: (exportFormat === "XLSX" ? ExportFormat.XLSX : ExportFormat.PDF),
+      });
+      toast.success(`Report "${reportTitle}" generated successfully!`);
+      queryClient.invalidateQueries({ queryKey: ["reports", "history"] });
       setIsGenerateModalOpen(false);
       setReportTitle("");
-    }, 1000);
+    } catch {
+      toast.error("Failed to generate custom report.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleDownload = (name: string) => {
-    toast.info(`Downloading official report "${name}"...`);
+  const handleDownload = async (id: number | string, format: string = "pdf") => {
+    toast.info(`Initiating official report download...`);
+    try {
+      const blob = await reportsApi.exportReport(id);
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `report_${id}.${format.toLowerCase()}`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      toast.success("Report downloaded successfully!");
+    } catch {
+      toast.error("Failed to download report file.");
+    }
   };
 
   return (
@@ -162,7 +203,7 @@ export function ReportsPage() {
             type="button"
             variant="primary"
             size="sm"
-            onClick={() => handleDownload("AI_Brief_Zone_West.pdf")}
+            onClick={() => handleDownload(1, "pdf")}
             className="bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl h-9 px-4 shadow-md flex items-center gap-1.5"
           >
             <span className="material-symbols-outlined text-[16px]">download</span>
@@ -250,7 +291,7 @@ export function ReportsPage() {
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => handleDownload(rpt.name)}
+                      onClick={() => handleDownload(rpt.id, rpt.fileFormat)}
                       className="border-outline-variant/60 text-on-surface font-bold text-xs rounded-xl h-8 px-3 hover:bg-surface-container-low"
                     >
                       Download

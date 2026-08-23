@@ -36,7 +36,9 @@ async def test_update_location_while_submitted(client, db_session):
     assert body["isGpsCaptured"] is True
 
 
-async def test_reverse_geocode_returns_null_placeholder(client, db_session):
+async def test_reverse_geocode_returns_null_placeholder(client, db_session, monkeypatch):
+    monkeypatch.setattr("app.services.geocoding.settings.geocoding_provider", "null")
+    monkeypatch.setattr("app.services.geocoding.settings.geocoding_api_key", "")
     citizen = await create_citizen(db_session)
     resp = await client.post(
         "/api/v1/locations/reverse-geocode",
@@ -87,3 +89,30 @@ async def test_reverse_geocode_endpoint_with_active_provider(client, db_session,
         "ward": "Ward 12",
         "district": "Bengaluru Urban",
     }
+
+
+async def test_nominatim_geocoder_unit():
+    from decimal import Decimal
+    from app.services.geocoding import NominatimGeocoder
+
+    class FakeResponse:
+        status_code = 200
+
+        def json(self):
+            return {
+                "display_name": "MG Road, Ward 12, Bengaluru Urban",
+                "address": {
+                    "suburb": "Ward 12",
+                    "city": "Bengaluru Urban",
+                },
+            }
+
+    class FakeClient:
+        async def get(self, url, params=None, headers=None, timeout=None):
+            return FakeResponse()
+
+    geocoder = NominatimGeocoder(client=FakeClient())
+    res = await geocoder.reverse_geocode(latitude=Decimal("12.9716"), longitude=Decimal("77.5946"))
+    assert res.address == "MG Road, Ward 12, Bengaluru Urban"
+    assert res.ward == "Ward 12"
+    assert res.district == "Bengaluru Urban"

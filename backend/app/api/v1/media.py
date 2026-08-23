@@ -1,4 +1,7 @@
+import io
+
 from fastapi import APIRouter, Depends, File, Form, UploadFile, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import CurrentUser, get_current_user, get_db
@@ -48,6 +51,14 @@ async def get_media(
 ):
     data = await MediaService(db).get(media_id=media_id, requester=current_user)
     return Envelope(data=data)
+
+
+@router.get("/media/{media_id}/content")
+async def get_media_content(
+    media_id: int, current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+):
+    stream_gen, content_type = await MediaService(db).get_stream(media_id=media_id, requester=current_user)
+    return StreamingResponse(stream_gen, media_type=content_type)
 
 
 @router.delete("/media/{media_id}", status_code=status.HTTP_204_NO_CONTENT)

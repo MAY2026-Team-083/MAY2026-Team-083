@@ -65,12 +65,15 @@ export function LoginPage() {
     if (e) e.preventDefault();
     setErrorMsg(null);
 
-    if (email.trim()) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(email.trim())) {
-        setErrorMsg("Please enter a valid email address.");
-        return;
-      }
+    if (!email.trim()) {
+      setErrorMsg("Please enter your email address.");
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      setErrorMsg("Please enter a valid email address.");
+      return;
     }
 
     if (!password) {
@@ -102,7 +105,10 @@ export function LoginPage() {
         navigate("/dashboard", { replace: true });
       }
     } catch (err: any) {
-      const detail = err.response?.data?.detail || "Invalid email or password. Please try again.";
+      const detail =
+        err.response?.data?.error?.message ||
+        err.response?.data?.detail ||
+        "Invalid email or password. Please try again.";
       setErrorMsg(detail);
       toast.error(detail);
     } finally {
@@ -331,19 +337,21 @@ export function LoginPage() {
             </span>
           </div>
 
-          {/* Government Portal Button */}
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            onClick={() => handleLogin()}
-            className="w-full h-11 font-bold text-body-sm border-outline-variant/60 text-on-surface hover:bg-surface-container-low dark:hover:bg-slate-800 rounded-xl flex items-center justify-center gap-2.5 transition-all hover:border-primary/40"
+          {/* Government Portal Link */}
+          <a
+            href="https://www.india.gov.in"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full h-11 font-bold text-body-sm border border-outline-variant/60 text-on-surface hover:bg-surface-container-low dark:hover:bg-slate-800 rounded-xl flex items-center justify-center gap-2.5 transition-all hover:border-primary/40 no-underline"
           >
             <span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">
               account_balance
             </span>
-            National Government Portal
-          </Button>
+            National Government Portal (india.gov.in)
+            <span className="material-symbols-outlined text-[16px] text-on-surface-variant/60" aria-hidden="true">
+              open_in_new
+            </span>
+          </a>
         </div>
 
         {/* Footer & Registration Links */}
