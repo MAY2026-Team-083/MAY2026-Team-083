@@ -21,6 +21,14 @@ export function PublicTrackerPage() {
 
   const initialDocket = searchParams.get("docket") || "";
 
+  // Parse origin complaint navigation parameters
+  const rawFrom = searchParams.get("from") || "";
+  const rawComplaint = searchParams.get("complaint") || searchParams.get("fromDocket") || "";
+  const cleanComplaint = rawComplaint.trim();
+  const isValidOriginDocket = /^[A-Za-z0-9\-_]+$/.test(cleanComplaint);
+  const isFromComplaint = rawFrom.toLowerCase() === "complaint" && isValidOriginDocket;
+  const originComplaint = isFromComplaint ? cleanComplaint : null;
+
   const [docketInput, setDocketInput] = useState(initialDocket);
   const [searchedDocket, setSearchedDocket] = useState(initialDocket);
 
@@ -29,6 +37,22 @@ export function PublicTrackerPage() {
     setDocketInput(docketParam);
     setSearchedDocket(docketParam);
   }, [searchParams]);
+
+  const handleBack = () => {
+    if (isFromComplaint && originComplaint) {
+      navigate(`/complaints/${encodeURIComponent(originComplaint)}`);
+    } else {
+      if (window.history.length > 1 && document.referrer && document.referrer.includes(window.location.host)) {
+        navigate(-1);
+      } else {
+        navigate(isAuthenticated ? ROUTES.CITIZEN_DASHBOARD : ROUTES.LANDING);
+      }
+    }
+  };
+
+  const searchParamsToKeep = originComplaint
+    ? `&from=complaint&complaint=${encodeURIComponent(originComplaint)}`
+    : "";
 
   // Live polling (15s interval configured in useComplaintByDocket)
   const { complaint, history } = useComplaintByDocket(searchedDocket);
@@ -65,7 +89,7 @@ export function PublicTrackerPage() {
     }
     const clean = docketInput.trim().toUpperCase();
     setSearchedDocket(clean);
-    navigate(`/track?docket=${encodeURIComponent(clean)}`, { replace: true });
+    navigate(`/track?docket=${encodeURIComponent(clean)}${searchParamsToKeep}`, { replace: true });
   };
 
   const handleCopyDocket = () => {
@@ -117,7 +141,24 @@ export function PublicTrackerPage() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6">
+        {/* Navigation / Return Control */}
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={handleBack}
+            aria-label={isFromComplaint && originComplaint ? `Back to Complaint ${originComplaint}` : "Go back to previous page"}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-surface dark:bg-slate-900 border border-outline-variant/60 text-xs font-extrabold text-on-surface hover:text-blue-600 dark:hover:text-blue-400 hover:bg-surface-container-low dark:hover:bg-slate-800 transition-all shadow-2xs focus:outline-none focus:ring-2 focus:ring-primary/40 active:scale-98"
+          >
+            <span className="material-symbols-outlined text-[18px]">arrow_back</span>
+            {isFromComplaint && originComplaint ? (
+              <span>Back to Complaint <strong className="font-mono text-blue-600 dark:text-blue-400">{originComplaint}</strong></span>
+            ) : (
+              <span>Back</span>
+            )}
+          </button>
+        </div>
+
         <div className="text-center space-y-3">
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-on-surface tracking-tight">Track Grievance Status</h1>
           <p className="text-body-md text-on-surface-variant max-w-lg mx-auto leading-relaxed">Enter your unique complaint docket number to inspect real-time progress.</p>
@@ -142,7 +183,7 @@ export function PublicTrackerPage() {
                 <div className="flex flex-wrap items-center gap-1.5 text-xs">
                   <span className="text-on-surface-variant/70 font-semibold text-[11px]">Your Recent:</span>
                   {recentDockets.length === 0 ? <span className="text-xs text-on-surface-variant/60 italic">No recent complaints</span> : recentDockets.map((doc) => (
-                    <button key={doc} type="button" onClick={() => { setDocketInput(doc); setSearchedDocket(doc); navigate(`/track?docket=${encodeURIComponent(doc)}`, { replace: true }); }} className="px-2.5 py-1 rounded-lg bg-surface-container-low hover:bg-surface-container dark:bg-slate-800 dark:hover:bg-slate-700 text-on-surface-variant hover:text-on-surface font-mono font-bold transition-colors border border-outline-variant/40">{doc}</button>
+                    <button key={doc} type="button" onClick={() => { setDocketInput(doc); setSearchedDocket(doc); navigate(`/track?docket=${encodeURIComponent(doc)}${searchParamsToKeep}`, { replace: true }); }} className="px-2.5 py-1 rounded-lg bg-surface-container-low hover:bg-surface-container dark:bg-slate-800 dark:hover:bg-slate-700 text-on-surface-variant hover:text-on-surface font-mono font-bold transition-colors border border-outline-variant/40">{doc}</button>
                   ))}
                 </div>
               )}
