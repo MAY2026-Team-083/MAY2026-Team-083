@@ -1268,6 +1268,11 @@ class SeedService:
         dept_by_name = {d.department_name.lower(): d for d in depts}
         default_dept = depts[0] if depts else None
 
+        seed_priority_map: dict[str, PriorityLevel] = {}
+        for c_list in SAMPLE_CITIZEN_COMPLAINTS.values():
+            for c_spec in c_list:
+                seed_priority_map[c_spec["docket_number"]] = c_spec.get("priority", PriorityLevel.MEDIUM)
+
         comps = (await self.db.execute(select(Complaint))).scalars().all()
         for comp in comps:
             stmt = select(Assignment).where(Assignment.complaint_id == comp.complaint_id)
@@ -1285,13 +1290,14 @@ class SeedService:
                 elif cat_id == 4: # Electricity
                     dept = next((d for k, d in dept_by_name.items() if "electric" in k or "power" in k or "energy" in k), default_dept)
 
+                target_priority = seed_priority_map.get(comp.docket_number, PriorityLevel.MEDIUM)
                 asgn = Assignment(
                     complaint_id=comp.complaint_id,
                     department_id=dept.department_id if dept else 1,
                     role=AssignmentRole.OWNER,
                     assigned_by=officer_user_id,
-                    priority=PriorityLevel.HIGH if comp.priority == PriorityLevel.CRITICAL else PriorityLevel.MEDIUM,
-                    severity=SeverityLevel.SEVERE if comp.priority in (PriorityLevel.CRITICAL, PriorityLevel.HIGH) else SeverityLevel.MODERATE,
+                    priority=target_priority,
+                    severity=SeverityLevel.SEVERE if target_priority in (PriorityLevel.CRITICAL, PriorityLevel.HIGH) else SeverityLevel.MODERATE,
                 )
                 self.db.add(asgn)
                 await self.db.flush()
@@ -1300,6 +1306,7 @@ class SeedService:
 
         await self.db.commit()
         return asgn_map
+
 
     async def _ensure_work_orders(self, asgn_map: dict[str, int], summary: dict[str, Any], *, verbose: bool) -> None:
         from app.db.models.work_order import WorkOrder
