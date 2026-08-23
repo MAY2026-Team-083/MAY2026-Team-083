@@ -1310,7 +1310,9 @@ class SeedService:
 
     async def _ensure_work_orders(self, asgn_map: dict[str, int], summary: dict[str, Any], *, verbose: bool) -> None:
         from app.db.models.work_order import WorkOrder
+        from app.db.models.assignment import Assignment
         from app.db.models.user import ExecutionProvider, User
+
         from app.db.enums import WorkStatus
         from datetime import timedelta
         from app.core.security import utc_now_naive
