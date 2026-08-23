@@ -875,7 +875,42 @@ class SeedService:
                     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW()
                 );
             """))
+
+            # Tenders & Projects schema migrations
+            await self.db.execute(text("ALTER TABLE tenders ADD COLUMN IF NOT EXISTS category VARCHAR;"))
+            await self.db.execute(text("ALTER TABLE tenders ADD COLUMN IF NOT EXISTS department_id INTEGER REFERENCES departments(department_id);"))
+            await self.db.execute(text("ALTER TABLE tenders ADD COLUMN IF NOT EXISTS budget_amount NUMERIC(15, 2) DEFAULT 0;"))
+            await self.db.execute(text("""
+
+
+                CREATE TABLE IF NOT EXISTS tender_bids (
+                    bid_id SERIAL PRIMARY KEY,
+                    tender_id INTEGER NOT NULL REFERENCES tenders(tender_id) ON DELETE CASCADE,
+                    bidder_name VARCHAR NOT NULL,
+                    bid_amount NUMERIC(15, 2) NOT NULL,
+                    submitted_at TIMESTAMP WITHOUT TIME ZONE,
+                    is_winner BOOLEAN NOT NULL DEFAULT FALSE
+                );
+            """))
+
+            await self.db.execute(text("ALTER TABLE projects ADD COLUMN IF NOT EXISTS ward_id INTEGER REFERENCES municipal_wards(ward_id);"))
+            await self.db.execute(text("ALTER TABLE projects ADD COLUMN IF NOT EXISTS project_manager VARCHAR;"))
+            await self.db.execute(text("ALTER TABLE projects ADD COLUMN IF NOT EXISTS budget_amount NUMERIC(15, 2) DEFAULT 0;"))
+            await self.db.execute(text("ALTER TABLE projects ADD COLUMN IF NOT EXISTS budget_spent NUMERIC(15, 2) DEFAULT 0;"))
+            await self.db.execute(text("ALTER TABLE projects ADD COLUMN IF NOT EXISTS start_date DATE;"))
+            await self.db.execute(text("ALTER TABLE projects ADD COLUMN IF NOT EXISTS target_completion DATE;"))
+
+            await self.db.execute(text("""
+                CREATE TABLE IF NOT EXISTS project_milestones (
+                    milestone_id SERIAL PRIMARY KEY,
+                    project_id INTEGER NOT NULL REFERENCES projects(project_id) ON DELETE CASCADE,
+                    title VARCHAR NOT NULL,
+                    is_completed BOOLEAN NOT NULL DEFAULT FALSE,
+                    due_date DATE
+                );
+            """))
             await self.db.commit()
+
         except Exception as e:
             logger.warning("Schema migration notice: %s", e)
             await self.db.rollback()
@@ -1548,17 +1583,21 @@ class SeedService:
             else:
                 skipped += 1
 
-        await self.db.commit()
         if verbose:
             logger.info("  + Notifications seed: +%d created, ✓%d skipped", created, skipped)
 
     async def _ensure_tenders_and_projects(self, summary: dict[str, Any], *, verbose: bool = True) -> None:
-        from app.db.models.tender import Tender, Project
+        from sqlalchemy import func
+
+        from app.db.models.tender import Tender, Project, TenderBid, ProjectMilestone
+
         from app.db.models.user import GovernmentAnalyst, ExecutionProvider
         from app.db.models.department import Department
+        from app.db.models.complaint import MunicipalWard
         from app.db.enums import TenderStatus, ProjectStatus
-        from datetime import datetime, timedelta
+        from datetime import date, datetime, timedelta
         from app.core.security import utc_now_naive
+
 
         analyst = (await self.db.execute(select(GovernmentAnalyst))).scalars().first()
         if not analyst:
@@ -1567,67 +1606,101 @@ class SeedService:
         depts = (await self.db.execute(select(Department))).scalars().all()
         dept_ids = [d.department_id for d in depts] if depts else [1]
 
+        wards = (await self.db.execute(select(MunicipalWard))).scalars().all()
+        ward_ids = [w.ward_id for w in wards] if wards else [1]
+
         provider = (await self.db.execute(select(ExecutionProvider))).scalars().first()
         provider_id = provider.user_id if provider else None
         now = utc_now_naive()
+        today = date.today()
 
         tenders_data = [
             {
                 "title": "Smart Grid LED Pole Retrofit — Sector 4",
+                "category": "Electricity & Streetlighting",
+                "dept_id": dept_ids[3 % len(dept_ids)] if len(dept_ids) > 3 else dept_ids[0],
+                "budget_amount": 7500000.0,
                 "status": TenderStatus.PUBLISHED,
                 "publish_date": now - timedelta(days=10),
                 "closing_date": now + timedelta(days=16),
             },
             {
                 "title": "Central Ward Automated Water Pipeline Desalination & Pumping Upgrade",
+                "category": "Water Supply & Drainage",
+                "dept_id": dept_ids[1 % len(dept_ids)],
+                "budget_amount": 25000000.0,
                 "status": TenderStatus.PUBLISHED,
                 "publish_date": now - timedelta(days=20),
                 "closing_date": now + timedelta(days=5),
             },
             {
                 "title": "East Zone Stormwater Drain Box Culvert Infrastructure",
+                "category": "Sewerage & Manholes",
+                "dept_id": dept_ids[1 % len(dept_ids)],
+                "budget_amount": 18000000.0,
                 "status": TenderStatus.PUBLISHED,
                 "publish_date": now - timedelta(days=5),
                 "closing_date": now + timedelta(days=25),
             },
             {
                 "title": "Automated Municipal Waste Sorting & Composting Facility",
+                "category": "Solid Waste & Sanitation",
+                "dept_id": dept_ids[2 % len(dept_ids)],
+                "budget_amount": 42000000.0,
                 "status": TenderStatus.PUBLISHED,
                 "publish_date": now - timedelta(days=12),
                 "closing_date": now + timedelta(days=18),
             },
             {
                 "title": "Municipal Solid Waste Collection Fleet Maintenance & GPS Tracking",
+                "category": "Solid Waste & Sanitation",
+                "dept_id": dept_ids[2 % len(dept_ids)],
+                "budget_amount": 12000000.0,
                 "status": TenderStatus.CLOSED,
                 "publish_date": now - timedelta(days=40),
                 "closing_date": now - timedelta(days=10),
             },
             {
                 "title": "Suburban Water Treatment Plant Membrane Bio-Reactor Modernization",
+                "category": "Water Supply & Drainage",
+                "dept_id": dept_ids[1 % len(dept_ids)],
+                "budget_amount": 65000000.0,
                 "status": TenderStatus.CLOSED,
                 "publish_date": now - timedelta(days=45),
                 "closing_date": now - timedelta(days=15),
             },
             {
                 "title": "Sector 4 Storm Water Drain Concrete Desilting & Channel Box Culverts",
+                "category": "Roads & Infrastructure",
+                "dept_id": dept_ids[0],
+                "budget_amount": 31000000.0,
                 "status": TenderStatus.AWARDED,
                 "publish_date": now - timedelta(days=60),
                 "closing_date": now - timedelta(days=30),
             },
             {
                 "title": "Arterial Corridor Flyover Structural Health Monitoring Grid",
+                "category": "Roads & Infrastructure",
+                "dept_id": dept_ids[0],
+                "budget_amount": 15000000.0,
                 "status": TenderStatus.AWARDED,
                 "publish_date": now - timedelta(days=75),
                 "closing_date": now - timedelta(days=45),
             },
             {
                 "title": "Urban Eco-Park Botanical Landscaping & Automated Drip Irrigation",
+                "category": "Public Parks & Environment",
+                "dept_id": dept_ids[4 % len(dept_ids)] if len(dept_ids) > 4 else dept_ids[0],
+                "budget_amount": 8500000.0,
                 "status": TenderStatus.DRAFT,
                 "publish_date": now,
                 "closing_date": now + timedelta(days=30),
             },
             {
                 "title": "Smart Traffic Signal AI Control System Retrofit",
+                "category": "Traffic & Road Safety",
+                "dept_id": dept_ids[0],
+                "budget_amount": 22000000.0,
                 "status": TenderStatus.DRAFT,
                 "publish_date": now,
                 "closing_date": now + timedelta(days=45),
@@ -1642,6 +1715,9 @@ class SeedService:
                 t = Tender(
                     created_by=analyst.user_id,
                     title=t_info["title"],
+                    category=t_info["category"],
+                    department_id=t_info["dept_id"],
+                    budget_amount=t_info["budget_amount"],
                     status=t_info["status"],
                     publish_date=t_info["publish_date"],
                     closing_date=t_info["closing_date"],
@@ -1650,94 +1726,262 @@ class SeedService:
                 await self.db.flush()
                 seeded_tenders.append(t)
             else:
+                existing.category = t_info["category"]
+                existing.department_id = t_info["dept_id"]
+                existing.budget_amount = t_info["budget_amount"]
                 seeded_tenders.append(existing)
+
+        # Seed Bids for Tenders
+        bidders = ["Apex Infra Solutions", "Electra Power Systems", "Urban Civic Builders", "GreenTech Engineering"]
+        for t in seeded_tenders:
+            if t.status in (TenderStatus.PUBLISHED, TenderStatus.CLOSED, TenderStatus.AWARDED):
+                check_bids = (await self.db.scalar(select(func.count(TenderBid.bid_id)).where(TenderBid.tender_id == t.tender_id))) or 0
+                if check_bids == 0:
+                    for i, bidder in enumerate(bidders):
+                        is_win = (t.status == TenderStatus.AWARDED and i == 0)
+                        bid_val = float(t.budget_amount or 1000000) * (0.92 + i * 0.04)
+                        b = TenderBid(
+                            tender_id=t.tender_id,
+                            bidder_name=bidder,
+                            bid_amount=round(bid_val, 2),
+                            submitted_at=now - timedelta(days=5 - i),
+                            is_winner=is_win,
+                        )
+                        self.db.add(b)
 
         if seeded_tenders:
             projects_data = [
                 {
                     "tender_id": seeded_tenders[0].tender_id,
                     "dept_id": dept_ids[0],
+                    "ward_id": ward_ids[0],
                     "project_name": "Zone West Smart LED Grid Modernization Project",
+                    "project_manager": "Er. Rajesh Kumar",
+                    "budget_amount": 7500000.0,
+                    "budget_spent": 5100000.0,
+                    "start_date": today - timedelta(days=60),
+                    "target_completion": today + timedelta(days=90),
                     "status": ProjectStatus.IN_PROGRESS,
                     "progress_percentage": 68,
+                    "milestones": [
+                        ("Site Survey & Grid Mapping", True),
+                        ("Transformer Station Retrofitting", True),
+                        ("LED Luminaires Installation", True),
+                        ("Central IoT Command Integration", False),
+                        ("Final Quality Audit & Signoff", False),
+                    ],
                 },
                 {
                     "tender_id": seeded_tenders[1].tender_id,
                     "dept_id": dept_ids[1 % len(dept_ids)],
+                    "ward_id": ward_ids[1 % len(ward_ids)],
                     "project_name": "Central Ward Automated Water Pipeline Upgrade",
+                    "project_manager": "Er. Suresh Patil",
+                    "budget_amount": 25000000.0,
+                    "budget_spent": 3750000.0,
+                    "start_date": today - timedelta(days=15),
+                    "target_completion": today + timedelta(days=180),
                     "status": ProjectStatus.NOT_STARTED,
                     "progress_percentage": 15,
+                    "milestones": [
+                        ("Feasibility & Soil Testing", True),
+                        ("Pipeline Excavation & Trenching", False),
+                        ("High-Density Duct Laying", False),
+                        ("Hydraulic Pressure Testing", False),
+                    ],
                 },
                 {
                     "tender_id": seeded_tenders[2].tender_id,
                     "dept_id": dept_ids[0],
+                    "ward_id": ward_ids[2 % len(ward_ids)],
                     "project_name": "East Zone Concrete Box Culvert Drainage Construction",
+                    "project_manager": "Er. Ananya Rao",
+                    "budget_amount": 18000000.0,
+                    "budget_spent": 8100000.0,
+                    "start_date": today - timedelta(days=45),
+                    "target_completion": today + timedelta(days=60),
                     "status": ProjectStatus.IN_PROGRESS,
                     "progress_percentage": 45,
+                    "milestones": [
+                        ("Demolition & Site Clearance", True),
+                        ("Concrete Culvert Pre-casting", True),
+                        ("Drain Reinforcement Laying", False),
+                        ("Stormwater Runoff Testing", False),
+                    ],
                 },
                 {
                     "tender_id": seeded_tenders[3].tender_id,
                     "dept_id": dept_ids[2 % len(dept_ids)],
+                    "ward_id": ward_ids[3 % len(ward_ids)],
                     "project_name": "Integrated Solid Waste Automated Processing Facility",
+                    "project_manager": "Dr. Vikas Gowda",
+                    "budget_amount": 42000000.0,
+                    "budget_spent": 35700000.0,
+                    "start_date": today - timedelta(days=120),
+                    "target_completion": today + timedelta(days=30),
                     "status": ProjectStatus.IN_PROGRESS,
                     "progress_percentage": 85,
+                    "milestones": [
+                        ("Civil Foundation Works", True),
+                        ("Sorting Machinery Erection", True),
+                        ("Bio-Composter Digestion Chambers", True),
+                        ("Trial Commissioning Run", False),
+                    ],
                 },
                 {
                     "tender_id": seeded_tenders[4].tender_id,
                     "dept_id": dept_ids[2 % len(dept_ids)],
+                    "ward_id": ward_ids[4 % len(ward_ids)],
                     "project_name": "Bellandur Main Water Trunk Pipeline Desalination Plant",
+                    "project_manager": "Er. Nithin Reddy",
+                    "budget_amount": 12000000.0,
+                    "budget_spent": 12000000.0,
+                    "start_date": today - timedelta(days=200),
+                    "target_completion": today - timedelta(days=10),
                     "status": ProjectStatus.COMPLETED,
                     "progress_percentage": 100,
+                    "milestones": [
+                        ("Environmental Clearance", True),
+                        ("Plant Structure Construction", True),
+                        ("RO Membrane Installation", True),
+                        ("Water Safety Certification", True),
+                    ],
                 },
                 {
                     "tender_id": seeded_tenders[5].tender_id,
                     "dept_id": dept_ids[1 % len(dept_ids)],
+                    "ward_id": ward_ids[5 % len(ward_ids)],
                     "project_name": "Suburban Water Treatment Plant MBR System Upgrade",
+                    "project_manager": "Er. Priyesh Sharma",
+                    "budget_amount": 65000000.0,
+                    "budget_spent": 65000000.0,
+                    "start_date": today - timedelta(days=300),
+                    "target_completion": today - timedelta(days=20),
                     "status": ProjectStatus.COMPLETED,
                     "progress_percentage": 100,
+                    "milestones": [
+                        ("Demolition of Legacy Units", True),
+                        ("MBR Tanks Construction", True),
+                        ("Automation & Telemetry Unit", True),
+                        ("Final Inspection & Handover", True),
+                    ],
                 },
                 {
                     "tender_id": seeded_tenders[6].tender_id,
                     "dept_id": dept_ids[0],
+                    "ward_id": ward_ids[6 % len(ward_ids)],
                     "project_name": "Sector 4 Storm Water Drain Reinforced Box Culvert",
+                    "project_manager": "Er. Arun Prasad",
+                    "budget_amount": 31000000.0,
+                    "budget_spent": 13020000.0,
+                    "start_date": today - timedelta(days=80),
+                    "target_completion": today + timedelta(days=40),
                     "status": ProjectStatus.ON_HOLD,
                     "progress_percentage": 42,
+                    "milestones": [
+                        ("Zone Drainage Mapping", True),
+                        ("Excavation & Shoring", True),
+                        ("Culvert Slab Casting", False),
+                        ("Road Re-surfacing", False),
+                    ],
                 },
                 {
                     "tender_id": seeded_tenders[7].tender_id,
                     "dept_id": dept_ids[0],
+                    "ward_id": ward_ids[7 % len(ward_ids)],
                     "project_name": "Arterial Flyover Structural Sensor Mesh Installation",
+                    "project_manager": "Er. Kavitha Menon",
+                    "budget_amount": 15000000.0,
+                    "budget_spent": 3750000.0,
+                    "start_date": today - timedelta(days=90),
+                    "target_completion": today + timedelta(days=30),
                     "status": ProjectStatus.ON_HOLD,
                     "progress_percentage": 25,
+                    "milestones": [
+                        ("Structural Load Analysis", True),
+                        ("Strain Gauge Sensors Mounting", False),
+                        ("Wireless Data Gateway Setup", False),
+                    ],
                 },
                 {
                     "tender_id": seeded_tenders[8].tender_id,
                     "dept_id": dept_ids[3 % len(dept_ids)] if len(dept_ids) > 3 else dept_ids[0],
+                    "ward_id": ward_ids[8 % len(ward_ids)],
                     "project_name": "Urban Botanical Garden Drip Irrigation & Landscaping",
+                    "project_manager": "Er. Mohan Das",
+                    "budget_amount": 8500000.0,
+                    "budget_spent": 0.0,
+                    "start_date": today + timedelta(days=10),
+                    "target_completion": today + timedelta(days=120),
                     "status": ProjectStatus.NOT_STARTED,
                     "progress_percentage": 0,
+                    "milestones": [
+                        ("Soil & Topography Survey", False),
+                        ("Drip Piping Distribution Network", False),
+                        ("Automated Solar Pump Erection", False),
+                    ],
                 },
                 {
                     "tender_id": seeded_tenders[9].tender_id,
                     "dept_id": dept_ids[0],
+                    "ward_id": ward_ids[9 % len(ward_ids)],
                     "project_name": "Smart City Traffic Junction Adaptive Signal Automation",
+                    "project_manager": "Er. Rajesh Kumar",
+                    "budget_amount": 22000000.0,
+                    "budget_spent": 0.0,
+                    "start_date": today + timedelta(days=15),
+                    "target_completion": today + timedelta(days=150),
                     "status": ProjectStatus.NOT_STARTED,
                     "progress_percentage": 0,
+                    "milestones": [
+                        ("Junction Traffic Flow Survey", False),
+                        ("Camera Pole Mounting", False),
+                        ("Edge AI Processor Installation", False),
+                    ],
                 },
             ]
 
             for p_info in projects_data:
                 stmt = select(Project).where(Project.project_name == p_info["project_name"])
                 existing = (await self.db.execute(stmt)).scalars().first()
+                target_proj = None
                 if not existing:
                     p = Project(
                         tender_id=p_info["tender_id"],
                         execution_provider_id=provider_id,
                         department_id=p_info["dept_id"],
+                        ward_id=p_info["ward_id"],
                         project_name=p_info["project_name"],
+                        project_manager=p_info["project_manager"],
+                        budget_amount=p_info["budget_amount"],
+                        budget_spent=p_info["budget_spent"],
+                        start_date=p_info["start_date"],
+                        target_completion=p_info["target_completion"],
                         status=p_info["status"],
                         progress_percentage=p_info["progress_percentage"],
                     )
                     self.db.add(p)
+                    await self.db.flush()
+                    target_proj = p
+                else:
+                    existing.ward_id = p_info["ward_id"]
+                    existing.project_manager = p_info["project_manager"]
+                    existing.budget_amount = p_info["budget_amount"]
+                    existing.budget_spent = p_info["budget_spent"]
+                    existing.start_date = p_info["start_date"]
+                    existing.target_completion = p_info["target_completion"]
+                    target_proj = existing
+
+                if target_proj:
+                    m_count = (await self.db.scalar(select(func.count(ProjectMilestone.milestone_id)).where(ProjectMilestone.project_id == target_proj.project_id))) or 0
+                    if m_count == 0:
+                        for m_idx, (m_title, is_done) in enumerate(p_info["milestones"]):
+                            pm = ProjectMilestone(
+                                project_id=target_proj.project_id,
+                                title=m_title,
+                                is_completed=is_done,
+                                due_date=p_info["start_date"] + timedelta(days=(m_idx + 1) * 20),
+                            )
+                            self.db.add(pm)
 
         await self.db.commit()
