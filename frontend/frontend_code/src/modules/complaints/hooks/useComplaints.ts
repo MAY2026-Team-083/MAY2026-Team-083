@@ -12,6 +12,17 @@ export function useUpdateComplaintWard() {
   });
 }
 
+export function useGenerateAiSummary() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (identifier: string | number) => complaintsApi.generateAiSummary(identifier),
+    onSuccess: (_, identifier) => {
+      queryClient.invalidateQueries({ queryKey: ["complaint", String(identifier)] });
+      queryClient.invalidateQueries({ queryKey: ["complaints"] });
+    },
+  });
+}
+
 export function useAnalyzeComplaint() {
   return useMutation({
     mutationFn: (formData: FormData) => complaintsApi.analyzeComplaint(formData),

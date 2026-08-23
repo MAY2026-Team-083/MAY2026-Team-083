@@ -77,6 +77,8 @@ class Complaint(Base):
     status: Mapped[ComplaintStatus] = mapped_column(
         _pg_enum(ComplaintStatus, "complaint_status"), nullable=False, default=ComplaintStatus.SUBMITTED
     )
+    ai_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ai_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     submission_date: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
     resolution_date: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)

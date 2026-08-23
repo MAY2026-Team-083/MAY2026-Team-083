@@ -43,6 +43,12 @@ export const getComplaintByDocket = (docketNumber: string) =>
     .get<Envelope<ComplaintResponse>>(`/complaints/by-docket/${encodeURIComponent(docketNumber)}`)
     .then((res) => res.data.data as unknown as ComplaintDetail);
 
+/** Generate AI Case Summary for a complaint. */
+export const generateAiSummary = (identifier: string | number) =>
+  apiClient
+    .post<Envelope<ComplaintResponse>>(`/complaints/${encodeURIComponent(identifier)}/generate-ai-summary`)
+    .then((res) => res.data.data as unknown as ComplaintDetail);
+
 /** Fetch the status‑change history for a complaint. */
 export const getComplaintHistory = (complaintId: number) =>
   apiClient
@@ -197,6 +203,7 @@ export const complaintsApi = {
       .post<Envelope<ComplaintReinforceResponse>>("/complaints/reinforce", data)
       .then((res) => res.data.data),
   exportComplaintPDF,
+  generateAiSummary,
   flagComplaint: (identifier: string | number, data: { category: string; details?: string; reason?: string }) =>
     apiClient
       .post<Envelope<{ flagId: number; message: string }>>(`/complaints/${encodeURIComponent(identifier)}/flag`, data)

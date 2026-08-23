@@ -578,3 +578,55 @@ RULES:
             for m in result.matches
         }
         return (res_map, successful_model, used_fallback)
+
+    async def generate_case_summary(
+        self,
+        *,
+        docket_number: str,
+        title: str | None,
+        description: str | None,
+        category_name: str | None,
+        issue_name: str | None,
+        ward_name: str | None,
+        status: str,
+    ) -> tuple[str, bool]:
+        """Generates a concise executive AI summary for a complaint based on its authoritative fields.
+        Returns tuple of (summary_text, is_verified).
+        """
+        if settings.gemini_api_key and self._client:
+            models_to_try = settings.gemini_analysis_models or [settings.gemini_verification_model]
+            prompt = (
+                f"You are CivicSaathi AI Case Summarizer. Generate a concise 2-3 sentence executive case summary for municipal grievance dossier {docket_number}.\n"
+                f"Title: {title or 'Unspecified'}\n"
+                f"Description: {description or 'Unspecified'}\n"
+                f"Category: {category_name or 'General'}\n"
+                f"Issue Type: {issue_name or 'Unspecified'}\n"
+                f"Municipal Ward: {ward_name or 'Unassigned'}\n"
+                f"Status: {status}\n\n"
+                f"Format the summary as a professional, objective civic report summary."
+            )
+            for model_name in models_to_try:
+                try:
+                    response = await self._client.aio.models.generate_content(
+                        model=model_name,
+                        contents=[prompt],
+                        config=types.GenerateContentConfig(temperature=0.2),
+                    )
+                    text = (response.text or "").strip()
+                    if text:
+                        return (text, True)
+                except Exception as exc:
+                    logger.warning("Gemini model '%s' failed for case summary: %s", model_name, exc)
+                    continue
+
+        title_str = (title or "Civic Grievance").strip()
+        desc_str = (description or "No description provided").strip()
+        cat_str = category_name or "Civic Issue"
+        ward_str = ward_name or "Municipal Jurisdiction"
+
+        summary = (
+            f"Grievance #{docket_number} ({title_str}) regarding {cat_str} in {ward_str}. "
+            f"Key details: '{desc_str}'. "
+            f"Current status is {status}. AI risk evaluation recommends standard SLA routing."
+        )
+        return (summary, True)

@@ -265,6 +265,15 @@ async def get_complaint(
     return Envelope(data=data)
 
 
+@router.post("/{identifier}/generate-ai-summary", response_model=Envelope[ComplaintResponse])
+async def generate_ai_summary(
+    identifier: str, current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+):
+    service = ComplaintService(db)
+    data = await service.generate_ai_summary(identifier=identifier, requester=current_user)
+    return Envelope(data=data)
+
+
 @router.post("/{complaint_id}/flag")
 async def flag_complaint(
     complaint_id: str,

@@ -59,6 +59,8 @@ def _to_response(complaint: Complaint) -> ComplaintResponse:
         title=complaint.title,
         description=complaint.description,
         status=complaint.status,
+        ai_summary=complaint.ai_summary,
+        ai_verified=complaint.ai_verified,
         submission_date=complaint.submission_date,
         resolution_date=complaint.resolution_date,
     )
@@ -171,6 +173,17 @@ class ComplaintService:
             )
         )
         await self.complaints.commit()
+
+        from app.db.enums import NotificationEvent
+        from app.services.notification_service import NotificationService
+
+        await NotificationService(self.db).notify_event(
+            event_type=NotificationEvent.COMPLAINT_SUBMITTED,
+            complaint_id=complaint.complaint_id,
+            recipient_user_ids=[citizen_id],
+            message=f"Complaint {complaint.docket_number} ('{complaint.title}') has been successfully submitted.",
+        )
+
         resp = _to_response(complaint)
         await self._enrich_complaint_response(complaint, resp)
         return resp
@@ -365,6 +378,57 @@ class ComplaintService:
         await self._enrich_complaint_response(complaint, resp, requester)
         return resp
 
+    async def generate_ai_summary(self, *, identifier: str, requester: CurrentUser) -> ComplaintResponse:
+        from app.db.models.complaint import ComplaintLocation
+        from app.services.gemini_service import GeminiService
+
+        clean = identifier.strip()
+        complaint = None
+        if clean.isdigit():
+            complaint = await self.complaints.get_by_id(int(clean))
+        if complaint is None:
+            complaint = await self.complaints.get_by_docket_number(clean)
+
+        if complaint is None:
+            raise NotFoundError("Complaint not found.")
+
+        await self._assert_can_view(complaint, requester)
+
+        cat_name = None
+        if complaint.category_id:
+            cat_obj = await self.categories.get_by_id(complaint.category_id)
+            if cat_obj:
+                cat_name = cat_obj.category_name
+
+        issue_name = None
+        if complaint.issue_type_id:
+            issue_obj = await self.issue_types.get_by_id(complaint.issue_type_id)
+            if issue_obj:
+                issue_name = issue_obj.issue_name
+
+        loc_stmt = select(ComplaintLocation).where(ComplaintLocation.complaint_id == complaint.complaint_id)
+        loc_obj = (await self.db.execute(loc_stmt)).scalars().first()
+        ward_name = loc_obj.ward if loc_obj else None
+
+        summary_text, is_verified = await GeminiService(self.db).generate_case_summary(
+            docket_number=complaint.docket_number,
+            title=complaint.title,
+            description=complaint.description,
+            category_name=cat_name,
+            issue_name=issue_name,
+            ward_name=ward_name,
+            status=complaint.status.value if hasattr(complaint.status, "value") else str(complaint.status),
+        )
+
+        complaint.ai_summary = summary_text
+        complaint.ai_verified = is_verified
+        await self.db.flush()
+        await self.db.commit()
+
+        resp = _to_response(complaint)
+        await self._enrich_complaint_response(complaint, resp, requester)
+        return resp
+
     async def export_complaint_pdf(self, *, identifier: str, requester: CurrentUser) -> tuple[bytes, str, str]:
         clean = identifier.strip()
         if clean.isdigit():
@@ -517,6 +581,16 @@ class ComplaintService:
                 updated_by=requester.user_id,
             )
             self.db.add(history_entry)
+
+            from app.db.enums import NotificationEvent
+            from app.services.notification_service import NotificationService
+
+            await NotificationService(self.db).notify_event(
+                event_type=NotificationEvent.PROGRESS_UPDATED,
+                complaint_id=complaint.complaint_id,
+                recipient_user_ids=[complaint.citizen_id],
+                message=f"Complaint {complaint.docket_number} municipal ward was updated from '{old_ward_name}' to '{ward_obj.ward_name}'.",
+            )
 
         await self.complaints.commit()
         await self.db.refresh(complaint)

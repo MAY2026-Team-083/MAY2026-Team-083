@@ -154,10 +154,8 @@ export function CitizenDashboardPage() {
     ? `${resolvedLocationText} (${geocodedLocation.ward})`
     : resolvedLocationText;
 
-  // Registered Profile Location (Separated Concept):
-  const registeredLocationLabel = user?.ward
-    ? `${user.address ? user.address + ", " : ""}${user.ward}`
-    : user?.address || null;
+  // Registered Profile Location:
+  const registeredLocationLabel = user?.address || null;
 
   // Complaint Statistics (Separated Concept — NOT tied to current GPS):
   const activeCount = (summary.data as any)?.activeInArea ?? summary.data?.inProgress ?? complaints.data?.data.length ?? 0;

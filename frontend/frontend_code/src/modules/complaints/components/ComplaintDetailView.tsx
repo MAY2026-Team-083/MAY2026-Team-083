@@ -16,7 +16,7 @@ import { ROUTES } from "@/config/routes";
 import { useAuth } from "@/context/AuthContext";
 import { UserRole, ComplaintStatus } from "@/types/enums";
 import { complaintsApi } from "../api";
-import { useWards, useUpdateComplaintWard } from "../hooks/useComplaints";
+import { useWards, useUpdateComplaintWard, useGenerateAiSummary } from "../hooks/useComplaints";
 import { LocationMap } from "./LocationMap";
 
 export interface ComplaintDetailViewProps {
@@ -574,8 +574,16 @@ export function ComplaintDetailView({
       ? "slate"
       : "blue";
 
-  const aiSummaryText = complaint.aiSummary || "No AI analysis recorded for this complaint.";
-  const isAiAvailable = Boolean(complaint.aiSummary || complaint.aiVerified);
+  const generateAiMutation = useGenerateAiSummary();
+
+  const handleGenerateAiSummary = () => {
+    const identifier = complaint?.docketNumber || complaint?.complaintId;
+    if (!identifier) return;
+    generateAiMutation.mutate(identifier, {
+      onSuccess: () => toast.success("AI Case Summary generated successfully!"),
+      onError: (err: any) => toast.error(err?.response?.data?.message || "Failed to generate AI Case Summary."),
+    });
+  };
 
   const keywords = [
     complaint.category && `#${complaint.category.replace(/[^a-zA-Z0-9]/g, "")}`,
@@ -953,25 +961,84 @@ export function ComplaintDetailView({
           </div>
 
           {/* AI Executive Summary Banner */}
-          <div className="p-4 rounded-2xl bg-gradient-to-r from-blue-50/80 via-indigo-50/40 to-surface dark:from-blue-950/60 dark:via-indigo-950/30 dark:to-slate-900 border border-blue-200/70 dark:border-blue-800/60 flex items-start gap-3 shadow-2xs">
-            <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
-              <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
-            </div>
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-extrabold uppercase tracking-widest text-blue-700 dark:text-blue-300">
-                  CIVICSAATHI AI CASE SUMMARY
-                </span>
-                <span className={`text-[10px] font-bold px-2 py-0.2 rounded ${
-                  isAiAvailable ? "bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200" : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
-                }`}>
-                  {isAiAvailable ? "VERIFIED" : "AI UNAVAILABLE"}
-                </span>
+          <div className="p-5 rounded-3xl bg-gradient-to-r from-blue-50/90 via-indigo-50/50 to-surface dark:from-blue-950/70 dark:via-indigo-950/40 dark:to-slate-900 border border-blue-200/80 dark:border-blue-800/70 space-y-3 shadow-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-blue-200/40 dark:border-blue-800/40 pb-2.5">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                  <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-extrabold uppercase tracking-widest text-blue-700 dark:text-blue-300">
+                    CIVICSAATHI AI CASE SUMMARY
+                  </span>
+                  <span className={`text-[10px] font-bold px-2 py-0.2 rounded ${
+                    complaint?.aiSummary
+                      ? complaint.aiVerified
+                        ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800"
+                        : "bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 border border-blue-300 dark:border-blue-800"
+                      : "bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800"
+                  }`}>
+                    {complaint?.aiSummary
+                      ? complaint.aiVerified
+                        ? "VERIFIED AI ANALYSIS"
+                        : "AI SUMMARY"
+                      : "AI UNAVAILABLE"}
+                  </span>
+                </div>
               </div>
-              <p className="text-xs sm:text-body-sm text-on-surface-variant leading-relaxed">
-                {aiSummaryText}
-              </p>
+
+              {!complaint?.aiSummary && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={generateAiMutation.isPending}
+                  onClick={handleGenerateAiSummary}
+                  className="bg-blue-600 hover:bg-blue-700 text-white border-none font-extrabold text-xs rounded-xl h-8 px-3.5 shrink-0 flex items-center gap-1.5 shadow-sm disabled:opacity-60 cursor-pointer"
+                >
+                  {generateAiMutation.isPending ? (
+                    <>
+                      <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      Analyzing Case...
+                    </>
+                  ) : (
+                    <>
+                      <span className="material-symbols-outlined text-[16px]">auto_awesome</span>
+                      Generate AI Case Summary
+                    </>
+                  )}
+                </Button>
+              )}
             </div>
+
+            {generateAiMutation.isPending ? (
+              <div className="py-2 space-y-2 animate-pulse">
+                <div className="h-4 bg-blue-200/60 dark:bg-blue-900/60 rounded-lg w-3/4" />
+                <div className="h-4 bg-blue-200/40 dark:bg-blue-900/40 rounded-lg w-1/2" />
+              </div>
+            ) : generateAiMutation.isError ? (
+              <div className="flex items-center justify-between gap-3 text-xs text-red-600 dark:text-red-400 font-bold bg-red-50 dark:bg-red-950/50 p-3 rounded-xl border border-red-200 dark:border-red-900">
+                <div className="flex items-center gap-2">
+                  <span className="material-symbols-outlined text-[18px]">error</span>
+                  Failed to generate AI summary.
+                </div>
+                <button
+                  type="button"
+                  onClick={handleGenerateAiSummary}
+                  className="underline hover:text-red-700 text-xs font-bold"
+                >
+                  Retry
+                </button>
+              </div>
+            ) : complaint?.aiSummary ? (
+              <p className="text-xs sm:text-body-sm text-on-surface leading-relaxed font-medium">
+                {complaint.aiSummary}
+              </p>
+            ) : (
+              <p className="text-xs sm:text-body-sm text-on-surface-variant/80 italic font-medium">
+                No AI case summary recorded for this complaint yet. Click above to generate real-time AI case analysis.
+              </p>
+            )}
           </div>
 
           {/* Complaint Description & Keywords */}
