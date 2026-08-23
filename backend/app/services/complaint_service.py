@@ -29,6 +29,9 @@ from app.schemas.complaint import (
     ComplaintUpdateRequest,
     ComplaintWardUpdateRequest,
 )
+
+
+
 from app.schemas.location import LocationInput
 from app.services import docket
 from app.services.ai_suggestions import CategorySuggester, NoOpCategorySuggester
@@ -438,6 +441,105 @@ class ComplaintService:
 
         pdf_bytes, filename = _render_complaint_pdf(resp)
         return pdf_bytes, "application/pdf", filename
+
+    async def get_officer_dashboard_summary(self, *, requester: CurrentUser) -> dict[str, Any]:
+        from app.core.security import utc_now_naive
+        from app.db.models.assignment import Assignment
+        from app.db.models.policy import SLAPolicy
+        from app.repositories.user_repo import UserRepository
+
+        department_id = None
+        if requester.role == UserRole.DEPARTMENT_OFFICER:
+            officer = await UserRepository(self.db).get_officer(requester.user_id)
+            if officer:
+                department_id = officer.department_id
+
+        stmt = select(Complaint)
+        if department_id is not None:
+            stmt = stmt.join(Assignment, Assignment.complaint_id == Complaint.complaint_id).where(
+                Assignment.department_id == department_id
+            )
+        subq = stmt.subquery()
+
+        pending = await self.db.scalar(
+            select(func.count())
+            .select_from(subq)
+            .where(subq.c.status.in_([ComplaintStatus.SUBMITTED, ComplaintStatus.CONFIRMED, ComplaintStatus.IN_PROGRESS, ComplaintStatus.ASSIGNED]))
+        ) or 0
+
+        overdue_sla = await self.db.scalar(
+            select(func.count())
+            .select_from(subq)
+            .join(SLAPolicy, SLAPolicy.category_id == subq.c.category_id)
+            .where(
+                subq.c.status.notin_([ComplaintStatus.CLOSED, ComplaintStatus.REJECTED]),
+                func.extract("epoch", utc_now_naive() - subq.c.submission_date) / 86400.0 > SLAPolicy.threshold_days,
+            )
+        ) or 0
+
+        avg_resolution_days = await self.db.scalar(
+            select(func.avg(func.extract("epoch", subq.c.resolution_date - subq.c.submission_date) / 86400.0))
+        )
+
+        total_assigned_count = await self.db.scalar(
+            select(func.count()).select_from(subq)
+        ) or 0
+
+        dept_workload_pct = round((pending / total_assigned_count) * 100) if total_assigned_count > 0 else 0
+        avg_res_days = round(float(avg_resolution_days), 1) if avg_resolution_days is not None else None
+
+        return {
+            "pendingComplaints": pending,
+            "pendingTrend": "Active Queue",
+            "overdueSla": overdue_sla,
+            "avgResolutionDays": avg_res_days,
+            "deptWorkloadPct": dept_workload_pct,
+        }
+
+    async def export_officer_dashboard_pdf(self, *, requester: CurrentUser) -> tuple[bytes, str, str]:
+        from app.services.analytics_service import AnalyticsService
+        from app.repositories.user_repo import UserRepository
+
+        from app.db.models.department import Department
+
+        user = await UserRepository(self.db).get_by_id(requester.user_id)
+        officer = await UserRepository(self.db).get_officer(requester.user_id)
+        officer_name = user.full_name if user else "Department Officer"
+
+        dept_name = "Department"
+        if officer and officer.department_id:
+            dept = await self.db.scalar(select(Department).where(Department.department_id == officer.department_id))
+            if dept:
+                dept_name = dept.department_name
+
+        summary = await self.get_officer_dashboard_summary(requester=requester)
+        daily_vol = await AnalyticsService(self.db).get_complaint_volume(requester=requester)
+        high_prio_items, _ = await self.list_complaints(
+            requester=requester,
+            params=PageParams(page=1, page_size=20),
+            status=None,
+            category_id=None,
+            ward=None,
+            search=None,
+            citizen_id=None,
+            department_id=None,
+            priority=["CRITICAL", "HIGH"],
+            date_from=None,
+            date_to=None,
+            sla_status=None,
+        )
+
+
+        pdf_bytes, filename = _render_officer_dashboard_pdf(
+            officer_name=officer_name,
+            department_name=dept_name,
+            summary=summary,
+            daily_volume=daily_vol,
+            high_priority_items=high_prio_items,
+        )
+        return pdf_bytes, "application/pdf", filename
+
+
 
     async def list_complaints(
         self,
@@ -1190,4 +1292,165 @@ def _render_complaint_pdf(resp: ComplaintResponse) -> tuple[bytes, str]:
 
     doc.build(story)
     filename = f"CivicSaathi_{docket_str}.pdf"
+    return buffer.getvalue(), filename
+
+
+def _render_officer_dashboard_pdf(
+    officer_name: str,
+    department_name: str,
+    summary: Any,
+    daily_volume: list[dict],
+    high_priority_items: list[Any],
+) -> tuple[bytes, str]:
+
+    import io
+    from datetime import datetime
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import letter
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=letter,
+        leftMargin=36,
+        rightMargin=36,
+        topMargin=36,
+        bottomMargin=36,
+    )
+    styles = getSampleStyleSheet()
+
+    title_style = ParagraphStyle(
+        "DocTitle",
+        parent=styles["Heading1"],
+        fontName="Helvetica-Bold",
+        fontSize=18,
+        leading=22,
+        textColor=colors.HexColor("#1E3A8A"),
+    )
+    subtitle_style = ParagraphStyle(
+        "DocSubTitle",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=11,
+        leading=14,
+        textColor=colors.HexColor("#3B82F6"),
+    )
+    section_heading = ParagraphStyle(
+        "SecHead",
+        parent=styles["Heading2"],
+        fontName="Helvetica-Bold",
+        fontSize=11,
+        leading=14,
+        textColor=colors.HexColor("#1E293B"),
+        spaceBefore=10,
+        spaceAfter=4,
+    )
+    label_style = ParagraphStyle(
+        "LabelStyle",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=8,
+        leading=10,
+        textColor=colors.HexColor("#475569"),
+    )
+    value_style = ParagraphStyle(
+        "ValueStyle",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=8,
+        leading=10,
+        textColor=colors.HexColor("#0F172A"),
+    )
+
+    story = []
+
+    now_str = datetime.now().strftime("%d %b %Y, %I:%M %p")
+    story.append(Paragraph("<b>CivicSaathi Department Governance & Performance Report</b>", title_style))
+    story.append(Paragraph(f"Officer: {officer_name} &bull; Department: {department_name} &bull; Generated: {now_str}", subtitle_style))
+    story.append(Spacer(1, 10))
+
+    pending_val = summary.get("pendingComplaints", getattr(summary, "pending_complaints", 0)) if isinstance(summary, dict) else getattr(summary, "pending_complaints", 0)
+    overdue_val = summary.get("overdueSla", getattr(summary, "overdue_sla", 0)) if isinstance(summary, dict) else getattr(summary, "overdue_sla", 0)
+    mttr_val = summary.get("avgResolutionDays", getattr(summary, "avg_resolution_days", None)) if isinstance(summary, dict) else getattr(summary, "avg_resolution_days", None)
+    workload_val = summary.get("deptWorkloadPct", getattr(summary, "dept_workload_pct", None)) if isinstance(summary, dict) else getattr(summary, "dept_workload_pct", None)
+
+    # KPI Summary Table
+    story.append(Paragraph("Executive Overview Metrics", section_heading))
+    kpi_data = [
+        [
+            Paragraph("Pending Complaints", label_style),
+            Paragraph(str(pending_val), value_style),
+            Paragraph("Overdue (SLA)", label_style),
+            Paragraph(str(overdue_val), value_style),
+        ],
+        [
+            Paragraph("Avg. Resolution (MTTR)", label_style),
+            Paragraph(f"{mttr_val} days" if mttr_val is not None else "N/A", value_style),
+            Paragraph("Dept. Active Workload", label_style),
+            Paragraph(f"{workload_val}%" if workload_val is not None else "N/A", value_style),
+        ],
+    ]
+    t_kpi = Table(kpi_data, colWidths=[135, 135, 135, 135])
+    t_kpi.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F8FAFC")),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E1")),
+        ("PADDING", (0, 0), (-1, -1), 6),
+    ]))
+    story.append(t_kpi)
+    story.append(Spacer(1, 10))
+
+
+    # Daily Volume Table (Past 14 Days)
+    story.append(Paragraph("Daily Complaint Activity Volume (Last 14 Days)", section_heading))
+    vol_rows = [[Paragraph("<b>Date</b>", label_style), Paragraph("<b>Day</b>", label_style), Paragraph("<b>New Complaints</b>", label_style)]]
+    for v in daily_volume[-14:]:
+        vol_rows.append([
+            Paragraph(v.get("date", ""), value_style),
+            Paragraph(v.get("day", ""), value_style),
+            Paragraph(str(v.get("count", 0)), value_style),
+        ])
+    t_vol = Table(vol_rows, colWidths=[180, 180, 180])
+    t_vol.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#EFF6FF")),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E1")),
+        ("PADDING", (0, 0), (-1, -1), 5),
+    ]))
+    story.append(t_vol)
+    story.append(Spacer(1, 10))
+
+    # High Priority Action Items Table
+    story.append(Paragraph("High & Critical Priority Action Items", section_heading))
+    hp_rows = [[
+        Paragraph("<b>Docket #</b>", label_style),
+        Paragraph("<b>Priority</b>", label_style),
+        Paragraph("<b>Status</b>", label_style),
+        Paragraph("<b>Title & Location</b>", label_style),
+    ]]
+    active_hp = [item for item in high_priority_items if str(item.status.value if hasattr(item.status, "value") else item.status) not in ("RESOLVED", "CLOSED", "REJECTED")]
+    for item in active_hp[:8]:
+        docket = item.docket_number or f"CS-{item.complaint_id}"
+        prio = str(item.priority or "HIGH")
+        stat = str(item.status.value if hasattr(item.status, "value") else item.status).replace("_", " ")
+        loc_str = item.location if isinstance(item.location, str) else (item.ward or "Specified")
+        title_loc = f"{item.title or 'Grievance'}<br/><font color='#64748B'>{loc_str}</font>"
+        hp_rows.append([
+            Paragraph(docket, value_style),
+            Paragraph(f"<b>{prio}</b>", value_style),
+            Paragraph(stat, value_style),
+            Paragraph(title_loc, value_style),
+        ])
+    if len(hp_rows) == 1:
+        hp_rows.append([Paragraph("No high priority action items pending.", value_style), Paragraph("", value_style), Paragraph("", value_style), Paragraph("", value_style)])
+    t_hp = Table(hp_rows, colWidths=[100, 80, 100, 260])
+    t_hp.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#FEF2F2")),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E1")),
+        ("PADDING", (0, 0), (-1, -1), 5),
+    ]))
+    story.append(t_hp)
+
+    doc.build(story)
+    filename = "CivicSaathi_Department_Governance_Report.pdf"
     return buffer.getvalue(), filename

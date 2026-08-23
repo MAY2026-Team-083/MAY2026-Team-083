@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
+import { complaintsApi } from "@/modules/complaints/api";
 import { useOfficerDashboardSummary, useRecentComplaints, useOfficerComplaintVolume } from "@/modules/complaints/hooks/useComplaints";
 import { ROUTES } from "@/config/routes";
-import { PriorityLevel } from "@/types/enums";
+import { ComplaintStatus, PriorityLevel } from "@/types/enums";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 
@@ -42,16 +44,35 @@ export function OfficerDashboardPage() {
   const { user } = useAuth();
   const summary = useOfficerDashboardSummary();
   const volumeQuery = useOfficerComplaintVolume();
-  const highPriorityLevelComplaints = useRecentComplaints({
-    limit: 5,
+  const highPriorityComplaintsQuery = useRecentComplaints({
+    limit: 10,
     priority: [PriorityLevel.CRITICAL, PriorityLevel.HIGH],
   });
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+
+  const handleDownloadPdf = async () => {
+    setIsDownloadingPdf(true);
+    try {
+      toast.info("Generating Department Governance PDF Report...");
+      await complaintsApi.downloadOfficerDashboardPdf();
+      toast.success("PDF report downloaded successfully.");
+    } catch (err) {
+      console.error("PDF download failed:", err);
+      toast.error("Failed to generate PDF report. Please try again.");
+    } finally {
+      setIsDownloadingPdf(false);
+    }
+  };
 
   const officerName = user?.fullName ?? "Officer Rajesh K.";
   const departmentName = user?.departmentName ?? "Department";
 
   const volumeData = volumeQuery.data ?? [];
   const maxCount = Math.max(1, ...volumeData.map((d) => d.count));
+
+  const activeHighPriorityComplaints = (highPriorityComplaintsQuery.data?.data ?? []).filter(
+    (c) => c.status !== ComplaintStatus.RESOLVED && c.status !== ComplaintStatus.CLOSED && c.status !== ComplaintStatus.REJECTED
+  );
 
   return (
     <div className="space-y-6 pb-10">
@@ -205,10 +226,11 @@ export function OfficerDashboardPage() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => toast.info("Downloading PDF report... File download will start shortly.")}
+                  disabled={isDownloadingPdf}
+                  onClick={handleDownloadPdf}
                   className="text-body-sm rounded-lg"
                 >
-                  Download PDF
+                  {isDownloadingPdf ? "Generating PDF..." : "Download PDF"}
                 </Button>
                 <Button
                   type="button"
@@ -235,20 +257,22 @@ export function OfficerDashboardPage() {
               ) : (
                 <div className="flex items-end justify-between gap-1 sm:gap-2 h-44 px-2 sm:px-4">
                   {volumeData.map((item, idx) => {
-                    const heightPct = item.count > 0 ? Math.max(12, Math.round((item.count / maxCount) * 100)) : 4;
+                    const heightPct = item.count > 0 ? Math.max(12, Math.round((item.count / maxCount) * 100)) : 6;
                     return (
-                      <div key={item.date || idx} className="flex flex-col items-center gap-2 flex-1 group">
-                        <div
-                          className={`w-full max-w-[28px] transition-all rounded-t-md relative ${
-                            item.count > 0 ? "bg-blue-600 group-hover:bg-blue-500 shadow-sm" : "bg-outline-variant/30"
-                          }`}
-                          style={{ height: `${heightPct}%` }}
-                        >
-                          <div className="absolute -top-6 left-1/2 -translate-x-1/2 text-[10px] font-bold text-primary opacity-0 group-hover:opacity-100 transition-opacity bg-surface px-1.5 py-0.5 rounded border border-outline-variant shadow-sm z-10 whitespace-nowrap">
-                            {item.count} complaints
+                      <div key={item.date || idx} className="flex flex-col items-center justify-end h-full flex-1 group">
+                        <div className="w-full flex-1 flex items-end justify-center pb-1">
+                          <div
+                            className={`w-full max-w-[28px] transition-all rounded-t-md relative ${
+                              item.count > 0 ? "bg-blue-600 group-hover:bg-blue-500 shadow-sm" : "bg-outline-variant/30"
+                            }`}
+                            style={{ height: `${heightPct}%` }}
+                          >
+                            <div className="absolute -top-6 left-1/2 -translate-x-1/2 text-[10px] font-bold text-primary opacity-0 group-hover:opacity-100 transition-opacity bg-surface px-1.5 py-0.5 rounded border border-outline-variant shadow-sm z-10 whitespace-nowrap">
+                              {item.count} complaints
+                            </div>
                           </div>
                         </div>
-                        <span className="text-[10px] font-bold text-on-surface-variant/70 uppercase">
+                        <span className="text-[10px] font-bold text-on-surface-variant/70 uppercase shrink-0">
                           {item.day}
                         </span>
                       </div>
@@ -260,12 +284,12 @@ export function OfficerDashboardPage() {
           </Card>
         </div>
 
-        {/* ── Right Column (30% - 3 cols): High PriorityLevel Queue ───────────── */}
+        {/* ── Right Column (30% - 3 cols): High Priority Complaints Queue ───── */}
         <div className="lg:col-span-3">
           <Card className="p-6 bg-surface rounded-2xl border border-outline-variant/50 shadow-sm space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-outline-variant/30">
               <h3 className="text-title-md font-bold text-on-surface">
-                High PriorityLevel
+                High Priority Complaints
               </h3>
               <span className="px-2.5 py-0.5 rounded-full bg-red-100 text-red-800 text-[10px] font-extrabold uppercase tracking-wide">
                 ACTION NEEDED
@@ -273,8 +297,8 @@ export function OfficerDashboardPage() {
             </div>
 
             <div className="space-y-3.5 divide-y divide-outline-variant/30">
-              {highPriorityLevelComplaints.data?.data && highPriorityLevelComplaints.data.data.length > 0 ? (
-                highPriorityLevelComplaints.data.data.slice(0, 3).map((c, i) => (
+              {activeHighPriorityComplaints.length > 0 ? (
+                activeHighPriorityComplaints.slice(0, 3).map((c, i) => (
                   <div key={c.complaintId} className={`${i > 0 ? "pt-3.5" : ""} space-y-2`}>
                     <div className="flex items-center justify-between">
                       <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${
@@ -320,6 +344,7 @@ export function OfficerDashboardPage() {
           </Card>
         </div>
       </div>
+
 
 
       {/* ── Quick Actions (Bottom Row - 3 Cards) ─────────────────────────── */}

@@ -178,6 +178,22 @@ export const complaintsApi = {
   getOfficerComplaintVolume: () =>
     apiClient.get<Envelope<DailyComplaintVolumeItem[]>>("/analytics/complaint-volume").then((res) => res.data.data),
 
+  downloadOfficerDashboardPdf: async () => {
+    const response = await apiClient.get<Blob>("/complaints/officer-dashboard-pdf", {
+      responseType: "blob",
+    });
+    const blob = new Blob([response.data], { type: "application/pdf" });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", "CivicSaathi_Department_Governance_Report.pdf");
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  },
+
+
   getComplaintById,
   getComplaintHistory,
   createComplaint,

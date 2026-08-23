@@ -65,14 +65,14 @@ class AnalyticsService:
 
         stmt = stmt.group_by(func.date(Complaint.submission_date))
         rows = (await self.db.execute(stmt)).all()
-        counts_by_date = {r.c_date: r.c_count for r in rows if r.c_date}
+        counts_by_date = {str(r.c_date): r.c_count for r in rows if r.c_date}
 
         result = []
         for i in range(14):
             curr_date = start_date + timedelta(days=i)
             day_name = curr_date.strftime("%a")
             date_str = curr_date.strftime("%Y-%m-%d")
-            c_count = int(counts_by_date.get(curr_date, 0))
+            c_count = int(counts_by_date.get(date_str, counts_by_date.get(curr_date, 0)))
             result.append({
                 "date": date_str,
                 "day": day_name,
@@ -81,6 +81,7 @@ class AnalyticsService:
             })
 
         return result
+
 
     async def get_categories(self, requester: CurrentUser) -> list[dict]:
         return [

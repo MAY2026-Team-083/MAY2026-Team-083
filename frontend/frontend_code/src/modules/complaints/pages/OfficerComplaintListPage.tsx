@@ -459,11 +459,12 @@ export function OfficerComplaintListPage() {
             className="px-3 py-2 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="">All Priorities</option>
-            <option value="LOW">Low PriorityLevel</option>
-            <option value="MEDIUM">Medium PriorityLevel</option>
-            <option value="HIGH">High PriorityLevel</option>
-            <option value="CRITICAL">Critical PriorityLevel</option>
+            <option value="LOW">Low Priority</option>
+            <option value="MEDIUM">Medium Priority</option>
+            <option value="HIGH">High Priority</option>
+            <option value="CRITICAL">Critical Priority</option>
           </select>
+
 
           {/* Department Dropdown */}
           <select

@@ -189,60 +189,9 @@ async def get_complaint_dashboard_summary(
 async def get_officer_dashboard_summary(
     current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ):
-    from app.core.security import utc_now_naive
-    from app.db.models.assignment import Assignment
-    from app.db.models.policy import SLAPolicy
-    from app.repositories.user_repo import UserRepository
+    data = await ComplaintService(db).get_officer_dashboard_summary(requester=current_user)
+    return Envelope(data=data)
 
-    department_id = None
-    if current_user.role == UserRole.DEPARTMENT_OFFICER:
-        officer = await UserRepository(db).get_officer(current_user.user_id)
-        if officer:
-            department_id = officer.department_id
-
-    stmt = select(Complaint)
-    if department_id is not None:
-        stmt = stmt.join(Assignment, Assignment.complaint_id == Complaint.complaint_id).where(
-            Assignment.department_id == department_id
-        )
-    subq = stmt.subquery()
-
-    pending = await db.scalar(
-        select(func.count())
-        .select_from(subq)
-        .where(subq.c.status.in_([ComplaintStatus.SUBMITTED, ComplaintStatus.CONFIRMED, ComplaintStatus.IN_PROGRESS, ComplaintStatus.ASSIGNED]))
-    ) or 0
-
-    overdue_sla = await db.scalar(
-        select(func.count())
-        .select_from(subq)
-        .join(SLAPolicy, SLAPolicy.category_id == subq.c.category_id)
-        .where(
-            subq.c.status.notin_([ComplaintStatus.CLOSED, ComplaintStatus.REJECTED]),
-            func.extract("epoch", utc_now_naive() - subq.c.submission_date) / 86400.0 > SLAPolicy.threshold_days,
-        )
-    ) or 0
-
-    avg_resolution_days = await db.scalar(
-        select(func.avg(func.extract("epoch", subq.c.resolution_date - subq.c.submission_date) / 86400.0))
-    )
-
-    total_assigned_count = await db.scalar(
-        select(func.count()).select_from(subq)
-    ) or 0
-
-    dept_workload_pct = round((pending / total_assigned_count) * 100) if total_assigned_count > 0 else 0
-    avg_res_days = round(float(avg_resolution_days), 1) if avg_resolution_days is not None else None
-
-    return Envelope(
-        data={
-            "pendingComplaints": int(pending),
-            "pendingTrend": "Active Queue",
-            "overdueSla": int(overdue_sla),
-            "avgResolutionDays": avg_res_days,
-            "deptWorkloadPct": int(dept_workload_pct),
-        }
-    )
 
 
 @router.get("/by-docket/{docket_number:path}", response_model=Envelope[ComplaintResponse])
@@ -263,6 +212,18 @@ async def export_complaint_pdf(
     return Response(
         content=content, media_type=content_type, headers={"Content-Disposition": f'attachment; filename="{filename}"'}
     )
+
+
+@router.get("/officer-dashboard-pdf")
+async def export_officer_dashboard_pdf(
+    current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+):
+    service = ComplaintService(db)
+    content, content_type, filename = await service.export_officer_dashboard_pdf(requester=current_user)
+    return Response(
+        content=content, media_type=content_type, headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+    )
+
 
 
 @router.get("/{complaint_id}", response_model=Envelope[ComplaintResponse])
