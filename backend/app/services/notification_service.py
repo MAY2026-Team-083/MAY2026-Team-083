@@ -16,10 +16,11 @@ from app.services.notification_gateway import DeliveryResult, get_notification_g
 logger = logging.getLogger(__name__)
 
 
-def _to_response(n: Notification) -> NotificationResponse:
+def _to_response(n: Notification, docket_number: str | None = None) -> NotificationResponse:
     return NotificationResponse(
         notification_id=n.notification_id,
         complaint_id=n.complaint_id,
+        docket_number=docket_number,
         event_type=n.event_type,
         channel=n.channel,
         message=n.message,
@@ -187,18 +188,19 @@ class NotificationService:
         is_read: bool | None,
         event_type: NotificationEvent | None,
     ) -> tuple[list[NotificationResponse], int]:
-        items, total = await self.notifications.list_for_user(
+        rows, total = await self.notifications.list_for_user(
             requester.user_id, params, is_read=is_read, event_type=event_type
         )
-        return [_to_response(n) for n in items], total
+        return [_to_response(n, docket) for n, docket in rows], total
 
     async def get(self, *, notification_id: int, requester: CurrentUser) -> NotificationResponse:
-        notification = await self.notifications.get_by_id(notification_id)
-        if notification is None:
+        res = await self.notifications.get_by_id_with_docket(notification_id)
+        if res is None:
             raise NotFoundError("Notification not found.")
+        notification, docket_number = res
         if notification.recipient_user_id != requester.user_id:
             raise ForbiddenError("Not the recipient of this notification.")
-        return _to_response(notification)
+        return _to_response(notification, docket_number)
 
     async def mark_read(self, *, notification_id: int, requester: CurrentUser) -> None:
         notification = await self.notifications.get_by_id(notification_id)

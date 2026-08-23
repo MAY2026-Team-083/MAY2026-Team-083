@@ -7,6 +7,7 @@ from app.db.enums import DeliveryStatus, NotificationChannel, NotificationEvent
 class NotificationResponse(CamelModel):
     notification_id: int
     complaint_id: int | None
+    docket_number: str | None = None
     event_type: NotificationEvent
     channel: NotificationChannel
     message: str | None

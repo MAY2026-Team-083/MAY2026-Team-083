@@ -18,6 +18,7 @@ import type { PaginationParams } from "@/types/api";
 export interface NotificationItem {
   notificationId: number;
   complaintId?: number;
+  docketNumber?: string | null;
   eventType: NotificationEvent;
   channel: NotificationChannel;
   message: string;
@@ -56,6 +57,7 @@ export interface NotificationSummary {
 export interface Notification {
   notificationId: number;
   complaintId?: number;
+  docketNumber?: string | null;
   eventType: NotificationEvent;
   channel: NotificationChannel;
   message: string;
