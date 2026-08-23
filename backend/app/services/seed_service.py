@@ -630,6 +630,17 @@ class SeedService:
         )
         await self.db.execute(text("ALTER TABLE complaint_governance_feedback ADD COLUMN IF NOT EXISTS reason_category VARCHAR(100);"))
         await self.db.execute(text("ALTER TABLE complaint_governance_feedback ADD COLUMN IF NOT EXISTS details TEXT;"))
+        await self.db.execute(text("ALTER TABLE complaint_locations ADD COLUMN IF NOT EXISTS ward_id INTEGER REFERENCES municipal_wards(ward_id);"))
+
+        # Backfill complaint_locations.ward_id from municipal_wards where ward matches ward_name
+        await self.db.execute(text("""
+            UPDATE complaint_locations
+            SET ward_id = municipal_wards.ward_id
+            FROM municipal_wards
+            WHERE complaint_locations.ward_id IS NULL
+              AND complaint_locations.ward IS NOT NULL
+              AND (complaint_locations.ward = municipal_wards.ward_name OR complaint_locations.ward = municipal_wards.ward_code);
+        """))
         await self.db.commit()
 
     async def ensure_development_data(self, *, verbose: bool = True) -> dict[str, Any]:

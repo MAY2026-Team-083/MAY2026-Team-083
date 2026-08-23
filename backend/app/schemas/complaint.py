@@ -78,6 +78,7 @@ class ComplaintUpdateRequest(CamelModel):
     description: str | None = Field(default=None, max_length=5000)
     category_id: int | None = None
     issue_type_id: int | None = None
+    ward_id: int | None = None
     ward: str | None = None
 
     @field_validator("title")
@@ -95,9 +96,21 @@ class ComplaintUpdateRequest(CamelModel):
         return validate_meaningful_text(v, "Description", min_len=10, max_len=5000)
 
 
+class ComplaintWardUpdateRequest(CamelModel):
+    ward_id: int
+
+    @field_validator("ward_id")
+    @classmethod
+    def validate_ward_id(cls, v: int) -> int:
+        if v is None or v <= 0:
+            raise ValueError("A valid municipal ward ID is required.")
+        return v
+
+
 class ComplaintConfirmRequest(CamelModel):
     category_id: int | None = None
     remarks: str | None = None
+    ward_id: int | None = None
     ward: str | None = None
 
 
@@ -126,6 +139,7 @@ class ComplaintResponse(CamelModel):
     latitude: float | None = None
     longitude: float | None = None
     district: str | None = None
+    ward_id: int | None = None
     ward: str | None = None
     priority: str | None = None
     updated_at: datetime | None = None

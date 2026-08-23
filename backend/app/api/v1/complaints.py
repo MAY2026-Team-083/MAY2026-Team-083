@@ -22,6 +22,7 @@ from app.schemas.complaint import (
     ComplaintResponse,
     ComplaintStatusHistoryItem,
     ComplaintUpdateRequest,
+    ComplaintWardUpdateRequest,
 )
 from app.schemas.verification import CloseComplaintResponseData
 from app.services.complaint_service import ComplaintService
@@ -294,6 +295,17 @@ async def replace_complaint(
     db: AsyncSession = Depends(get_db),
 ):
     data = await ComplaintService(db).update_complaint(complaint_id=complaint_id, requester=current_user, body=body)
+    return Envelope(data=data)
+
+
+@router.patch("/{complaint_id}/ward", response_model=Envelope[ComplaintResponse])
+async def update_complaint_ward(
+    complaint_id: str,
+    body: ComplaintWardUpdateRequest,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    data = await ComplaintService(db).update_complaint_ward(identifier=complaint_id, requester=current_user, body=body)
     return Envelope(data=data)
 
 

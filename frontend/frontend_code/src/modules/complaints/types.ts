@@ -62,6 +62,7 @@ export interface ComplaintResponse {
   latitude?: number | null;
   longitude?: number | null;
   district?: string | null;
+  wardId?: number | null;
   ward?: string | null;
   priority?: PriorityLevel | string | null;
   updatedAt?: string | null;
@@ -136,6 +137,8 @@ export interface ComplaintLocation {
   longitude: number;
   /** Optional address string */
   address?: string | null;
+  /** Optional ward id */
+  wardId?: number | null;
   /** Optional ward name */
   ward?: string | null;
   /** Optional district name */

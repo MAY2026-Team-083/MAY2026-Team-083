@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import CurrentUser, PageParams
 from app.core.exceptions import BadRequestError, ConflictError, ForbiddenError, NotFoundError
 from app.db.enums import AssignmentRole, ComplaintStatus, UserRole
-from app.db.models.complaint import Complaint, ComplaintCategory, ComplaintIssueType, ComplaintLocation, ComplaintReinforcement, ComplaintStatusHistory
+from app.db.models.complaint import Complaint, ComplaintCategory, ComplaintIssueType, ComplaintLocation, ComplaintReinforcement, ComplaintStatusHistory, MunicipalWard
 from app.repositories.category_repo import CategoryRepository, IssueTypeRepository
 from app.repositories.complaint_repo import ComplaintFilters, ComplaintRepository
 from app.schemas.complaint import (
@@ -27,6 +27,7 @@ from app.schemas.complaint import (
     ComplaintResponse,
     ComplaintStatusHistoryItem,
     ComplaintUpdateRequest,
+    ComplaintWardUpdateRequest,
 )
 from app.schemas.location import LocationInput
 from app.services import docket
@@ -192,15 +193,43 @@ class ComplaintService:
             issue = await self.issue_types.get_by_id(complaint.issue_type_id)
             resp.issue_type = issue.issue_name if issue else None
 
-        # 2. Location details
+        # 2. Location details & Authoritative Municipal Ward Resolution
         loc = await self.complaints.get_location(complaint.complaint_id)
         if loc:
             resp.location = loc.address
-            resp.ward = loc.ward
             resp.landmark = getattr(loc, "landmark", None) or (f"Near {loc.address}" if loc.address else "Not provided")
             resp.latitude = float(loc.latitude) if loc.latitude is not None else None
             resp.longitude = float(loc.longitude) if loc.longitude is not None else None
             resp.district = loc.district
+
+            # Authoritative Single Source of Truth: ward_id -> MunicipalWard -> ward_name
+            if loc.ward_id:
+                mw_stmt = select(MunicipalWard).where(MunicipalWard.ward_id == loc.ward_id)
+                mw_obj = (await self.db.execute(mw_stmt)).scalar_one_or_none()
+                if mw_obj:
+                    resp.ward_id = mw_obj.ward_id
+                    resp.ward = mw_obj.ward_name
+                    if loc.ward != mw_obj.ward_name:
+                        loc.ward = mw_obj.ward_name
+                else:
+                    resp.ward_id = loc.ward_id
+                    resp.ward = loc.ward
+            elif loc.ward:
+                clean_w = loc.ward.strip()
+                mw_stmt = select(MunicipalWard).where(
+                    (MunicipalWard.ward_name == clean_w) | (MunicipalWard.ward_code == clean_w)
+                )
+                mw_obj = (await self.db.execute(mw_stmt)).scalar_one_or_none()
+                if mw_obj:
+                    loc.ward_id = mw_obj.ward_id
+                    resp.ward_id = mw_obj.ward_id
+                    resp.ward = mw_obj.ward_name
+                else:
+                    resp.ward_id = None
+                    resp.ward = loc.ward
+            else:
+                resp.ward_id = None
+                resp.ward = None
 
         # 3. Latest update timestamp
         hist_stmt = (
@@ -403,7 +432,7 @@ class ComplaintService:
             raise ConflictError("Citizen may only edit complaint while status is SUBMITTED.")
 
         # Citizen cannot modify administrative ward assignment
-        if not is_officer and body.ward is not None:
+        if not is_officer and (body.ward is not None or body.ward_id is not None):
             raise ForbiddenError("Citizens are not authorized to assign or modify municipal wards.")
 
         if body.title is not None:
@@ -413,13 +442,88 @@ class ComplaintService:
         if body.category_id is not None:
             complaint.category_id = body.category_id
 
-        if body.ward is not None and is_officer:
+        if is_officer and body.ward_id is not None:
+            ward_stmt = select(MunicipalWard).where(MunicipalWard.ward_id == body.ward_id, MunicipalWard.is_active == True)
+            ward_obj = (await self.db.execute(ward_stmt)).scalar_one_or_none()
+            if ward_obj is None:
+                raise NotFoundError("Selected municipal ward was not found or is inactive.")
             loc = await self.complaints.get_location(complaint_id)
             if loc:
-                loc.ward = body.ward.strip() if body.ward.strip() else None
+                loc.ward_id = ward_obj.ward_id
+                loc.ward = ward_obj.ward_name
+        elif is_officer and body.ward is not None:
+            clean_w = body.ward.strip()
+            if clean_w:
+                mw_stmt = select(MunicipalWard).where(
+                    (MunicipalWard.ward_name == clean_w) | (MunicipalWard.ward_code == clean_w)
+                )
+                mw_obj = (await self.db.execute(mw_stmt)).scalar_one_or_none()
+                loc = await self.complaints.get_location(complaint_id)
+                if loc:
+                    if mw_obj:
+                        loc.ward_id = mw_obj.ward_id
+                        loc.ward = mw_obj.ward_name
+                    else:
+                        loc.ward = clean_w
 
         await self.complaints.commit()
-        return _to_response(complaint)
+        await self.db.refresh(complaint)
+        resp = _to_response(complaint)
+        await self._enrich_complaint_response(complaint, resp, requester)
+        return resp
+
+    async def update_complaint_ward(
+        self, *, identifier: str | int, requester: CurrentUser, body: ComplaintWardUpdateRequest
+    ) -> ComplaintResponse:
+        clean = str(identifier).strip()
+        if clean.isdigit():
+            complaint = await self.complaints.get_by_id(int(clean))
+        else:
+            stmt = select(Complaint).where(Complaint.docket_number == clean)
+            complaint = (await self.db.execute(stmt)).scalars().first()
+
+        if complaint is None:
+            raise NotFoundError("Complaint not found.")
+
+        is_officer = requester.role in (UserRole.DEPARTMENT_OFFICER, UserRole.ADMIN, UserRole.GOVERNMENT_ANALYST)
+        if not is_officer:
+            raise ForbiddenError("Only authorized municipal officers can update a complaint's municipal ward.")
+
+        ward_stmt = select(MunicipalWard).where(MunicipalWard.ward_id == body.ward_id, MunicipalWard.is_active == True)
+        ward_obj = (await self.db.execute(ward_stmt)).scalar_one_or_none()
+        if ward_obj is None:
+            raise NotFoundError("Selected municipal ward was not found or is inactive.")
+
+        loc = await self.complaints.get_location(complaint.complaint_id)
+        old_ward_name = (loc.ward if loc else None) or "Unassigned"
+
+        if loc is None:
+            loc = ComplaintLocation(
+                complaint_id=complaint.complaint_id,
+                ward_id=ward_obj.ward_id,
+                ward=ward_obj.ward_name,
+            )
+            self.db.add(loc)
+        else:
+            loc.ward_id = ward_obj.ward_id
+            loc.ward = ward_obj.ward_name
+
+        if old_ward_name != ward_obj.ward_name:
+            history_entry = ComplaintStatusHistory(
+                complaint_id=complaint.complaint_id,
+                old_status=complaint.status,
+                new_status=complaint.status,
+                remarks=f"Municipal ward updated from '{old_ward_name}' to '{ward_obj.ward_name}'",
+                updated_by=requester.user_id,
+            )
+            self.db.add(history_entry)
+
+        await self.complaints.commit()
+        await self.db.refresh(complaint)
+
+        resp = _to_response(complaint)
+        await self._enrich_complaint_response(complaint, resp, requester)
+        return resp
 
     async def get_history(self, *, complaint_id: int, requester: CurrentUser) -> list[ComplaintStatusHistoryItem]:
         from app.db.models.user import User

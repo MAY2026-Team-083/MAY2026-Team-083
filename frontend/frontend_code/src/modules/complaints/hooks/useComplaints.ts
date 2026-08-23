@@ -1,5 +1,16 @@
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { complaintsApi, type ListComplaintsParams } from "../api";
+
+export function useUpdateComplaintWard() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ identifier, wardId }: { identifier: string | number; wardId: number }) =>
+      complaintsApi.updateComplaintWard(identifier, { wardId }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["complaints"] });
+    },
+  });
+}
 
 export function useAnalyzeComplaint() {
   return useMutation({

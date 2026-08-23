@@ -92,6 +92,9 @@ class ComplaintLocation(Base):
     latitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6), nullable=True)
     longitude: Mapped[Decimal | None] = mapped_column(Numeric(9, 6), nullable=True)
     address: Mapped[str | None] = mapped_column(String, nullable=True)
+    ward_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("municipal_wards.ward_id", ondelete="SET NULL"), nullable=True
+    )
     ward: Mapped[str | None] = mapped_column(String, nullable=True)
     district: Mapped[str | None] = mapped_column(String, nullable=True)
     is_gps_captured: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)

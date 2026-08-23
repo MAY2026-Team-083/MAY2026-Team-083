@@ -16,6 +16,7 @@ import { ROUTES } from "@/config/routes";
 import { useAuth } from "@/context/AuthContext";
 import { UserRole, ComplaintStatus } from "@/types/enums";
 import { complaintsApi } from "../api";
+import { useWards, useUpdateComplaintWard } from "../hooks/useComplaints";
 import { LocationMap } from "./LocationMap";
 
 export interface ComplaintDetailViewProps {
@@ -350,6 +351,118 @@ function formatRelativeTime(dateStr?: string | null): string {
   return `${diffDays} days ago`;
 }
 
+interface UpdateWardModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  currentWard: string;
+  currentWardId?: number | null;
+  identifier: string | number;
+}
+
+export function UpdateWardModal({ isOpen, onClose, currentWard, currentWardId, identifier }: UpdateWardModalProps) {
+  const { data: wardsData, isLoading: isLoadingWards } = useWards();
+  const updateWardMutation = useUpdateComplaintWard();
+  const [selectedWardId, setSelectedWardId] = useState<number | "">(currentWardId || "");
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (currentWardId) {
+      setSelectedWardId(currentWardId);
+    }
+  }, [currentWardId]);
+
+  if (!isOpen) return null;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedWardId || typeof selectedWardId !== "number") {
+      setErrorMsg("Please select a valid municipal ward.");
+      return;
+    }
+    setErrorMsg(null);
+
+    try {
+      await updateWardMutation.mutateAsync({ identifier, wardId: selectedWardId });
+      toast.success("Municipal ward updated successfully.");
+      onClose();
+    } catch (err: any) {
+      const status = err?.response?.status;
+      const detail = err?.response?.data?.detail;
+      if (status === 403) {
+        setErrorMsg("You are not authorized to update this complaint's municipal ward.");
+      } else if (status === 404 || status === 422) {
+        setErrorMsg(detail || "Selected municipal ward was not found or is invalid.");
+      } else {
+        setErrorMsg(detail || "Unable to update the municipal ward. Please try again.");
+      }
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+      <div className="bg-surface dark:bg-slate-900 border border-outline-variant/60 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-6">
+        <div className="flex items-center justify-between pb-3 border-b border-outline-variant/40">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 flex items-center justify-center font-bold">
+              <span className="material-symbols-outlined text-[20px]">map</span>
+            </div>
+            <div>
+              <h3 className="text-title-md font-extrabold text-on-surface">Update Municipal Ward</h3>
+              <p className="text-xs text-on-surface-variant">Reassign municipal jurisdiction for this grievance</p>
+            </div>
+          </div>
+          <button type="button" onClick={onClose} className="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant/70">
+            <span className="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">CURRENT WARD</label>
+            <div className="p-3 rounded-xl bg-surface-container-low dark:bg-slate-800/80 border border-outline-variant/40 text-body-sm font-bold text-on-surface flex items-center gap-2">
+              <span className="material-symbols-outlined text-indigo-600 text-[18px]">location_city</span>
+              {currentWard || "Unassigned"}
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="newWardSelect" className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">NEW MUNICIPAL WARD <span className="text-error">*</span></label>
+            {isLoadingWards ? (
+              <div className="h-11 rounded-xl bg-surface-container-low animate-pulse flex items-center px-4 text-xs font-semibold text-on-surface-variant">Loading municipal wards...</div>
+            ) : (
+              <select
+                id="newWardSelect"
+                value={selectedWardId}
+                onChange={(e) => setSelectedWardId(e.target.value ? Number(e.target.value) : "")}
+                className="w-full h-11 px-3.5 bg-surface-container-low dark:bg-slate-800 border border-outline-variant/60 rounded-xl text-on-surface text-body-sm font-semibold focus:outline-none focus:ring-2 focus:ring-primary/40"
+              >
+                <option value="">Select municipal ward...</option>
+                {wardsData?.map((w) => (
+                  <option key={w.wardId} value={w.wardId}>
+                    {w.wardName} ({w.wardCode})
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          {errorMsg && (
+            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800/60 text-xs font-bold text-red-700 dark:text-red-300 flex items-center gap-2">
+              <span className="material-symbols-outlined text-[18px] text-red-600">error</span>
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <Button type="button" variant="outline" size="md" onClick={onClose} className="rounded-xl px-5 font-bold">Cancel</Button>
+            <Button type="submit" variant="primary" size="md" isLoading={updateWardMutation.isPending} className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl px-6 font-bold shadow-md">Update Ward</Button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 export function ComplaintDetailView({
   complaint,
   location,
@@ -370,6 +483,7 @@ export function ComplaintDetailView({
 
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
+  const [isUpdateWardOpen, setIsUpdateWardOpen] = useState(false);
 
   const [isFlagging, setIsFlagging]         = useState(false);
   const [isFlagged, setIsFlagged]           = useState(Boolean(complaint?.userFeedbackStatus?.hasFlagged));
@@ -506,7 +620,6 @@ export function ComplaintDetailView({
   const departmentName = complaint.departmentName || "Not assigned";
   const contractorName = complaint.contractorName || "Not assigned";
   const workOrderNumber = complaint.workOrderNumber || "Not created";
-  const assignedWard = complaint.officerWard || "Not assigned";
 
   const isSlaAvailable = Boolean(complaint.slaDeadline);
   const slaHealth = isSlaAvailable ? (complaint.slaHealth || "ON_SCHEDULE") : "TARGET_PENDING";
@@ -804,7 +917,19 @@ export function ComplaintDetailView({
             </div>
 
             <div>
-              <p className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-widest">MUNICIPAL WARD</p>
+              <div className="flex items-center justify-between">
+                <p className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-widest">MUNICIPAL WARD</p>
+                {(user?.role === UserRole.DEPARTMENT_OFFICER || user?.role === UserRole.GOVERNMENT_ANALYST || user?.role === UserRole.ADMIN) && (
+                  <button
+                    type="button"
+                    onClick={() => setIsUpdateWardOpen(true)}
+                    className="text-[10px] font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-0.5"
+                  >
+                    <span className="material-symbols-outlined text-[12px]">edit</span>
+                    Change
+                  </button>
+                )}
+              </div>
               <p className="text-body-md font-extrabold text-on-surface mt-1 flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-indigo-600 text-[18px]">map</span>
                 {wardName}
@@ -1118,9 +1243,15 @@ export function ComplaintDetailView({
                 </div>
 
                 <div className="flex justify-between">
-                  <span className="text-on-surface-variant font-medium">ASSIGNED WARD</span>
-                  <span className="font-bold text-on-surface">{assignedWard}</span>
+                  <span className="text-on-surface-variant font-medium">COMPLAINT WARD</span>
+                  <span className="font-bold text-on-surface">{wardName}</span>
                 </div>
+                {complaint.officerWard && (
+                  <div className="flex justify-between">
+                    <span className="text-on-surface-variant font-medium">OFFICER'S ASSIGNED WARD</span>
+                    <span className="font-bold text-on-surface">{complaint.officerWard}</span>
+                  </div>
+                )}
 
                 <div className="flex justify-between">
                   <span className="text-on-surface-variant font-medium">CONTRACTOR</span>
@@ -1284,6 +1415,14 @@ export function ComplaintDetailView({
         onClose={() => setIsReviewModalOpen(false)}
         onSubmit={handleReviewSubmit}
         isSubmitting={isSubmittingFeedback}
+      />
+
+      <UpdateWardModal
+        isOpen={isUpdateWardOpen}
+        onClose={() => setIsUpdateWardOpen(false)}
+        currentWard={wardName}
+        currentWardId={complaint.wardId || (typeof location === "object" ? location?.wardId : undefined)}
+        identifier={docketNo}
       />
 
       {/* ── Photo Lightbox Modal ──────────────────────────────────────── */}

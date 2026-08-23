@@ -208,4 +208,8 @@ export const complaintsApi = {
     apiClient
       .post<Envelope<{ feedbackId: number; message: string }>>(`/complaints/${encodeURIComponent(identifier)}/feedback`, data)
       .then((res) => res.data.data),
+  updateComplaintWard: (identifier: string | number, data: { wardId: number }) =>
+    apiClient
+      .patch<Envelope<ComplaintResponse>>(`/complaints/${encodeURIComponent(identifier)}/ward`, data)
+      .then((res) => res.data.data),
 };
