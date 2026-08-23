@@ -22,6 +22,7 @@ export function ResetPasswordPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword]       = useState(false);
   const [loading, setLoading]                 = useState(false);
+  const [tokenInvalid, setTokenInvalid]       = useState(!resetToken);
   const [fieldErrors, setFieldErrors]         = useState<FieldErrors>({});
   const [errorMsg, setErrorMsg]               = useState<string | null>(null);
 
@@ -29,13 +30,16 @@ export function ResetPasswordPage() {
     const errors: FieldErrors = {};
 
     if (!resetToken) {
-      errors.token = "Reset link is missing a security token. Please request a new link.";
+      errors.token = "This password reset link is invalid or has expired. Please request a new reset link.";
+      setTokenInvalid(true);
     }
 
     if (!password) {
       errors.password = "Please enter a new password.";
     } else if (password.length < 8) {
       errors.password = "Password must be at least 8 characters long.";
+    } else if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) {
+      errors.password = "Password must contain uppercase, lowercase, and numeric characters.";
     }
 
     if (!confirmPassword) {
@@ -72,7 +76,8 @@ export function ResetPasswordPage() {
       toast.success("Your password has been changed successfully. You can now log in!");
       navigate(ROUTES.LOGIN, { replace: true });
     } catch (err: any) {
-      const genMsg = err.response?.data?.error?.message || err.response?.data?.detail || "Reset token is invalid, expired, or already used. Please request a new reset link.";
+      setTokenInvalid(true);
+      const genMsg = "This password reset link is invalid or has expired. Please request a new reset link.";
       setErrorMsg(genMsg);
       toast.error(genMsg);
     } finally {
@@ -93,110 +98,127 @@ export function ResetPasswordPage() {
           </p>
         </div>
 
-        {!resetToken && (
-          <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/60 text-amber-900 dark:text-amber-200 text-body-xs font-semibold flex items-center gap-2.5">
-            <span className="material-symbols-outlined text-[20px] shrink-0 text-amber-600">warning</span>
-            <span>No reset token detected in URL. Please use the exact link sent to your email.</span>
-          </div>
-        )}
-
-        {errorMsg && (
-          <div role="alert" className="p-3.5 rounded-xl bg-red-600 text-white text-body-sm font-semibold flex items-center gap-2.5 shadow-md animate-in fade-in duration-200">
-            <span className="material-symbols-outlined text-[20px] shrink-0">error</span>
-            <span>{errorMsg}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          <div>
-            <label htmlFor="rp-password" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block mb-1.5">
-              NEW PASSWORD <span className="text-error">*</span>
-            </label>
-            <div className="relative">
-              <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none" aria-hidden="true">
-                lock
-              </span>
-              <Input
-                id="rp-password"
-                type={showPassword ? "text" : "password"}
-                required
-                autoFocus
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: undefined }));
-                }}
-                placeholder="Minimum 8 characters"
-                className={`pl-10 pr-10 h-11 text-body-md rounded-lg ${fieldErrors.password ? "border-red-500 focus:ring-red-500" : ""}`}
-                aria-invalid={Boolean(fieldErrors.password)}
-                aria-describedby={fieldErrors.password ? "rp-password-error" : undefined}
-              />
-              <button
+        {tokenInvalid ? (
+          <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/60 rounded-xl p-5 text-center space-y-4 animate-in fade-in">
+            <div className="w-10 h-10 rounded-full bg-amber-500 text-white flex items-center justify-center mx-auto shadow-sm">
+              <span className="material-symbols-outlined text-[20px]">warning</span>
+            </div>
+            <div>
+              <p className="text-body-sm font-bold text-amber-900 dark:text-amber-200">Link Invalid or Expired</p>
+              <p className="text-xs text-amber-800 dark:text-amber-300 mt-1 leading-relaxed">
+                This password reset link is invalid or has expired. Please request a new reset link.
+              </p>
+            </div>
+            <Link to={ROUTES.FORGOT_PASSWORD} className="block w-full">
+              <Button
                 type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant/60 hover:text-on-surface p-1 rounded-md transition-colors z-10"
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                variant="primary"
+                size="md"
+                className="w-full text-xs font-bold rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow-md cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                  {showPassword ? "visibility_off" : "visibility"}
+                Request New Reset Link
+              </Button>
+            </Link>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            {errorMsg && (
+              <div role="alert" className="p-3.5 rounded-xl bg-red-600 text-white text-body-sm font-semibold flex items-center gap-2.5 shadow-md animate-in fade-in duration-200">
+                <span className="material-symbols-outlined text-[20px] shrink-0">error</span>
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="rp-password" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block mb-1.5">
+                NEW PASSWORD <span className="text-error">*</span>
+              </label>
+              <div className="relative">
+                <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none" aria-hidden="true">
+                  lock
                 </span>
-              </button>
+                <Input
+                  id="rp-password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  autoFocus
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (fieldErrors.password) setFieldErrors({});
+                  }}
+                  placeholder="Minimum 8 characters"
+                  className={`pl-10 pr-10 h-11 text-body-md rounded-lg ${fieldErrors.password ? "border-red-500 focus:ring-red-500" : ""}`}
+                  aria-invalid={Boolean(fieldErrors.password)}
+                  aria-describedby={fieldErrors.password ? "rp-password-error" : undefined}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant/60 hover:text-on-surface p-1 rounded-md transition-colors z-10"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                    {showPassword ? "visibility_off" : "visibility"}
+                  </span>
+                </button>
+              </div>
+              {fieldErrors.password && (
+                <p id="rp-password-error" className="text-body-xs font-semibold text-red-600 mt-1">
+                  {fieldErrors.password}
+                </p>
+              )}
+              {password && !fieldErrors.password && <PasswordStrengthIndicator password={password} />}
             </div>
-            {fieldErrors.password && (
-              <p id="rp-password-error" className="text-body-xs font-semibold text-red-600 mt-1">
-                {fieldErrors.password}
-              </p>
-            )}
-            {password && !fieldErrors.password && <PasswordStrengthIndicator password={password} />}
-          </div>
 
-          <div>
-            <label htmlFor="rp-confirm" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block mb-1.5">
-              CONFIRM NEW PASSWORD <span className="text-error">*</span>
-            </label>
-            <div className="relative">
-              <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none" aria-hidden="true">
-                lock_clock
-              </span>
-              <Input
-                id="rp-confirm"
-                type={showPassword ? "text" : "password"}
-                required
-                value={confirmPassword}
-                onChange={(e) => {
-                  setConfirmPassword(e.target.value);
-                  if (fieldErrors.confirmPassword) setFieldErrors((p) => ({ ...p, confirmPassword: undefined }));
-                }}
-                placeholder="Re-enter new password"
-                className={`pl-10 pr-10 h-11 text-body-md rounded-lg ${fieldErrors.confirmPassword ? "border-red-500 focus:ring-red-500" : ""}`}
-                aria-invalid={Boolean(fieldErrors.confirmPassword)}
-                aria-describedby={fieldErrors.confirmPassword ? "rp-confirm-error" : undefined}
-              />
+            <div>
+              <label htmlFor="rp-confirm" className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block mb-1.5">
+                CONFIRM NEW PASSWORD <span className="text-error">*</span>
+              </label>
+              <div className="relative">
+                <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[20px] pointer-events-none" aria-hidden="true">
+                  lock_clock
+                </span>
+                <Input
+                  id="rp-confirm"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  value={confirmPassword}
+                  onChange={(e) => {
+                    setConfirmPassword(e.target.value);
+                    if (fieldErrors.confirmPassword) setFieldErrors({});
+                  }}
+                  placeholder="Re-enter new password"
+                  className={`pl-10 pr-10 h-11 text-body-md rounded-lg ${fieldErrors.confirmPassword ? "border-red-500 focus:ring-red-500" : ""}`}
+                  aria-invalid={Boolean(fieldErrors.confirmPassword)}
+                  aria-describedby={fieldErrors.confirmPassword ? "rp-confirm-error" : undefined}
+                />
+              </div>
+              {fieldErrors.confirmPassword && (
+                <p id="rp-confirm-error" className="text-body-xs font-semibold text-red-600 mt-1">
+                  {fieldErrors.confirmPassword}
+                </p>
+              )}
             </div>
-            {fieldErrors.confirmPassword && (
-              <p id="rp-confirm-error" className="text-body-xs font-semibold text-red-600 mt-1">
-                {fieldErrors.confirmPassword}
-              </p>
-            )}
-          </div>
 
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            disabled={loading}
-            className="w-full h-11 font-bold text-body-md rounded-lg shadow-md bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center gap-2 disabled:opacity-60"
-          >
-            {loading ? (
-              <>
-                <span className="material-symbols-outlined text-[20px] animate-spin">progress_activity</span>
-                Updating Password…
-              </>
-            ) : (
-              "Update Password"
-            )}
-          </Button>
-        </form>
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              disabled={loading}
+              className="w-full h-11 font-bold text-body-md rounded-lg shadow-md bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+            >
+              {loading ? (
+                <>
+                  <span className="material-symbols-outlined text-[20px] animate-spin">progress_activity</span>
+                  Updating Password…
+                </>
+              ) : (
+                "Update Password"
+              )}
+            </Button>
+          </form>
+        )}
 
         <div className="pt-4 border-t border-outline-variant/40 text-center">
           <Link

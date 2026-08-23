@@ -1,62 +1,25 @@
-import { useState, useEffect, type ChangeEvent } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 
 import { useAuth } from "@/context/AuthContext";
 import { formatPhoneNumber } from "@/lib/phoneValidation";
-import { useProfile, useUpdateProfile, useChangePassword } from "../hooks/useProfile";
+import { authApi } from "@/modules/auth/api";
+import { useProfile, useUpdateProfile } from "../hooks/useProfile";
 import {
   updateProfileSchema,
-  changePasswordSchema,
   type UpdateProfileFormValues,
-  type ChangePasswordFormValues,
 } from "../schemas";
+import type { UpdateProfileRequest } from "../types";
 import { UserRole } from "@/types/enums";
-import { MUNICIPAL_WARDS, OPERATING_WARDS } from "@/constants/wards";
+import { OPERATING_WARDS } from "@/constants/wards";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Badge } from "@/components/ui/Badge";
 import { Switch } from "@/components/ui/Switch";
-
-/* ─── Password strength helpers ────────────────────────────────────────── */
-
-interface PasswordChecks {
-  minLength:  boolean;
-  hasUpper:   boolean;
-  hasLower:   boolean;
-  hasNumber:  boolean;
-  hasSpecial: boolean;
-}
-
-function evaluatePassword(password: string): PasswordChecks {
-  return {
-    minLength:  password.length >= 8,
-    hasUpper:   /[A-Z]/.test(password),
-    hasLower:   /[a-z]/.test(password),
-    hasNumber:  /[0-9]/.test(password),
-    hasSpecial: /[^A-Za-z0-9]/.test(password),
-  };
-}
-
-type StrengthLevel = "weak" | "fair" | "good" | "strong";
-
-function getStrength(checks: PasswordChecks): StrengthLevel {
-  const score = Object.values(checks).filter(Boolean).length;
-  if (score <= 1) return "weak";
-  if (score === 2) return "fair";
-  if (score === 3 || score === 4) return "good";
-  return "strong";
-}
-
-const STRENGTH_META: Record<StrengthLevel, { label: string; color: string }> = {
-  weak:   { label: "Weak",   color: "bg-red-500"    },
-  fair:   { label: "Fair",   color: "bg-amber-400"  },
-  good:   { label: "Medium", color: "bg-blue-500"   },
-  strong: { label: "Strong", color: "bg-emerald-500" },
-};
 
 /* ─── Role helpers ────────────────────────────────────────────────────────── */
 
@@ -131,32 +94,15 @@ interface ProfileSideCardProps {
   role:     UserRole;
   status:   string;
   userId:   number;
-  avatarUrl?: string;
-  onAvatarChange?: (url: string | null) => void;
 }
 
-function ProfileSideCard({ fullName, email, phone, role, status, userId, avatarUrl, onAvatarChange }: ProfileSideCardProps) {
+function ProfileSideCard({ fullName, email, phone, role, status, userId }: ProfileSideCardProps) {
   const initials = getInitials(fullName || "User");
-  const [previewPhoto, setPreviewPhoto] = useState<string | null>(avatarUrl || null);
 
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const result = reader.result as string;
-        setPreviewPhoto(result);
-        if (onAvatarChange) onAvatarChange(result);
-        toast.success("Profile photo updated!");
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const handleRemovePhoto = () => {
-    setPreviewPhoto(null);
-    if (onAvatarChange) onAvatarChange(null);
-    toast.info("Profile photo removed.");
+  const handlePhotoClick = () => {
+    toast.info("Profile photo upload is currently disabled in this environment.", {
+      description: "Avatar images use default initials generated from user full name.",
+    });
   };
 
   return (
@@ -164,32 +110,18 @@ function ProfileSideCard({ fullName, email, phone, role, status, userId, avatarU
       {/* Avatar block */}
       <div className="bg-gradient-to-br from-blue-50/80 to-blue-100/60 dark:from-slate-800 dark:to-slate-900/90 px-6 pt-8 pb-6 flex flex-col items-center text-center border-b border-outline-variant/30">
         <div className="relative group">
-          {previewPhoto ? (
-            <img
-              src={previewPhoto}
-              alt={fullName}
-              className="w-24 h-24 rounded-full object-cover shadow-lg border-2 border-white dark:border-slate-800"
-            />
-          ) : (
-            <div className="w-24 h-24 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center text-3xl font-black uppercase select-none shadow-lg">
-              {initials}
-            </div>
-          )}
+          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center text-3xl font-black uppercase select-none shadow-lg">
+            {initials}
+          </div>
 
-          <label
-            htmlFor="profile-photo-input"
+          <button
+            type="button"
+            onClick={handlePhotoClick}
             className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-surface dark:bg-slate-800 text-primary border border-outline-variant/60 flex items-center justify-center shadow-md cursor-pointer hover:scale-110 transition-transform"
-            title="Upload new photo"
+            title="Upload photo disabled"
           >
             <span className="material-symbols-outlined text-[16px]">photo_camera</span>
-            <input
-              id="profile-photo-input"
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handleFileChange}
-            />
-          </label>
+          </button>
         </div>
 
         <h2 className="mt-4 text-title-lg font-black text-on-surface leading-tight">{fullName}</h2>
@@ -198,16 +130,6 @@ function ProfileSideCard({ fullName, email, phone, role, status, userId, avatarU
             {getRoleLabel(role)}
           </Badge>
         </div>
-
-        {previewPhoto && (
-          <button
-            type="button"
-            onClick={handleRemovePhoto}
-            className="mt-3 text-[11px] font-bold text-red-600 dark:text-red-400 hover:underline"
-          >
-            Remove Photo
-          </button>
-        )}
       </div>
 
       {/* Info rows */}
@@ -262,7 +184,6 @@ interface PersonalInfoCardProps {
     fullName: string;
     phoneNumber: string;
     address?: string;
-    ward?:    string;
     designation?: string;
   };
   isPending: boolean;
@@ -285,7 +206,6 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
     reset(defaultValues);
   }, [defaultValues, reset]);
 
-  // Role-aware extra local fields
   const [department,       setDepartment]       = useState("Public Works Department");
   const [officePhone,      setOfficePhone]      = useState("+91 80 2356 7890");
   const [companyName,      setCompanyName]      = useState("Apex Infra Pvt Ltd");
@@ -298,7 +218,7 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
     <div className="bg-surface dark:bg-slate-900/90 rounded-3xl border border-outline-variant/60 shadow-md p-6 sm:p-8 space-y-6">
       <SectionHeader icon="person" title="Personal Information" />
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         {/* Full Name & Primary Phone */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
@@ -310,10 +230,13 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
               type="text"
               {...register("fullName")}
               placeholder="Full Name"
-              className="h-11 text-body-md rounded-xl"
+              className={`h-11 text-body-md rounded-xl ${errors.fullName ? "border-red-500 focus:ring-red-500" : ""}`}
             />
             {errors.fullName && (
-              <p className="text-caption text-error mt-1">{errors.fullName.message}</p>
+              <p className="text-xs text-red-600 font-semibold mt-1 flex items-center gap-1">
+                <span className="material-symbols-outlined text-[14px]">error</span>
+                {errors.fullName.message}
+              </p>
             )}
           </div>
 
@@ -326,15 +249,18 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
               type="tel"
               {...register("phoneNumber")}
               placeholder="+91 98765 43210"
-              className="h-11 text-body-md rounded-xl"
+              className={`h-11 text-body-md rounded-xl ${errors.phoneNumber ? "border-red-500 focus:ring-red-500" : ""}`}
             />
             {errors.phoneNumber && (
-              <p className="text-caption text-error mt-1">{errors.phoneNumber.message}</p>
+              <p className="text-xs text-red-600 font-semibold mt-1 flex items-center gap-1">
+                <span className="material-symbols-outlined text-[14px]">error</span>
+                {errors.phoneNumber.message}
+              </p>
             )}
           </div>
         </div>
 
-        {/* ── CITIZEN: address + ward ────────────────────── */}
+        {/* ── CITIZEN: address ────────────────────── */}
         {role === UserRole.CITIZEN && (
           <div className="space-y-4">
             <div>
@@ -346,25 +272,14 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
                 type="text"
                 {...register("address")}
                 placeholder="123, 4th Cross, Koramangala, Bengaluru"
-                className="h-11 text-body-md rounded-xl"
+                className={`h-11 text-body-md rounded-xl ${errors.address ? "border-red-500 focus:ring-red-500" : ""}`}
               />
-            </div>
-
-            <div>
-              <label htmlFor="profile-ward" className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-                ADMINISTRATIVE WARD
-              </label>
-              <Select
-                id="profile-ward"
-                {...register("ward")}
-                className="h-11 text-body-md rounded-xl"
-              >
-                {MUNICIPAL_WARDS.map((w) => (
-                  <option key={w} value={w}>
-                    {w}
-                  </option>
-                ))}
-              </Select>
+              {errors.address && (
+                <p className="text-xs text-red-600 font-semibold mt-1 flex items-center gap-1">
+                  <span className="material-symbols-outlined text-[14px]">error</span>
+                  {errors.address.message}
+                </p>
+              )}
             </div>
           </div>
         )}
@@ -398,6 +313,9 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
                   placeholder="Senior Field Officer"
                   className="h-11 text-body-md rounded-xl"
                 />
+                {errors.designation && (
+                  <p className="text-xs text-red-600 font-semibold mt-1">{errors.designation.message}</p>
+                )}
               </div>
             </div>
 
@@ -499,6 +417,9 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
                   placeholder="Senior Data Analyst"
                   className="h-11 text-body-md rounded-xl"
                 />
+                {errors.designation && (
+                  <p className="text-xs text-red-600 font-semibold mt-1">{errors.designation.message}</p>
+                )}
               </div>
             </div>
 
@@ -525,7 +446,8 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
             variant="primary"
             size="md"
             isLoading={isPending}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-6 font-bold rounded-xl shadow-md"
+            disabled={isPending}
+            className="bg-blue-600 hover:bg-blue-700 text-white px-6 font-bold rounded-xl shadow-md cursor-pointer disabled:opacity-60"
           >
             {isPending ? "Saving…" : "Save Changes"}
           </Button>
@@ -534,7 +456,8 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
             variant="outline"
             size="md"
             onClick={() => reset()}
-            className="rounded-xl font-semibold"
+            disabled={isPending}
+            className="rounded-xl font-semibold cursor-pointer"
           >
             Cancel
           </Button>
@@ -547,179 +470,105 @@ function PersonalInfoCard({ role, defaultValues, isPending, onSubmit }: Personal
 /* ─── SecurityCard ────────────────────────────────────────────────────────── */
 
 interface SecurityCardProps {
-  isPending: boolean;
-  onSubmit: (values: ChangePasswordFormValues) => void;
+  userEmail: string;
 }
 
-function SecurityCard({ isPending, onSubmit }: SecurityCardProps) {
-  const [showCurrent, setShowCurrent] = useState(false);
-  const [showNew,     setShowNew]     = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
+function SecurityCard({ userEmail }: SecurityCardProps) {
+  const [sending, setSending] = useState(false);
+  const [sent, setSent]       = useState(false);
 
-  const {
-    register,
-    handleSubmit,
-    watch,
-    reset,
-    formState: { errors },
-  } = useForm<ChangePasswordFormValues>({
-    resolver: zodResolver(changePasswordSchema),
-  });
-
-  const newPassword = watch("newPassword") ?? "";
-  const checks      = evaluatePassword(newPassword);
-  const strength    = getStrength(checks);
-  const strengthMeta = STRENGTH_META[strength];
-
-  const handleFormSubmit = (values: ChangePasswordFormValues) => {
-    onSubmit(values);
-    reset();
+  const handleSendResetLink = async () => {
+    setSending(true);
+    try {
+      await authApi.forgotPassword({ email: userEmail });
+      setSent(true);
+      toast.success("Password reset instructions sent to your email!");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to send password reset email.");
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
     <div className="bg-surface dark:bg-slate-900/90 rounded-3xl border border-outline-variant/60 shadow-md p-6 sm:p-8 space-y-6">
       <SectionHeader icon="lock" title="Security & Credentials" />
 
-      <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
-        {/* Current Password */}
+      <div className="space-y-4">
         <div>
-          <label htmlFor="currentPassword" className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-            CURRENT PASSWORD <span className="text-error">*</span>
-          </label>
-          <div className="relative">
-            <Input
-              id="currentPassword"
-              type={showCurrent ? "text" : "password"}
-              {...register("currentPassword")}
-              placeholder="Enter current password"
-              className="pr-10 h-11 text-body-md rounded-xl"
-            />
-            <button
+          <p className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-widest mb-1">
+            REGISTERED EMAIL ADDRESS
+          </p>
+          <div className="flex items-center gap-2 text-body-md font-semibold text-on-surface">
+            <span className="material-symbols-outlined text-[18px] text-blue-600 dark:text-blue-400 shrink-0" aria-hidden="true">
+              mail
+            </span>
+            <span>{userEmail}</span>
+          </div>
+        </div>
+
+        <div className="p-4 rounded-2xl bg-blue-50/60 dark:bg-blue-950/40 border border-blue-200/60 dark:border-blue-800/60 space-y-2">
+          <div className="flex items-center gap-2 text-blue-900 dark:text-blue-200 font-bold text-body-sm">
+            <span className="material-symbols-outlined text-[18px] text-blue-600 dark:text-blue-400">
+              shield
+            </span>
+            <span>Secure Email Password Reset</span>
+          </div>
+          <p className="text-xs text-blue-800/90 dark:text-blue-300/90 leading-relaxed">
+            To protect your account, password changes are completed through a secure email verification link.
+          </p>
+        </div>
+
+        {sent ? (
+          <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs font-semibold flex items-start gap-2.5 animate-in fade-in">
+            <span className="material-symbols-outlined text-[20px] text-emerald-600 shrink-0">
+              mark_email_read
+            </span>
+            <div>
+              <p className="font-bold">Password reset instructions sent!</p>
+              <p className="text-emerald-800 dark:text-emerald-300 mt-0.5">
+                Password reset instructions have been sent to your registered email address (<strong className="font-bold">{userEmail}</strong>). Please check your inbox.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="pt-2">
+            <Button
               type="button"
-              onClick={() => setShowCurrent(!showCurrent)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant/60 hover:text-on-surface p-1 rounded-md transition-colors"
-              aria-label={showCurrent ? "Hide password" : "Show password"}
+              variant="primary"
+              size="md"
+              onClick={handleSendResetLink}
+              disabled={sending}
+              isLoading={sending}
+              className="bg-blue-600 hover:bg-blue-700 text-white px-6 font-bold rounded-xl shadow-md cursor-pointer disabled:opacity-60 flex items-center gap-2"
             >
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                {showCurrent ? "visibility_off" : "visibility"}
-              </span>
-            </button>
-          </div>
-          {errors.currentPassword && (
-            <p className="text-caption text-error mt-1">{errors.currentPassword.message}</p>
-          )}
-        </div>
-
-        {/* New Password & Confirm Password */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="newPassword" className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-              NEW PASSWORD <span className="text-error">*</span>
-            </label>
-            <div className="relative">
-              <Input
-                id="newPassword"
-                type={showNew ? "text" : "password"}
-                {...register("newPassword")}
-                placeholder="At least 8 characters"
-                className="pr-10 h-11 text-body-md rounded-xl"
-              />
-              <button
-                type="button"
-                onClick={() => setShowNew(!showNew)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant/60 hover:text-on-surface p-1 rounded-md transition-colors"
-                aria-label={showNew ? "Hide password" : "Show password"}
-              >
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                  {showNew ? "visibility_off" : "visibility"}
-                </span>
-              </button>
-            </div>
-            {errors.newPassword && (
-              <p className="text-caption text-error mt-1">{errors.newPassword.message}</p>
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="confirmPassword" className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1.5 block">
-              CONFIRM PASSWORD <span className="text-error">*</span>
-            </label>
-            <div className="relative">
-              <Input
-                id="confirmPassword"
-                type={showConfirm ? "text" : "password"}
-                {...register("confirmPassword")}
-                placeholder="Re-enter new password"
-                className="pr-10 h-11 text-body-md rounded-xl"
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirm(!showConfirm)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant/60 hover:text-on-surface p-1 rounded-md transition-colors"
-                aria-label={showConfirm ? "Hide password" : "Show password"}
-              >
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                  {showConfirm ? "visibility_off" : "visibility"}
-                </span>
-              </button>
-            </div>
-            {errors.confirmPassword && (
-              <p className="text-caption text-error mt-1">{errors.confirmPassword.message}</p>
-            )}
-          </div>
-        </div>
-
-        {/* Strength Meter */}
-        {newPassword && (
-          <div className="p-3 rounded-2xl bg-surface-container-low dark:bg-slate-800/80 border border-outline-variant/40 space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-on-surface-variant">Password Strength</span>
-              <span className={`font-bold ${strengthMeta.color.replace("bg-", "text-")}`}>
-                {strengthMeta.label}
-              </span>
-            </div>
-            <div className="h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-              <div
-                className={`h-full ${strengthMeta.color} transition-all duration-300`}
-                style={{
-                  width:
-                    strength === "weak" ? "25%" :
-                    strength === "fair" ? "50%" :
-                    strength === "good" ? "75%" : "100%",
-                }}
-              />
-            </div>
+              <span className="material-symbols-outlined text-[18px]">send</span>
+              {sending ? "Sending Link…" : "Send Password Reset Link"}
+            </Button>
           </div>
         )}
-
-        <div className="pt-2">
-          <Button
-            type="submit"
-            variant="primary"
-            size="md"
-            isLoading={isPending}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-6 font-bold rounded-xl shadow-md"
-          >
-            {isPending ? "Updating…" : "Update Password"}
-          </Button>
-        </div>
-      </form>
+      </div>
     </div>
   );
 }
 
 /* ─── NotificationCard ────────────────────────────────────────────────────── */
 
-function NotificationCard() {
-  const [emailNotifs,  setEmailNotifs]  = useState(true);
-  const [smsNotifs,    setSmsNotifs]    = useState(true);
-  const [inAppNotifs,  setInAppNotifs]  = useState(true);
-  const [slaAlerts,    setSlaAlerts]    = useState(true);
+interface NotificationCardProps {
+  emailNotifications?: boolean;
+  pushNotifications?: boolean;
+  slaWarnings?: boolean;
+  isPending: boolean;
+  onToggle: (req: UpdateProfileRequest, label: string) => void;
+}
 
-  const handleToggle = (type: string, _val: boolean) => {
-    toast.success(`${type} preference saved.`);
-  };
-
+function NotificationCard({
+  emailNotifications = true,
+  pushNotifications = true,
+  slaWarnings = true,
+  isPending,
+  onToggle,
+}: NotificationCardProps) {
   return (
     <div className="bg-surface dark:bg-slate-900/90 rounded-3xl border border-outline-variant/60 shadow-md p-6 sm:p-8 space-y-6">
       <SectionHeader icon="notifications" title="Notification Preferences" />
@@ -737,25 +586,9 @@ function NotificationCard() {
           </div>
           <Switch
             id="switch-email"
-            checked={emailNotifs}
-            onChange={(val) => { setEmailNotifs(val); handleToggle("Email", val); }}
-          />
-        </div>
-
-        {/* SMS Notifications */}
-        <div className="flex items-center justify-between p-4 rounded-2xl bg-surface-container-low dark:bg-slate-800/60 border border-outline-variant/40">
-          <div className="min-w-0 pr-4">
-            <label htmlFor="switch-sms" className="text-body-sm font-bold text-on-surface block cursor-pointer">
-              SMS Alerts
-            </label>
-            <p className="text-xs text-on-surface-variant mt-0.5 leading-snug">
-              Get urgent SMS progress alerts for critical municipal issues.
-            </p>
-          </div>
-          <Switch
-            id="switch-sms"
-            checked={smsNotifs}
-            onChange={(val) => { setSmsNotifs(val); handleToggle("SMS", val); }}
+            checked={emailNotifications}
+            disabled={isPending}
+            onChange={(val) => onToggle({ emailNotifications: val }, "Email Notifications")}
           />
         </div>
 
@@ -771,8 +604,9 @@ function NotificationCard() {
           </div>
           <Switch
             id="switch-inapp"
-            checked={inAppNotifs}
-            onChange={(val) => { setInAppNotifs(val); handleToggle("In-App Push", val); }}
+            checked={pushNotifications}
+            disabled={isPending}
+            onChange={(val) => onToggle({ pushNotifications: val }, "In-App Push Notifications")}
           />
         </div>
 
@@ -788,8 +622,9 @@ function NotificationCard() {
           </div>
           <Switch
             id="switch-sla"
-            checked={slaAlerts}
-            onChange={(val) => { setSlaAlerts(val); handleToggle("SLA Alert", val); }}
+            checked={slaWarnings}
+            disabled={isPending}
+            onChange={(val) => onToggle({ slaWarnings: val }, "SLA Escalation Warnings")}
           />
         </div>
       </div>
@@ -804,7 +639,6 @@ export function ProfilePage() {
 
   const { data: profileResponse, isLoading } = useProfile();
   const updateProfileMutation = useUpdateProfile();
-  const changePasswordMutation = useChangePassword();
 
   const profile = profileResponse ?? authUser ?? null;
 
@@ -820,11 +654,13 @@ export function ProfilePage() {
     });
   };
 
-  const onPasswordChange = (values: ChangePasswordFormValues) => {
-    changePasswordMutation.mutate(values, {
-      onSuccess: () => toast.success("Password changed successfully"),
-      onError:   (err: any) => {
-        const msg = err.response?.data?.message || err.message || "Failed to change password";
+  const onTogglePreference = (req: UpdateProfileRequest, label: string) => {
+    updateProfileMutation.mutate(req, {
+      onSuccess: () => {
+        toast.success(`${label} preference updated`);
+      },
+      onError: (err: any) => {
+        const msg = err.response?.data?.message || err.message || `Failed to update ${label}`;
         toast.error(msg);
       },
     });
@@ -879,10 +715,6 @@ export function ProfilePage() {
             role={profile.role}
             status={profile.status}
             userId={profile.userId}
-            avatarUrl={(profile as any).avatarUrl}
-            onAvatarChange={(avatarUrl) => {
-              updateProfileMutation.mutate({ fullName: profile.fullName, avatarUrl } as any);
-            }}
           />
         </div>
 
@@ -895,21 +727,23 @@ export function ProfilePage() {
               fullName: profile.fullName ?? "",
               phoneNumber: formatPhoneNumber(profile.phoneNumber ?? "+91 98765 43210"),
               address: profile.address ?? "",
-              ward: profile.ward ?? "",
               designation: profile.designation ?? "",
             }}
             isPending={updateProfileMutation.isPending}
             onSubmit={onProfileUpdate}
           />
 
-          {/* Card 2 — Security */}
-          <SecurityCard
-            isPending={changePasswordMutation.isPending}
-            onSubmit={onPasswordChange}
-          />
+          {/* Card 2 — Security & Credentials */}
+          <SecurityCard userEmail={profile.email} />
 
           {/* Card 3 — Notification Preferences */}
-          <NotificationCard />
+          <NotificationCard
+            emailNotifications={profile.emailNotifications ?? true}
+            pushNotifications={profile.pushNotifications ?? true}
+            slaWarnings={profile.slaWarnings ?? true}
+            isPending={updateProfileMutation.isPending}
+            onToggle={onTogglePreference}
+          />
         </div>
       </div>
     </div>

@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from cachetools import TTLCache
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,7 +15,7 @@ from app.core.security import (
     verify_password,
 )
 from app.db.enums import AccountStatus
-from app.db.models.user import User, UserSession
+from app.db.models.user import User, UserSession, UserActivityLog
 from app.repositories.user_repo import UserRepository
 from app.schemas.auth import AuthUser, TokenPairData
 from app.services.notification_gateway import get_notification_gateway
@@ -49,6 +50,20 @@ class AuthService:
             raise UnauthorizedError("Invalid email or password.")
         if user.status != AccountStatus.ACTIVE:
             raise ForbiddenError(f"Account is {user.status.value.lower()}.")
+
+        # Update Last Login Semantics: preserve previous login before updating
+        now_ts = datetime.now(timezone.utc).replace(tzinfo=None)
+        if user.last_login_at is not None:
+            user.previous_login_at = user.last_login_at
+        user.last_login_at = now_ts
+
+        # Record activity event
+        activity = UserActivityLog(
+            user_id=user.user_id,
+            action="USER_LOGIN",
+            details="Successful authentication to CivicSaathi platform",
+        )
+        self.db.add(activity)
 
         return await self._issue_tokens(user)
 
@@ -145,6 +160,27 @@ class AuthService:
 
         if user.password_hash is not None and verify_password(new_password, user.password_hash):
             raise BadRequestError("Your new password must be different from your previous password.")
+
+        if len(new_password) < 8:
+            raise BadRequestError("Password must be at least 8 characters long.")
+
+        if not (any(c.isupper() for c in new_password) and any(c.islower() for c in new_password) and any(c.isdigit() for c in new_password)):
+            raise BadRequestError("Password must contain uppercase, lowercase, and numeric characters.")
+
+        # Email-derived password validation
+        norm_new = new_password.lower()
+        norm_email = user.email.lower()
+        local_part = norm_email.split("@")[0]
+
+        if norm_email in norm_new:
+            raise BadRequestError("New password must not contain your email address.")
+        if local_part and len(local_part) >= 3 and local_part in norm_new:
+            raise BadRequestError("New password must not contain your email username or local-part.")
+
+        tokens = [t for t in local_part.replace(".", " ").replace("_", " ").replace("-", " ").split() if len(t) >= 3]
+        for token in tokens:
+            if token in norm_new:
+                raise BadRequestError(f"New password must not contain words derived from your email address ('{token}').")
 
         user.password_hash = hash_password(new_password)
         user.must_change_password = False
