@@ -8,6 +8,10 @@ export const ROUTES = {
   RESET_PASSWORD:   "/reset-password",
   SET_PASSWORD:     "/set-password",
   TRACK_COMPLAINT:  "/track",
+  TERMS:            "/terms",
+  PRIVACY:          "/privacy",
+  EXEC_AGREEMENT:   "/execution-provider/agreement",
+  EXEC_COMPLIANCE:  "/execution-provider/compliance",
 
   // Shared (authenticated)
   PROFILE:          "/profile",

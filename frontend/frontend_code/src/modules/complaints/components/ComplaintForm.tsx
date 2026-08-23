@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
 import { createComplaintSchema, type CreateComplaintFormValues } from "../schemas";
 import { ComplaintWizardStepper } from "./ComplaintWizardStepper";
 import { ComplaintCategoryCard, CATEGORY_OPTIONS } from "./ComplaintCategoryCard";
@@ -35,19 +36,88 @@ export function ComplaintForm({
   const [currentStep, setCurrentStep] = useState(1);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
+  const [isDragging, setIsDragging] = useState(false);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      const newFiles = Array.from(e.target.files);
-      setSelectedFiles((prev) => [...prev, ...newFiles]);
-      const newPreviews = newFiles.map((file) => URL.createObjectURL(file));
+  const previewsRef = useRef<string[]>(previews);
+  previewsRef.current = previews;
+
+  useEffect(() => {
+    return () => {
+      previewsRef.current.forEach((url) => {
+        if (url && url.startsWith("blob:")) {
+          URL.revokeObjectURL(url);
+        }
+      });
+    };
+  }, []);
+
+  const addFiles = (incomingFiles: File[]) => {
+    const validFiles: File[] = [];
+    const newPreviews: string[] = [];
+
+    for (const file of incomingFiles) {
+      if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) {
+        toast.error(`"${file.name}" is not a supported photo or video.`);
+        continue;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        toast.error(`"${file.name}" exceeds the 10 MB limit.`);
+        continue;
+      }
+      validFiles.push(file);
+      newPreviews.push(URL.createObjectURL(file));
+    }
+
+    if (validFiles.length > 0) {
+      setSelectedFiles((prev) => [...prev, ...validFiles]);
       setPreviews((prev) => [...prev, ...newPreviews]);
     }
   };
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      addFiles(Array.from(e.target.files));
+    }
+  };
+
   const handleRemoveImage = (index: number) => {
-    setPreviews((prev) => prev.filter((_, i) => i !== index));
+    setPreviews((prev) => {
+      const targetUrl = prev[index];
+      if (targetUrl && targetUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(targetUrl);
+      }
+      return prev.filter((_, i) => i !== index);
+    });
     setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isDragging) setIsDragging(true);
+  };
+
+  const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    if (loading) return;
+
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      addFiles(Array.from(e.dataTransfer.files));
+    }
   };
 
   const {
@@ -282,8 +352,16 @@ export function ComplaintForm({
                   disabled={loading}
                 />
                 <div
+                  onDragOver={handleDragOver}
+                  onDragEnter={handleDragEnter}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
                   onClick={() => !loading && document.getElementById("complaint-media-input")?.click()}
-                  className="border-2 border-dashed border-outline-variant/80 rounded-xl p-6 text-center hover:border-primary/60 transition-colors bg-surface-container-lowest cursor-pointer"
+                  className={`border-2 border-dashed rounded-xl p-6 text-center transition-colors cursor-pointer ${
+                    isDragging
+                      ? "border-blue-600 bg-blue-50/70 dark:bg-blue-950/50"
+                      : "border-outline-variant/80 hover:border-primary/60 bg-surface-container-lowest"
+                  }`}
                 >
                   <span className="material-symbols-outlined text-[32px] text-primary mb-1" aria-hidden="true">
                     add_a_photo

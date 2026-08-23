@@ -63,3 +63,19 @@ async def validate_location(body: ValidateLocationRequest, _: CurrentUser = Depe
     if not body.ward.strip() or not body.district.strip():
         return Envelope(data=ValidateLocationResponseData(valid=False, reason="ward and district are required."))
     return Envelope(data=ValidateLocationResponseData(valid=True))
+
+
+@router.get("/locations/wards", response_model=Envelope[list[str]])
+async def list_public_wards():
+    wards = [
+        "All Municipal Wards",
+        "Ward 1 - Kempegowda",
+        "Ward 2 - Malleshwaram",
+        "Ward 3 - Indiranagar",
+        "Ward 4 - Koramangala",
+        "Ward 5 - Jayanagar",
+        "Ward 6 - HSR Layout",
+        "Ward 7 - Whitefield",
+        "Ward 8 - Electronic City",
+    ]
+    return Envelope(data=wards)

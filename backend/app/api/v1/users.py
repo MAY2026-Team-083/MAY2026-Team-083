@@ -5,6 +5,7 @@ from app.api.deps import CurrentUser, get_current_user, get_current_user_unrestr
 from app.core.schemas import Envelope
 from app.schemas.user import (
     ChangePasswordRequest,
+    ExecutionProviderRegisterRequest,
     RegisterRequest,
     RegisterResponseData,
     UserProfile,
@@ -18,6 +19,18 @@ router = APIRouter(prefix="/users", tags=["users"])
 @router.post("/register", status_code=status.HTTP_201_CREATED, response_model=Envelope[RegisterResponseData])
 async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)):
     data = await UserService(db).register_citizen(body)
+    return Envelope(data=data)
+
+
+@router.post(
+    "/register/execution-provider",
+    status_code=status.HTTP_201_CREATED,
+    response_model=Envelope[RegisterResponseData],
+)
+async def register_execution_provider(
+    body: ExecutionProviderRegisterRequest, db: AsyncSession = Depends(get_db)
+):
+    data = await UserService(db).register_execution_provider(body)
     return Envelope(data=data)
 
 

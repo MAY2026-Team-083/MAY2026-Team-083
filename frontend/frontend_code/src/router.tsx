@@ -27,6 +27,8 @@ import { ForgotPasswordPage }     from "@/modules/auth/pages/ForgotPasswordPage"
 import { ResetPasswordPage }      from "@/modules/auth/pages/ResetPasswordPage";
 import { FirstLoginPasswordPage } from "@/modules/auth/pages/FirstLoginPasswordPage";
 
+import { PolicyPage } from "@/modules/static/pages/PolicyPage";
+
 /* Feature routers / pages */
 import { DashboardRouter }       from "@/modules/dashboard/DashboardRouter";
 import { NotificationsPage }     from "@/modules/notifications/pages/NotificationsPage";
@@ -116,6 +118,10 @@ export const router = createBrowserRouter([
       { path: ROUTES.RESET_PASSWORD,  element: <ResetPasswordPage /> },
       { path: ROUTES.SET_PASSWORD,    element: <FirstLoginPasswordPage /> },
       { path: ROUTES.TRACK_COMPLAINT, element: <PublicTrackerPage /> },
+      { path: ROUTES.TERMS,           element: <PolicyPage type="terms" /> },
+      { path: ROUTES.PRIVACY,         element: <PolicyPage type="privacy" /> },
+      { path: ROUTES.EXEC_AGREEMENT,  element: <PolicyPage type="agreement" /> },
+      { path: ROUTES.EXEC_COMPLIANCE, element: <PolicyPage type="compliance" /> },
     ],
   },
 

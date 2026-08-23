@@ -19,6 +19,12 @@ async def list_categories(_: CurrentUser = Depends(get_current_user), db: AsyncS
     return Envelope(data=data)
 
 
+@router.get("/public", response_model=Envelope[list[CategoryResponse]])
+async def list_public_categories(db: AsyncSession = Depends(get_db)):
+    data = await CategoryService(db).list()
+    return Envelope(data=data)
+
+
 @router.post(
     "",
     status_code=status.HTTP_201_CREATED,

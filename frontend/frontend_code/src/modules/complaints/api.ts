@@ -68,12 +68,21 @@ export const getCategories = () =>
   apiClient.get<Envelope<CategoryResponse[]>>("/categories").then((res) => res.data.data);
 
 /** Upload attachments (photos, videos, audio, PDF) for a complaint. */
-export const uploadComplaintMedia = (complaintId: number, formData: FormData) =>
+export const uploadComplaintMedia = (
+  complaintId: number,
+  formData: FormData,
+  onProgress?: (percent: number) => void,
+) =>
   apiClient
-    .post<Envelope<MediaResponse[]>>(`/complaints/${complaintId}/media`, formData, {
+    .post<Envelope<MediaResponse>>(`/complaints/${complaintId}/media`, formData, {
       headers: { "Content-Type": "multipart/form-data" },
+      onUploadProgress: (event) => {
+        if (!onProgress || !event.total) return;
+        onProgress(Math.round((event.loaded / event.total) * 100));
+      },
     })
     .then((res) => res.data.data);
+
 
 export const complaintsApi = {
   getCategories,

@@ -20,7 +20,8 @@ Everything else is an empty file waiting to be filled in.
 ```bash
 cp .env.example .env   # first time only — fill in real values
 uv sync
-cd backend
+uv run alembic upgrade head    # run schema migrations
+uv run python scripts/seed.py  # seed categories, departments & SLA policies
 uv run uvicorn app.main:app --reload
 ```
 
