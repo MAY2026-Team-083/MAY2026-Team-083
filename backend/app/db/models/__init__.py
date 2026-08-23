@@ -8,7 +8,9 @@ from app.db.models import (  # noqa: F401
     complaint,
     department,
     evidence,
+    feedback,
     notification,
+
     policy,
     report,
     tender,
