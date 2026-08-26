@@ -497,6 +497,8 @@ export function ComplaintDetailView({
     complaint?.userFeedbackStatus?.governanceReason || null
   );
 
+  const generateAiMutation = useGenerateAiSummary();
+
   useEffect(() => {
     if (complaint?.userFeedbackStatus) {
       setIsFlagged(Boolean(complaint.userFeedbackStatus.hasFlagged));
@@ -574,8 +576,6 @@ export function ComplaintDetailView({
       ? "slate"
       : "blue";
 
-  const generateAiMutation = useGenerateAiSummary();
-
   const handleGenerateAiSummary = () => {
     const identifier = complaint?.docketNumber || complaint?.complaintId;
     if (!identifier) return;
@@ -584,6 +584,7 @@ export function ComplaintDetailView({
       onError: (err: any) => toast.error(err?.response?.data?.message || "Failed to generate AI Case Summary."),
     });
   };
+
 
   const keywords = [
     complaint.category && `#${complaint.category.replace(/[^a-zA-Z0-9]/g, "")}`,
