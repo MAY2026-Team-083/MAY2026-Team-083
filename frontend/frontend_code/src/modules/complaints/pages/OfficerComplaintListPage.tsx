@@ -366,21 +366,28 @@ export function OfficerComplaintListPage() {
         </div>
       </div>
 
-      {/* ── 3. Database-Driven Filter Toolbar ───────────────────────────────────── */}
+      {/* ── 3. Interactive Filter Toolbar (Quick Filters & Active Badges) ────────── */}
       <div className="bg-surface rounded-3xl border border-outline-variant/60 p-5 shadow-sm space-y-4">
+        {/* Header Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-outline-variant/40">
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-primary text-[20px]">filter_alt</span>
             <h3 className="text-xs font-black uppercase tracking-wider text-on-surface">
               Filter Grievances
             </h3>
+            {complaintsQuery.isFetching && (
+              <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-full animate-pulse">
+                <span className="w-2 h-2 rounded-full bg-blue-600 animate-ping" />
+                Refreshing...
+              </span>
+            )}
           </div>
 
           {(status || priority || category || department || ward || slaStatus || search) && (
             <button
               type="button"
               onClick={handleClearFilters}
-              className="text-xs font-bold text-red-600 hover:text-red-700 flex items-center gap-1 shrink-0"
+              className="text-xs font-bold text-red-600 hover:text-red-700 flex items-center gap-1 shrink-0 transition-colors"
             >
               <span className="material-symbols-outlined text-[16px]">restart_alt</span>
               Clear All Filters
@@ -388,8 +395,219 @@ export function OfficerComplaintListPage() {
           )}
         </div>
 
-        {/* Dropdowns & Search */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+        {/* Quick Filter Shortcuts (Compact, Colorful, Interactive Chips) */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-black uppercase tracking-wider text-on-surface-variant/80">
+              QUICK FILTERS:
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* All Chips Shortcut */}
+            <button
+              type="button"
+              onClick={() => {
+                setStatus("");
+                setPriorityLevel("");
+                setSlaStatus("");
+                setDepartment("");
+                setCurrentPage(1);
+              }}
+              className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all border ${
+                !status && !priority && !slaStatus && !department && !search
+                  ? "bg-primary text-on-primary border-primary shadow-xs"
+                  : "bg-surface-container-low text-on-surface border-outline-variant/50 hover:bg-surface-container"
+              }`}
+            >
+              All ({summaryQuery.isLoading ? "..." : summary?.total ?? totalItems})
+            </button>
+
+            {/* Assigned Chip */}
+            <button
+              type="button"
+              onClick={() => {
+                setStatus((prev) => (prev === "ASSIGNED" ? "" : "ASSIGNED"));
+                setCurrentPage(1);
+              }}
+              className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all border flex items-center gap-1.5 ${
+                status === "ASSIGNED"
+                  ? "bg-violet-600 text-white border-violet-600 shadow-xs"
+                  : "bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/30 hover:bg-violet-500/20"
+              }`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-current" />
+              Assigned ({summaryQuery.isLoading ? "..." : (summary as any)?.assigned ?? 0})
+            </button>
+
+            {/* In Progress Chip */}
+            <button
+              type="button"
+              onClick={() => {
+                setStatus((prev) => (prev === "IN_PROGRESS" ? "" : "IN_PROGRESS"));
+                setCurrentPage(1);
+              }}
+              className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all border flex items-center gap-1.5 ${
+                status === "IN_PROGRESS"
+                  ? "bg-blue-600 text-white border-blue-600 shadow-xs"
+                  : "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30 hover:bg-blue-500/20"
+              }`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-current" />
+              In Progress ({summaryQuery.isLoading ? "..." : summary?.inProgress ?? 0})
+            </button>
+
+            {/* Resolved Chip */}
+            <button
+              type="button"
+              onClick={() => {
+                setStatus((prev) => (prev === "RESOLVED" ? "" : "RESOLVED"));
+                setCurrentPage(1);
+              }}
+              className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all border flex items-center gap-1.5 ${
+                status === "RESOLVED"
+                  ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
+                  : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20"
+              }`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-current" />
+              Resolved ({summaryQuery.isLoading ? "..." : summary?.resolved ?? 0})
+            </button>
+
+            {/* High Priority Chip */}
+            <button
+              type="button"
+              onClick={() => {
+                setPriorityLevel((prev) => (prev === "HIGH" ? "" : "HIGH"));
+                setCurrentPage(1);
+              }}
+              className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all border flex items-center gap-1.5 ${
+                priority === "HIGH"
+                  ? "bg-amber-600 text-white border-amber-600 shadow-xs"
+                  : "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 hover:bg-amber-500/20"
+              }`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-current" />
+              High Priority ({summaryQuery.isLoading ? "..." : (summary as any)?.high ?? 0})
+            </button>
+
+            {/* Critical Priority Chip */}
+            <button
+              type="button"
+              onClick={() => {
+                setPriorityLevel((prev) => (prev === "CRITICAL" ? "" : "CRITICAL"));
+                setCurrentPage(1);
+              }}
+              className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all border flex items-center gap-1.5 ${
+                priority === "CRITICAL"
+                  ? "bg-red-600 text-white border-red-600 shadow-xs"
+                  : "bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30 hover:bg-red-500/20"
+              }`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-current" />
+              Critical ({summaryQuery.isLoading ? "..." : summary?.critical ?? 0})
+            </button>
+
+            {/* Overdue SLA Chip */}
+            <button
+              type="button"
+              onClick={() => {
+                setSlaStatus((prev) => (prev === "OVERDUE" ? "" : "OVERDUE"));
+                setCurrentPage(1);
+              }}
+              className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all border flex items-center gap-1.5 ${
+                slaStatus === "OVERDUE"
+                  ? "bg-rose-600 text-white border-rose-600 shadow-xs"
+                  : "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30 hover:bg-rose-500/20"
+              }`}
+            >
+              <span className="material-symbols-outlined text-[14px]">warning</span>
+              Overdue SLA ({summaryQuery.isLoading ? "..." : summary?.overdue ?? 0})
+            </button>
+          </div>
+        </div>
+
+        {/* Active Filter Badges Display with Removal Action (×) */}
+        {(status || priority || department || slaStatus || search) && (
+          <div className="pt-2 border-t border-outline-variant/30 flex flex-wrap items-center gap-2">
+            <span className="text-[10px] font-black uppercase tracking-wider text-on-surface-variant/80 mr-1">
+              ACTIVE FILTERS:
+            </span>
+
+            {search && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-surface-container border border-outline-variant/60 text-on-surface">
+                Search: &quot;{search}&quot;
+                <button
+                  type="button"
+                  onClick={() => { setSearch(""); setCurrentPage(1); }}
+                  className="hover:text-red-600 font-black text-sm leading-none"
+                  aria-label="Remove search filter"
+                >
+                  &times;
+                </button>
+              </span>
+            )}
+
+            {status && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/30">
+                Status: {status}
+                <button
+                  type="button"
+                  onClick={() => { setStatus(""); setCurrentPage(1); }}
+                  className="hover:text-red-600 font-black text-sm leading-none"
+                  aria-label="Remove status filter"
+                >
+                  &times;
+                </button>
+              </span>
+            )}
+
+            {priority && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                Priority: {priority}
+                <button
+                  type="button"
+                  onClick={() => { setPriorityLevel(""); setCurrentPage(1); }}
+                  className="hover:text-red-600 font-black text-sm leading-none"
+                  aria-label="Remove priority filter"
+                >
+                  &times;
+                </button>
+              </span>
+            )}
+
+            {department && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30">
+                Dept: {department}
+                <button
+                  type="button"
+                  onClick={() => { setDepartment(""); setCurrentPage(1); }}
+                  className="hover:text-red-600 font-black text-sm leading-none"
+                  aria-label="Remove department filter"
+                >
+                  &times;
+                </button>
+              </span>
+            )}
+
+            {slaStatus && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30">
+                SLA: {slaStatus}
+                <button
+                  type="button"
+                  onClick={() => { setSlaStatus(""); setCurrentPage(1); }}
+                  className="hover:text-red-600 font-black text-sm leading-none"
+                  aria-label="Remove SLA filter"
+                >
+                  &times;
+                </button>
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* Dropdowns & Search Controls */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 pt-1">
           {/* Instant Search input */}
           <div className="relative lg:col-span-2">
             <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[18px] pointer-events-none">
@@ -475,6 +693,7 @@ export function OfficerComplaintListPage() {
           </select>
         </div>
       </div>
+
 
 
 

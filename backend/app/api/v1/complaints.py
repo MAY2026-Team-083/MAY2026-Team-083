@@ -224,6 +224,25 @@ async def get_complaint_dashboard_summary(
 
     critical = (await db.scalar(crit_stmt)) or 0
 
+    high_stmt = (
+        select(func.count(func.distinct(Complaint.complaint_id)))
+        .select_from(Complaint)
+        .join(Assignment, Assignment.complaint_id == Complaint.complaint_id)
+        .where(Assignment.priority == PriorityLevel.HIGH)
+    )
+    if current_user.role == UserRole.CITIZEN:
+        high_stmt = high_stmt.where(Complaint.citizen_id == current_user.user_id)
+    elif current_user.role == UserRole.DEPARTMENT_OFFICER and dept_id is not None:
+        high_stmt = high_stmt.where(Assignment.department_id == dept_id)
+    high_count = (await db.scalar(high_stmt)) or 0
+
+    assigned_stmt = select(func.count(func.distinct(Complaint.complaint_id))).select_from(Complaint).where(Complaint.status == ComplaintStatus.ASSIGNED)
+    if current_user.role == UserRole.CITIZEN:
+        assigned_stmt = assigned_stmt.where(Complaint.citizen_id == current_user.user_id)
+    elif current_user.role == UserRole.DEPARTMENT_OFFICER and dept_id is not None:
+        assigned_stmt = assigned_stmt.join(Assignment, Assignment.complaint_id == Complaint.complaint_id).where(Assignment.department_id == dept_id)
+    assigned_count = (await db.scalar(assigned_stmt)) or 0
+
     from app.db.models.department import Department
     roads_stmt = (
         select(func.count(func.distinct(Complaint.complaint_id)))
@@ -245,10 +264,12 @@ async def get_complaint_dashboard_summary(
         data={
             "total": int(total),
             "submitted": int(submitted),
+            "assigned": int(assigned_count),
             "resolved": int(resolved),
             "inProgress": int(in_progress),
             "pending": int(pending),
             "newThisMonth": int(new_this_month),
+            "high": int(high_count),
             "critical": int(critical),
             "overdue": int(overdue),
             "roadsDeptCount": int(roads_count),
@@ -256,6 +277,7 @@ async def get_complaint_dashboard_summary(
             "avgResolutionDays": avg_resolution_days,
         }
     )
+
 
 
 
