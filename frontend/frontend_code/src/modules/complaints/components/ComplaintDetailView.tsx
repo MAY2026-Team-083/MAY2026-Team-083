@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
+import type { Envelope } from "@/types/api";
 
 import { toast } from "sonner";
 import { Link, useNavigate } from "react-router-dom";
@@ -21,6 +23,7 @@ import { complaintsApi } from "../api";
 import { useWards, useUpdateComplaintWard, useGenerateAiSummary } from "../hooks/useComplaints";
 import { useDepartmentOptions } from "@/modules/departments/hooks/useDepartments";
 import { LocationMap } from "./LocationMap";
+
 
 
 export interface ComplaintDetailViewProps {
@@ -505,14 +508,27 @@ export function ComplaintDetailView({
 
   const queryClient = useQueryClient();
   const { data: serverWards = [] } = useWards();
-  const deptOptionsQuery = useDepartmentOptions();
 
+  const deptOptionsQuery = useDepartmentOptions();
   const [assignWardId, setAssignWardId]         = useState<number>(0);
+
   const [assignPriority, setAssignPriority]     = useState<string>("");
   const [assignDeptId, setAssignDeptId]         = useState<number>(0);
+  const [assignProviderId, setAssignProviderId] = useState<number>(0);
   const [assignConfirmed, setAssignConfirmed]   = useState<boolean>(false);
   const [assignNotes, setAssignNotes]           = useState<string>("");
   const [isAssigning, setIsAssigning]           = useState<boolean>(false);
+
+  const providersQuery = useQuery({
+    queryKey: ["execution-providers", assignDeptId || complaint?.departmentId],
+    queryFn: async () => {
+      const deptId = assignDeptId || complaint?.departmentId;
+      const res = await apiClient.get<Envelope<any[]>>(`/users/execution-providers${deptId ? `?departmentId=${deptId}` : ""}`);
+      return res.data.data;
+    },
+    enabled: true,
+  });
+
 
   useEffect(() => {
     if (complaint?.userFeedbackStatus) {
@@ -636,11 +652,7 @@ export function ComplaintDetailView({
   const googleMapsUrl = hasValidCoords ? `https://www.google.com/maps/search/?api=1&query=${numLat},${numLng}` : null;
 
   const officerName = complaint.officerName || "Not assigned";
-  const officerAvatar = officerName !== "Not assigned" ? officerName.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase() : "NA";
-  const officerEmployeeId = complaint.officerEmployeeId;
-  const officerDesignation = complaint.officerDesignation || "Municipal Officer";
-  const officerSub = officerEmployeeId ? `${officerDesignation} • ${officerEmployeeId}` : "No officer assigned";
-  const officerDuty = officerName !== "Not assigned" ? `On Duty • ${wardName}` : "Unassigned";
+
 
   const departmentName = complaint.departmentName || "Not assigned";
   const contractorName = complaint.contractorName || "Not assigned";
@@ -846,9 +858,11 @@ export function ComplaintDetailView({
         wardId: assignWardId,
         priority: assignPriority,
         departmentId: assignDeptId,
+        executionProviderId: assignProviderId || undefined,
         verificationConfirmed: assignConfirmed,
         notes: assignNotes || undefined,
       });
+
       toast.success("Complaint verified and assigned successfully!", { id: toastId });
       queryClient.invalidateQueries({ queryKey: ["complaint"] });
       queryClient.invalidateQueries({ queryKey: ["complaints"] });
@@ -1017,7 +1031,7 @@ export function ComplaintDetailView({
               </div>
 
               <form onSubmit={handleAssignComplaintSubmit} className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   {/* Ward Selection */}
                   <div>
                     <label className="block text-xs font-extrabold text-on-surface mb-1">
@@ -1076,7 +1090,27 @@ export function ComplaintDetailView({
                       ))}
                     </select>
                   </div>
+
+                  {/* Execution Provider Selection */}
+                  <div>
+                    <label className="block text-xs font-extrabold text-on-surface mb-1">
+                      Execution Provider
+                    </label>
+                    <select
+                      value={assignProviderId}
+                      onChange={(e) => setAssignProviderId(Number(e.target.value))}
+                      className="w-full h-11 px-3 bg-surface border border-outline-variant rounded-xl text-xs font-bold text-on-surface focus:ring-2 focus:ring-amber-500"
+                    >
+                      <option value={0}>Select Execution Provider</option>
+                      {providersQuery.data?.map((p: any) => (
+                        <option key={p.userId} value={p.userId}>
+                          {p.organizationName || p.fullName} ({p.providerType === "MUNICIPAL_FIELD_TEAM" ? "Municipal Team" : (p.providerType || "Provider")})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
+
 
                 {/* Notes & Verification */}
                 <div className="space-y-3 pt-2 border-t border-amber-500/20">
@@ -1444,30 +1478,54 @@ export function ComplaintDetailView({
         {/* ── Right Column (30% - 3 cols): Assignment & SLA Sidebar ───── */}
         <div className="lg:col-span-3 space-y-6 sticky top-20">
 
-          {/* Assignment & Handling Officer Details */}
+          {/* ASSIGNED EXECUTION PROVIDER Card */}
           <div className="bg-surface rounded-3xl border border-outline-variant/60 p-6 shadow-sm space-y-5">
-            <h3 className="text-title-md font-extrabold text-on-surface pb-2 border-b border-outline-variant/40">
-              Handling Authority
+            <h3 className="text-title-md font-extrabold text-on-surface pb-2 border-b border-outline-variant/40 flex items-center justify-between">
+              <span>ASSIGNED EXECUTION PROVIDER</span>
+              {complaint.contractorName ? (
+                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">
+                  Assigned
+                </span>
+              ) : (
+                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-50 text-amber-700">
+                  Not Assigned
+                </span>
+              )}
             </h3>
 
             <div className="space-y-4">
-              {/* Handling Officer Avatar & Info */}
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white font-black flex items-center justify-center text-lg shadow-md shrink-0">
-                  {officerAvatar}
+              {complaint.contractorName ? (
+                <div className="flex items-center gap-3 bg-surface-container-low p-3.5 rounded-2xl border border-outline-variant/30">
+                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-700 text-white font-black flex items-center justify-center text-sm shadow-sm shrink-0">
+                    <span className="material-symbols-outlined text-[22px]">engineering</span>
+                  </div>
+                  <div>
+                    <p className="text-body-md font-extrabold text-on-surface leading-tight">{contractorName}</p>
+                    <p className="text-[12px] text-on-surface-variant font-medium">
+                      {complaint.providerType === "MUNICIPAL_FIELD_TEAM" ? "Municipal Field Team" : (complaint.providerType || "Execution Provider")} • {departmentName}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-body-md font-extrabold text-on-surface leading-tight">{officerName}</p>
-                  <p className="text-[12px] text-on-surface-variant font-medium">{officerSub}</p>
-                  <span className="inline-block text-[10px] font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.2 rounded mt-1">
-                    {officerDuty}
-                  </span>
+              ) : (
+                <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-300 space-y-1">
+                  <p className="text-xs font-extrabold flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-[18px]">warning</span>
+                    Execution Provider Not Assigned
+                  </p>
+                  <p className="text-[11px] font-medium leading-normal">
+                    ⚠️ Execution provider assignment required before work-order dispatch.
+                  </p>
                 </div>
-              </div>
+              )}
 
+              {/* Verified Officer / Responsibility Section */}
               <div className="border-t border-outline-variant/30 pt-3 space-y-2.5 text-xs">
+                <div className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider mb-1">
+                  Officer Responsibility & Audit
+                </div>
+
                 <div className="flex justify-between">
-                  <span className="text-on-surface-variant font-medium">OFFICER</span>
+                  <span className="text-on-surface-variant font-medium">VERIFIED BY</span>
                   <span className="font-bold text-on-surface">{officerName}</span>
                 </div>
 
@@ -1485,23 +1543,13 @@ export function ComplaintDetailView({
                   <span className="text-on-surface-variant font-medium">COMPLAINT WARD</span>
                   <span className="font-bold text-on-surface">{wardName}</span>
                 </div>
-                {complaint.officerWard && (
-                  <div className="flex justify-between">
-                    <span className="text-on-surface-variant font-medium">OFFICER'S ASSIGNED WARD</span>
-                    <span className="font-bold text-on-surface">{complaint.officerWard}</span>
-                  </div>
-                )}
-
-                <div className="flex justify-between">
-                  <span className="text-on-surface-variant font-medium">CONTRACTOR</span>
-                  <span className="font-bold text-on-surface">{contractorName}</span>
-                </div>
 
                 <div className="flex justify-between">
                   <span className="text-on-surface-variant font-medium">WORK ORDER</span>
                   <span className="font-mono font-bold text-primary">{workOrderNumber}</span>
                 </div>
               </div>
+
 
               <Button
                 type="button"

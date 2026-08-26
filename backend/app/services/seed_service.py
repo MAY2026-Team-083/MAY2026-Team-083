@@ -239,11 +239,61 @@ TEST_ACCOUNTS = [
     },
     {
         "email": "provider.test@civicsaathi.gov.in",
-        "full_name": "Test Execution Provider Lead",
+        "full_name": "Apex Infra Solutions Lead",
         "role": UserRole.EXECUTION_PROVIDER,
         "phone_number": "+919876543212",
         "extra_type": "provider",
+        "org_name": "Apex Infra Solutions Pvt Ltd",
+        "p_type": ExecutionProviderType.CONTRACTED,
+
+        "spec": "Road Repair & Infrastructure",
+        "dept_name": "Roads & Transport Department",
     },
+    {
+        "email": "provider.roads@civicsaathi.gov.in",
+        "full_name": "Municipal Roads Operations Lead",
+        "role": UserRole.EXECUTION_PROVIDER,
+        "phone_number": "+919876543214",
+        "extra_type": "provider",
+        "org_name": "Municipal Roads Maintenance Team",
+        "p_type": ExecutionProviderType.IN_HOUSE,
+        "spec": "Potholes & Asphalt Resurfacing",
+        "dept_name": "Roads & Transport Department",
+    },
+    {
+        "email": "provider.water@civicsaathi.gov.in",
+        "full_name": "Water & Sewerage Field Lead",
+        "role": UserRole.EXECUTION_PROVIDER,
+        "phone_number": "+919876543215",
+        "extra_type": "provider",
+        "org_name": "Water & Sewerage Maintenance Wing",
+        "p_type": ExecutionProviderType.IN_HOUSE,
+        "spec": "Pipeline Repair & Water Supply",
+        "dept_name": "Water Supply & Sewerage",
+    },
+    {
+        "email": "provider.power@civicsaathi.gov.in",
+        "full_name": "Electrical & Grid Field Lead",
+        "role": UserRole.EXECUTION_PROVIDER,
+        "phone_number": "+919876543216",
+        "extra_type": "provider",
+        "org_name": "Power Grid Repair Crew",
+        "p_type": ExecutionProviderType.IN_HOUSE,
+        "spec": "Street Lighting & Transformer Lines",
+        "dept_name": "Electricity & Power Distribution",
+    },
+    {
+        "email": "provider.sanitation@civicsaathi.gov.in",
+        "full_name": "Sanitation & Waste Operations Lead",
+        "role": UserRole.EXECUTION_PROVIDER,
+        "phone_number": "+919876543217",
+        "extra_type": "provider",
+        "org_name": "Civic Sanitation Services Team",
+        "p_type": ExecutionProviderType.IN_HOUSE,
+        "spec": "Waste Clearance & Drain Silt Removal",
+        "dept_name": "Sanitation & Waste Management",
+    },
+
     {
         "email": "analyst.test@civicsaathi.gov.in",
         "full_name": "Test Governance Analyst",
@@ -252,6 +302,7 @@ TEST_ACCOUNTS = [
         "extra_type": "analyst",
     },
 ]
+
 
 SAMPLE_CITIZEN_COMPLAINTS = {
     "citizen.test@civicsaathi.gov.in": [
@@ -862,6 +913,10 @@ class SeedService:
             );
         """))
 
+        await self.db.execute(text("ALTER TABLE execution_providers ADD COLUMN IF NOT EXISTS department_id INTEGER REFERENCES departments(department_id);"))
+        await self.db.execute(text("ALTER TABLE assignments ADD COLUMN IF NOT EXISTS execution_provider_id INTEGER REFERENCES execution_providers(user_id);"))
+
+
         # Backfill complaint_locations.ward_id from municipal_wards where ward matches ward_name
         await self.db.execute(text("""
             UPDATE complaint_locations
@@ -1221,16 +1276,23 @@ class SeedService:
                             )
                         )
                     elif acc["extra_type"] == "provider":
+                        p_dept_id = dept_map.get(acc.get("dept_name")) or (list(dept_map.values())[0] if dept_map else 1)
+                        p_type = acc.get("p_type", ExecutionProviderType.CONTRACTED)
+
+                        org_name = acc.get("org_name", "Apex Infra Solutions Pvt Ltd")
+                        spec = acc.get("spec", "Road Repair & Infrastructure")
                         self.db.add(
                             ExecutionProvider(
                                 user_id=new_user.user_id,
                                 provider_id=f"EP-{new_user.user_id:06d}",
-                                provider_type=ExecutionProviderType.CONTRACTED,
-                                organization_name="Apex Test Infra Solutions",
-                                specialization="Road Repair & Potholes",
-                                workload=0,
+                                provider_type=p_type,
+                                organization_name=org_name,
+                                department_id=p_dept_id,
+                                specialization=spec,
+                                current_workload=0,
                             )
                         )
+
                     elif acc["extra_type"] == "analyst":
                         self.db.add(
                             GovernmentAnalyst(
@@ -1475,7 +1537,13 @@ class SeedService:
             stmt = select(WorkOrder).where(WorkOrder.assignment_id == asgn.assignment_id)
             existing = (await self.db.execute(stmt)).scalars().first()
             if not existing:
-                prov_id = provider_ids[i % len(provider_ids)]
+                dept_providers = [
+                    row[0].user_id for row in ep_rows
+                    if getattr(row[0], "department_id", None) == asgn.department_id
+                ]
+                prov_id = dept_providers[i % len(dept_providers)] if dept_providers else provider_ids[i % len(provider_ids)]
+                asgn.execution_provider_id = prov_id
+
                 deadline = now + timedelta(days=days_deadline)
                 wo = WorkOrder(
                     assignment_id=asgn.assignment_id,
@@ -1488,6 +1556,7 @@ class SeedService:
                 )
                 self.db.add(wo)
                 created_wo += 1
+
 
         await self.db.commit()
         if verbose and created_wo > 0:

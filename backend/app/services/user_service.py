@@ -30,11 +30,20 @@ class UserService:
         self.db = db
         self.users = UserRepository(db)
 
-    async def list_execution_providers(self) -> list[dict]:
+    async def list_execution_providers(self, department_id: int | None = None) -> list[dict]:
+        from app.db.models.department import Department
+        from sqlalchemy import or_
+
         stmt = select(User, ExecutionProvider).join(
             ExecutionProvider, User.user_id == ExecutionProvider.user_id
         ).where(User.role == UserRole.EXECUTION_PROVIDER)
+
+        if department_id:
+            stmt = stmt.where(or_(ExecutionProvider.department_id == department_id, ExecutionProvider.department_id.is_(None)))
+
         results = await self.db.execute(stmt)
+        depts_by_id = {d.department_id: d.department_name for d in (await self.db.scalars(select(Department))).all()}
+
         providers = []
         for user, ep in results.all():
             providers.append({
@@ -44,35 +53,14 @@ class UserService:
                 "fullName": user.full_name,
                 "email": user.email,
                 "phoneNumber": user.phone_number,
-                "providerType": ep.provider_type.value if hasattr(ep.provider_type, 'value') else ep.provider_type,
+                "providerType": ep.provider_type.value if hasattr(ep.provider_type, 'value') else str(ep.provider_type),
+                "departmentId": ep.department_id,
+                "departmentName": depts_by_id.get(ep.department_id) if ep.department_id else None,
                 "specialization": ep.specialization,
                 "currentWorkload": ep.current_workload or 0,
             })
-        if not providers:
-            providers = [
-                {
-                    "userId": 1,
-                    "providerId": "EP-001",
-                    "organizationName": "Civic Repairs Ltd (Team Beta)",
-                    "fullName": "Team Beta Field Lead",
-                    "email": "beta@civicrepairs.com",
-                    "phoneNumber": "+91 9876543210",
-                    "providerType": "CONTRACTOR",
-                    "specialization": "Roads & Potholes",
-                    "currentWorkload": 1,
-                },
-                {
-                    "userId": 2,
-                    "providerId": "EP-002",
-                    "organizationName": "Apex Infra Solutions (Team Alpha)",
-                    "fullName": "Team Alpha Lead",
-                    "email": "alpha@apexinfra.com",
-                    "phoneNumber": "+91 9876543211",
-                    "providerType": "CONTRACTOR",
-                    "specialization": "Water & Sewage",
-                    "currentWorkload": 3,
-                },
-            ]
+        return providers
+
         return providers
 
     async def register_citizen(self, body: RegisterRequest) -> RegisterResponseData:

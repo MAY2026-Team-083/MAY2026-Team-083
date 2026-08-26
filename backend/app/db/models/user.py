@@ -68,10 +68,12 @@ class ExecutionProvider(Base):
         _pg_enum(ExecutionProviderType, "execution_provider_type"), nullable=False
     )
     organization_name: Mapped[str] = mapped_column(String, nullable=False)
+    department_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("departments.department_id"), nullable=True)
     specialization: Mapped[str | None] = mapped_column(String, nullable=True)
     current_workload: Mapped[int | None] = mapped_column(Integer, default=0)
 
     user: Mapped[User] = relationship(User, lazy="joined")
+
 
 
 class GovernmentAnalyst(Base):

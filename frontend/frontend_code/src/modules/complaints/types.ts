@@ -80,12 +80,16 @@ export interface ComplaintResponse {
   reinforcementCount?: number;
   departmentName?: string | null;
   departmentPhone?: string | null;
+  departmentId?: number | null;
   officerName?: string | null;
   officerEmployeeId?: string | null;
   officerDesignation?: string | null;
   officerWard?: string | null;
   contractorName?: string | null;
+  executionProviderId?: number | null;
+  providerType?: string | null;
   workOrderNumber?: string | null;
+
   workOrderStatus?: string | null;
   slaTargetHours?: number | null;
   slaDeadline?: string | null;

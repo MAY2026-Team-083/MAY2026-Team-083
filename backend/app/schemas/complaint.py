@@ -154,9 +154,12 @@ class ComplaintResponse(CamelModel):
     officer_designation: str | None = None
     officer_ward: str | None = None
     contractor_name: str | None = None
+    execution_provider_id: int | None = None
+    provider_type: str | None = None
     work_order_number: str | None = None
     work_order_status: str | None = None
     sla_target_hours: int | float | None = None
+
 
     sla_deadline: datetime | None = None
     sla_elapsed_hours: float | None = None
@@ -304,8 +307,10 @@ class ComplaintAssignmentRequest(CamelModel):
     priority: str = Field(min_length=3)
     department_id: int = Field(gt=0)
     category_id: int | None = None
+    execution_provider_id: int | None = None
     verification_confirmed: bool = True
     notes: str | None = None
+
 
     @field_validator("priority")
     @classmethod

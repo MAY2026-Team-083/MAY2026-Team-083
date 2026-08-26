@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import CurrentUser, get_current_user, get_db
@@ -73,9 +74,14 @@ async def get_my_permissions(current_user: CurrentUser = Depends(get_current_use
 
 
 @router.get("/execution-providers")
-async def list_execution_providers(current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    data = await UserService(db).list_execution_providers()
+async def list_execution_providers(
+    department_id: int | None = Query(default=None, alias="departmentId"),
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    data = await UserService(db).list_execution_providers(department_id=department_id)
     return Envelope(data=data)
+
 
 
 @router.get("/{user_id}", response_model=Envelope[UserProfile])

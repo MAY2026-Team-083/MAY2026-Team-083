@@ -23,7 +23,11 @@ class Assignment(Base):
     assigned_by: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("department_officers.user_id"), nullable=True
     )
+    execution_provider_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("execution_providers.user_id"), nullable=True
+    )
     priority: Mapped[PriorityLevel] = mapped_column(
+
         _pg_enum(PriorityLevel, "priority_level"), nullable=False, default=PriorityLevel.MEDIUM
     )
     severity: Mapped[SeverityLevel] = mapped_column(

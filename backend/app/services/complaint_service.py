@@ -297,6 +297,9 @@ class ComplaintService:
                     resp.officer_designation = officer.designation or "Municipal Inspector"
                     resp.officer_ward = resp.ward
 
+            # Fetch Execution Provider assigned to this Assignment or WorkOrder
+            target_ep_id = getattr(asgn, "execution_provider_id", None)
+
             # Fetch WorkOrder belonging strictly to this Assignment
             wo_stmt = select(WorkOrder).where(WorkOrder.assignment_id == asgn.assignment_id)
             wo = (await self.db.execute(wo_stmt)).scalars().first()
@@ -304,15 +307,21 @@ class ComplaintService:
                 resp.work_order_number = f"WO-{wo.work_order_id:04d}"
                 resp.work_order_status = wo.work_status.value if hasattr(wo.work_status, "value") else str(wo.work_status)
                 if wo.execution_provider_id:
-                    ep_stmt = (
-                        select(ExecutionProvider, User)
-                        .join(User, User.user_id == ExecutionProvider.user_id)
-                        .where(ExecutionProvider.user_id == wo.execution_provider_id)
-                    )
-                    ep_row = (await self.db.execute(ep_stmt)).first()
-                    if ep_row:
-                        ep_obj, ep_user = ep_row
-                        resp.contractor_name = ep_obj.organization_name or ep_user.full_name or "Contracted Provider"
+                    target_ep_id = wo.execution_provider_id
+
+            if target_ep_id:
+                resp.execution_provider_id = target_ep_id
+                ep_stmt = (
+                    select(ExecutionProvider, User)
+                    .join(User, User.user_id == ExecutionProvider.user_id)
+                    .where(ExecutionProvider.user_id == target_ep_id)
+                )
+                ep_row = (await self.db.execute(ep_stmt)).first()
+                if ep_row:
+                    ep_obj, ep_user = ep_row
+                    resp.contractor_name = ep_obj.organization_name or ep_user.full_name or "Contracted Provider"
+                    resp.provider_type = ep_obj.provider_type.value if hasattr(ep_obj.provider_type, "value") else str(ep_obj.provider_type)
+
 
         # 5. SLA Policy Calculation (strictly derived from SLAPolicy database entity)
         from app.db.enums import PriorityLevel, ComplaintStatus
@@ -987,6 +996,16 @@ class ComplaintService:
                 raise NotFoundError("Selected Category not found.")
             complaint.category_id = body.category_id
 
+        # Validate Execution Provider if provided
+        if getattr(body, "execution_provider_id", None):
+            from app.db.models.user import ExecutionProvider
+            ep_stmt = select(ExecutionProvider).where(ExecutionProvider.user_id == body.execution_provider_id)
+            ep_obj = (await self.db.execute(ep_stmt)).scalar_one_or_none()
+            if ep_obj is None:
+                raise NotFoundError("Selected Execution Provider not found.")
+            if ep_obj.department_id and ep_obj.department_id != body.department_id:
+                raise BadRequestError("Selected Execution Provider does not belong to the assigned department.")
+
         prio_enum = PriorityLevel(body.priority.upper())
 
         # Update or Create Assignment record
@@ -998,6 +1017,8 @@ class ComplaintService:
             assign_obj.priority = prio_enum
             assign_obj.assigned_by = requester.user_id
             assign_obj.assigned_date = now_dt
+            if getattr(body, "execution_provider_id", None):
+                assign_obj.execution_provider_id = body.execution_provider_id
         else:
             assign_obj = Assignment(
                 complaint_id=complaint_id,
@@ -1005,9 +1026,11 @@ class ComplaintService:
                 role=AssignmentRole.OWNER,
                 priority=prio_enum,
                 assigned_by=requester.user_id,
+                execution_provider_id=getattr(body, "execution_provider_id", None),
                 assigned_date=now_dt,
             )
             self.db.add(assign_obj)
+
 
 
 

@@ -61,24 +61,31 @@ class WorkOrderService:
         if complaint is None:
             raise NotFoundError("Complaint not found.")
 
+        from app.core.exceptions import BadRequestError
+
         if complaint.status == ComplaintStatus.SUBMITTED:
-            from app.core.exceptions import BadRequestError
             raise BadRequestError("Officer Verification & Assignment Required: Complete officer verification and assignment before creating a work order.")
 
-        if body.execution_provider_id is not None:
+        provider_id = body.execution_provider_id or getattr(assignment, "execution_provider_id", None)
+        if not provider_id:
+            raise BadRequestError("Execution Provider assignment required before work-order dispatch.")
 
-            provider = await self.users.get_provider(body.execution_provider_id)
-            if provider is None:
-                raise NotFoundError("Execution provider not found.")
+        provider = await self.users.get_provider(provider_id)
+        if provider is None:
+            raise NotFoundError("Assigned Execution Provider not found.")
+
+        if getattr(provider, "department_id", None) and provider.department_id != assignment.department_id:
+            raise BadRequestError("Selected Execution Provider does not belong to the assigned department.")
 
         work_order = WorkOrder(
             assignment_id=assignment_id,
-            execution_provider_id=body.execution_provider_id,
+            execution_provider_id=provider_id,
             scheduled_date=body.scheduled_date,
             completion_deadline=body.completion_deadline,
             instructions=body.instructions,
         )
         self.work_orders.add(work_order)
+
 
         # Resolved ambiguity (see misc/gaps/...): the complaint flips to
         # IN_PROGRESS at work-order creation time, not at the later

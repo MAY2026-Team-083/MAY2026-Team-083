@@ -241,11 +241,12 @@ export const complaintsApi = {
       .then((res) => res.data.data),
   assignComplaint: (
     complaintId: number,
-    data: { wardId: number; priority: string; departmentId: number; categoryId?: number; verificationConfirmed: boolean; notes?: string }
+    data: { wardId: number; priority: string; departmentId: number; categoryId?: number; executionProviderId?: number; verificationConfirmed: boolean; notes?: string }
   ) =>
     apiClient
       .post<Envelope<ComplaintResponse>>(`/complaints/${complaintId}/assign`, data)
       .then((res) => res.data.data),
+
   exportComplaints: async (params: ListComplaintsParams & { format: "pdf" | "csv" }) => {
 
     const response = await apiClient.get("/complaints/export", {
