@@ -99,10 +99,6 @@ const ANALYST_ROLES = [
   UserRole.GOVERNMENT_ANALYST,
 ];
 
-const OFFICER_AND_ANALYST_ROLES = [
-  UserRole.DEPARTMENT_OFFICER,
-  UserRole.GOVERNMENT_ANALYST,
-];
 
 
 export const router = createBrowserRouter([
@@ -191,7 +187,7 @@ export const router = createBrowserRouter([
       /* ── Departments ──────────────────────────────────────────────── */
       {
         path: ROUTES.DEPARTMENTS,
-        element: <RoleGuard allow={OFFICER_AND_ANALYST_ROLES}><LazyLoad><DepartmentListPage /></LazyLoad></RoleGuard>,
+        element: <RoleGuard allow={ANALYST_ROLES}><LazyLoad><DepartmentListPage /></LazyLoad></RoleGuard>,
       },
       {
         path: ROUTES.CREATE_DEPARTMENT,
@@ -225,24 +221,25 @@ export const router = createBrowserRouter([
       /* ── Analytics & Governance BI ────────────────────────────────── */
       {
         path: ROUTES.ANALYTICS,
-        element: <RoleGuard allow={OFFICER_AND_ANALYST_ROLES}><LazyLoad><AnalyticsPage /></LazyLoad></RoleGuard>,
+        element: <RoleGuard allow={ANALYST_ROLES}><LazyLoad><AnalyticsPage /></LazyLoad></RoleGuard>,
       },
       {
         path: ROUTES.REPORTS,
-        element: <RoleGuard allow={OFFICER_AND_ANALYST_ROLES}><LazyLoad><ReportsPage /></LazyLoad></RoleGuard>,
+        element: <RoleGuard allow={ANALYST_ROLES}><LazyLoad><ReportsPage /></LazyLoad></RoleGuard>,
       },
       {
         path: ROUTES.REPORT_SCHEDULES,
-        element: <RoleGuard allow={OFFICER_AND_ANALYST_ROLES}><LazyLoad><ReportSchedulesPage /></LazyLoad></RoleGuard>,
+        element: <RoleGuard allow={ANALYST_ROLES}><LazyLoad><ReportSchedulesPage /></LazyLoad></RoleGuard>,
       },
       {
         path: ROUTES.ESCALATIONS,
-        element: <RoleGuard allow={OFFICER_AND_ANALYST_ROLES}><LazyLoad><EscalationMonitorPage /></LazyLoad></RoleGuard>,
+        element: <RoleGuard allow={ANALYST_ROLES}><LazyLoad><EscalationMonitorPage /></LazyLoad></RoleGuard>,
       },
       {
         path: ROUTES.SLA_POLICIES,
-        element: <RoleGuard allow={OFFICER_AND_ANALYST_ROLES}><LazyLoad><SLAPolicyPage /></LazyLoad></RoleGuard>,
+        element: <RoleGuard allow={ANALYST_ROLES}><LazyLoad><SLAPolicyPage /></LazyLoad></RoleGuard>,
       },
+
 
 
       /* ── Notifications & Profile ───────────────────────────────────── */

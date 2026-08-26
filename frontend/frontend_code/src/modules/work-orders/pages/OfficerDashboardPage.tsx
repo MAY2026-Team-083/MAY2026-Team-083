@@ -188,7 +188,7 @@ export function OfficerDashboardPage() {
 
         {/* Dept Workload */}
         <Card
-          onClick={() => navigate(ROUTES.ANALYTICS)}
+          onClick={() => navigate(ROUTES.WORK_ORDER_LIST)}
           className="p-5 bg-surface rounded-2xl border border-outline-variant/50 shadow-sm hover:shadow-lg hover:border-amber-500/50 hover:-translate-y-0.5 transition-all cursor-pointer group flex flex-col justify-between"
         >
           <div className="flex items-center justify-between">
@@ -250,13 +250,14 @@ export function OfficerDashboardPage() {
                   type="button"
                   variant="primary"
                   size="sm"
-                  onClick={() => navigate(ROUTES.ANALYTICS)}
+                  onClick={() => navigate(ROUTES.COMPLAINT_LIST)}
                   className="bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg"
                 >
                   Full Report
                 </Button>
               </div>
             </div>
+
 
 
             {/* Bar Chart Visualization */}

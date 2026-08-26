@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import CurrentUser, get_current_user, get_db
+from app.api.deps import CurrentUser, get_current_user, get_db, require_roles
 from app.core.schemas import Envelope
+from app.db.enums import UserRole
 from app.services.analytics_service import AnalyticsService
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
@@ -34,7 +35,7 @@ def _filter_params(
     }
 
 
-@router.get("/kpis")
+@router.get("/kpis", dependencies=[Depends(require_roles(UserRole.GOVERNMENT_ANALYST))])
 async def get_kpis(
     filters: dict = Depends(_filter_params),
     current_user: CurrentUser = Depends(get_current_user),
@@ -44,7 +45,7 @@ async def get_kpis(
     return Envelope(data=data)
 
 
-@router.get("/complaint-volume")
+@router.get("/complaint-volume", dependencies=[Depends(require_roles(UserRole.DEPARTMENT_OFFICER, UserRole.GOVERNMENT_ANALYST))])
 async def get_complaint_volume(
     filters: dict = Depends(_filter_params),
     current_user: CurrentUser = Depends(get_current_user),
@@ -54,7 +55,7 @@ async def get_complaint_volume(
     return Envelope(data=data)
 
 
-@router.get("/categories")
+@router.get("/categories", dependencies=[Depends(require_roles(UserRole.GOVERNMENT_ANALYST))])
 async def get_categories(
     filters: dict = Depends(_filter_params),
     current_user: CurrentUser = Depends(get_current_user),
@@ -64,7 +65,7 @@ async def get_categories(
     return Envelope(data=data)
 
 
-@router.get("/departments")
+@router.get("/departments", dependencies=[Depends(require_roles(UserRole.GOVERNMENT_ANALYST))])
 async def get_departments(
     filters: dict = Depends(_filter_params),
     current_user: CurrentUser = Depends(get_current_user),
@@ -74,7 +75,7 @@ async def get_departments(
     return Envelope(data=data)
 
 
-@router.get("/vendors")
+@router.get("/vendors", dependencies=[Depends(require_roles(UserRole.GOVERNMENT_ANALYST))])
 async def get_vendors(
     filters: dict = Depends(_filter_params),
     current_user: CurrentUser = Depends(get_current_user),
@@ -84,7 +85,7 @@ async def get_vendors(
     return Envelope(data=data)
 
 
-@router.get("/wards")
+@router.get("/wards", dependencies=[Depends(require_roles(UserRole.GOVERNMENT_ANALYST))])
 async def get_wards(
     filters: dict = Depends(_filter_params),
     current_user: CurrentUser = Depends(get_current_user),
@@ -94,7 +95,7 @@ async def get_wards(
     return Envelope(data=data)
 
 
-@router.get("/sla")
+@router.get("/sla", dependencies=[Depends(require_roles(UserRole.GOVERNMENT_ANALYST))])
 async def get_sla(
     filters: dict = Depends(_filter_params),
     current_user: CurrentUser = Depends(get_current_user),
@@ -104,7 +105,7 @@ async def get_sla(
     return Envelope(data=data)
 
 
-@router.get("/resolution-trend")
+@router.get("/resolution-trend", dependencies=[Depends(require_roles(UserRole.GOVERNMENT_ANALYST))])
 async def get_resolution_trend(
     filters: dict = Depends(_filter_params),
     current_user: CurrentUser = Depends(get_current_user),
@@ -114,7 +115,7 @@ async def get_resolution_trend(
     return Envelope(data=data)
 
 
-@router.get("/escalations")
+@router.get("/escalations", dependencies=[Depends(require_roles(UserRole.GOVERNMENT_ANALYST))])
 async def get_escalations(
     filters: dict = Depends(_filter_params),
     current_user: CurrentUser = Depends(get_current_user),
@@ -124,7 +125,7 @@ async def get_escalations(
     return Envelope(data=data)
 
 
-@router.get("/insights")
+@router.get("/insights", dependencies=[Depends(require_roles(UserRole.GOVERNMENT_ANALYST))])
 async def get_insights(
     filters: dict = Depends(_filter_params),
     current_user: CurrentUser = Depends(get_current_user),
@@ -134,7 +135,7 @@ async def get_insights(
     return Envelope(data=data)
 
 
-@router.get("/budget")
+@router.get("/budget", dependencies=[Depends(require_roles(UserRole.GOVERNMENT_ANALYST))])
 async def get_budget(
     filters: dict = Depends(_filter_params),
     current_user: CurrentUser = Depends(get_current_user),
@@ -144,7 +145,7 @@ async def get_budget(
     return Envelope(data=data)
 
 
-@router.get("/revenue")
+@router.get("/revenue", dependencies=[Depends(require_roles(UserRole.GOVERNMENT_ANALYST))])
 async def get_revenue(
     filters: dict = Depends(_filter_params),
     current_user: CurrentUser = Depends(get_current_user),
@@ -154,7 +155,7 @@ async def get_revenue(
     return Envelope(data=data)
 
 
-@router.get("/forecast")
+@router.get("/forecast", dependencies=[Depends(require_roles(UserRole.GOVERNMENT_ANALYST))])
 async def get_forecast(
     filters: dict = Depends(_filter_params),
     current_user: CurrentUser = Depends(get_current_user),
@@ -164,7 +165,7 @@ async def get_forecast(
     return Envelope(data=data)
 
 
-@router.get("/map")
+@router.get("/map", dependencies=[Depends(require_roles(UserRole.GOVERNMENT_ANALYST))])
 async def get_map(
     filters: dict = Depends(_filter_params),
     current_user: CurrentUser = Depends(get_current_user),
@@ -174,7 +175,7 @@ async def get_map(
     return Envelope(data=data)
 
 
-@router.get("/projects")
+@router.get("/projects", dependencies=[Depends(require_roles(UserRole.GOVERNMENT_ANALYST))])
 async def get_projects(
     filters: dict = Depends(_filter_params),
     current_user: CurrentUser = Depends(get_current_user),
@@ -184,7 +185,7 @@ async def get_projects(
     return Envelope(data=data)
 
 
-@router.get("/compare")
+@router.get("/compare", dependencies=[Depends(require_roles(UserRole.GOVERNMENT_ANALYST))])
 async def get_compare(
     filters: dict = Depends(_filter_params),
     current_user: CurrentUser = Depends(get_current_user),
