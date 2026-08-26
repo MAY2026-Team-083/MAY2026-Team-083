@@ -150,12 +150,28 @@ class ComplaintRepository(BaseRepository):
 
 
     async def list(self, params: PageParams, filters: ComplaintFilters) -> tuple[list[Complaint], int]:
-        base = self._apply_filters(select(Complaint).distinct(), filters)
-        subq = base.subquery()
-        total = await self.db.scalar(select(func.count(func.distinct(subq.c.complaint_id))).select_from(subq))
-        stmt = base.order_by(Complaint.submission_date.desc()).offset(params.offset).limit(params.limit)
-        result = await self.db.scalars(stmt)
-        return list(result.unique().all()), int(total or 0)
+        id_base = self._apply_filters(select(Complaint.complaint_id, Complaint.submission_date).distinct(), filters)
+        subq = id_base.subquery()
+        total = await self.db.scalar(select(func.count(subq.c.complaint_id)))
+        if not total:
+            return [], 0
+
+        id_stmt = id_base.order_by(Complaint.submission_date.desc(), Complaint.complaint_id.desc()).offset(params.offset).limit(params.limit)
+        page_rows = (await self.db.execute(id_stmt)).all()
+        page_ids = [row[0] for row in page_rows]
+
+        if not page_ids:
+            return [], int(total or 0)
+
+        items_stmt = (
+            select(Complaint)
+            .where(Complaint.complaint_id.in_(page_ids))
+            .order_by(Complaint.submission_date.desc(), Complaint.complaint_id.desc())
+        )
+        items_result = await self.db.scalars(items_stmt)
+        return list(items_result.unique().all()), int(total)
+
+
 
 
     async def get_location(self, complaint_id: int) -> ComplaintLocation | None:

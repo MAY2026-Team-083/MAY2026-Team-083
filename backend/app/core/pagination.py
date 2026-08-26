@@ -23,10 +23,16 @@ class PageParams:
 
 
 def page_params(
-    page: int = Query(1, ge=1),
-    page_size: int = Query(DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE, alias="pageSize"),
+    page: int = Query(1),
+    page_size: int | None = Query(None, alias="pageSize"),
+    raw_page_size: int | None = Query(None, alias="page_size"),
+    limit: int | None = Query(None),
 ) -> PageParams:
-    return PageParams(page=page, page_size=page_size)
+    sz = page_size or raw_page_size or limit or DEFAULT_PAGE_SIZE
+    sz = max(1, min(sz, MAX_PAGE_SIZE))
+    safe_page = max(1, page)
+    return PageParams(page=safe_page, page_size=sz)
+
 
 
 def build_meta(*, params: PageParams, total_items: int) -> PaginationMeta:

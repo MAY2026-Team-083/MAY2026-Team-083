@@ -1110,13 +1110,22 @@ export function OfficerComplaintListPage() {
 
         {/* ── 6. Functional Pagination Bar ─────────────────────────────── */}
         <div className="p-4 bg-surface-container-low border-t border-outline-variant/40 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-bold">
-          {/* Dynamic record range label */}
-          <span className="text-on-surface-variant">
-            {totalItems === 0
-              ? "No grievance dockets match the current filters"
-              : `Showing ${startIdx + 1}–${endIdx} of ${totalItems.toLocaleString("en-IN")} grievance dockets`
-            }
-          </span>
+          {/* Dynamic record range label & fetching state */}
+          <div className="flex items-center gap-3">
+            <span className="text-on-surface-variant">
+              {totalItems === 0
+                ? "No grievance dockets match the current filters"
+                : `Showing ${startIdx + 1}–${endIdx} of ${totalItems.toLocaleString("en-IN")} grievance dockets`
+              }
+            </span>
+            {complaintsQuery.isFetching && !complaintsQuery.isLoading && (
+              <span className="text-xs text-blue-600 font-bold flex items-center gap-1.5 animate-pulse">
+                <span className="material-symbols-outlined text-[15px] animate-spin">sync</span>
+                Loading Page {safePage}...
+              </span>
+            )}
+          </div>
+
 
           {totalPages > 1 && (
             <div className="flex items-center gap-1" role="navigation" aria-label="Pagination">
