@@ -48,6 +48,28 @@ class TenderService:
         )
         rows = (await self.db.scalars(paged_stmt)).all()
 
+        tender_ids = [t.tender_id for t in rows]
+        depts_by_id = {d.department_id: d.department_name for d in (await self.db.scalars(select(Department))).all()}
+
+        proj_depts = {}
+        if tender_ids:
+            proj_rows = (await self.db.execute(
+                select(Project.tender_id, Department.department_name)
+                .join(Department, Department.department_id == Project.department_id)
+                .where(Project.tender_id.in_(tender_ids))
+            )).all()
+            proj_depts = {t_id: d_name for t_id, d_name in proj_rows}
+
+        bid_counts = {}
+        if tender_ids:
+            from app.db.models.tender import TenderBid
+            bid_rows = (await self.db.execute(
+                select(TenderBid.tender_id, func.count(TenderBid.bid_id))
+                .where(TenderBid.tender_id.in_(tender_ids))
+                .group_by(TenderBid.tender_id)
+            )).all()
+            bid_counts = {t_id: count for t_id, count in bid_rows}
+
         now = utc_now_naive()
         result = []
         for t in rows:
@@ -57,20 +79,12 @@ class TenderService:
                 days_rem = max(0, diff)
 
             dept_name = "N/A"
-            if t.department_id:
-                dept_name = (await self.db.scalar(select(Department.department_name).where(Department.department_id == t.department_id))) or "N/A"
-            else:
-                proj_stmt = (
-                    select(Department.department_name)
-                    .join(Project, Project.department_id == Department.department_id)
-                    .where(Project.tender_id == t.tender_id)
-                )
-                found_dept = await self.db.scalar(proj_stmt)
-                if found_dept:
-                    dept_name = found_dept
+            if t.department_id and t.department_id in depts_by_id:
+                dept_name = depts_by_id[t.department_id]
+            elif t.tender_id in proj_depts:
+                dept_name = proj_depts[t.tender_id]
 
-            from app.db.models.tender import TenderBid
-            bids_count = (await self.db.scalar(select(func.count(TenderBid.bid_id)).where(TenderBid.tender_id == t.tender_id))) or 0
+            bids_count = bid_counts.get(t.tender_id, 0)
 
             result.append(
                 {
@@ -87,6 +101,7 @@ class TenderService:
                 }
             )
         return result, total
+
 
     async def get_summary(self, requester: CurrentUser, department_id: int | None = None) -> dict:
         role_str = requester.role.value if hasattr(requester.role, "value") else str(requester.role)

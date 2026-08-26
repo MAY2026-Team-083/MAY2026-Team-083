@@ -95,7 +95,7 @@ export function OfficerComplaintListPage() {
   const summaryQuery = useComplaintDashboardSummary();
   const summary = summaryQuery.data;
 
-  const { data: complaintsData } = useQuery({
+  const complaintsQuery = useQuery({
     queryKey: ["complaints", "officer", { status, priority, category, department, ward, slaStatus, search, page: currentPage }],
     queryFn: () =>
       complaintsApi.list({
@@ -110,6 +110,8 @@ export function OfficerComplaintListPage() {
         pageSize: PAGE_SIZE,
       }),
   });
+  const complaintsData = complaintsQuery.data;
+
 
 
   const { data: serverWards = [] } = useWards();

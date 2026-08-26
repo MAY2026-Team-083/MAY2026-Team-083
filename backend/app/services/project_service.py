@@ -55,19 +55,36 @@ class ProjectService:
         )
         rows = (await self.db.execute(paged_stmt)).all()
 
-        from datetime import date
+        project_ids = [p.project_id for p, _, _, _ in rows]
         from app.db.models.complaint import MunicipalWard
         from app.db.models.tender import ProjectMilestone
+        wards_by_id = {w.ward_id: w.ward_name for w in (await self.db.scalars(select(MunicipalWard))).all()}
+
+        total_m_by_pid = {}
+        completed_m_by_pid = {}
+        if project_ids:
+            tot_rows = (await self.db.execute(
+                select(ProjectMilestone.project_id, func.count(ProjectMilestone.milestone_id))
+                .where(ProjectMilestone.project_id.in_(project_ids))
+                .group_by(ProjectMilestone.project_id)
+            )).all()
+            total_m_by_pid = {p_id: count for p_id, count in tot_rows}
+
+            comp_rows = (await self.db.execute(
+                select(ProjectMilestone.project_id, func.count(ProjectMilestone.milestone_id))
+                .where(ProjectMilestone.project_id.in_(project_ids), ProjectMilestone.is_completed == True)
+                .group_by(ProjectMilestone.project_id)
+            )).all()
+            completed_m_by_pid = {p_id: count for p_id, count in comp_rows}
+
+        from datetime import date
         now_date = date.today()
 
         result = []
         for p, dept, user_rec, tender_rec in rows:
-            ward_name = "N/A"
-            if p.ward_id:
-                ward_name = (await self.db.scalar(select(MunicipalWard.ward_name).where(MunicipalWard.ward_id == p.ward_id))) or "N/A"
-
-            total_m = (await self.db.scalar(select(func.count(ProjectMilestone.milestone_id)).where(ProjectMilestone.project_id == p.project_id))) or 0
-            completed_m = (await self.db.scalar(select(func.count(ProjectMilestone.milestone_id)).where(ProjectMilestone.project_id == p.project_id, ProjectMilestone.is_completed.is_(True)))) or 0
+            ward_name = wards_by_id.get(p.ward_id, "N/A") if p.ward_id else "N/A"
+            total_m = total_m_by_pid.get(p.project_id, 0)
+            completed_m = completed_m_by_pid.get(p.project_id, 0)
 
             days_rem = 0
             if p.target_completion:

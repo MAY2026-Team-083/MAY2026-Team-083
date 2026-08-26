@@ -553,6 +553,154 @@ class ComplaintService:
 
 
 
+    async def _batch_enrich_complaint_responses(
+        self,
+        complaints: list[Complaint],
+        responses: list[ComplaintResponse],
+        requester: CurrentUser | None = None
+    ) -> None:
+        if not complaints or not responses:
+            return
+
+        from datetime import datetime, timedelta, timezone
+        from sqlalchemy import select
+        from app.db.models.assignment import Assignment
+        from app.db.models.work_order import WorkOrder
+        from app.db.models.department import Department
+        from app.db.models.user import DepartmentOfficer, ExecutionProvider, User
+        from app.db.models.policy import SLAPolicy
+        from app.db.models.complaint import ComplaintCategory, ComplaintIssueType, ComplaintLocation, MunicipalWard
+
+        c_map = {c.complaint_id: (c, r) for c, r in zip(complaints, responses)}
+        complaint_ids = list(c_map.keys())
+
+        # 1. Categories, Issue Types, Wards, SLA Policies, Departments
+        cats_by_id = {c.category_id: c.category_name for c in (await self.db.scalars(select(ComplaintCategory))).all()}
+        issues_by_id = {i.issue_type_id: i.issue_name for i in (await self.db.scalars(select(ComplaintIssueType))).all()}
+        wards_by_id = {w.ward_id: w.ward_name for w in (await self.db.scalars(select(MunicipalWard))).all()}
+        sla_by_cat = {s.category_id: s for s in (await self.db.scalars(select(SLAPolicy))).all()}
+        depts_by_id = {d.department_id: d for d in (await self.db.scalars(select(Department))).all()}
+
+        # 2. Citizens
+        citizen_ids = list(set(c.citizen_id for c in complaints if c.citizen_id))
+        citizens_by_id = {}
+        if citizen_ids:
+            cz_rows = (await self.db.scalars(select(User).where(User.user_id.in_(citizen_ids)))).all()
+            citizens_by_id = {u.user_id: u for u in cz_rows}
+
+        # 3. Locations
+        loc_rows = (await self.db.scalars(select(ComplaintLocation).where(ComplaintLocation.complaint_id.in_(complaint_ids)))).all()
+        locs_by_cid = {l.complaint_id: l for l in loc_rows}
+
+        # 4. Assignments
+        asgn_rows = (await self.db.scalars(select(Assignment).where(Assignment.complaint_id.in_(complaint_ids)))).all()
+        asgns_by_cid = {a.complaint_id: a for a in asgn_rows}
+
+        # 5. Assigned Officers
+        off_user_ids = list(set(a.assigned_by for a in asgn_rows if a.assigned_by))
+        officers_by_uid = {}
+        if off_user_ids:
+            off_rows = (await self.db.execute(
+                select(DepartmentOfficer, User).join(User, User.user_id == DepartmentOfficer.user_id).where(DepartmentOfficer.user_id.in_(off_user_ids))
+            )).all()
+            officers_by_uid = {off.user_id: (off, u) for off, u in off_rows}
+
+        # 6. Work Orders & Contractors
+        asgn_ids = list(set(a.assignment_id for a in asgn_rows))
+        wos_by_asgn_id = {}
+        ep_user_ids = set()
+        if asgn_ids:
+            wo_rows = (await self.db.scalars(select(WorkOrder).where(WorkOrder.assignment_id.in_(asgn_ids)))).all()
+            wos_by_asgn_id = {w.assignment_id: w for w in wo_rows}
+            ep_user_ids = list(set(w.execution_provider_id for w in wo_rows if w.execution_provider_id))
+
+        ep_names_by_uid = {}
+        if ep_user_ids:
+            ep_rows = (await self.db.execute(
+                select(ExecutionProvider, User).join(User, User.user_id == ExecutionProvider.user_id).where(ExecutionProvider.user_id.in_(ep_user_ids))
+            )).all()
+            ep_names_by_uid = {ep.user_id: (ep.organization_name or u.full_name or "Contracted Provider") for ep, u in ep_rows}
+
+        # In-memory enrichment
+        now = datetime.now(timezone.utc)
+        for c, resp in zip(complaints, responses):
+            if c.citizen_id and c.citizen_id in citizens_by_id:
+                cz_u = citizens_by_id[c.citizen_id]
+                resp.citizen_name = cz_u.full_name
+                resp.citizen_phone = cz_u.phone_number
+
+            if c.category_id:
+                resp.category = cats_by_id.get(c.category_id)
+            if c.issue_type_id:
+                resp.issue_type = issues_by_id.get(c.issue_type_id)
+
+            loc = locs_by_cid.get(c.complaint_id)
+            if loc:
+                resp.location = loc.address
+                resp.landmark = getattr(loc, "landmark", None) or (f"Near {loc.address}" if loc.address else "Not provided")
+                resp.latitude = float(loc.latitude) if loc.latitude is not None else None
+                resp.longitude = float(loc.longitude) if loc.longitude is not None else None
+                resp.district = loc.district
+                if loc.ward_id:
+                    resp.ward_id = loc.ward_id
+                    resp.ward = wards_by_id.get(loc.ward_id, loc.ward)
+                else:
+                    resp.ward_id = None
+                    resp.ward = loc.ward
+
+            resp.updated_at = getattr(c, "submission_date", None) or getattr(c, "created_at", None)
+
+
+            asgn = asgns_by_cid.get(c.complaint_id)
+            if asgn:
+                resp.priority = asgn.priority.value if hasattr(asgn.priority, "value") else str(asgn.priority)
+                if asgn.department_id and asgn.department_id in depts_by_id:
+                    d_obj = depts_by_id[asgn.department_id]
+                    resp.department_name = d_obj.department_name
+                    resp.department_phone = d_obj.contact_number
+
+                if asgn.assigned_by and asgn.assigned_by in officers_by_uid:
+                    off_obj, off_u = officers_by_uid[asgn.assigned_by]
+                    resp.officer_name = off_u.full_name or "Assigned Officer"
+                    resp.officer_employee_id = off_obj.employee_id
+                    resp.officer_designation = off_obj.designation or "Municipal Inspector"
+                    resp.officer_ward = resp.ward
+
+                wo = wos_by_asgn_id.get(asgn.assignment_id)
+                if wo:
+                    resp.work_order_number = f"WO-{wo.work_order_id:04d}"
+                    resp.work_order_status = wo.work_status.value if hasattr(wo.work_status, "value") else str(wo.work_status)
+                    if wo.execution_provider_id:
+                        resp.contractor_name = ep_names_by_uid.get(wo.execution_provider_id, "Contracted Provider")
+
+            if c.category_id and c.category_id in sla_by_cat:
+                sla_pol = sla_by_cat[c.category_id]
+                if sla_pol.threshold_days:
+                    threshold_days = sla_pol.threshold_days
+                    sub_dt = c.submission_date
+                    if sub_dt.tzinfo is None:
+                        sub_dt = sub_dt.replace(tzinfo=timezone.utc)
+                    deadline = sub_dt + timedelta(days=threshold_days)
+                    resp.sla_target_hours = threshold_days * 24
+                    resp.sla_deadline = deadline
+                    total_sec = float(threshold_days * 86400)
+                    elapsed_sec = float((now - sub_dt).total_seconds())
+                    remaining_sec = float((deadline - now).total_seconds())
+                    resp.sla_elapsed_hours = round(max(0.0, elapsed_sec / 3600.0), 1)
+                    resp.sla_remaining_hours = round(max(0.0, remaining_sec / 3600.0), 1)
+                    resp.sla_elapsed_pct = min(100.0, max(0.0, round((elapsed_sec / total_sec) * 100.0, 1)))
+
+                    if c.status in [ComplaintStatus.RESOLVED, ComplaintStatus.VERIFIED, ComplaintStatus.CLOSED, ComplaintStatus.REJECTED]:
+                        resp.sla_health = "COMPLETED"
+                        resp.sla_elapsed_pct = 100.0
+                        resp.sla_remaining_hours = 0.0
+                    elif remaining_sec < 0:
+                        resp.sla_health = "OVERDUE"
+                    elif remaining_sec < 86400:
+                        resp.sla_health = "NEAR_EXPIRATION"
+                    else:
+                        resp.sla_health = "ON_SCHEDULE"
+
     async def list_complaints(
         self,
         *,
@@ -595,18 +743,11 @@ class ComplaintService:
         )
         items, total = await self.complaints.list(params, filters)
 
-
-
-        cat_list = await self.categories.list()
-        categories = {cat.category_id: cat.category_name for cat in cat_list}
-
-        result_items = []
-        for c in items:
-            resp = _to_response(c)
-            await self._enrich_complaint_response(c, resp)
-            result_items.append(resp)
+        result_items = [_to_response(c) for c in items]
+        await self._batch_enrich_complaint_responses(items, result_items, requester=requester)
 
         return result_items, total
+
 
     async def update_complaint(
         self, *, complaint_id: int, requester: CurrentUser, body: ComplaintUpdateRequest
