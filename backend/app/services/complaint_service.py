@@ -792,6 +792,108 @@ class ComplaintService:
             filename = f"CivicSaathi_Complaints_{now_str}.pdf"
             return content, "application/pdf", filename
 
+    async def assign_complaint(
+        self,
+        *,
+        complaint_id: int,
+        requester: CurrentUser,
+        body: Any,
+    ) -> ComplaintResponse:
+        from app.db.models.assignment import Assignment
+        from app.db.models.department import Department
+        from app.db.models.complaint import MunicipalWard, ComplaintStatusHistory, ComplaintLocation
+        from app.db.enums import PriorityLevel, AssignmentRole, UserRole
+        from app.core.exceptions import BadRequestError, ForbiddenError, NotFoundError
+
+
+        is_authorized = requester.role in (UserRole.DEPARTMENT_OFFICER, UserRole.ADMIN, UserRole.GOVERNMENT_ANALYST)
+        if not is_authorized:
+            raise ForbiddenError("Only authorized officers can perform officer assignment.")
+
+        if not body.verification_confirmed:
+            raise BadRequestError("Officer verification confirmation is required.")
+
+        complaint = await self.complaints.get_by_id(complaint_id)
+        if complaint is None:
+            raise NotFoundError("Complaint not found.")
+
+        # Validate Ward
+        ward_stmt = select(MunicipalWard).where(MunicipalWard.ward_id == body.ward_id)
+        ward_obj = (await self.db.execute(ward_stmt)).scalar_one_or_none()
+        if ward_obj is None:
+            raise NotFoundError("Selected Municipal Ward not found.")
+
+        # Validate Department
+        dept_stmt = select(Department).where(Department.department_id == body.department_id)
+        dept_obj = (await self.db.execute(dept_stmt)).scalar_one_or_none()
+        if dept_obj is None:
+            raise NotFoundError("Selected Department not found.")
+
+        # Validate Category if provided
+        if body.category_id is not None:
+            cat = await self.categories.get_by_id(body.category_id)
+            if cat is None:
+                raise NotFoundError("Selected Category not found.")
+            complaint.category_id = body.category_id
+
+        prio_enum = PriorityLevel(body.priority.upper())
+
+        # Update or Create Assignment record
+        assign_stmt = select(Assignment).where(Assignment.complaint_id == complaint_id)
+        assign_obj = (await self.db.execute(assign_stmt)).scalar_one_or_none()
+        now_dt = datetime.utcnow()
+        if assign_obj:
+            assign_obj.department_id = body.department_id
+            assign_obj.priority = prio_enum
+            assign_obj.assigned_by = requester.user_id
+            assign_obj.assigned_date = now_dt
+        else:
+            assign_obj = Assignment(
+                complaint_id=complaint_id,
+                department_id=body.department_id,
+                role=AssignmentRole.OWNER,
+                priority=prio_enum,
+                assigned_by=requester.user_id,
+                assigned_date=now_dt,
+            )
+            self.db.add(assign_obj)
+
+
+
+        # Update Location Ward
+        loc = await self.complaints.get_location(complaint_id)
+        if loc:
+            loc.ward_id = body.ward_id
+            loc.ward = ward_obj.ward_name
+        else:
+            loc = ComplaintLocation(
+                complaint_id=complaint_id,
+                ward_id=body.ward_id,
+                ward=ward_obj.ward_name,
+                address="Location specified during officer verification",
+            )
+            self.complaints.add_location(loc)
+
+        old_status = complaint.status
+        complaint.status = ComplaintStatus.ASSIGNED
+
+        self.complaints.add_history_entry(
+            ComplaintStatusHistory(
+                complaint_id=complaint_id,
+                old_status=old_status,
+                new_status=ComplaintStatus.ASSIGNED,
+                remarks=body.notes or f"Verified and assigned by Officer #{requester.user_id}",
+                updated_by=requester.user_id,
+            )
+        )
+
+        await self.db.commit()
+
+        resp = _to_response(complaint)
+        await self._enrich_complaint_response(complaint, resp, requester)
+        return resp
+
+
 
     async def update_complaint(
 

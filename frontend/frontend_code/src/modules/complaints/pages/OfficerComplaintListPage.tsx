@@ -913,14 +913,14 @@ export function OfficerComplaintListPage() {
                         {/* Status */}
                         <td className="py-4 px-4">
                           <div className="flex flex-col items-start gap-0.5">
-                            <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wide ${
-                              item.status === ComplaintStatus.SUBMITTED ? "bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-200" :
+                            <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wide flex items-center gap-1 ${
+                              item.status === ComplaintStatus.SUBMITTED ? "bg-amber-500/15 dark:bg-amber-950 text-amber-900 dark:text-amber-200 border border-amber-500/40" :
                               item.status === ComplaintStatus.IN_PROGRESS ? "bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-200" :
                               item.status === ComplaintStatus.ASSIGNED ? "bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-200" :
                               item.status === ComplaintStatus.RESOLVED ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200" :
                               "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
                             }`}>
-                              {item.status}
+                              {item.status === ComplaintStatus.SUBMITTED ? "⚠ ASSIGNMENT REQUIRED" : item.status}
                             </span>
                             {item.isOverdue && (
                               <span className="text-[9px] font-black text-red-600 flex items-center gap-0.5">
@@ -943,10 +943,11 @@ export function OfficerComplaintListPage() {
                                 type="button"
                                 variant="primary"
                                 size="sm"
-                                onClick={() => navigate(`/complaints/${item.id}/review`)}
-                                className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs h-7 px-3 rounded-lg"
+                                onClick={() => navigate(`/complaints/${item.id}`)}
+                                className="bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs h-8 px-3 rounded-xl shadow-sm flex items-center gap-1"
                               >
-                                Review
+                                <span className="material-symbols-outlined text-[15px]">assignment_turned_in</span>
+                                Review & Assign
                               </Button>
                             ) : (
                               <Button
@@ -959,6 +960,7 @@ export function OfficerComplaintListPage() {
                                 View
                               </Button>
                             )}
+
 
                             {/* Dropdown Overflow Trigger */}
                             <button

@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+
 import { toast } from "sonner";
 import { Link, useNavigate } from "react-router-dom";
 import type {
@@ -17,7 +19,9 @@ import { useAuth } from "@/context/AuthContext";
 import { UserRole, ComplaintStatus } from "@/types/enums";
 import { complaintsApi } from "../api";
 import { useWards, useUpdateComplaintWard, useGenerateAiSummary } from "../hooks/useComplaints";
+import { useDepartmentOptions } from "@/modules/departments/hooks/useDepartments";
 import { LocationMap } from "./LocationMap";
+
 
 export interface ComplaintDetailViewProps {
   complaint?: ComplaintDetail;
@@ -499,6 +503,17 @@ export function ComplaintDetailView({
 
   const generateAiMutation = useGenerateAiSummary();
 
+  const queryClient = useQueryClient();
+  const { data: serverWards = [] } = useWards();
+  const deptOptionsQuery = useDepartmentOptions();
+
+  const [assignWardId, setAssignWardId]         = useState<number>(0);
+  const [assignPriority, setAssignPriority]     = useState<string>("");
+  const [assignDeptId, setAssignDeptId]         = useState<number>(0);
+  const [assignConfirmed, setAssignConfirmed]   = useState<boolean>(false);
+  const [assignNotes, setAssignNotes]           = useState<string>("");
+  const [isAssigning, setIsAssigning]           = useState<boolean>(false);
+
   useEffect(() => {
     if (complaint?.userFeedbackStatus) {
       setIsFlagged(Boolean(complaint.userFeedbackStatus.hasFlagged));
@@ -512,6 +527,7 @@ export function ComplaintDetailView({
       setGovernanceReason(null);
     }
   }, [complaint?.complaintId, complaint?.docketNumber, complaint?.userFeedbackStatus]);
+
 
   if (loading) {
     return (
@@ -816,27 +832,49 @@ export function ComplaintDetailView({
     }
   };
 
+  const handleAssignComplaintSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!complaint?.complaintId) return;
+    if (!assignWardId || !assignPriority || !assignDeptId || !assignConfirmed) {
+      toast.error("Please select Ward, Priority, Department, and confirm verification.");
+      return;
+    }
+    setIsAssigning(true);
+    const toastId = toast.loading("Verifying and assigning complaint...");
+    try {
+      await complaintsApi.assignComplaint(complaint.complaintId, {
+        wardId: assignWardId,
+        priority: assignPriority,
+        departmentId: assignDeptId,
+        verificationConfirmed: assignConfirmed,
+        notes: assignNotes || undefined,
+      });
+      toast.success("Complaint verified and assigned successfully!", { id: toastId });
+      queryClient.invalidateQueries({ queryKey: ["complaint"] });
+      queryClient.invalidateQueries({ queryKey: ["complaints"] });
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "Failed to assign complaint. Please try again.", { id: toastId });
+    } finally {
+      setIsAssigning(false);
+    }
+  };
+
   return (
     <div className="space-y-6 pb-12">
-      {/* ── Top Bar: Breadcrumbs, Title, Navigation & Quick Actions ───── */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-2 border-b border-outline-variant/40">
-        <div>
-          {/* Breadcrumbs */}
-          <div className="flex items-center gap-3 text-xs font-bold text-on-surface-variant/80 mb-1.5">
-            <Link to={ROUTES.CITIZEN_DASHBOARD} className="hover:text-primary transition-colors">
-              Dashboard
-            </Link>
-            <span>&rsaquo;</span>
+      {/* ── Top Header Toolbar ────────────────────────────────────────── */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-outline-variant/40">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 text-xs font-bold text-on-surface-variant">
             <Link to={ROUTES.COMPLAINT_LIST} className="hover:text-primary transition-colors">
-              Complaints
+              Grievances
             </Link>
-            <span>&rsaquo;</span>
-            <span className="text-primary font-bold">{docketNo}</span>
+            <span>/</span>
+            <span className="text-on-surface font-mono font-bold">{docketNo}</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl sm:text-3xl font-black text-on-surface tracking-tight flex items-center gap-2">
-              <span>Complaint #{docketNo}</span>
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-on-surface flex items-center gap-2">
+              {complaint.title || "Untitled Grievance"}
               <button
                 type="button"
                 onClick={handleCopyDocket}
@@ -960,6 +998,139 @@ export function ComplaintDetailView({
               </p>
             </div>
           </div>
+
+          {/* ── MANDATORY OFFICER VERIFICATION & ASSIGNMENT SECTION ───────── */}
+          {user?.role !== UserRole.CITIZEN && complaint.status === ComplaintStatus.SUBMITTED ? (
+            <div className="bg-amber-500/10 dark:bg-amber-950/40 rounded-3xl border-2 border-amber-500/60 p-6 shadow-lg space-y-5 animate-in fade-in zoom-in-95">
+              <div className="flex items-start gap-3 pb-3 border-b border-amber-500/30">
+                <div className="p-2 rounded-2xl bg-amber-500 text-white font-bold flex items-center justify-center shrink-0 shadow-md">
+                  <span className="material-symbols-outlined text-2xl">assignment_late</span>
+                </div>
+                <div>
+                  <h3 className="text-title-md font-black text-amber-900 dark:text-amber-200 tracking-tight">
+                    OFFICER VERIFICATION & ASSIGNMENT — REQUIRED
+                  </h3>
+                  <p className="text-xs text-amber-800 dark:text-amber-300 font-semibold mt-0.5">
+                    This grievance is in <span className="font-extrabold underline">PENDING VERIFICATION</span> status. You MUST complete officer verification and assign Ward, Priority, and Department before operational dispatch or work order creation can proceed.
+                  </p>
+                </div>
+              </div>
+
+              <form onSubmit={handleAssignComplaintSubmit} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  {/* Ward Selection */}
+                  <div>
+                    <label className="block text-xs font-extrabold text-on-surface mb-1">
+                      Municipal Ward <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={assignWardId}
+                      onChange={(e) => setAssignWardId(Number(e.target.value))}
+                      required
+                      className="w-full h-11 px-3 bg-surface border border-outline-variant rounded-xl text-xs font-bold text-on-surface focus:ring-2 focus:ring-amber-500"
+                    >
+                      <option value={0}>Select Ward *</option>
+                      {serverWards.map((w: any) => (
+                        <option key={w.wardId} value={w.wardId}>
+                          {w.wardName} ({w.wardCode || w.district})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Priority Selection */}
+                  <div>
+                    <label className="block text-xs font-extrabold text-on-surface mb-1">
+                      Priority Level <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={assignPriority}
+                      onChange={(e) => setAssignPriority(e.target.value)}
+                      required
+                      className="w-full h-11 px-3 bg-surface border border-outline-variant rounded-xl text-xs font-bold text-on-surface focus:ring-2 focus:ring-amber-500"
+                    >
+                      <option value="">Select Priority *</option>
+                      <option value="LOW">LOW</option>
+                      <option value="MEDIUM">MEDIUM</option>
+                      <option value="HIGH">HIGH</option>
+                      <option value="CRITICAL">CRITICAL</option>
+                    </select>
+                  </div>
+
+                  {/* Department Selection */}
+                  <div>
+                    <label className="block text-xs font-extrabold text-on-surface mb-1">
+                      Assign Department <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={assignDeptId}
+                      onChange={(e) => setAssignDeptId(Number(e.target.value))}
+                      required
+                      className="w-full h-11 px-3 bg-surface border border-outline-variant rounded-xl text-xs font-bold text-on-surface focus:ring-2 focus:ring-amber-500"
+                    >
+                      <option value={0}>Select Department *</option>
+                      {deptOptionsQuery.data?.map((d: any) => (
+                        <option key={d.departmentId} value={d.departmentId}>
+                          {d.departmentName}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Notes & Verification */}
+                <div className="space-y-3 pt-2 border-t border-amber-500/20">
+                  <div>
+                    <label className="block text-xs font-extrabold text-on-surface mb-1">
+                      Verification Notes / Instructions (Optional)
+                    </label>
+                    <textarea
+                      value={assignNotes}
+                      onChange={(e) => setAssignNotes(e.target.value)}
+                      placeholder="Add officer verification remarks, field instructions, or triage notes..."
+                      className="w-full h-20 p-3 bg-surface border border-outline-variant rounded-xl text-xs text-on-surface focus:ring-2 focus:ring-amber-500"
+                    />
+                  </div>
+
+                  <label className="flex items-center gap-3 cursor-pointer bg-surface/80 p-3 rounded-xl border border-amber-500/40">
+                    <input
+                      type="checkbox"
+                      checked={assignConfirmed}
+                      onChange={(e) => setAssignConfirmed(e.target.checked)}
+                      required
+                      className="w-4 h-4 rounded text-amber-600 focus:ring-amber-500"
+                    />
+                    <span className="text-xs font-extrabold text-on-surface">
+                      I confirm that I have reviewed the submitted complaint details, validated the ward location, and authorized officer assignment.
+                    </span>
+                  </label>
+                </div>
+
+                <Button
+                  type="submit"
+                  variant="primary"
+                  disabled={!assignWardId || !assignPriority || !assignDeptId || !assignConfirmed || isAssigning}
+                  className="w-full h-11 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-md flex items-center justify-center gap-2"
+                >
+                  <span className="material-symbols-outlined text-[18px]">verified</span>
+                  {isAssigning ? "Verifying & Assigning..." : "VERIFY & ASSIGN COMPLAINT"}
+                </Button>
+              </form>
+            </div>
+          ) : (
+            <div className="bg-emerald-500/10 dark:bg-emerald-950/30 rounded-3xl border border-emerald-500/40 p-5 space-y-2">
+              <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 font-black text-xs uppercase tracking-wider">
+                <span className="material-symbols-outlined text-[18px]">verified</span>
+                OFFICER VERIFIED & ASSIGNED
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-1">
+                <div><span className="text-on-surface-variant font-medium">Ward:</span> <span className="font-bold text-on-surface">{wardName}</span></div>
+                <div><span className="text-on-surface-variant font-medium">Priority:</span> <span className="font-bold text-on-surface">{priorityStr}</span></div>
+                <div><span className="text-on-surface-variant font-medium">Department:</span> <span className="font-bold text-on-surface">{departmentName}</span></div>
+                <div><span className="text-on-surface-variant font-medium">Status:</span> <span className="font-bold text-on-surface">{complaint.status}</span></div>
+              </div>
+            </div>
+          )}
 
           {/* AI Executive Summary Banner */}
           <div className="p-5 rounded-3xl bg-gradient-to-r from-blue-50/90 via-indigo-50/50 to-surface dark:from-blue-950/70 dark:via-indigo-950/40 dark:to-slate-900 border border-blue-200/80 dark:border-blue-800/70 space-y-3 shadow-xs">

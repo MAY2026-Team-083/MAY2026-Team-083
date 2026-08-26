@@ -283,3 +283,22 @@ class ComplaintGovernanceFeedbackRequest(CamelModel):
         if not clean:
             return None
         return clean
+
+
+class ComplaintAssignmentRequest(CamelModel):
+    ward_id: int = Field(gt=0)
+    priority: str = Field(min_length=3)
+    department_id: int = Field(gt=0)
+    category_id: int | None = None
+    verification_confirmed: bool = True
+    notes: str | None = None
+
+    @field_validator("priority")
+    @classmethod
+    def validate_priority_val(cls, v: str) -> str:
+        from app.db.enums import PriorityLevel
+        clean = v.strip().upper()
+        allowed = {p.value for p in PriorityLevel}
+        if clean not in allowed:
+            raise ValueError(f"Priority must be one of: {', '.join(allowed)}")
+        return clean

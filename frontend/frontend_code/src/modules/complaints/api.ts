@@ -239,7 +239,15 @@ export const complaintsApi = {
     apiClient
       .post<Envelope<ComplaintReinforceResponse>>("/complaints/reinforce", data)
       .then((res) => res.data.data),
+  assignComplaint: (
+    complaintId: number,
+    data: { wardId: number; priority: string; departmentId: number; categoryId?: number; verificationConfirmed: boolean; notes?: string }
+  ) =>
+    apiClient
+      .post<Envelope<ComplaintResponse>>(`/complaints/${complaintId}/assign`, data)
+      .then((res) => res.data.data),
   exportComplaints: async (params: ListComplaintsParams & { format: "pdf" | "csv" }) => {
+
     const response = await apiClient.get("/complaints/export", {
       params,
       responseType: "blob",

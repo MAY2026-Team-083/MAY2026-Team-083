@@ -61,7 +61,12 @@ class WorkOrderService:
         if complaint is None:
             raise NotFoundError("Complaint not found.")
 
+        if complaint.status == ComplaintStatus.SUBMITTED:
+            from app.core.exceptions import BadRequestError
+            raise BadRequestError("Officer Verification & Assignment Required: Complete officer verification and assignment before creating a work order.")
+
         if body.execution_provider_id is not None:
+
             provider = await self.users.get_provider(body.execution_provider_id)
             if provider is None:
                 raise NotFoundError("Execution provider not found.")

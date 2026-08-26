@@ -10,6 +10,7 @@ from app.core.schemas import Envelope, ListEnvelope
 from app.db.enums import ComplaintStatus, UserRole
 from app.db.models.complaint import Complaint
 from app.schemas.complaint import (
+    ComplaintAssignmentRequest,
     ComplaintConfirmRequest,
     ComplaintCreateRequest,
     ComplaintDuplicateCheckRequest,
@@ -363,7 +364,23 @@ async def export_filtered_complaints(
 
 
 
+@router.post("/{complaint_id}/assign", response_model=Envelope[ComplaintResponse], dependencies=[Depends(require_roles(UserRole.DEPARTMENT_OFFICER, UserRole.ADMIN, UserRole.GOVERNMENT_ANALYST))])
+async def assign_complaint(
+    complaint_id: int,
+    body: ComplaintAssignmentRequest,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    data = await ComplaintService(db).assign_complaint(
+        complaint_id=complaint_id,
+        requester=current_user,
+        body=body,
+    )
+    return Envelope(data=data)
+
+
 @router.get("/{complaint_id}", response_model=Envelope[ComplaintResponse])
+
 async def get_complaint(
     complaint_id: str, current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ):
