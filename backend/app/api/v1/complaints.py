@@ -142,11 +142,17 @@ async def list_my_complaints(
 async def get_complaint_dashboard_summary(
     current_user: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ):
+    from datetime import timedelta
+    from app.db.enums import PriorityLevel
+    from app.db.models.assignment import Assignment
+
     now = datetime.now(timezone.utc)
     start_of_month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0).replace(tzinfo=None)
+    seven_days_ago = now.replace(tzinfo=None) - timedelta(days=7)
 
     stmt = select(
         func.count().label("total"),
+        func.count().filter(Complaint.status == ComplaintStatus.SUBMITTED).label("submitted"),
         func.count()
         .filter(
             Complaint.status.in_([ComplaintStatus.RESOLVED, ComplaintStatus.VERIFIED, ComplaintStatus.CLOSED])
@@ -159,33 +165,57 @@ async def get_complaint_dashboard_summary(
         .label("pending"),
         func.count().filter(Complaint.status == ComplaintStatus.IN_PROGRESS).label("in_progress"),
         func.count().filter(Complaint.submission_date >= start_of_month).label("new_this_month"),
+        func.count()
+        .filter(
+            Complaint.status.notin_([ComplaintStatus.CLOSED, ComplaintStatus.RESOLVED, ComplaintStatus.VERIFIED]),
+            Complaint.submission_date < seven_days_ago,
+        )
+        .label("overdue"),
     ).select_from(Complaint)
 
     if current_user.role == UserRole.CITIZEN:
         stmt = stmt.where(Complaint.citizen_id == current_user.user_id)
 
     row = (await db.execute(stmt)).one()
-    total, resolved, pending, in_progress, new_this_month = (
+    total, submitted, resolved, pending, in_progress, new_this_month, overdue = (
         row.total or 0,
+        row.submitted or 0,
         row.resolved or 0,
         row.pending or 0,
         row.in_progress or 0,
         row.new_this_month or 0,
+        row.overdue or 0,
     )
+
+    crit_stmt = (
+        select(func.count(func.distinct(Complaint.complaint_id)))
+        .select_from(Complaint)
+        .join(Assignment, Assignment.complaint_id == Complaint.complaint_id)
+        .where(Assignment.priority == PriorityLevel.CRITICAL)
+    )
+    if current_user.role == UserRole.CITIZEN:
+        crit_stmt = crit_stmt.where(Complaint.citizen_id == current_user.user_id)
+
+    critical = (await db.scalar(crit_stmt)) or 0
 
     resolution_rate_pct = round((resolved / total * 100), 2) if total else 0.0
     avg_resolution_days = None
     return Envelope(
         data={
             "total": int(total),
+            "submitted": int(submitted),
             "resolved": int(resolved),
             "inProgress": int(in_progress),
             "pending": int(pending),
             "newThisMonth": int(new_this_month),
+            "critical": int(critical),
+            "overdue": int(overdue),
             "resolutionRatePct": resolution_rate_pct,
             "avgResolutionDays": avg_resolution_days,
         }
     )
+
+
 
 
 @router.get("/officer-dashboard-summary")

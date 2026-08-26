@@ -201,6 +201,13 @@ class ComplaintService:
         from app.db.models.policy import SLAPolicy
         from app.db.models.complaint import ComplaintStatusHistory
 
+        # 0. Citizen Information
+        if complaint.citizen_id:
+            cz_user = await self.db.scalar(select(User).where(User.user_id == complaint.citizen_id))
+            if cz_user:
+                resp.citizen_name = cz_user.full_name
+                resp.citizen_phone = cz_user.phone_number
+
         # 1. Category & Issue Type Name
         if complaint.category_id:
             cat = await self.categories.get_by_id(complaint.category_id)
@@ -208,6 +215,7 @@ class ComplaintService:
         if complaint.issue_type_id:
             issue = await self.issue_types.get_by_id(complaint.issue_type_id)
             resp.issue_type = issue.issue_name if issue else None
+
 
         # 2. Location details & Authoritative Municipal Ward Resolution
         loc = await self.complaints.get_location(complaint.complaint_id)

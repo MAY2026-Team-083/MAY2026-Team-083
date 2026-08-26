@@ -123,7 +123,10 @@ class ComplaintResponse(CamelModel):
     docket_number: str
     parent_ticket_number: str | None
     citizen_id: int
+    citizen_name: str | None = None
+    citizen_phone: str | None = None
     category_id: int | None
+
     issue_type_id: int | None = None
     ai_recommended_category: int | None = None
     ai_category_confidence: Decimal | float | None = None

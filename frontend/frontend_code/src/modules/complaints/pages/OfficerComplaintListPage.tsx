@@ -117,8 +117,9 @@ export function OfficerComplaintListPage() {
   const liveComplaints = (complaintsData?.data || []).map((c: ComplaintListItem) => ({
     id: c.complaintId,
     docket: c.docketNumber || `CS-2026-${String(c.complaintId).padStart(6, "0")}`,
-    citizen: "Citizen User",
-    citizenPhone: "+91 98765 43210",
+    citizen: (c as any).citizenName || (c as any).citizen_name || "Citizen User",
+    citizenPhone: (c as any).citizenPhone || (c as any).citizen_phone || "+91 98765 43210",
+
     category: c.category || "General",
     priority: c.priority || "MEDIUM",
     department: (c as any).departmentName || "Municipal Dept",
