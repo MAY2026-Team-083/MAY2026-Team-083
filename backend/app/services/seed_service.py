@@ -1250,6 +1250,8 @@ class SeedService:
                     if docket_num == "CS-2026-100001" and not existing.ai_summary:
                         existing.ai_summary = "Grievance #CS-2026-100001 (Pothole on Main Road) regarding Roads & Infrastructure in Ward 2 - Malleshwaram. Severe asphalt crater causing traffic congestion. Status: IN_PROGRESS."
                         existing.ai_verified = True
+                    if docket_num in ("CS-2026-100001", "CS-2026-100004", "CS-2026-100006"):
+                        existing.submission_date = utc_now_naive() - timedelta(days=10)
                     summary["complaints_skipped"] += 1
                     if verbose:
                         logger.info("  ✓ Existing Complaint: %s (%s)", docket_num, email)
@@ -1260,6 +1262,7 @@ class SeedService:
                         ai_sum = "Grievance #CS-2026-100001 (Pothole on Main Road) regarding Roads & Infrastructure in Ward 2 - Malleshwaram. Severe asphalt crater causing traffic congestion. Status: IN_PROGRESS."
                         ai_ver = True
 
+                    sub_time = utc_now_naive() - timedelta(days=10) if docket_num in ("CS-2026-100001", "CS-2026-100004", "CS-2026-100006") else (utc_now_naive() - timedelta(hours=12))
                     res_date = None
                     if comp_data["status"] in (ComplaintStatus.RESOLVED, ComplaintStatus.CLOSED):
                         sub_time = comp_data.get("submission_date") or (utc_now_naive() - timedelta(days=4))
@@ -1273,10 +1276,12 @@ class SeedService:
                         title=comp_data["title"],
                         description=comp_data["description"],
                         status=comp_data["status"],
+                        submission_date=sub_time,
                         ai_summary=ai_sum,
                         ai_verified=ai_ver,
                         resolution_date=res_date,
                     )
+
                     self.db.add(new_complaint)
                     await self.db.flush()
 

@@ -334,7 +334,7 @@ class ComplaintService:
                 resp.sla_remaining_hours = round(max(0.0, remaining_sec / 3600.0), 1)
                 resp.sla_elapsed_pct = min(100.0, max(0.0, round((elapsed_sec / total_sec) * 100.0, 1)))
 
-                if complaint.status in [ComplaintStatus.RESOLVED, ComplaintStatus.REJECTED]:
+                if complaint.status in [ComplaintStatus.RESOLVED, ComplaintStatus.VERIFIED, ComplaintStatus.CLOSED, ComplaintStatus.REJECTED]:
                     resp.sla_health = "COMPLETED"
                     resp.sla_elapsed_pct = 100.0
                     resp.sla_remaining_hours = 0.0
@@ -344,6 +344,7 @@ class ComplaintService:
                     resp.sla_health = "NEAR_EXPIRATION"
                 else:
                     resp.sla_health = "ON_SCHEDULE"
+
 
         # 7. User-Scoped Feedback Status
         if requester:
@@ -480,9 +481,10 @@ class ComplaintService:
             .select_from(subq)
             .join(SLAPolicy, SLAPolicy.category_id == subq.c.category_id)
             .where(
-                subq.c.status.notin_([ComplaintStatus.CLOSED, ComplaintStatus.REJECTED]),
-                func.extract("epoch", utc_now_naive() - subq.c.submission_date) / 86400.0 > SLAPolicy.threshold_days,
+                subq.c.status.notin_([ComplaintStatus.CLOSED, ComplaintStatus.RESOLVED, ComplaintStatus.VERIFIED, ComplaintStatus.REJECTED]),
+                func.extract("epoch", utc_now_naive() - subq.c.submission_date) / 86400.0 > func.coalesce(SLAPolicy.threshold_days, 3),
             )
+
         ) or 0
 
         avg_resolution_days = await self.db.scalar(

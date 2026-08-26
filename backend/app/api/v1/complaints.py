@@ -145,10 +145,11 @@ async def get_complaint_dashboard_summary(
     from datetime import timedelta
     from app.db.enums import PriorityLevel
     from app.db.models.assignment import Assignment
+    from app.db.models.policy import SLAPolicy
+    from app.core.security import utc_now_naive
 
     now = datetime.now(timezone.utc)
     start_of_month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0).replace(tzinfo=None)
-    seven_days_ago = now.replace(tzinfo=None) - timedelta(days=7)
 
     stmt = select(
         func.count().label("total"),
@@ -165,27 +166,43 @@ async def get_complaint_dashboard_summary(
         .label("pending"),
         func.count().filter(Complaint.status == ComplaintStatus.IN_PROGRESS).label("in_progress"),
         func.count().filter(Complaint.submission_date >= start_of_month).label("new_this_month"),
-        func.count()
-        .filter(
-            Complaint.status.notin_([ComplaintStatus.CLOSED, ComplaintStatus.RESOLVED, ComplaintStatus.VERIFIED]),
-            Complaint.submission_date < seven_days_ago,
-        )
-        .label("overdue"),
     ).select_from(Complaint)
 
+    dept_id = None
     if current_user.role == UserRole.CITIZEN:
         stmt = stmt.where(Complaint.citizen_id == current_user.user_id)
+    elif current_user.role == UserRole.DEPARTMENT_OFFICER:
+        from app.repositories.user_repo import UserRepository
+        officer = await UserRepository(db).get_officer(current_user.user_id)
+        if officer:
+            dept_id = officer.department_id
+            stmt = stmt.join(Assignment, Assignment.complaint_id == Complaint.complaint_id).where(Assignment.department_id == dept_id)
 
     row = (await db.execute(stmt)).one()
-    total, submitted, resolved, pending, in_progress, new_this_month, overdue = (
+    total, submitted, resolved, pending, in_progress, new_this_month = (
         row.total or 0,
         row.submitted or 0,
         row.resolved or 0,
         row.pending or 0,
         row.in_progress or 0,
         row.new_this_month or 0,
-        row.overdue or 0,
     )
+
+    overdue_stmt = (
+        select(func.count(func.distinct(Complaint.complaint_id)))
+        .select_from(Complaint)
+        .outerjoin(SLAPolicy, SLAPolicy.category_id == Complaint.category_id)
+        .where(
+            Complaint.status.notin_([ComplaintStatus.CLOSED, ComplaintStatus.RESOLVED, ComplaintStatus.VERIFIED, ComplaintStatus.REJECTED]),
+            func.extract("epoch", utc_now_naive() - Complaint.submission_date) / 86400.0 > func.coalesce(SLAPolicy.threshold_days, 3),
+        )
+    )
+    if current_user.role == UserRole.CITIZEN:
+        overdue_stmt = overdue_stmt.where(Complaint.citizen_id == current_user.user_id)
+    elif current_user.role == UserRole.DEPARTMENT_OFFICER and dept_id is not None:
+        overdue_stmt = overdue_stmt.join(Assignment, Assignment.complaint_id == Complaint.complaint_id).where(Assignment.department_id == dept_id)
+
+    overdue = (await db.scalar(overdue_stmt)) or 0
 
     crit_stmt = (
         select(func.count(func.distinct(Complaint.complaint_id)))
@@ -195,6 +212,9 @@ async def get_complaint_dashboard_summary(
     )
     if current_user.role == UserRole.CITIZEN:
         crit_stmt = crit_stmt.where(Complaint.citizen_id == current_user.user_id)
+    elif current_user.role == UserRole.DEPARTMENT_OFFICER and dept_id is not None:
+        crit_stmt = crit_stmt.where(Assignment.department_id == dept_id)
+
 
     critical = (await db.scalar(crit_stmt)) or 0
 

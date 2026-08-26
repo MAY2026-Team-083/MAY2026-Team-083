@@ -75,16 +75,17 @@ class ComplaintRepository(BaseRepository):
             from app.db.models.policy import SLAPolicy
             from app.core.security import utc_now_naive
             stmt = stmt.outerjoin(SLAPolicy, SLAPolicy.category_id == Complaint.category_id).where(
-                Complaint.status.notin_([ComplaintStatus.CLOSED, ComplaintStatus.REJECTED]),
+                Complaint.status.notin_([ComplaintStatus.CLOSED, ComplaintStatus.RESOLVED, ComplaintStatus.VERIFIED, ComplaintStatus.REJECTED]),
                 func.extract("epoch", utc_now_naive() - Complaint.submission_date) / 86400.0 > func.coalesce(SLAPolicy.threshold_days, 3),
             )
         elif filters.sla_status == "ON_TRACK":
             from app.db.models.policy import SLAPolicy
             from app.core.security import utc_now_naive
             stmt = stmt.outerjoin(SLAPolicy, SLAPolicy.category_id == Complaint.category_id).where(
-                Complaint.status.notin_([ComplaintStatus.CLOSED, ComplaintStatus.REJECTED]),
+                Complaint.status.notin_([ComplaintStatus.CLOSED, ComplaintStatus.RESOLVED, ComplaintStatus.VERIFIED, ComplaintStatus.REJECTED]),
                 func.extract("epoch", utc_now_naive() - Complaint.submission_date) / 86400.0 <= func.coalesce(SLAPolicy.threshold_days, 3),
             )
+
 
         if filters.department_id is not None or filters.department or filters.priority:
             from app.db.models.assignment import Assignment
@@ -134,11 +135,13 @@ class ComplaintRepository(BaseRepository):
 
 
     async def list(self, params: PageParams, filters: ComplaintFilters) -> tuple[list[Complaint], int]:
-        base = self._apply_filters(select(Complaint), filters)
-        total = await self.db.scalar(select(func.count()).select_from(base.subquery()))
+        base = self._apply_filters(select(Complaint).distinct(), filters)
+        subq = base.subquery()
+        total = await self.db.scalar(select(func.count(func.distinct(subq.c.complaint_id))).select_from(subq))
         stmt = base.order_by(Complaint.submission_date.desc()).offset(params.offset).limit(params.limit)
         result = await self.db.scalars(stmt)
-        return list(result.all()), int(total or 0)
+        return list(result.unique().all()), int(total or 0)
+
 
     async def get_location(self, complaint_id: int) -> ComplaintLocation | None:
         return await self.db.scalar(select(ComplaintLocation).where(ComplaintLocation.complaint_id == complaint_id))
