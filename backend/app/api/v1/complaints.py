@@ -152,21 +152,22 @@ async def get_complaint_dashboard_summary(
     start_of_month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0).replace(tzinfo=None)
 
     stmt = select(
-        func.count().label("total"),
-        func.count().filter(Complaint.status == ComplaintStatus.SUBMITTED).label("submitted"),
-        func.count()
+        func.count(func.distinct(Complaint.complaint_id)).label("total"),
+        func.count(func.distinct(Complaint.complaint_id)).filter(Complaint.status == ComplaintStatus.SUBMITTED).label("submitted"),
+        func.count(func.distinct(Complaint.complaint_id))
         .filter(
             Complaint.status.in_([ComplaintStatus.RESOLVED, ComplaintStatus.VERIFIED, ComplaintStatus.CLOSED])
         )
         .label("resolved"),
-        func.count()
+        func.count(func.distinct(Complaint.complaint_id))
         .filter(
             Complaint.status.in_([ComplaintStatus.SUBMITTED, ComplaintStatus.CONFIRMED, ComplaintStatus.IN_PROGRESS, ComplaintStatus.ASSIGNED])
         )
         .label("pending"),
-        func.count().filter(Complaint.status == ComplaintStatus.IN_PROGRESS).label("in_progress"),
-        func.count().filter(Complaint.submission_date >= start_of_month).label("new_this_month"),
+        func.count(func.distinct(Complaint.complaint_id)).filter(Complaint.status == ComplaintStatus.IN_PROGRESS).label("in_progress"),
+        func.count(func.distinct(Complaint.complaint_id)).filter(Complaint.submission_date >= start_of_month).label("new_this_month"),
     ).select_from(Complaint)
+
 
     dept_id = None
     if current_user.role == UserRole.CITIZEN:
@@ -218,6 +219,21 @@ async def get_complaint_dashboard_summary(
 
     critical = (await db.scalar(crit_stmt)) or 0
 
+    from app.db.models.department import Department
+    roads_stmt = (
+        select(func.count(func.distinct(Complaint.complaint_id)))
+        .select_from(Complaint)
+        .join(Assignment, Assignment.complaint_id == Complaint.complaint_id)
+        .join(Department, Department.department_id == Assignment.department_id)
+        .where(Department.department_name.ilike("%Road%"))
+    )
+    if current_user.role == UserRole.CITIZEN:
+        roads_stmt = roads_stmt.where(Complaint.citizen_id == current_user.user_id)
+    elif current_user.role == UserRole.DEPARTMENT_OFFICER and dept_id is not None:
+        roads_stmt = roads_stmt.where(Assignment.department_id == dept_id)
+
+    roads_count = (await db.scalar(roads_stmt)) or 0
+
     resolution_rate_pct = round((resolved / total * 100), 2) if total else 0.0
     avg_resolution_days = None
     return Envelope(
@@ -230,10 +246,12 @@ async def get_complaint_dashboard_summary(
             "newThisMonth": int(new_this_month),
             "critical": int(critical),
             "overdue": int(overdue),
+            "roadsDeptCount": int(roads_count),
             "resolutionRatePct": resolution_rate_pct,
             "avgResolutionDays": avg_resolution_days,
         }
     )
+
 
 
 

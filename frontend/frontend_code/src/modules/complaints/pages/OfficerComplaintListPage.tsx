@@ -369,7 +369,7 @@ export function OfficerComplaintListPage() {
                   : "bg-surface-container-low text-on-surface-variant hover:text-on-surface"
               }`}
             >
-              All Queue
+              All Queue ({summary?.total ?? totalItems})
             </button>
             <button
               type="button"
@@ -380,7 +380,7 @@ export function OfficerComplaintListPage() {
                   : "bg-surface-container-low text-on-surface-variant hover:text-on-surface"
               }`}
             >
-              Needs Review
+              Needs Review ({summary?.submitted ?? 0})
             </button>
             <button
               type="button"
@@ -391,19 +391,20 @@ export function OfficerComplaintListPage() {
                   : "bg-surface-container-low text-on-surface-variant hover:text-on-surface"
               }`}
             >
-              Overdue SLA
+              Overdue SLA ({summary?.overdue ?? 0})
             </button>
             <button
               type="button"
               onClick={() => { setDepartment("BBMP Roads"); setStatus(""); setPriorityLevel(""); setSlaStatus(""); setSearch(""); setCategory(""); setWard(""); setCurrentPage(1); }}
               className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all ${
-                department === "BBMP Roads"
+                department === "BBMP Roads" || department === "Roads & Transport Department"
                   ? "bg-indigo-600 text-white shadow-xs"
                   : "bg-surface-container-low text-on-surface-variant hover:text-on-surface"
               }`}
             >
-              BBMP Roads
+              BBMP Roads ({(summary as any)?.roadsDeptCount ?? 0})
             </button>
+
           </div>
 
           {(status || priority || category || department || ward || slaStatus || search) && (

@@ -78,13 +78,24 @@ class ComplaintRepository(BaseRepository):
                 Complaint.status.notin_([ComplaintStatus.CLOSED, ComplaintStatus.RESOLVED, ComplaintStatus.VERIFIED, ComplaintStatus.REJECTED]),
                 func.extract("epoch", utc_now_naive() - Complaint.submission_date) / 86400.0 > func.coalesce(SLAPolicy.threshold_days, 3),
             )
-        elif filters.sla_status == "ON_TRACK":
+        elif filters.sla_status in ("ON_TRACK", "ON_SCHEDULE"):
             from app.db.models.policy import SLAPolicy
             from app.core.security import utc_now_naive
             stmt = stmt.outerjoin(SLAPolicy, SLAPolicy.category_id == Complaint.category_id).where(
                 Complaint.status.notin_([ComplaintStatus.CLOSED, ComplaintStatus.RESOLVED, ComplaintStatus.VERIFIED, ComplaintStatus.REJECTED]),
                 func.extract("epoch", utc_now_naive() - Complaint.submission_date) / 86400.0 <= func.coalesce(SLAPolicy.threshold_days, 3),
             )
+        elif filters.sla_status == "NEAR_EXPIRATION":
+            from app.db.models.policy import SLAPolicy
+            from app.core.security import utc_now_naive
+            stmt = stmt.outerjoin(SLAPolicy, SLAPolicy.category_id == Complaint.category_id).where(
+                Complaint.status.notin_([ComplaintStatus.CLOSED, ComplaintStatus.RESOLVED, ComplaintStatus.VERIFIED, ComplaintStatus.REJECTED]),
+                func.extract("epoch", utc_now_naive() - Complaint.submission_date) / 86400.0 > func.coalesce(SLAPolicy.threshold_days, 3) - 1.0,
+                func.extract("epoch", utc_now_naive() - Complaint.submission_date) / 86400.0 <= func.coalesce(SLAPolicy.threshold_days, 3),
+            )
+        elif filters.sla_status == "COMPLETED":
+            stmt = stmt.where(Complaint.status.in_([ComplaintStatus.CLOSED, ComplaintStatus.RESOLVED, ComplaintStatus.VERIFIED]))
+
 
 
         if filters.department_id is not None or filters.department or filters.priority:
