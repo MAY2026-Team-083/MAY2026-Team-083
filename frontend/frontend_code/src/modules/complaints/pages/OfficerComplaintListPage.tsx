@@ -7,7 +7,9 @@ import { ComplaintStatus, PriorityLevel } from "@/types/enums";
 import { Button } from "@/components/ui/Button";
 import { complaintsApi } from "../api";
 import { useWards, useComplaintDashboardSummary } from "../hooks/useComplaints";
+import { useDepartmentOptions } from "@/modules/departments/hooks/useDepartments";
 import type { ComplaintListItem } from "../types";
+
 
 
 
@@ -94,6 +96,8 @@ export function OfficerComplaintListPage() {
 
   const summaryQuery = useComplaintDashboardSummary();
   const summary = summaryQuery.data;
+  const deptOptionsQuery = useDepartmentOptions();
+
 
   const complaintsQuery = useQuery({
     queryKey: ["complaints", "officer", { status, priority, category, department, ward, slaStatus, search, page: currentPage }],
@@ -351,60 +355,14 @@ export function OfficerComplaintListPage() {
         </div>
       </div>
 
-      {/* ── 3. Premium Filter Toolbar ───────────────────────────────────── */}
-
+      {/* ── 3. Database-Driven Filter Toolbar ───────────────────────────────────── */}
       <div className="bg-surface rounded-3xl border border-outline-variant/60 p-5 shadow-sm space-y-4">
-        {/* Preset Quick Chips */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-outline-variant/40">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider mr-1">
-              PRESET QUEUES:
-            </span>
-            <button
-              type="button"
-              onClick={() => { setStatus(""); setPriorityLevel(""); setSlaStatus(""); setSearch(""); setDepartment(""); setCategory(""); setWard(""); setCurrentPage(1); }}
-              className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all ${
-                !status && !priority && !slaStatus && !search && !department
-                  ? "bg-blue-600 text-white shadow-xs"
-                  : "bg-surface-container-low text-on-surface-variant hover:text-on-surface"
-              }`}
-            >
-              All Queue ({summary?.total ?? totalItems})
-            </button>
-            <button
-              type="button"
-              onClick={() => { setStatus(ComplaintStatus.SUBMITTED); setPriorityLevel(""); setSlaStatus(""); setSearch(""); setDepartment(""); setCategory(""); setWard(""); setCurrentPage(1); }}
-              className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all ${
-                status === ComplaintStatus.SUBMITTED
-                  ? "bg-amber-600 text-white shadow-xs"
-                  : "bg-surface-container-low text-on-surface-variant hover:text-on-surface"
-              }`}
-            >
-              Needs Review ({summary?.submitted ?? 0})
-            </button>
-            <button
-              type="button"
-              onClick={() => { setSlaStatus("OVERDUE"); setStatus(""); setPriorityLevel(""); setSearch(""); setDepartment(""); setCategory(""); setWard(""); setCurrentPage(1); }}
-              className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all ${
-                slaStatus === "OVERDUE"
-                  ? "bg-red-600 text-white shadow-xs"
-                  : "bg-surface-container-low text-on-surface-variant hover:text-on-surface"
-              }`}
-            >
-              Overdue SLA ({summary?.overdue ?? 0})
-            </button>
-            <button
-              type="button"
-              onClick={() => { setDepartment("BBMP Roads"); setStatus(""); setPriorityLevel(""); setSlaStatus(""); setSearch(""); setCategory(""); setWard(""); setCurrentPage(1); }}
-              className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all ${
-                department === "BBMP Roads" || department === "Roads & Transport Department"
-                  ? "bg-indigo-600 text-white shadow-xs"
-                  : "bg-surface-container-low text-on-surface-variant hover:text-on-surface"
-              }`}
-            >
-              BBMP Roads ({(summary as any)?.roadsDeptCount ?? 0})
-            </button>
-
+          <div className="flex items-center gap-2">
+            <span className="material-symbols-outlined text-primary text-[20px]">filter_alt</span>
+            <h3 className="text-xs font-black uppercase tracking-wider text-on-surface">
+              Filter Grievances
+            </h3>
           </div>
 
           {(status || priority || category || department || ward || slaStatus || search) && (
@@ -444,7 +402,7 @@ export function OfficerComplaintListPage() {
             )}
           </div>
 
-          {/* Status Dropdown */}
+          {/* Status Dropdown (Authoritative Enum) */}
           <select
             value={status}
             onChange={(e) => { setStatus(e.target.value); setCurrentPage(1); }}
@@ -455,10 +413,12 @@ export function OfficerComplaintListPage() {
             <option value="ASSIGNED">Assigned</option>
             <option value="IN_PROGRESS">In Progress</option>
             <option value="RESOLVED">Resolved</option>
+            <option value="VERIFIED">Verified</option>
             <option value="CLOSED">Closed</option>
+            <option value="REJECTED">Rejected</option>
           </select>
 
-          {/* PriorityLevel Dropdown */}
+          {/* Priority Level Dropdown (Authoritative Enum) */}
           <select
             value={priority}
             onChange={(e) => { setPriorityLevel(e.target.value); setCurrentPage(1); }}
@@ -471,20 +431,26 @@ export function OfficerComplaintListPage() {
             <option value="CRITICAL">Critical Priority</option>
           </select>
 
-          {/* Department Dropdown */}
+          {/* Department Dropdown (100% Database-Driven via GET /api/v1/departments/options) */}
           <select
             value={department}
             onChange={(e) => { setDepartment(e.target.value); setCurrentPage(1); }}
             className="px-3 py-2 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="">All Departments</option>
-            <option value="BBMP Roads">BBMP Roads</option>
-            <option value="BWSSB Water Supply">BWSSB Water Supply</option>
-            <option value="BESCOM Power">BESCOM Power</option>
-            <option value="BBMP Sanitation">BBMP Sanitation</option>
+            {deptOptionsQuery.isLoading && <option disabled value="__loading">Loading departments...</option>}
+            {deptOptionsQuery.isError && <option disabled value="__error">Unable to load departments</option>}
+            {!deptOptionsQuery.isLoading && !deptOptionsQuery.isError && (deptOptionsQuery.data || []).map((dept: any) => {
+              const dName = dept.departmentName || dept.department_name || dept.name;
+              return (
+                <option key={dept.departmentId || dept.department_id || dName} value={dName}>
+                  {dName}
+                </option>
+              );
+            })}
           </select>
 
-          {/* SLA Status Dropdown */}
+          {/* SLA Status Dropdown (Authoritative Backend SLA Definition) */}
           <select
             value={slaStatus}
             onChange={(e) => { setSlaStatus(e.target.value); setCurrentPage(1); }}
@@ -492,10 +458,13 @@ export function OfficerComplaintListPage() {
           >
             <option value="">All SLA Deadlines</option>
             <option value="OVERDUE">Overdue Only</option>
-            <option value="ON_TRACK">On Track Only</option>
+            <option value="NEAR_EXPIRATION">Due Soon (&lt;24h)</option>
+            <option value="ON_SCHEDULE">On Schedule</option>
+            <option value="COMPLETED">Completed / Closed</option>
           </select>
         </div>
       </div>
+
 
 
       {/* ── 4. Bulk Action Bar (When Rows Selected) ─────────────────────── */}

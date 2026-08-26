@@ -20,6 +20,13 @@ export function useDepartments() {
   });
 }
 
+export function useDepartmentOptions() {
+  return useQuery({
+    queryKey: ["departments", "options"],
+    queryFn: () => departmentsApi.options(),
+  });
+}
+
 export function useDepartmentDetail(id: number | string) {
   return useQuery({
     queryKey: ["departments", id],
@@ -27,6 +34,7 @@ export function useDepartmentDetail(id: number | string) {
     enabled: Boolean(id),
   });
 }
+
 
 export function useCreateDepartment() {
   const queryClient = useQueryClient();
