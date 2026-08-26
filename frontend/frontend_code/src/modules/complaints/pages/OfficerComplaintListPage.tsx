@@ -1,15 +1,16 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 
 import { toast } from "sonner";
 import { ROUTES } from "@/config/routes";
 import { ComplaintStatus, PriorityLevel } from "@/types/enums";
 import { Button } from "@/components/ui/Button";
 import { complaintsApi } from "../api";
-import { useWards, useComplaintDashboardSummary } from "../hooks/useComplaints";
+import { useComplaintDashboardSummary } from "../hooks/useComplaints";
 import { useDepartmentOptions } from "@/modules/departments/hooks/useDepartments";
 import type { ComplaintListItem } from "../types";
+
 
 
 
@@ -45,7 +46,7 @@ export function OfficerComplaintListPage() {
 
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const queryClient = useQueryClient();
+
 
   /* ── State ─────────────────────────────────────────────────────────── */
   const [search, setSearch]             = useState(searchParams.get("search") || "");
@@ -60,26 +61,7 @@ export function OfficerComplaintListPage() {
   const [expandedId, setExpandedId]     = useState<number | null>(null);
   const [selectedIds, setSelectedIds]   = useState<number[]>([]);
   const [actionMenuId, setActionMenuId] = useState<number | null>(null);
-  const [selectedWardMap, setSelectedWardMap] = useState<Record<number, string>>({});
-  const [isAssigningWard, setIsAssigningWard] = useState<Record<number, boolean>>({});
 
-  const handleAssignWard = async (complaintId: number) => {
-    const targetWard = selectedWardMap[complaintId];
-    if (!targetWard) {
-      toast.error("Please select a municipal ward from the list.");
-      return;
-    }
-    setIsAssigningWard((prev) => ({ ...prev, [complaintId]: true }));
-    try {
-      await complaintsApi.update(complaintId, { ward: targetWard });
-      toast.success(`Municipal Ward assigned: ${targetWard}`);
-      await queryClient.invalidateQueries({ queryKey: ["complaints"] });
-    } catch {
-      toast.error("Failed to assign municipal ward.");
-    } finally {
-      setIsAssigningWard((prev) => ({ ...prev, [complaintId]: false }));
-    }
-  };
 
   /* Sync URL Search Params — include page so bookmarks / back-button work */
   useEffect(() => {
@@ -129,26 +111,38 @@ export function OfficerComplaintListPage() {
 
 
 
-  const { data: serverWards = [] } = useWards();
+  const liveComplaints = (complaintsData?.data || []).map((c: ComplaintListItem) => {
+    const lat = (c as any).latitude;
+    const lng = (c as any).longitude;
+    const gpsStr = lat && lng ? `${lat}° N, ${lng}° E` : null;
 
-  const liveComplaints = (complaintsData?.data || []).map((c: ComplaintListItem) => ({
-    id: c.complaintId,
-    docket: c.docketNumber || `CS-2026-${String(c.complaintId).padStart(6, "0")}`,
-    citizen: (c as any).citizenName || (c as any).citizen_name || "Citizen User",
-    citizenPhone: (c as any).citizenPhone || (c as any).citizen_phone || "+91 98765 43210",
+    return {
+      id: c.complaintId,
+      docket: c.docketNumber || `CS-2026-${String(c.complaintId).padStart(6, "0")}`,
+      citizen: (c as any).citizenName || (c as any).citizen_name || "Citizen User",
+      citizenPhone: (c as any).citizenPhone || (c as any).citizen_phone || null,
 
-    category: c.category || "General",
-    priority: c.priority || "MEDIUM",
-    department: (c as any).departmentName || "Municipal Dept",
-    status: c.status || "SUBMITTED",
-    submitted: c.updatedAt ? new Date(c.updatedAt).toLocaleDateString() : new Date().toLocaleDateString(),
-    description: c.description || `Grievance docket for ${c.category || "General"}`,
-    location: typeof c.location === "string" ? c.location : (c.location && typeof c.location === "object" && "address" in c.location ? String((c.location as Record<string, unknown>).address || "") : c.ward || "Location specified"),
-    ward: c.ward || null,
-    gps: "12.9716° N, 77.5946° E",
-    officer: (c as any).officerName || "Assigned Officer",
-    isOverdue: false,
-  }));
+      category: c.category || "General",
+      priority: c.priority || "MEDIUM",
+      department: (c as any).departmentName || (c as any).department_name || null,
+      status: c.status || "SUBMITTED",
+      submitted: c.submissionDate ? new Date(c.submissionDate).toLocaleDateString() : (c.updatedAt ? new Date(c.updatedAt).toLocaleDateString() : new Date().toLocaleDateString()),
+      description: c.description || `Grievance docket for ${c.category || "General"}`,
+      location: typeof c.location === "string" ? c.location : (c.location && typeof c.location === "object" && "address" in c.location ? String((c.location as Record<string, unknown>).address || "") : c.ward || "Location specified"),
+      ward: c.ward || null,
+      latitude: lat,
+      longitude: lng,
+      gps: gpsStr,
+      officer: (c as any).officerName || (c as any).officer_name || null,
+      contractorName: (c as any).contractorName || (c as any).contractor_name || null,
+      workOrderNumber: (c as any).workOrderNumber || (c as any).work_order_number || null,
+      workOrderStatus: (c as any).workOrderStatus || (c as any).work_order_status || null,
+      slaHealth: (c as any).slaHealth || (c as any).sla_health || null,
+      slaRemainingHours: (c as any).slaRemainingHours ?? (c as any).sla_remaining_hours ?? null,
+      isOverdue: (c as any).slaHealth === "OVERDUE" || (c as any).sla_health === "OVERDUE",
+    };
+  });
+
 
   const filteredComplaints = liveComplaints;
   const totalItems = complaintsData?.meta?.totalItems ?? liveComplaints.length;
@@ -1007,99 +1001,152 @@ export function OfficerComplaintListPage() {
                         <tr className="bg-blue-50/40 dark:bg-slate-900/80 border-b-2 border-blue-500/40">
                           <td colSpan={9} className="p-6">
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                              {/* Summary & Description */}
-                              <div className="md:col-span-2 space-y-3">
-                                <div className="flex items-center gap-2">
-                                  <span className="material-symbols-outlined text-blue-600 text-[18px]">auto_awesome</span>
-                                  <span className="text-[10px] font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
-                                    AI EXECUTIVE CASE SUMMARY
+                              {/* Left Column: Complaint Details & Location */}
+                              <div className="md:col-span-2 space-y-4">
+                                <div className="flex items-center justify-between">
+                                  <div className="flex items-center gap-2">
+                                    <span className="material-symbols-outlined text-blue-600 text-[18px]">auto_awesome</span>
+                                    <span className="text-[10px] font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
+                                      CASE PREVIEW & SUMMARY
+                                    </span>
+                                  </div>
+                                  <span className="text-xs font-mono font-bold text-on-surface-variant">
+                                    Docket #{item.docket}
                                   </span>
                                 </div>
-                                <p className="text-body-sm font-medium text-on-surface leading-relaxed">
+
+                                <p className="text-body-sm font-medium text-on-surface leading-relaxed bg-surface/50 dark:bg-slate-800/50 p-3.5 rounded-xl border border-outline-variant/40">
                                   {item.description}
                                 </p>
 
-                                <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-on-surface-variant pt-2">
-                                  <span className="flex items-center gap-1">
-                                    <span className="material-symbols-outlined text-[16px]">location_on</span>
-                                    {item.location}
-                                  </span>
-                                  <span className="font-mono text-blue-600 font-bold">
-                                    {item.gps}
-                                  </span>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-semibold text-on-surface-variant pt-1">
+                                  <div className="flex items-start gap-1.5">
+                                    <span className="material-symbols-outlined text-[16px] text-blue-600 shrink-0 mt-0.5">location_on</span>
+                                    <div>
+                                      <span className="text-[10px] font-extrabold uppercase text-on-surface-variant/70 block">GRIEVANCE LOCATION</span>
+                                      <span className="text-on-surface font-bold">{item.location}</span>
+                                      {item.gps && (
+                                        <span className="block font-mono text-[11px] text-blue-600 dark:text-blue-400 font-bold mt-0.5">{item.gps}</span>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  <div className="flex items-start gap-1.5">
+                                    <span className="material-symbols-outlined text-[16px] text-amber-600 shrink-0 mt-0.5">timer</span>
+                                    <div>
+                                      <span className="text-[10px] font-extrabold uppercase text-on-surface-variant/70 block">SLA HEALTH INDICATOR</span>
+                                      <span className={`inline-flex items-center gap-1 font-bold text-xs ${
+                                        item.slaHealth === "OVERDUE" ? "text-red-600" :
+                                        item.slaHealth === "NEAR_EXPIRATION" ? "text-amber-600" :
+                                        item.slaHealth === "COMPLETED" ? "text-emerald-600" :
+                                        "text-blue-600"
+                                      }`}>
+                                        {item.slaHealth === "OVERDUE" ? "⚠ Overdue (Action Required)" :
+                                         item.slaHealth === "NEAR_EXPIRATION" ? "⚡ Near SLA Deadline" :
+                                         item.slaHealth === "COMPLETED" ? "✓ SLA Completed" :
+                                         item.slaRemainingHours ? `⏱ ${item.slaRemainingHours} hours remaining` : "SLA On Schedule"}
+                                      </span>
+                                    </div>
+                                  </div>
                                 </div>
                               </div>
 
-                              {/* Handling Officer & Direct Controls */}
-                              <div className="bg-surface dark:bg-slate-800 p-4 rounded-2xl border border-outline-variant/60 space-y-3 shadow-xs">
-                                <div>
-                                  <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider block">MUNICIPAL WARD ASSIGNMENT</span>
-                                  <div className="mt-1 flex items-center gap-2">
-                                    <select
-                                      value={selectedWardMap[item.id] ?? item.ward ?? ""}
-                                      onChange={(e) => setSelectedWardMap((prev) => ({ ...prev, [item.id]: e.target.value }))}
-                                      className="flex-1 px-2.5 py-1 text-xs font-bold bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-none"
-                                    >
-                                      <option value="">-- Municipal Ward: Not Assigned --</option>
-                                      {serverWards.map((w) => (
-                                        <option key={w.wardId} value={w.wardName}>
-                                          {w.wardName}
-                                        </option>
-                                      ))}
-                                    </select>
-                                    <Button
-                                      type="button"
-                                      variant="primary"
-                                      size="sm"
-                                      disabled={isAssigningWard[item.id]}
-                                      onClick={() => handleAssignWard(item.id)}
-                                      className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs h-8 px-3 rounded-lg shrink-0"
-                                    >
-                                      {isAssigningWard[item.id] ? "Saving..." : "Assign"}
-                                    </Button>
-                                  </div>
+                              {/* Right Column: Database Current State & Case Action */}
+                              <div className="bg-surface dark:bg-slate-800 p-4 rounded-2xl border border-outline-variant/60 space-y-3.5 shadow-xs">
+                                <div className="pb-2 border-b border-outline-variant/40 flex items-center justify-between">
+                                  <span className="text-[10px] font-black uppercase tracking-wider text-on-surface-variant">
+                                    CURRENT SYSTEM STATE
+                                  </span>
+                                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
+                                    item.status === ComplaintStatus.SUBMITTED ? "bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300" :
+                                    item.status === ComplaintStatus.ASSIGNED ? "bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300" :
+                                    item.status === ComplaintStatus.IN_PROGRESS ? "bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300" :
+                                    "bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300"
+                                  }`}>
+                                    {item.status === ComplaintStatus.SUBMITTED ? "Verification Required" : item.status}
+                                  </span>
                                 </div>
 
+                                {/* Municipal Ward */}
                                 <div>
-                                  <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider block">HANDLING OFFICER</span>
-                                  <p className="text-body-sm font-black text-on-surface mt-0.5 flex items-center gap-1.5">
-                                    <span className="material-symbols-outlined text-blue-600 text-[16px]">badge</span>
-                                    {item.officer}
+                                  <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider block">MUNICIPAL WARD</span>
+                                  <p className="text-xs font-bold mt-0.5 flex items-center gap-1.5">
+                                    <span className="material-symbols-outlined text-[15px] text-blue-600">map</span>
+                                    {item.ward ? (
+                                      <span className="text-on-surface">{item.ward}</span>
+                                    ) : (
+                                      <span className="text-amber-600 dark:text-amber-400 font-semibold italic flex items-center gap-1">
+                                        <span className="material-symbols-outlined text-[14px]">warning</span> Ward Not Assigned
+                                      </span>
+                                    )}
                                   </p>
                                 </div>
 
+                                {/* Department */}
+                                <div>
+                                  <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider block">DEPARTMENT</span>
+                                  <p className="text-xs font-bold text-on-surface mt-0.5 flex items-center gap-1.5">
+                                    <span className="material-symbols-outlined text-[15px] text-blue-600">domain</span>
+                                    {item.department ? item.department : <span className="text-on-surface-variant italic">Department Not Assigned</span>}
+                                  </p>
+                                </div>
+
+                                {/* Execution Provider / Work Order */}
+                                <div>
+                                  <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider block">EXECUTION PROVIDER</span>
+                                  <p className="text-xs font-bold mt-0.5 flex items-center gap-1.5">
+                                    <span className="material-symbols-outlined text-[15px] text-blue-600">engineering</span>
+                                    {item.workOrderNumber || item.contractorName ? (
+                                      <span className="text-on-surface font-mono">
+                                        {item.workOrderNumber ? `${item.workOrderNumber} ` : ""}
+                                        {item.contractorName ? `(${item.contractorName})` : ""}
+                                      </span>
+                                    ) : (
+                                      <span className="text-on-surface-variant italic font-normal">Execution Provider Not Assigned</span>
+                                    )}
+                                  </p>
+                                </div>
+
+                                {/* Citizen Contact */}
                                 <div>
                                   <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider block">CITIZEN CONTACT</span>
-                                  <p className="text-xs font-mono font-bold text-on-surface mt-0.5">
-                                    {item.citizenPhone}
+                                  <p className="text-xs font-mono font-bold text-on-surface mt-0.5 flex items-center gap-1.5">
+                                    <span className="material-symbols-outlined text-[15px] text-blue-600">call</span>
+                                    {item.citizenPhone || "Not provided"} ({item.citizen})
                                   </p>
                                 </div>
 
-                                <div className="pt-1 flex items-center gap-2">
+                                {/* Action Bar */}
+                                <div className="pt-2 flex items-center gap-2">
                                   <Button
                                     type="button"
                                     variant="primary"
                                     size="sm"
                                     onClick={() => navigate(`/complaints/${item.id}`)}
-                                    className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl flex-1"
+                                    className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl flex-1 h-9 flex items-center justify-center gap-1 shadow-sm"
                                   >
-                                    Open Case File
+                                    <span>Open Case File</span>
+                                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
                                   </Button>
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => toast.info(`Calling citizen: ${item.citizenPhone}`)}
-                                    className="border-outline-variant/60 text-on-surface font-bold text-xs rounded-xl"
-                                  >
-                                    Call
-                                  </Button>
+                                  {item.citizenPhone && (
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => toast.info(`Calling citizen ${item.citizen}: ${item.citizenPhone}`)}
+                                      className="border-outline-variant/60 text-on-surface font-bold text-xs rounded-xl h-9 px-3 shrink-0 flex items-center gap-1"
+                                    >
+                                      <span className="material-symbols-outlined text-[15px]">call</span>
+                                      Call
+                                    </Button>
+                                  )}
                                 </div>
                               </div>
                             </div>
                           </td>
                         </tr>
                       )}
+
                     </tr>
                   );
                 })
