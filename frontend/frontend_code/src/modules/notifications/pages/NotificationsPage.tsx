@@ -260,12 +260,12 @@ export function NotificationsPage() {
     }
 
     if (user?.role === UserRole.EXECUTION_PROVIDER) {
-      if (workOrderId || resType === "WORK_ORDER" || type === NotificationEvent.WORK_ORDER_CREATED) {
-        navigate(`/work-orders/${workOrderId || 815}`);
-      } else if (tenderId || resType === "TENDER" || type === "TENDER_PUBLISHED") {
-        navigate(`/tenders/${tenderId || 501}`);
-      } else if (projectId || resType === "PROJECT" || type === "PROJECT_INITIATED") {
-        navigate(`/projects/${projectId || 601}`);
+      if (workOrderId) {
+        navigate(`/work-orders/${workOrderId}`);
+      } else if (tenderId) {
+        navigate(`/tenders/${tenderId}`);
+      } else if (projectId) {
+        navigate(`/projects/${projectId}`);
       } else {
         navigate("/work-orders");
       }
@@ -273,19 +273,23 @@ export function NotificationsPage() {
     }
 
     if (resType === "TENDER" || type === "TENDER_PUBLISHED") {
-      navigate(`/tenders/${tenderId || 501}`);
+      if (tenderId) navigate(`/tenders/${tenderId}`);
+      else navigate(ROUTES.TENDERS);
     } else if (resType === "PROJECT" || type === "PROJECT_INITIATED") {
-      navigate(`/projects/${projectId || 601}`);
+      if (projectId) navigate(`/projects/${projectId}`);
+      else navigate(ROUTES.PROJECTS);
     } else if (resType === "WORK_ORDER" || type === NotificationEvent.WORK_ORDER_CREATED) {
-      navigate(`/work-orders/${workOrderId || 815}`);
+      if (workOrderId) navigate(`/work-orders/${workOrderId}`);
+      else navigate(ROUTES.WORK_ORDER_LIST);
     } else if (type === NotificationEvent.ESCALATION_GENERATED) {
       navigate(ROUTES.ESCALATIONS);
     } else if (complaintTarget) {
       navigate(`/complaints/${complaintTarget}`);
     } else {
-      navigate("/complaints");
+      navigate(ROUTES.COMPLAINT_LIST);
     }
   };
+
 
   const isAnyFilterActive = unreadOnly || categoryFilter !== "ALL" || eventTypeFilter !== "ALL";
 
