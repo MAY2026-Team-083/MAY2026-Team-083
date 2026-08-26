@@ -323,6 +323,45 @@ async def export_officer_dashboard_pdf(
     )
 
 
+@router.get("/export")
+async def export_filtered_complaints(
+    fmt: str = Query(default="pdf", alias="format"),
+    status: ComplaintStatus | None = Query(default=None),
+    category_id: int | None = Query(default=None, alias="categoryId"),
+    ward: str | None = None,
+    search: str | None = Query(default=None),
+    department_id: int | None = Query(default=None, alias="departmentId"),
+    department: str | None = Query(default=None),
+    priority: str | None = Query(default=None),
+    date_from: datetime | None = Query(default=None, alias="dateFrom"),
+    date_to: datetime | None = Query(default=None, alias="dateTo"),
+    sla_status: str | None = Query(default=None, alias="slaStatus"),
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    service = ComplaintService(db)
+    content, content_type, filename = await service.export_filtered_complaints(
+        requester=current_user,
+        status=status,
+        category_id=category_id,
+        ward=ward,
+        search=search,
+        department_id=department_id,
+        department=department,
+        priority=priority,
+        date_from=date_from,
+        date_to=date_to,
+        sla_status=sla_status,
+        fmt=fmt,
+    )
+    return Response(
+        content=content,
+        media_type=content_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+
 
 @router.get("/{complaint_id}", response_model=Envelope[ComplaintResponse])
 async def get_complaint(

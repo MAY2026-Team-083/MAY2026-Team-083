@@ -207,8 +207,31 @@ export function OfficerComplaintListPage() {
     );
   };
 
-  const handleExport = () => {
-    toast.info("Generating PDF & CSV complaints report... File download started.");
+  const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
+  const [isExporting, setIsExporting] = useState<"pdf" | "csv" | null>(null);
+
+  const handleExportFormat = async (fmt: "pdf" | "csv") => {
+    setIsExportMenuOpen(false);
+    setIsExporting(fmt);
+    const formatUpper = fmt.toUpperCase();
+    const toastId = toast.loading(`Generating ${formatUpper} complaint report...`);
+    try {
+      await complaintsApi.exportComplaints({
+        format: fmt,
+        status: (status as ComplaintStatus) || undefined,
+        priority: (priority as PriorityLevel) || undefined,
+        department: department || undefined,
+        categoryId: category ? Number(category) : undefined,
+        search: debouncedSearch || undefined,
+        ward: ward || undefined,
+        slaStatus: slaStatus || undefined,
+      });
+      toast.success(`${formatUpper} report generated and downloaded successfully!`, { id: toastId });
+    } catch {
+      toast.error(`${formatUpper} export failed. Please try again.`, { id: toastId });
+    } finally {
+      setIsExporting(null);
+    }
   };
 
   const handleBulkAction = (actionName: string) => {
@@ -235,16 +258,42 @@ export function OfficerComplaintListPage() {
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
-          <Button
-            type="button"
-            variant="outline"
-            size="md"
-            onClick={handleExport}
-            className="border-outline-variant/60 text-on-surface hover:bg-surface-container-low font-bold text-xs rounded-xl h-10 px-4 flex items-center gap-2"
-          >
-            <span className="material-symbols-outlined text-[18px]">download</span>
-            Export PDF/CSV
-          </Button>
+          <div className="relative">
+            <button
+              type="button"
+              disabled={isExporting !== null}
+              onClick={() => setIsExportMenuOpen((prev) => !prev)}
+              className="justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 disabled:pointer-events-none border border-outline-variant/60 text-on-surface hover:bg-surface-container-low font-bold text-xs rounded-xl h-10 px-4 flex items-center gap-2"
+            >
+              <span className="material-symbols-outlined text-[18px]">
+                {isExporting ? "sync" : "download"}
+              </span>
+              {isExporting ? `Generating ${isExporting.toUpperCase()}...` : "Export PDF/CSV"}
+              <span className="material-symbols-outlined text-[16px]">arrow_drop_down</span>
+            </button>
+
+            {isExportMenuOpen && (
+              <div className="absolute right-0 mt-2 w-48 bg-surface-container-high border border-outline-variant/80 rounded-2xl shadow-xl z-50 py-1 overflow-hidden animate-in fade-in zoom-in-95">
+                <button
+                  type="button"
+                  onClick={() => handleExportFormat("pdf")}
+                  className="w-full px-4 py-2.5 text-xs font-bold text-left text-on-surface hover:bg-surface-container flex items-center gap-2.5 transition-colors"
+                >
+                  <span className="text-red-500 font-black text-sm">📄</span>
+                  Export as PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleExportFormat("csv")}
+                  className="w-full px-4 py-2.5 text-xs font-bold text-left text-on-surface hover:bg-surface-container flex items-center gap-2.5 transition-colors border-t border-outline-variant/30"
+                >
+                  <span className="text-emerald-500 font-black text-sm">📊</span>
+                  Export as CSV
+                </button>
+              </div>
+            )}
+          </div>
+
 
           <Button
             type="button"

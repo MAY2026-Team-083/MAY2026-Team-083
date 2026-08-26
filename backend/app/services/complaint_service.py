@@ -748,8 +748,53 @@ class ComplaintService:
 
         return result_items, total
 
+    async def export_filtered_complaints(
+        self,
+        *,
+        requester: CurrentUser,
+        status: ComplaintStatus | None = None,
+        category_id: int | None = None,
+        ward: str | None = None,
+        search: str | None = None,
+        department_id: int | None = None,
+        department: str | None = None,
+        priority: list[str] | str | None = None,
+        date_from: datetime | None = None,
+        date_to: datetime | None = None,
+        sla_status: str | None = None,
+        fmt: str = "pdf",
+    ) -> tuple[bytes, str, str]:
+        items, _ = await self.list_complaints(
+            requester=requester,
+            params=PageParams(page=1, page_size=10000),
+            status=status,
+            category_id=category_id,
+            ward=ward,
+            search=search,
+            citizen_id=requester.user_id if requester.role == UserRole.CITIZEN else None,
+            department_id=department_id,
+            department=department,
+            priority=priority,
+            date_from=date_from,
+            date_to=date_to,
+            sla_status=sla_status,
+        )
+
+        from datetime import datetime
+        now_str = datetime.now().strftime("%Y-%m-%d_%H%M%S")
+
+        if fmt.lower() == "csv":
+            content = _render_complaints_list_csv(items)
+            filename = f"CivicSaathi_Complaints_{now_str}.csv"
+            return content, "text/csv", filename
+        else:
+            content = _render_complaints_list_pdf(items, requester=requester)
+            filename = f"CivicSaathi_Complaints_{now_str}.pdf"
+            return content, "application/pdf", filename
+
 
     async def update_complaint(
+
         self, *, complaint_id: int, requester: CurrentUser, body: ComplaintUpdateRequest
     ) -> ComplaintResponse:
         complaint = await self.complaints.get_by_id(complaint_id)
@@ -1612,3 +1657,156 @@ def _render_officer_dashboard_pdf(
     doc.build(story)
     filename = "CivicSaathi_Department_Governance_Report.pdf"
     return buffer.getvalue(), filename
+
+
+def _render_complaints_list_csv(items: list[ComplaintResponse]) -> bytes:
+    import csv
+    import io
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+
+    writer.writerow([
+        "Docket Number",
+        "Citizen Name",
+        "Citizen Phone",
+        "Category",
+        "Issue Type",
+        "Priority",
+        "Department",
+        "Status",
+        "Ward",
+        "Location Address",
+        "Submission Date",
+        "SLA Deadline",
+        "SLA Status",
+    ])
+
+    for item in items:
+        status_str = item.status.value if hasattr(item.status, "value") else str(item.status)
+        sub_str = item.submission_date.strftime("%Y-%m-%d %H:%M:%S") if item.submission_date else ""
+        sla_deadline_str = item.sla_deadline.strftime("%Y-%m-%d %H:%M:%S") if getattr(item, "sla_deadline", None) else "N/A"
+        writer.writerow([
+            item.docket_number or "",
+            getattr(item, "citizen_name", None) or "Citizen User",
+            getattr(item, "citizen_phone", None) or "+91 98765 43210",
+            item.category or "General",
+            getattr(item, "issue_type", None) or "N/A",
+            item.priority or "MEDIUM",
+            getattr(item, "department_name", None) or getattr(item, "departmentName", None) or "Municipal Dept",
+            status_str,
+            item.ward or "N/A",
+            item.location or "N/A",
+            sub_str,
+            sla_deadline_str,
+            getattr(item, "sla_status", None) or "ON_TRACK",
+        ])
+
+    return output.getvalue().encode("utf-8-sig")
+
+
+def _render_complaints_list_pdf(items: list[ComplaintResponse], requester: CurrentUser) -> bytes:
+    import io
+    from datetime import datetime
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import letter, landscape
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=landscape(letter),
+        leftMargin=36,
+        rightMargin=36,
+        topMargin=36,
+        bottomMargin=36,
+    )
+    styles = getSampleStyleSheet()
+
+    title_style = ParagraphStyle(
+        "ListDocTitle",
+        parent=styles["Heading1"],
+        fontName="Helvetica-Bold",
+        fontSize=18,
+        leading=22,
+        textColor=colors.HexColor("#1E3A8A"),
+    )
+    subtitle_style = ParagraphStyle(
+        "ListDocSubTitle",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=10,
+        leading=13,
+        textColor=colors.HexColor("#475569"),
+    )
+    th_style = ParagraphStyle(
+        "TableHeader",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=9,
+        leading=11,
+        textColor=colors.white,
+    )
+    td_style = ParagraphStyle(
+        "TableCell",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=8,
+        leading=10,
+        textColor=colors.HexColor("#0F172A"),
+    )
+
+    story = []
+    now_str = datetime.now().strftime("%d %b %Y, %I:%M %p")
+    story.append(Paragraph("<b>CivicSaathi &bull; Grievance Operations Export Report</b>", title_style))
+    story.append(Paragraph(f"Exported by Officer #{requester.user_id} &bull; Total Records: {len(items)} &bull; Date: {now_str}", subtitle_style))
+    story.append(Spacer(1, 12))
+
+
+    headers = [
+        Paragraph("Docket #", th_style),
+        Paragraph("Citizen", th_style),
+        Paragraph("Category", th_style),
+        Paragraph("Priority", th_style),
+        Paragraph("Department", th_style),
+        Paragraph("Status", th_style),
+        Paragraph("Ward", th_style),
+        Paragraph("Submitted Date", th_style),
+    ]
+
+    table_data = [headers]
+    for item in items:
+        status_val = item.status.value if hasattr(item.status, "value") else str(item.status)
+        sub_date = item.submission_date.strftime("%d %b %Y") if item.submission_date else "N/A"
+        table_data.append([
+            Paragraph(item.docket_number or "", td_style),
+            Paragraph(getattr(item, "citizen_name", None) or "Citizen User", td_style),
+            Paragraph(item.category or "General", td_style),
+            Paragraph(item.priority or "MEDIUM", td_style),
+            Paragraph(getattr(item, "department_name", None) or getattr(item, "departmentName", None) or "Municipal Dept", td_style),
+            Paragraph(status_val, td_style),
+            Paragraph(item.ward or "N/A", td_style),
+            Paragraph(sub_date, td_style),
+        ])
+
+    table = Table(
+        table_data,
+        colWidths=[100, 110, 110, 70, 130, 90, 100, 90],
+    )
+    table.setStyle(
+        TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1E3A8A")),
+            ("ALIGN", (0, 0), (-1, -1), "LEFT"),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+            ("TOPPADDING", (0, 0), (-1, -1), 5),
+            ("LEFTPADDING", (0, 0), (-1, -1), 4),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E2E8F0")),
+        ])
+    )
+    story.append(table)
+    doc.build(story)
+    return buffer.getvalue()

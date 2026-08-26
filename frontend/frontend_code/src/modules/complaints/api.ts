@@ -239,8 +239,36 @@ export const complaintsApi = {
     apiClient
       .post<Envelope<ComplaintReinforceResponse>>("/complaints/reinforce", data)
       .then((res) => res.data.data),
+  exportComplaints: async (params: ListComplaintsParams & { format: "pdf" | "csv" }) => {
+    const response = await apiClient.get("/complaints/export", {
+      params,
+      responseType: "blob",
+    });
+    const contentType = String(response.headers["content-type"] || (params.format === "csv" ? "text/csv" : "application/pdf"));
+    const blob = new Blob([response.data], { type: contentType });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+
+    const disposition = response.headers["content-disposition"] ? String(response.headers["content-disposition"]) : undefined;
+    let filename = `CivicSaathi_Complaints_Report.${params.format}`;
+    if (disposition && disposition.includes("filename=")) {
+
+      const match = disposition.match(/filename="?([^";]+)"?/);
+      if (match && match[1]) {
+        filename = match[1];
+      }
+    }
+
+    link.setAttribute("download", filename);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  },
   exportComplaintPDF,
   generateAiSummary,
+
   flagComplaint: (identifier: string | number, data: { category: string; details?: string; reason?: string }) =>
     apiClient
       .post<Envelope<{ flagId: number; message: string }>>(`/complaints/${encodeURIComponent(identifier)}/flag`, data)
