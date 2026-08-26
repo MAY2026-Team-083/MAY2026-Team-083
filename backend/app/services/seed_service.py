@@ -827,6 +827,41 @@ class SeedService:
         await self.db.execute(text("ALTER TABLE complaint_governance_feedback ADD COLUMN IF NOT EXISTS details TEXT;"))
         await self.db.execute(text("ALTER TABLE complaint_locations ADD COLUMN IF NOT EXISTS ward_id INTEGER REFERENCES municipal_wards(ward_id);"))
 
+        # SLA Policies schema updates & Audit History table
+        await self.db.execute(text("ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS department_id INTEGER REFERENCES departments(department_id);"))
+        await self.db.execute(text("ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS issue_type_id INTEGER REFERENCES complaint_issue_types(issue_type_id);"))
+        await self.db.execute(text("ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS priority priority_level;"))
+        await self.db.execute(text("ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS response_target_hours DOUBLE PRECISION DEFAULT 24.0;"))
+        await self.db.execute(text("ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS resolution_target_hours DOUBLE PRECISION DEFAULT 72.0;"))
+        await self.db.execute(text("ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS escalation_threshold_pct DOUBLE PRECISION DEFAULT 80.0;"))
+        await self.db.execute(text("ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS is_business_hours BOOLEAN DEFAULT FALSE;"))
+        await self.db.execute(text("ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE;"))
+        await self.db.execute(text("ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS effective_from TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW();"))
+        await self.db.execute(text("ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS effective_until TIMESTAMP WITHOUT TIME ZONE;"))
+
+        await self.db.execute(text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS response_deadline TIMESTAMP WITHOUT TIME ZONE;"))
+        await self.db.execute(text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS resolution_deadline TIMESTAMP WITHOUT TIME ZONE;"))
+        await self.db.execute(text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS response_completed_at TIMESTAMP WITHOUT TIME ZONE;"))
+        await self.db.execute(text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS sla_policy_id INTEGER REFERENCES sla_policies(policy_id);"))
+
+        await self.db.execute(text("""
+            CREATE TABLE IF NOT EXISTS complaint_sla_history (
+                history_id SERIAL PRIMARY KEY,
+                complaint_id INTEGER NOT NULL REFERENCES complaints(complaint_id),
+                previous_policy_id INTEGER REFERENCES sla_policies(policy_id),
+                previous_priority VARCHAR,
+                previous_response_deadline TIMESTAMP WITHOUT TIME ZONE,
+                previous_resolution_deadline TIMESTAMP WITHOUT TIME ZONE,
+                new_policy_id INTEGER REFERENCES sla_policies(policy_id),
+                new_priority VARCHAR NOT NULL,
+                new_response_deadline TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+                new_resolution_deadline TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+                changed_by INTEGER REFERENCES users(user_id),
+                changed_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
+                reason TEXT
+            );
+        """))
+
         # Backfill complaint_locations.ward_id from municipal_wards where ward matches ward_name
         await self.db.execute(text("""
             UPDATE complaint_locations
@@ -837,6 +872,7 @@ class SeedService:
               AND (complaint_locations.ward = municipal_wards.ward_name OR complaint_locations.ward = municipal_wards.ward_code);
         """))
         await self.db.commit()
+
 
     async def ensure_development_data(self, *, verbose: bool = True) -> dict[str, Any]:
         """Ensures required reference data and development accounts exist.
@@ -1101,31 +1137,43 @@ class SeedService:
         return cat_map
 
     async def _ensure_sla_policies(self, cat_map: dict[str, int], summary: dict[str, Any], *, verbose: bool) -> None:
+        priority_sla_configs = [
+            (PriorityLevel.CRITICAL, 1.0, 4.0),
+            (PriorityLevel.HIGH, 4.0, 24.0),
+            (PriorityLevel.MEDIUM, 8.0, 72.0),
+            (PriorityLevel.LOW, 24.0, 168.0),
+        ]
+
         for cat_name, cat_id in cat_map.items():
-            stmt = select(SLAPolicy).where(SLAPolicy.category_id == cat_id)
-            existing = (await self.db.execute(stmt)).scalar_one_or_none()
-            if existing is not None:
-                summary["sla_policies_skipped"] += 1
-                if verbose:
-                    logger.info("  ✓ Existing SLA Policy for '%s': %d days", cat_name, existing.threshold_days)
-            else:
-                threshold = DEFAULT_SLA_DAYS.get(cat_name, 3)
-                try:
-                    new_policy = SLAPolicy(
-                        category_id=cat_id,
-                        threshold_days=threshold,
-                        recurrence_count=3,
-                        recurrence_window_days=180,
-                    )
-                    self.db.add(new_policy)
-                    await self.db.flush()
-                    summary["sla_policies_created"] += 1
-                    if verbose:
-                        logger.info("  + Created SLA Policy for '%s': %d days", cat_name, threshold)
-                except IntegrityError:
-                    await self.db.rollback()
+            for prio_enum, resp_h, res_h in priority_sla_configs:
+                stmt = select(SLAPolicy).where(SLAPolicy.category_id == cat_id, SLAPolicy.priority == prio_enum)
+                existing = (await self.db.execute(stmt)).scalar_one_or_none()
+                if existing is not None:
                     summary["sla_policies_skipped"] += 1
+                else:
+                    try:
+                        new_policy = SLAPolicy(
+                            category_id=cat_id,
+                            priority=prio_enum,
+                            response_target_hours=resp_h,
+                            resolution_target_hours=res_h,
+                            escalation_threshold_pct=80.0,
+                            is_business_hours=prio_enum in (PriorityLevel.MEDIUM, PriorityLevel.LOW),
+                            is_active=True,
+                            threshold_days=int(res_h // 24) or 1,
+                            recurrence_count=3,
+                            recurrence_window_days=180,
+                        )
+                        self.db.add(new_policy)
+                        await self.db.flush()
+                        summary["sla_policies_created"] += 1
+                        if verbose:
+                            logger.info("  + Created SLA Policy for '%s' (%s): Resp %.1fh / Res %.1fh", cat_name, prio_enum.value, resp_h, res_h)
+                    except IntegrityError:
+                        await self.db.rollback()
+                        summary["sla_policies_skipped"] += 1
         await self.db.commit()
+
 
     async def _ensure_users(self, dept_map: dict[str, int], summary: dict[str, Any], *, verbose: bool) -> None:
         test_pwd_hash: str | None = None

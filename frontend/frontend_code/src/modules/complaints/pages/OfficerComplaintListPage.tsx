@@ -1107,45 +1107,25 @@ export function OfficerComplaintListPage() {
                                   </p>
                                 </div>
 
-                                {/* Citizen Contact */}
-                                <div>
-                                  <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider block">CITIZEN CONTACT</span>
-                                  <p className="text-xs font-mono font-bold text-on-surface mt-0.5 flex items-center gap-1.5">
-                                    <span className="material-symbols-outlined text-[15px] text-blue-600">call</span>
-                                    {item.citizenPhone || "Not provided"} ({item.citizen})
-                                  </p>
-                                </div>
-
                                 {/* Action Bar */}
-                                <div className="pt-2 flex items-center gap-2">
+                                <div className="pt-2">
                                   <Button
                                     type="button"
                                     variant="primary"
                                     size="sm"
                                     onClick={() => navigate(`/complaints/${item.id}`)}
-                                    className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl flex-1 h-9 flex items-center justify-center gap-1 shadow-sm"
+                                    className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl w-full h-9 flex items-center justify-center gap-1 shadow-sm"
                                   >
                                     <span>Open Case File</span>
                                     <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
                                   </Button>
-                                  {item.citizenPhone && (
-                                    <Button
-                                      type="button"
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={() => toast.info(`Calling citizen ${item.citizen}: ${item.citizenPhone}`)}
-                                      className="border-outline-variant/60 text-on-surface font-bold text-xs rounded-xl h-9 px-3 shrink-0 flex items-center gap-1"
-                                    >
-                                      <span className="material-symbols-outlined text-[15px]">call</span>
-                                      Call
-                                    </Button>
-                                  )}
                                 </div>
                               </div>
                             </div>
                           </td>
                         </tr>
                       )}
+
 
                     </tr>
                   );

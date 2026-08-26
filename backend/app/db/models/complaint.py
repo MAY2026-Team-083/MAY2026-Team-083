@@ -81,7 +81,12 @@ class Complaint(Base):
     ai_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     submission_date: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
     resolution_date: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    response_deadline: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    resolution_deadline: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    response_completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    sla_policy_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("sla_policies.policy_id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
+
 
 
 class ComplaintLocation(Base):

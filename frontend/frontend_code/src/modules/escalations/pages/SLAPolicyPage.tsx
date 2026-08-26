@@ -34,17 +34,24 @@ export function SLAPolicyPage() {
 
   const apiPoliciesList = (rawApiPolicies as any)?.data ?? [];
 
-  const combinedPolicies: SlaPolicyItem[] = apiPoliciesList.map((p: any) => ({
-    id: String(p.policyId || p.id),
-    category: p.categoryName || p.category || "General Policy",
-    department: p.department || "Public Works",
-    priority: "P1 Critical",
-    thresholdDays: p.maxResolutionHours ? Math.round(p.maxResolutionHours / 24) : (p.thresholdDays || 7),
-    recurrenceCount: p.recurrenceThreshold || p.recurrenceCount || 3,
-    recurrenceWindowDays: p.recurrenceWindowDays || 90,
-    createdBy: "Analyst Admin",
-    status: "Active",
-  }));
+  const combinedPolicies: SlaPolicyItem[] = apiPoliciesList.map((p: any) => {
+    let prioLabel: "P1 Critical" | "P2 High" | "P3 Medium" = "P3 Medium";
+    if (p.priority === "CRITICAL" || p.priority === "P1 Critical") prioLabel = "P1 Critical";
+    else if (p.priority === "HIGH" || p.priority === "P2 High") prioLabel = "P2 High";
+
+    return {
+      id: String(p.policyId || p.id),
+      category: p.categoryName || p.category || `Category #${p.categoryId || "General"}`,
+      department: p.departmentName || p.department || "Public Works Department",
+      priority: prioLabel,
+      thresholdDays: p.resolutionTargetHours ? Math.round(p.resolutionTargetHours / 24) : (p.thresholdDays || 3),
+      recurrenceCount: p.recurrenceThreshold || p.recurrenceCount || 3,
+      recurrenceWindowDays: p.recurrenceWindowDays || 180,
+      createdBy: "Government Analyst",
+      status: p.isActive !== false ? "Active" : "Draft",
+    };
+  });
+
 
   const handleDelete = (id: string) => {
     deletePolicyMutation.mutate(id, {

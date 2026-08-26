@@ -66,7 +66,10 @@ def _to_response(complaint: Complaint) -> ComplaintResponse:
         ai_verified=complaint.ai_verified,
         submission_date=complaint.submission_date,
         resolution_date=complaint.resolution_date,
+        response_deadline=getattr(complaint, "response_deadline", None),
+        resolution_deadline=getattr(complaint, "resolution_deadline", None),
     )
+
 
 
 def _to_history_item(entry: ComplaintStatusHistory) -> ComplaintStatusHistoryItem:
@@ -312,38 +315,110 @@ class ComplaintService:
                         resp.contractor_name = ep_obj.organization_name or ep_user.full_name or "Contracted Provider"
 
         # 5. SLA Policy Calculation (strictly derived from SLAPolicy database entity)
+        from app.db.enums import PriorityLevel, ComplaintStatus
+        now = datetime.now(timezone.utc)
+        sub_dt = complaint.submission_date
+        if sub_dt.tzinfo is None:
+            sub_dt = sub_dt.replace(tzinfo=timezone.utc)
+
+        prio_enum = PriorityLevel.MEDIUM
+        if asgn and asgn.priority:
+            prio_enum = asgn.priority if isinstance(asgn.priority, PriorityLevel) else PriorityLevel(str(asgn.priority).upper())
+
+        resp_hours, res_hours = 8.0, 72.0
+        if prio_enum == PriorityLevel.CRITICAL:
+            resp_hours, res_hours = 1.0, 4.0
+        elif prio_enum == PriorityLevel.HIGH:
+            resp_hours, res_hours = 4.0, 24.0
+        elif prio_enum == PriorityLevel.MEDIUM:
+            resp_hours, res_hours = 8.0, 72.0
+        elif prio_enum == PriorityLevel.LOW:
+            resp_hours, res_hours = 24.0, 168.0
+
         if complaint.category_id:
-            sla_stmt = select(SLAPolicy).where(SLAPolicy.category_id == complaint.category_id)
+            sla_stmt = select(SLAPolicy).where(
+                SLAPolicy.category_id == complaint.category_id,
+                SLAPolicy.priority == prio_enum
+            )
             sla_pol = (await self.db.execute(sla_stmt)).scalars().first()
-            if sla_pol and sla_pol.threshold_days:
-                threshold_days = sla_pol.threshold_days
-                sub_dt = complaint.submission_date
-                if sub_dt.tzinfo is None:
-                    sub_dt = sub_dt.replace(tzinfo=timezone.utc)
-                now = datetime.now(timezone.utc)
+            if not sla_pol:
+                sla_stmt = select(SLAPolicy).where(
+                    SLAPolicy.category_id == complaint.category_id,
+                    SLAPolicy.priority.is_(None)
+                )
+                sla_pol = (await self.db.execute(sla_stmt)).scalars().first()
 
-                deadline = sub_dt + timedelta(days=threshold_days)
-                resp.sla_target_hours = threshold_days * 24
-                resp.sla_deadline = deadline
+            if sla_pol:
+                if getattr(sla_pol, "response_target_hours", None):
+                    resp_hours = float(sla_pol.response_target_hours)
+                if getattr(sla_pol, "resolution_target_hours", None):
+                    res_hours = float(sla_pol.resolution_target_hours)
+                elif sla_pol.threshold_days:
+                    res_hours = float(sla_pol.threshold_days * 24)
 
-                total_sec = float(threshold_days * 86400)
-                elapsed_sec = float((now - sub_dt).total_seconds())
-                remaining_sec = float((deadline - now).total_seconds())
 
-                resp.sla_elapsed_hours = round(max(0.0, elapsed_sec / 3600.0), 1)
-                resp.sla_remaining_hours = round(max(0.0, remaining_sec / 3600.0), 1)
-                resp.sla_elapsed_pct = min(100.0, max(0.0, round((elapsed_sec / total_sec) * 100.0, 1)))
+        resp_dl = complaint.response_deadline or (sub_dt + timedelta(hours=resp_hours))
+        if resp_dl.tzinfo is None:
+            resp_dl = resp_dl.replace(tzinfo=timezone.utc)
 
-                if complaint.status in [ComplaintStatus.RESOLVED, ComplaintStatus.VERIFIED, ComplaintStatus.CLOSED, ComplaintStatus.REJECTED]:
-                    resp.sla_health = "COMPLETED"
-                    resp.sla_elapsed_pct = 100.0
-                    resp.sla_remaining_hours = 0.0
-                elif remaining_sec < 0:
-                    resp.sla_health = "OVERDUE"
-                elif remaining_sec < 86400:
-                    resp.sla_health = "NEAR_EXPIRATION"
-                else:
-                    resp.sla_health = "ON_SCHEDULE"
+        res_dl = complaint.resolution_deadline or (sub_dt + timedelta(hours=res_hours))
+        if res_dl.tzinfo is None:
+            res_dl = res_dl.replace(tzinfo=timezone.utc)
+
+        resp.sla_target_hours = res_hours
+        resp.sla_deadline = res_dl
+        resp.response_target_hours = resp_hours
+        resp.response_deadline = resp_dl
+        resp.resolution_target_hours = res_hours
+        resp.resolution_deadline = res_dl
+
+        total_sec = float(res_hours * 3600.0)
+        elapsed_sec = float((now - sub_dt).total_seconds())
+        remaining_sec = float((res_dl - now).total_seconds())
+        resp_remaining_sec = float((resp_dl - now).total_seconds())
+
+        resp.sla_elapsed_hours = round(max(0.0, elapsed_sec / 3600.0), 1)
+        resp.sla_remaining_hours = round(max(0.0, remaining_sec / 3600.0), 1)
+        resp.response_remaining_hours = round(max(0.0, resp_remaining_sec / 3600.0), 1)
+        resp.resolution_remaining_hours = round(max(0.0, remaining_sec / 3600.0), 1)
+        resp.sla_elapsed_pct = min(100.0, max(0.0, round((elapsed_sec / total_sec) * 100.0, 1)))
+
+        if complaint.response_completed_at or complaint.status not in [ComplaintStatus.SUBMITTED]:
+            resp.response_sla_health = "COMPLETED"
+        elif resp_remaining_sec < 0:
+            resp.response_sla_health = "RESPONSE_OVERDUE"
+        elif resp_remaining_sec < (resp_hours * 3600.0 * 0.2):
+            resp.response_sla_health = "APPROACHING_SLA"
+        else:
+            resp.response_sla_health = "WITHIN_SLA"
+
+        if complaint.status in [ComplaintStatus.RESOLVED, ComplaintStatus.VERIFIED, ComplaintStatus.CLOSED]:
+            res_date = complaint.resolution_date or complaint.created_at
+            if res_date and res_date.tzinfo is None:
+                res_date = res_date.replace(tzinfo=timezone.utc)
+            if res_date and res_date <= res_dl:
+                resp.sla_health = "SLA_MET"
+                resp.resolution_sla_health = "SLA_MET"
+            else:
+                resp.sla_health = "SLA_BREACHED"
+                resp.resolution_sla_health = "SLA_BREACHED"
+            resp.sla_elapsed_pct = 100.0
+            resp.sla_remaining_hours = 0.0
+        elif complaint.status in [ComplaintStatus.REJECTED]:
+            resp.sla_health = "COMPLETED"
+            resp.resolution_sla_health = "COMPLETED"
+            resp.sla_elapsed_pct = 100.0
+            resp.sla_remaining_hours = 0.0
+        elif remaining_sec < 0:
+            resp.sla_health = "OVERDUE"
+            resp.resolution_sla_health = "OVERDUE"
+        elif remaining_sec < (res_hours * 3600.0 * 0.2):
+            resp.sla_health = "APPROACHING_SLA"
+            resp.resolution_sla_health = "APPROACHING_SLA"
+        else:
+            resp.sla_health = "WITHIN_SLA"
+            resp.resolution_sla_health = "WITHIN_SLA"
+
 
 
         # 7. User-Scoped Feedback Status
@@ -564,12 +639,14 @@ class ComplaintService:
 
         from datetime import datetime, timedelta, timezone
         from sqlalchemy import select
+        from app.db.enums import PriorityLevel, ComplaintStatus
         from app.db.models.assignment import Assignment
         from app.db.models.work_order import WorkOrder
         from app.db.models.department import Department
         from app.db.models.user import DepartmentOfficer, ExecutionProvider, User
         from app.db.models.policy import SLAPolicy
         from app.db.models.complaint import ComplaintCategory, ComplaintIssueType, ComplaintLocation, MunicipalWard
+
 
         c_map = {c.complaint_id: (c, r) for c, r in zip(complaints, responses)}
         complaint_ids = list(c_map.keys())
@@ -578,8 +655,10 @@ class ComplaintService:
         cats_by_id = {c.category_id: c.category_name for c in (await self.db.scalars(select(ComplaintCategory))).all()}
         issues_by_id = {i.issue_type_id: i.issue_name for i in (await self.db.scalars(select(ComplaintIssueType))).all()}
         wards_by_id = {w.ward_id: w.ward_name for w in (await self.db.scalars(select(MunicipalWard))).all()}
-        sla_by_cat = {s.category_id: s for s in (await self.db.scalars(select(SLAPolicy))).all()}
+        sla_policies_all = (await self.db.scalars(select(SLAPolicy))).all()
+        sla_by_cat_prio = {(s.category_id, s.priority): s for s in sla_policies_all}
         depts_by_id = {d.department_id: d for d in (await self.db.scalars(select(Department))).all()}
+
 
         # 2. Citizens
         citizen_ids = list(set(c.citizen_id for c in complaints if c.citizen_id))
@@ -673,33 +752,103 @@ class ComplaintService:
                     if wo.execution_provider_id:
                         resp.contractor_name = ep_names_by_uid.get(wo.execution_provider_id, "Contracted Provider")
 
-            if c.category_id and c.category_id in sla_by_cat:
-                sla_pol = sla_by_cat[c.category_id]
-                if sla_pol.threshold_days:
-                    threshold_days = sla_pol.threshold_days
-                    sub_dt = c.submission_date
-                    if sub_dt.tzinfo is None:
-                        sub_dt = sub_dt.replace(tzinfo=timezone.utc)
-                    deadline = sub_dt + timedelta(days=threshold_days)
-                    resp.sla_target_hours = threshold_days * 24
-                    resp.sla_deadline = deadline
-                    total_sec = float(threshold_days * 86400)
-                    elapsed_sec = float((now - sub_dt).total_seconds())
-                    remaining_sec = float((deadline - now).total_seconds())
-                    resp.sla_elapsed_hours = round(max(0.0, elapsed_sec / 3600.0), 1)
-                    resp.sla_remaining_hours = round(max(0.0, remaining_sec / 3600.0), 1)
-                    resp.sla_elapsed_pct = min(100.0, max(0.0, round((elapsed_sec / total_sec) * 100.0, 1)))
+            # Dual SLA Calculation (Response SLA & Resolution SLA)
+            sub_dt = c.submission_date
+            if sub_dt.tzinfo is None:
+                sub_dt = sub_dt.replace(tzinfo=timezone.utc)
 
-                    if c.status in [ComplaintStatus.RESOLVED, ComplaintStatus.VERIFIED, ComplaintStatus.CLOSED, ComplaintStatus.REJECTED]:
-                        resp.sla_health = "COMPLETED"
-                        resp.sla_elapsed_pct = 100.0
-                        resp.sla_remaining_hours = 0.0
-                    elif remaining_sec < 0:
-                        resp.sla_health = "OVERDUE"
-                    elif remaining_sec < 86400:
-                        resp.sla_health = "NEAR_EXPIRATION"
-                    else:
-                        resp.sla_health = "ON_SCHEDULE"
+            prio_enum = PriorityLevel.MEDIUM
+            if asgn and asgn.priority:
+                prio_enum = asgn.priority if isinstance(asgn.priority, PriorityLevel) else PriorityLevel(str(asgn.priority).upper())
+
+            # Response target hours & Resolution target hours
+            resp_hours, res_hours = 8.0, 72.0
+            if prio_enum == PriorityLevel.CRITICAL:
+                resp_hours, res_hours = 1.0, 4.0
+            elif prio_enum == PriorityLevel.HIGH:
+                resp_hours, res_hours = 4.0, 24.0
+            elif prio_enum == PriorityLevel.MEDIUM:
+                resp_hours, res_hours = 8.0, 72.0
+            elif prio_enum == PriorityLevel.LOW:
+                resp_hours, res_hours = 24.0, 168.0
+
+            if c.category_id:
+                sla_pol = sla_by_cat_prio.get((c.category_id, prio_enum)) or sla_by_cat_prio.get((c.category_id, None))
+                if sla_pol:
+                    if getattr(sla_pol, "response_target_hours", None):
+                        resp_hours = float(sla_pol.response_target_hours)
+                    if getattr(sla_pol, "resolution_target_hours", None):
+                        res_hours = float(sla_pol.resolution_target_hours)
+                    elif sla_pol.threshold_days:
+                        res_hours = float(sla_pol.threshold_days * 24)
+
+
+            # Response Deadline
+            resp_dl = getattr(c, "response_deadline", None) or (sub_dt + timedelta(hours=resp_hours))
+            if resp_dl.tzinfo is None:
+                resp_dl = resp_dl.replace(tzinfo=timezone.utc)
+
+            # Resolution Deadline
+            res_dl = getattr(c, "resolution_deadline", None) or (sub_dt + timedelta(hours=res_hours))
+            if res_dl.tzinfo is None:
+                res_dl = res_dl.replace(tzinfo=timezone.utc)
+
+            resp.sla_target_hours = res_hours
+            resp.sla_deadline = res_dl
+            resp.response_target_hours = resp_hours
+            resp.response_deadline = resp_dl
+            resp.resolution_target_hours = res_hours
+            resp.resolution_deadline = res_dl
+
+            total_sec = float(res_hours * 3600.0)
+            elapsed_sec = float((now - sub_dt).total_seconds())
+            remaining_sec = float((res_dl - now).total_seconds())
+            resp_remaining_sec = float((resp_dl - now).total_seconds())
+
+            resp.sla_elapsed_hours = round(max(0.0, elapsed_sec / 3600.0), 1)
+            resp.sla_remaining_hours = round(max(0.0, remaining_sec / 3600.0), 1)
+            resp.response_remaining_hours = round(max(0.0, resp_remaining_sec / 3600.0), 1)
+            resp.resolution_remaining_hours = round(max(0.0, remaining_sec / 3600.0), 1)
+            resp.sla_elapsed_pct = min(100.0, max(0.0, round((elapsed_sec / total_sec) * 100.0, 1)))
+
+            # Response SLA Health
+            if getattr(c, "response_completed_at", None) or c.status not in [ComplaintStatus.SUBMITTED]:
+                resp.response_sla_health = "COMPLETED"
+            elif resp_remaining_sec < 0:
+                resp.response_sla_health = "RESPONSE_OVERDUE"
+            elif resp_remaining_sec < (resp_hours * 3600.0 * 0.2):
+                resp.response_sla_health = "APPROACHING_SLA"
+            else:
+                resp.response_sla_health = "WITHIN_SLA"
+
+            # Resolution SLA Health
+            if c.status in [ComplaintStatus.RESOLVED, ComplaintStatus.VERIFIED, ComplaintStatus.CLOSED]:
+                res_date = c.resolution_date or c.created_at
+                if res_date and res_date.tzinfo is None:
+                    res_date = res_date.replace(tzinfo=timezone.utc)
+                if res_date and res_date <= res_dl:
+                    resp.sla_health = "SLA_MET"
+                    resp.resolution_sla_health = "SLA_MET"
+                else:
+                    resp.sla_health = "SLA_BREACHED"
+                    resp.resolution_sla_health = "SLA_BREACHED"
+                resp.sla_elapsed_pct = 100.0
+                resp.sla_remaining_hours = 0.0
+            elif c.status in [ComplaintStatus.REJECTED]:
+                resp.sla_health = "COMPLETED"
+                resp.resolution_sla_health = "COMPLETED"
+                resp.sla_elapsed_pct = 100.0
+                resp.sla_remaining_hours = 0.0
+            elif remaining_sec < 0:
+                resp.sla_health = "OVERDUE"
+                resp.resolution_sla_health = "OVERDUE"
+            elif remaining_sec < (res_hours * 3600.0 * 0.2):
+                resp.sla_health = "APPROACHING_SLA"
+                resp.resolution_sla_health = "APPROACHING_SLA"
+            else:
+                resp.sla_health = "WITHIN_SLA"
+                resp.resolution_sla_health = "WITHIN_SLA"
+
 
     async def list_complaints(
         self,
@@ -799,11 +948,13 @@ class ComplaintService:
         requester: CurrentUser,
         body: Any,
     ) -> ComplaintResponse:
+        from datetime import datetime, timedelta, timezone
         from app.db.models.assignment import Assignment
         from app.db.models.department import Department
         from app.db.models.complaint import MunicipalWard, ComplaintStatusHistory, ComplaintLocation
         from app.db.enums import PriorityLevel, AssignmentRole, UserRole
         from app.core.exceptions import BadRequestError, ForbiddenError, NotFoundError
+
 
 
         is_authorized = requester.role in (UserRole.DEPARTMENT_OFFICER, UserRole.ADMIN, UserRole.GOVERNMENT_ANALYST)
@@ -874,6 +1025,51 @@ class ComplaintService:
             )
             self.complaints.add_location(loc)
 
+        # Recalculate SLA targets & log SLA Audit History
+        prev_prio = getattr(assign_obj, "priority", None)
+        prev_resp_dl = complaint.response_deadline
+        prev_res_dl = complaint.resolution_deadline
+        prev_policy_id = complaint.sla_policy_id
+
+        resp_h, res_h = 8.0, 72.0
+        if prio_enum == PriorityLevel.CRITICAL:
+            resp_h, res_h = 1.0, 4.0
+        elif prio_enum == PriorityLevel.HIGH:
+            resp_h, res_h = 4.0, 24.0
+        elif prio_enum == PriorityLevel.MEDIUM:
+            resp_h, res_h = 8.0, 72.0
+        elif prio_enum == PriorityLevel.LOW:
+            resp_h, res_h = 24.0, 168.0
+
+        sub_dt = complaint.submission_date
+        if sub_dt.tzinfo is None:
+            sub_dt = sub_dt.replace(tzinfo=timezone.utc)
+        new_resp_dl = sub_dt + timedelta(hours=resp_h)
+        new_res_dl = sub_dt + timedelta(hours=res_h)
+
+        complaint.response_deadline = new_resp_dl.replace(tzinfo=None)
+        complaint.resolution_deadline = new_res_dl.replace(tzinfo=None)
+        complaint.response_completed_at = now_dt.replace(tzinfo=None)
+
+
+        from app.db.models.policy import ComplaintSLAHistory
+        sla_hist = ComplaintSLAHistory(
+            complaint_id=complaint_id,
+            previous_policy_id=prev_policy_id,
+            previous_priority=str(prev_prio.value) if hasattr(prev_prio, "value") else (str(prev_prio) if prev_prio else None),
+            previous_response_deadline=prev_resp_dl.replace(tzinfo=None) if prev_resp_dl else None,
+            previous_resolution_deadline=prev_res_dl.replace(tzinfo=None) if prev_res_dl else None,
+            new_policy_id=complaint.sla_policy_id,
+            new_priority=prio_enum.value,
+            new_response_deadline=new_resp_dl.replace(tzinfo=None),
+            new_resolution_deadline=new_res_dl.replace(tzinfo=None),
+            changed_by=requester.user_id,
+            changed_at=now_dt.replace(tzinfo=None),
+
+            reason=body.notes or f"Officer verified & recalculated SLA for priority {prio_enum.value}",
+        )
+        self.db.add(sla_hist)
+
         old_status = complaint.status
         complaint.status = ComplaintStatus.ASSIGNED
 
@@ -888,6 +1084,7 @@ class ComplaintService:
         )
 
         await self.db.commit()
+
 
         resp = _to_response(complaint)
         await self._enrich_complaint_response(complaint, resp, requester)

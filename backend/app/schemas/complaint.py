@@ -156,15 +156,29 @@ class ComplaintResponse(CamelModel):
     contractor_name: str | None = None
     work_order_number: str | None = None
     work_order_status: str | None = None
-    sla_target_hours: int | None = None
+    sla_target_hours: int | float | None = None
+
     sla_deadline: datetime | None = None
     sla_elapsed_hours: float | None = None
     sla_remaining_hours: float | None = None
     sla_elapsed_pct: float | None = None
     sla_health: str | None = None
+
+    response_target_hours: float | None = None
+    response_deadline: datetime | None = None
+    response_remaining_hours: float | None = None
+    response_sla_health: str | None = None
+
+    resolution_target_hours: float | None = None
+    resolution_deadline: datetime | None = None
+    resolution_remaining_hours: float | None = None
+    resolution_sla_health: str | None = None
+    sla_policy_name: str | None = None
+
     ai_summary: str | None = None
     ai_verified: bool = False
     user_feedback_status: "UserFeedbackStatus | None" = None
+
 
 
 class UserFeedbackStatus(CamelModel):

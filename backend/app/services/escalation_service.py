@@ -25,15 +25,25 @@ from app.schemas.policy import (
 
 
 def _to_response(policy: SLAPolicy) -> SLAPolicyResponse:
+    prio_str = policy.priority.value if hasattr(policy.priority, "value") else (str(policy.priority) if policy.priority else None)
     return SLAPolicyResponse(
         policy_id=policy.policy_id,
         category_id=policy.category_id,
-        threshold_days=policy.threshold_days,
+        department_id=getattr(policy, "department_id", None),
+        issue_type_id=getattr(policy, "issue_type_id", None),
+        priority=prio_str,
+        response_target_hours=getattr(policy, "response_target_hours", 24.0),
+        resolution_target_hours=getattr(policy, "resolution_target_hours", 72.0),
+        escalation_threshold_pct=getattr(policy, "escalation_threshold_pct", 80.0),
+        is_business_hours=getattr(policy, "is_business_hours", False),
+        is_active=getattr(policy, "is_active", True),
+        threshold_days=policy.threshold_days or 3,
         recurrence_count=policy.recurrence_count,
         recurrence_window_days=policy.recurrence_window_days,
         created_by=policy.created_by,
         created_at=policy.created_at,
     )
+
 
 
 class EscalationService:
