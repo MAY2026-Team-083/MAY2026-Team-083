@@ -21,7 +21,14 @@ export function RouteErrorFallback() {
           <p className="text-body-sm text-on-surface-variant leading-relaxed">
             We ran into an unexpected issue while loading this page. Please try refreshing or return to your dashboard.
           </p>
+          {Boolean(error && typeof error === "object" && "message" in (error as Record<string, unknown>)) && (
+            <p className="text-xs font-mono text-red-400 bg-surface-container-low p-2 rounded border border-red-500/30 overflow-auto max-h-32 text-left">
+              {String((error as Record<string, unknown>).message ?? "")}
+            </p>
+          )}
+
         </div>
+
 
         <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
           <Button

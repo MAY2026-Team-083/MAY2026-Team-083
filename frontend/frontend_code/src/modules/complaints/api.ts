@@ -178,7 +178,20 @@ export const complaintsApi = {
     apiClient.get<Envelope<OfficerDashboardSummary>>("/complaints/officer-dashboard-summary").then((res) => res.data.data),
 
   getOfficerComplaintVolume: () =>
-    apiClient.get<Envelope<DailyComplaintVolumeItem[]>>("/analytics/complaint-volume").then((res) => res.data.data),
+    apiClient.get<Envelope<DailyComplaintVolumeItem[] | { data: DailyComplaintVolumeItem[] }>>("/analytics/complaint-volume").then((res) => {
+      const raw = res.data.data;
+      if (Array.isArray(raw)) return raw;
+      if (raw && typeof raw === "object" && "data" in raw && Array.isArray(raw.data)) {
+        return raw.data.map((item: any) => ({
+          date: item.date || item.period || "",
+          day: item.day || item.period || "",
+          count: typeof item.count === "number" ? item.count : (item.currentYear || 0),
+          submitted: item.submitted || item.currentYear || 0,
+        }));
+      }
+      return [];
+    }),
+
 
   downloadOfficerDashboardPdf: async () => {
     const response = await apiClient.get<Blob>("/complaints/officer-dashboard-pdf", {

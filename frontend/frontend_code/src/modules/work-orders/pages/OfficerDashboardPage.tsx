@@ -6,8 +6,10 @@ import { complaintsApi } from "@/modules/complaints/api";
 import { useOfficerDashboardSummary, useRecentComplaints, useOfficerComplaintVolume } from "@/modules/complaints/hooks/useComplaints";
 import { ROUTES } from "@/config/routes";
 import { ComplaintStatus, PriorityLevel } from "@/types/enums";
+import type { DailyComplaintVolumeItem } from "@/modules/complaints/types";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+
 
 interface QuickAction {
   icon: string;
@@ -67,12 +69,24 @@ export function OfficerDashboardPage() {
   const officerName = user?.fullName ?? "Officer Rajesh K.";
   const departmentName = user?.departmentName ?? "Department";
 
-  const volumeData = volumeQuery.data ?? [];
-  const maxCount = Math.max(1, ...volumeData.map((d) => d.count));
+  const rawVolume = volumeQuery.data;
+  const volumeData: DailyComplaintVolumeItem[] = Array.isArray(rawVolume)
+    ? rawVolume
+    : (rawVolume && typeof rawVolume === "object" && "data" in rawVolume && Array.isArray((rawVolume as any).data)
+        ? (rawVolume as any).data.map((item: any) => ({
+            date: item.date || item.period || "",
+            day: item.day || item.period || "",
+            count: typeof item.count === "number" ? item.count : (item.currentYear || 0),
+            submitted: item.submitted || item.currentYear || 0,
+          }))
+        : []);
+
+  const maxCount = Math.max(1, ...volumeData.map((d) => d.count || 0));
 
   const activeHighPriorityComplaints = (highPriorityComplaintsQuery.data?.data ?? []).filter(
-    (c) => c.status !== ComplaintStatus.RESOLVED && c.status !== ComplaintStatus.CLOSED && c.status !== ComplaintStatus.REJECTED
+    (c) => c && c.status !== ComplaintStatus.RESOLVED && c.status !== ComplaintStatus.CLOSED && c.status !== ComplaintStatus.REJECTED
   );
+
 
   return (
     <div className="space-y-6 pb-10">

@@ -1407,15 +1407,17 @@ def _render_officer_dashboard_pdf(
     story.append(Spacer(1, 10))
 
 
-    # Daily Volume Table (Past 14 Days)
     story.append(Paragraph("Daily Complaint Activity Volume (Last 14 Days)", section_heading))
     vol_rows = [[Paragraph("<b>Date</b>", label_style), Paragraph("<b>Day</b>", label_style), Paragraph("<b>New Complaints</b>", label_style)]]
-    for v in daily_volume[-14:]:
+    vol_list = daily_volume.get("data", []) if isinstance(daily_volume, dict) else (daily_volume if isinstance(daily_volume, list) else [])
+    for v in vol_list[-14:]:
+
         vol_rows.append([
-            Paragraph(v.get("date", ""), value_style),
-            Paragraph(v.get("day", ""), value_style),
-            Paragraph(str(v.get("count", 0)), value_style),
+            Paragraph(v.get("date", v.get("period", "")), value_style),
+            Paragraph(v.get("day", v.get("period", "")), value_style),
+            Paragraph(str(v.get("count", v.get("currentYear", 0))), value_style),
         ])
+
     t_vol = Table(vol_rows, colWidths=[180, 180, 180])
     t_vol.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#EFF6FF")),
