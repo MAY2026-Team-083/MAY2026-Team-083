@@ -118,8 +118,10 @@ async def list_my_complaints(
     category_id: int | None = Query(default=None, alias="categoryId"),
     ward: str | None = None,
     search: str | None = Query(default=None),
+    priority: str | None = Query(default=None),
     date_from: datetime | None = Query(default=None, alias="dateFrom"),
     date_to: datetime | None = Query(default=None, alias="dateTo"),
+    sla_status: str | None = Query(default=None, alias="slaStatus"),
     current_user: CurrentUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -132,10 +134,13 @@ async def list_my_complaints(
         search=search,
         citizen_id=current_user.user_id,
         department_id=None,
+        priority=priority,
         date_from=date_from,
         date_to=date_to,
+        sla_status=sla_status,
     )
     return ListEnvelope(data=items, meta=build_meta(params=params, total_items=total))
+
 
 
 @router.get("/dashboard-summary")

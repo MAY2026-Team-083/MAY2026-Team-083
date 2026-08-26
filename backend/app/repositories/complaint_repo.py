@@ -128,20 +128,24 @@ class ComplaintRepository(BaseRepository):
 
         if filters.search:
             from app.db.models.complaint import ComplaintCategory
+            from app.db.models.user import User
             term = f"%{filters.search.strip()}%"
             stmt = (
                 stmt.outerjoin(ComplaintLocation, ComplaintLocation.complaint_id == Complaint.complaint_id)
                 .outerjoin(ComplaintCategory, ComplaintCategory.category_id == Complaint.category_id)
+                .outerjoin(User, User.user_id == Complaint.citizen_id)
                 .where(
                     (Complaint.docket_number.ilike(term))
                     | (Complaint.title.ilike(term))
                     | (Complaint.description.ilike(term))
+                    | (User.full_name.ilike(term))
                     | (ComplaintCategory.category_name.ilike(term))
                     | (ComplaintLocation.address.ilike(term))
                     | (ComplaintLocation.ward.ilike(term))
                 )
             )
         return stmt
+
 
 
 

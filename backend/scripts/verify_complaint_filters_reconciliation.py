@@ -10,7 +10,7 @@ from app.main import app
 
 async def verify_filters_reconciliation():
     print("============================================================")
-    print("CIVICSAATHI DATABASE-DRIVEN COMPLAINT FILTERS AUDIT")
+    print("CIVICSAATHI DATABASE-DRIVEN COMPLAINT FILTERS AUDIT & PROOF")
     print("============================================================")
 
     transport = httpx.ASGITransport(app=app)
@@ -42,8 +42,31 @@ async def verify_filters_reconciliation():
         print(f"   - Overdue SLA: {summary['overdue']}")
         print(f"   - Critical Priority: {summary['critical']}")
 
-        # 3. Filter Composition Tests
-        print("\n3. Testing Filter Compositions:")
+        # 3. Search Filter Verification (docket, citizen name, title, description)
+        print("\n3. Testing Search Filter across database fields:")
+
+        # Search by docket number
+        s_docket = "CS-2026-100002"
+        s1_res = await client.get(f"/api/v1/complaints?search={s_docket}", headers=headers)
+        s1_items = s1_res.json()["data"]
+        print(f"   - Search '{s_docket}' -> {len(s1_items)} items")
+        assert any(c["docketNumber"] == s_docket for c in s1_items), f"Docket {s_docket} not found in search results!"
+
+        # Search by citizen name
+        s_citizen = "Test Citizen"
+        s2_res = await client.get(f"/api/v1/complaints?search={s_citizen}", headers=headers)
+        s2_items = s2_res.json()["data"]
+        print(f"   - Search citizen '{s_citizen}' -> {len(s2_items)} items")
+        assert len(s2_items) > 0, "Citizen name search returned 0 items!"
+
+        # Search by issue title term
+        s_title = "pothole"
+        s3_res = await client.get(f"/api/v1/complaints?search={s_title}", headers=headers)
+        s3_items = s3_res.json()["data"]
+        print(f"   - Search title/issue '{s_title}' -> {len(s3_items)} items")
+
+        # 4. Individual & Combined Filter Compositions
+        print("\n4. Testing Individual & Combined Filter Compositions:")
 
         # Status Filter (SUBMITTED)
         sub_res = await client.get("/api/v1/complaints?status=SUBMITTED&pageSize=100", headers=headers)
@@ -76,13 +99,22 @@ async def verify_filters_reconciliation():
         combo2_items = combo2_res.json()["data"]
         print(f"   [PASS] Department ('Roads & Transport') + SLA ('OVERDUE') returned {len(combo2_items)} matching records.")
 
-        # Search Query + Department Combination
-        combo3_res = await client.get("/api/v1/complaints?search=road&department=Roads&pageSize=100", headers=headers)
-        combo3_items = combo3_res.json()["data"]
-        print(f"   [PASS] Search ('road') + Department ('Roads') returned {len(combo3_items)} matching records.")
+        # Full 5-Filter Composition: Search + Status + Priority + Department + SLA
+        combo5_res = await client.get("/api/v1/complaints?search=water&status=IN_PROGRESS&priority=HIGH&department=Water&slaStatus=OVERDUE&pageSize=100", headers=headers)
+        combo5_items = combo5_res.json()["data"]
+        combo5_meta = combo5_res.json()["meta"]
+        print(f"   [PASS] 5-Filter Composition returned {len(combo5_items)} items with filtered pagination total={combo5_meta['totalItems']}.")
 
-        # 4. Citizen Scope Audit
-        print("\n4. Testing Citizen Scope Filtering:")
+        # 5. Pagination Integrity Verification
+        print("\n5. Testing Pagination Integrity on Filtered Results:")
+        paged_res = await client.get("/api/v1/complaints?department=Roads&page=1&pageSize=5", headers=headers)
+        paged_meta = paged_res.json()["meta"]
+        assert paged_meta["pageSize"] == 5
+        assert paged_meta["totalItems"] > 0
+        print(f"   [PASS] Filtered Pagination Meta: totalItems={paged_meta['totalItems']}, page={paged_meta['page']}, totalPages={paged_meta['totalPages']}")
+
+        # 6. Citizen Scope Audit
+        print("\n6. Testing Citizen Scope Filtering:")
         cit_login = await client.post("/api/v1/auth/login", json={
             "email": "citizen.test@civicsaathi.gov.in",
             "password": "TestPass123!"

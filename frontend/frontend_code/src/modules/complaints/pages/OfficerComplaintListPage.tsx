@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
+
 import { toast } from "sonner";
 import { ROUTES } from "@/config/routes";
 import { ComplaintStatus, PriorityLevel } from "@/types/enums";
@@ -94,27 +95,37 @@ export function OfficerComplaintListPage() {
     setSearchParams(params, { replace: true });
   }, [search, status, priority, category, department, ward, slaStatus, currentPage, setSearchParams]);
 
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
+
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+    return () => clearTimeout(handler);
+  }, [search]);
+
   const summaryQuery = useComplaintDashboardSummary();
   const summary = summaryQuery.data;
   const deptOptionsQuery = useDepartmentOptions();
 
-
   const complaintsQuery = useQuery({
-    queryKey: ["complaints", "officer", { status, priority, category, department, ward, slaStatus, search, page: currentPage }],
+    queryKey: ["complaints", "officer", { status, priority, category, department, ward, slaStatus, search: debouncedSearch, page: currentPage }],
     queryFn: () =>
       complaintsApi.list({
         status: (status as ComplaintStatus) || undefined,
         priority: (priority as PriorityLevel) || undefined,
         department: department || undefined,
         categoryId: category ? Number(category) : undefined,
-        search: search || undefined,
+        search: debouncedSearch || undefined,
         ward: ward || undefined,
         slaStatus: slaStatus || undefined,
         page: currentPage,
         pageSize: PAGE_SIZE,
       }),
+    placeholderData: keepPreviousData,
   });
   const complaintsData = complaintsQuery.data;
+
 
 
 
