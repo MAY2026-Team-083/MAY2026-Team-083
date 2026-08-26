@@ -22,7 +22,9 @@ from app.api.v1 import (
     users,
     work_order_batches,
     work_orders,
+    search,
 )
+
 
 from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
@@ -76,7 +78,9 @@ for router_module in (
     analytics,
     tenders,
     projects,
+    search,
 ):
+
     app.include_router(router_module.router, prefix=API_V1_PREFIX)
 
 
