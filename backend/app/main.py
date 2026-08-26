@@ -37,14 +37,17 @@ configure_logging()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    if settings.auto_seed_development_data and settings.environment.lower() in ("development", "dev", "local"):
-        logger.info("Automatic development data seeding enabled for environment '%s'", settings.environment)
+    if settings.demo_seed_enabled or settings.auto_seed_development_data:
+        logger.info("[DEMO SEED] Automatic demonstration data seeding check enabled (version %s)", settings.demo_seed_version)
         from app.db.session import AsyncSessionLocal
         from app.services.seed_service import SeedService
 
         async with AsyncSessionLocal() as session:
-            await SeedService(session).ensure_development_data(verbose=True)
+            await SeedService(session).ensure_demo_dataset(version=settings.demo_seed_version, verbose=True)
+    else:
+        logger.info("[DEMO SEED] Automatic demonstration data seeding disabled (DEMO_SEED_ENABLED=false)")
     yield
+
 
 
 app = FastAPI(title="CivicSaathi API", lifespan=lifespan)

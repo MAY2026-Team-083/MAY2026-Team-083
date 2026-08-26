@@ -708,6 +708,18 @@ class SeedService:
         await self.db.execute(
             text(
                 """
+                CREATE TABLE IF NOT EXISTS demo_seed_metadata (
+                    seed_id SERIAL PRIMARY KEY,
+                    seed_key VARCHAR(100) NOT NULL UNIQUE,
+                    seed_version INTEGER NOT NULL DEFAULT 1,
+                    seeded_at TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL
+                );
+                """
+            )
+        )
+        await self.db.execute(
+            text(
+                """
                 CREATE TABLE IF NOT EXISTS municipal_wards (
                     ward_id SERIAL PRIMARY KEY,
                     ward_name VARCHAR(100) NOT NULL UNIQUE,
@@ -721,6 +733,7 @@ class SeedService:
                 """
             )
         )
+
         await self.db.execute(
             text(
                 """
@@ -1985,3 +1998,38 @@ class SeedService:
                             self.db.add(pm)
 
         await self.db.commit()
+
+    async def ensure_demo_dataset(self, version: int = 1, verbose: bool = True) -> None:
+        from app.db.models.seed_metadata import DemoSeedMetadata
+
+        await self._ensure_tables_exist()
+
+        try:
+            stmt = select(DemoSeedMetadata).where(
+                DemoSeedMetadata.seed_key == "civicsaathi_demo_dataset",
+                DemoSeedMetadata.seed_version == version,
+            )
+            existing = (await self.db.execute(stmt)).scalars().first()
+            if existing:
+                if verbose:
+                    logger.info("[DEMO SEED] Demo dataset version %s already initialized - skipping", version)
+                return
+        except Exception as e:
+            await self.db.rollback()
+            if verbose:
+                logger.info("[DEMO SEED] Metadata check exception: %s", e)
+
+        if verbose:
+            logger.info("[DEMO SEED] Inserting/reconciling demonstration dataset version %s...", version)
+        await self.ensure_development_data(verbose=verbose)
+
+        try:
+            meta = DemoSeedMetadata(seed_key="civicsaathi_demo_dataset", seed_version=version)
+            self.db.add(meta)
+            await self.db.commit()
+            if verbose:
+                logger.info("[DEMO SEED] Demo dataset version %s completed and recorded successfully.", version)
+        except Exception as e:
+            await self.db.rollback()
+            if verbose:
+                logger.info("[DEMO SEED] Recorded metadata info: %s", e)
