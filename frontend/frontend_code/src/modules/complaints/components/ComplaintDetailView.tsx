@@ -745,9 +745,7 @@ export function ComplaintDetailView({
     }
   };
 
-  const departmentPhone = complaint?.departmentPhone;
-  const hasDepartmentPhone = Boolean(departmentPhone && departmentPhone.trim() !== "");
-  const departmentPhoneDisplay = hasDepartmentPhone ? departmentPhone!.trim() : (departmentName !== "Not assigned" ? "Not available" : "Not assigned");
+
 
 
   const handleOpenReportModal = () => {
@@ -1505,16 +1503,25 @@ export function ComplaintDetailView({
 
             <div className="space-y-4">
               {complaint.contractorName ? (
-                <div className="flex items-center gap-3 bg-surface-container-low p-3.5 rounded-2xl border border-outline-variant/30">
-                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-700 text-white font-black flex items-center justify-center text-sm shadow-sm shrink-0">
-                    <span className="material-symbols-outlined text-[22px]">engineering</span>
+                <div className="bg-surface-container-low p-3.5 rounded-2xl border border-outline-variant/30 space-y-2.5">
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-700 text-white font-black flex items-center justify-center text-sm shadow-sm shrink-0">
+                      <span className="material-symbols-outlined text-[22px]">engineering</span>
+                    </div>
+                    <div>
+                      <p className="text-body-md font-extrabold text-on-surface leading-tight">{contractorName}</p>
+                      <p className="text-[12px] text-on-surface-variant font-medium">
+                        {complaint.providerType === "MUNICIPAL_FIELD_TEAM" ? "Municipal Field Team" : (complaint.providerType || "Execution Provider")} • {departmentName}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-body-md font-extrabold text-on-surface leading-tight">{contractorName}</p>
-                    <p className="text-[12px] text-on-surface-variant font-medium">
-                      {complaint.providerType === "MUNICIPAL_FIELD_TEAM" ? "Municipal Field Team" : (complaint.providerType || "Execution Provider")} • {departmentName}
-                    </p>
-                  </div>
+
+                  {contractorPhone && (
+                    <div className="flex items-center justify-between text-xs pt-2 border-t border-outline-variant/20">
+                      <span className="text-on-surface-variant font-extrabold uppercase text-[10px] tracking-wider">PROVIDER CONTACT</span>
+                      <span className="font-bold text-on-surface font-mono text-[11px]">{contractorPhone}</span>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-300 space-y-1">
@@ -1545,11 +1552,6 @@ export function ComplaintDetailView({
                 </div>
 
                 <div className="flex justify-between">
-                  <span className="text-on-surface-variant font-medium">OFFICE PHONE</span>
-                  <span className="font-bold text-on-surface font-mono">{departmentPhoneDisplay}</span>
-                </div>
-
-                <div className="flex justify-between">
                   <span className="text-on-surface-variant font-medium">COMPLAINT WARD</span>
                   <span className="font-bold text-on-surface">{wardName}</span>
                 </div>
@@ -1559,6 +1561,7 @@ export function ComplaintDetailView({
                   <span className="font-mono font-bold text-primary">{workOrderNumber}</span>
                 </div>
               </div>
+
 
 
               <Button
