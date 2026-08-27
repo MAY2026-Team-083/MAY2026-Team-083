@@ -432,6 +432,23 @@ class ComplaintService:
             resp.sla_health = "WITHIN_SLA"
             resp.resolution_sla_health = "WITHIN_SLA"
 
+        # Check canonical Escalation status
+        from app.db.models.notification import Notification
+        from app.db.enums import NotificationEvent
+
+        escala_stmt = select(Notification).where(
+            Notification.complaint_id == complaint.complaint_id,
+            Notification.event_type == NotificationEvent.ESCALATION_GENERATED,
+        )
+        escala_notif = (await self.db.execute(escala_stmt)).scalars().first()
+        resp.is_escalated = bool(getattr(complaint, "is_escalated", False) or escala_notif is not None)
+        if escala_notif and getattr(escala_notif, "created_at", None):
+            resp.escalated_at = escala_notif.created_at
+        elif getattr(complaint, "escalated_at", None):
+            resp.escalated_at = complaint.escalated_at
+        resp.escalation_reason = getattr(complaint, "escalation_reason", None) or (escala_notif.message if escala_notif else None)
+
+
 
 
         # 7. User-Scoped Feedback Status
@@ -721,9 +738,22 @@ class ComplaintService:
                 } for ep, u in ep_rows
             }
 
+        # Fetch escalation notifications for batch
+        from app.db.models.notification import Notification
+        from app.db.enums import NotificationEvent
+        escala_notifs = (await self.db.scalars(
+            select(Notification).where(
+                Notification.complaint_id.in_(complaint_ids),
+                Notification.event_type == NotificationEvent.ESCALATION_GENERATED,
+            )
+        )).all() if complaint_ids else []
+        escalated_cids = {n.complaint_id for n in escala_notifs}
+
         # In-memory enrichment
         now = datetime.now(timezone.utc)
         for c, resp in zip(complaints, responses):
+            resp.is_escalated = bool(getattr(c, "is_escalated", False) or c.complaint_id in escalated_cids)
+
             if c.citizen_id and c.citizen_id in citizens_by_id:
                 cz_u = citizens_by_id[c.citizen_id]
                 resp.citizen_name = cz_u.full_name
@@ -1301,6 +1331,11 @@ class ComplaintService:
             raise NotFoundError("Complaint not found.")
         await self._assert_can_view(c, requester)
 
+        details_clean = (body.details or body.reason or "").strip()
+        category_clean = (body.category or "").strip()
+        if not category_clean and not details_clean:
+            raise BadRequestError("A category or description is required when flagging inaccurate information.")
+
         dup_stmt = select(ComplaintFlag).where(
             ComplaintFlag.complaint_id == c.complaint_id,
             ComplaintFlag.user_id == requester.user_id,
@@ -1312,13 +1347,13 @@ class ComplaintService:
         flag = ComplaintFlag(
             complaint_id=c.complaint_id,
             user_id=requester.user_id,
-            category=body.category,
-            details=body.details,
-            reason=body.reason or body.details or body.category,
+            category=category_clean or "Inaccurate Information",
+            details=details_clean,
+            reason=details_clean or category_clean,
         )
         self.db.add(flag)
         await self.db.commit()
-        return {"flag_id": flag.flag_id, "message": "Report submitted successfully."}
+        return {"flag_id": flag.flag_id, "message": "Information flagged for review."}
 
     async def submit_governance_feedback(
         self, *, identifier: str, requester: CurrentUser, body: ComplaintGovernanceFeedbackRequest
@@ -1333,6 +1368,12 @@ class ComplaintService:
             raise NotFoundError("Complaint not found.")
         await self._assert_can_view(c, requester)
 
+        details_clean = (body.details or body.comments or "").strip()
+        reason_cat = (body.reason_category or "").strip()
+
+        if not body.is_accurate and not details_clean and not reason_cat:
+            raise BadRequestError("A reason or detail description is required when requesting a review.")
+
         dup_stmt = select(ComplaintGovernanceFeedback).where(
             ComplaintGovernanceFeedback.complaint_id == c.complaint_id,
             ComplaintGovernanceFeedback.user_id == requester.user_id,
@@ -1345,13 +1386,57 @@ class ComplaintService:
             complaint_id=c.complaint_id,
             user_id=requester.user_id,
             is_accurate=body.is_accurate,
-            reason_category=body.reason_category,
-            details=body.details,
-            comments=body.comments or body.details or body.reason_category,
+            reason_category=reason_cat if not body.is_accurate else "ACCURATE",
+            details=details_clean,
+            comments=details_clean or reason_cat,
         )
         self.db.add(fb)
         await self.db.commit()
-        return {"feedback_id": fb.feedback_id, "message": "Governance feedback recorded successfully."}
+        return {"feedback_id": fb.feedback_id, "message": "Thanks — your confirmation has been recorded."}
+
+    async def escalate_complaint(
+        self, *, identifier: str, requester: CurrentUser
+    ) -> dict[str, Any]:
+        from datetime import datetime, timezone
+        from app.db.models.notification import Notification
+        from app.db.enums import NotificationEvent, NotificationChannel, UserRole
+
+        clean = identifier.strip()
+        if clean.isdigit():
+            c = await self.complaints.get_by_id(int(clean))
+        else:
+            c = await self.complaints.get_by_docket_number(clean)
+        if c is None:
+            raise NotFoundError("Complaint not found.")
+        await self._assert_can_view(c, requester)
+
+        if requester.role not in (UserRole.DEPARTMENT_OFFICER, UserRole.ADMIN, UserRole.GOVERNMENT_ANALYST):
+            raise ForbiddenError("Only authorized officers or admins can escalate overdue complaints.")
+
+        c.is_escalated = True
+        c.escalated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+
+        stmt = select(Notification).where(
+            Notification.complaint_id == c.complaint_id,
+            Notification.event_type == NotificationEvent.ESCALATION_GENERATED,
+        )
+        existing_notif = (await self.db.execute(stmt)).scalars().first()
+        if not existing_notif:
+            notif = Notification(
+                recipient_user_id=requester.user_id,
+                complaint_id=c.complaint_id,
+                event_type=NotificationEvent.ESCALATION_GENERATED,
+                channel=NotificationChannel.PUSH,
+                message=f"Complaint #{c.docket_number} SLA threshold exceeded and was escalated to Senior Officer.",
+                is_read=False,
+            )
+            self.db.add(notif)
+
+        await self.db.commit()
+        return {"complaint_id": c.complaint_id, "is_escalated": True, "message": "SLA threshold exceeded. Case escalated to administrative officer."}
+
 
     async def confirm(
         self, *, complaint_id: int, requester: CurrentUser, body: ComplaintConfirmRequest

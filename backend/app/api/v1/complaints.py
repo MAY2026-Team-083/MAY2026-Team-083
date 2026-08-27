@@ -424,6 +424,17 @@ async def submit_governance_feedback(
     return Envelope(data=data)
 
 
+@router.post("/{complaint_id}/escalate")
+async def escalate_complaint(
+    complaint_id: str,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    data = await ComplaintService(db).escalate_complaint(identifier=complaint_id, requester=current_user)
+    return Envelope(data=data)
+
+
+
 @router.put("/{complaint_id}", response_model=Envelope[ComplaintResponse])
 async def replace_complaint(
     complaint_id: int,

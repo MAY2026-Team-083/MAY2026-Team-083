@@ -101,7 +101,10 @@ export interface ComplaintResponse {
   slaRemainingHours?: number | null;
   slaElapsedPct?: number | null;
   slaHealth?: string | null;
+  isEscalated?: boolean;
+  escalatedAt?: string | null;
   aiSummary?: string | null;
+
   aiVerified?: boolean;
   userFeedbackStatus?: UserFeedbackStatus | null;
 }

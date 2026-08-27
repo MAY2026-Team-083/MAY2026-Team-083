@@ -182,7 +182,12 @@ class ComplaintResponse(CamelModel):
     resolution_sla_health: str | None = None
     sla_policy_name: str | None = None
 
+    is_escalated: bool = False
+    escalated_at: datetime | None = None
+    escalation_reason: str | None = None
+
     ai_summary: str | None = None
+
     ai_verified: bool = False
     user_feedback_status: "UserFeedbackStatus | None" = None
 

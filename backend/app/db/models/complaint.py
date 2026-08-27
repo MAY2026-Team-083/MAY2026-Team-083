@@ -85,7 +85,11 @@ class Complaint(Base):
     resolution_deadline: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     response_completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     sla_policy_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("sla_policies.policy_id"), nullable=True)
+    is_escalated: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    escalated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    escalation_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
+
 
 
 

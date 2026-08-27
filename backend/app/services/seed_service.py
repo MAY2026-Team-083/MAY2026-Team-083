@@ -807,24 +807,16 @@ class SeedService:
         await self.db.execute(
             text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS issue_type_id INTEGER REFERENCES complaint_issue_types(issue_type_id);")
         )
-        await self.db.execute(
-            text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS ai_summary TEXT;")
-        )
-        await self.db.execute(
-            text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS ai_verified BOOLEAN NOT NULL DEFAULT FALSE;")
-        )
-        await self.db.execute(
-            text("ALTER TABLE users ADD COLUMN IF NOT EXISTS email_notifications BOOLEAN NOT NULL DEFAULT TRUE;")
-        )
-        await self.db.execute(
-            text("ALTER TABLE users ADD COLUMN IF NOT EXISTS push_notifications BOOLEAN NOT NULL DEFAULT TRUE;")
-        )
-        await self.db.execute(
-            text("ALTER TABLE users ADD COLUMN IF NOT EXISTS sla_warnings BOOLEAN NOT NULL DEFAULT TRUE;")
-        )
-        await self.db.execute(
-            text("ALTER TABLE citizens DROP COLUMN IF EXISTS ward;")
-        )
+        try:
+            await self.db.execute(text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS ai_summary TEXT;"))
+            await self.db.execute(text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS ai_verified BOOLEAN NOT NULL DEFAULT FALSE;"))
+            await self.db.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS email_notifications BOOLEAN NOT NULL DEFAULT TRUE;"))
+            await self.db.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS push_notifications BOOLEAN NOT NULL DEFAULT TRUE;"))
+            await self.db.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS sla_warnings BOOLEAN NOT NULL DEFAULT TRUE;"))
+            await self.db.execute(text("ALTER TABLE citizens DROP COLUMN IF EXISTS ward;"))
+        except Exception as e:
+            logger.warning("Minor DDL migration notice: %s", e)
+
         await self.db.execute(
             text("""
                 CREATE TABLE IF NOT EXISTS complaint_reinforcements (
@@ -894,6 +886,10 @@ class SeedService:
         await self.db.execute(text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS resolution_deadline TIMESTAMP WITHOUT TIME ZONE;"))
         await self.db.execute(text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS response_completed_at TIMESTAMP WITHOUT TIME ZONE;"))
         await self.db.execute(text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS sla_policy_id INTEGER REFERENCES sla_policies(policy_id);"))
+        await self.db.execute(text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS is_escalated BOOLEAN DEFAULT FALSE;"))
+        await self.db.execute(text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS escalated_at TIMESTAMP WITHOUT TIME ZONE;"))
+        await self.db.execute(text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS escalation_reason TEXT;"))
+
 
         await self.db.execute(text("""
             CREATE TABLE IF NOT EXISTS complaint_sla_history (
@@ -1082,7 +1078,69 @@ class SeedService:
                     asgn.execution_provider_id = ep.user_id if ep else 1
                 c.status = ComplaintStatus.ASSIGNED
 
+        # Seed explicit governance feedback records & escalation states for demonstration cases
+        from app.db.models.feedback import ComplaintFlag, ComplaintGovernanceFeedback
+        from app.db.models.notification import Notification
+        from app.db.enums import NotificationEvent
+
+        c1 = (await self.db.execute(select(Complaint).where(Complaint.docket_number == "CS-2026-100001"))).scalars().first()
+        c2 = (await self.db.execute(select(Complaint).where(Complaint.docket_number == "CS-2026-100002"))).scalars().first()
+        c3 = (await self.db.execute(select(Complaint).where(Complaint.docket_number == "CS-2026-100003"))).scalars().first()
+        c4 = (await self.db.execute(select(Complaint).where(Complaint.docket_number == "CS-2026-100004"))).scalars().first()
+
+        if c1:
+            c1.is_escalated = True
+            c1.submission_date = utc_now_naive() - timedelta(days=10)
+            fb_stmt = select(ComplaintGovernanceFeedback).where(ComplaintGovernanceFeedback.complaint_id == c1.complaint_id)
+            if not (await self.db.execute(fb_stmt)).scalars().first():
+                self.db.add(ComplaintGovernanceFeedback(
+                    complaint_id=c1.complaint_id,
+                    user_id=c1.citizen_id,
+                    is_accurate=True,
+                    reason_category="ACCURATE",
+                    details="Verified repair progress photo.",
+                    comments="Repair details are accurate."
+                ))
+
+        if c2:
+            c2.submission_date = utc_now_naive() - timedelta(hours=2)
+            c2.is_escalated = False
+            fb_stmt = select(ComplaintGovernanceFeedback).where(ComplaintGovernanceFeedback.complaint_id == c2.complaint_id)
+            if not (await self.db.execute(fb_stmt)).scalars().first():
+                self.db.add(ComplaintGovernanceFeedback(
+                    complaint_id=c2.complaint_id,
+                    user_id=c2.citizen_id,
+                    is_accurate=False,
+                    reason_category="NEEDS_REVIEW",
+                    details="Progress update requires verification.",
+                    comments="Inspection date listed looks incorrect."
+                ))
+
+        if c3:
+            c3.submission_date = utc_now_naive() - timedelta(hours=3, minutes=30)
+            c3.is_escalated = False
+            flag_stmt = select(ComplaintFlag).where(ComplaintFlag.complaint_id == c3.complaint_id)
+            if not (await self.db.execute(flag_stmt)).scalars().first():
+                self.db.add(ComplaintFlag(
+                    complaint_id=c3.complaint_id,
+                    user_id=c3.citizen_id,
+                    category="Location / GIS Information",
+                    details="GPS marker is shifted by 500m.",
+                    reason="Location coordinates point to incorrect sector."
+                ))
+
+        if c4:
+            c4.submission_date = utc_now_naive() - timedelta(days=5)
+            c4.is_escalated = False
+            notif_del = select(Notification).where(
+                Notification.complaint_id == c4.complaint_id,
+                Notification.event_type == NotificationEvent.ESCALATION_GENERATED
+            )
+            for n in (await self.db.execute(notif_del)).scalars().all():
+                await self.db.delete(n)
+
         await self.db.commit()
+
 
 
 

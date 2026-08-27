@@ -679,16 +679,21 @@ export function ComplaintDetailView({
   const slaElapsedPct = isSlaAvailable ? (complaint.slaElapsedPct ?? 0) : 0;
   const slaElapsedText = isSlaAvailable ? `${complaint.slaElapsedHours ?? 0}h elapsed` : "SLA Pending";
   const slaRemainingText = isSlaAvailable ? `${complaint.slaRemainingHours ?? 0}h remaining` : "Not scheduled";
+  const isEscalated = Boolean(complaint.isEscalated);
+
 
   const slaCalloutText = !isSlaAvailable
     ? "SLA target deadline is pending assignment or policy mapping."
-    : slaHealth === "COMPLETED"
+    : slaHealth === "COMPLETED" || slaHealth === "SLA_MET"
     ? "SLA requirement fulfilled. Resolution record closed."
-    : slaHealth === "OVERDUE"
-    ? "SLA threshold exceeded. Case escalated to administrative officer."
-    : slaHealth === "NEAR_EXPIRATION"
+    : slaHealth === "OVERDUE" || slaHealth === "SLA_BREACHED"
+    ? isEscalated
+      ? "SLA threshold exceeded. Case escalated to administrative officer."
+      : "SLA threshold exceeded. Escalation required."
+    : slaHealth === "NEAR_EXPIRATION" || slaHealth === "APPROACHING_SLA"
     ? "SLA approaching expiration window (<24 hours remaining)."
     : "SLA health is normal. Case progressing within target timeline.";
+
 
   const handleCopyDocket = () => {
     navigator.clipboard.writeText(docketNo);
@@ -756,6 +761,24 @@ export function ComplaintDetailView({
     setIsReportModalOpen(true);
   };
 
+  const [isEscalating, setIsEscalating] = useState(false);
+
+  const handleEscalateCase = async () => {
+    const targetIdentifier = complaint?.docketNumber || complaint?.complaintId;
+    if (!targetIdentifier || isEscalating) return;
+    setIsEscalating(true);
+    try {
+      await complaintsApi.escalateComplaint(targetIdentifier);
+      toast.success("SLA threshold exceeded. Case escalated to administrative officer.");
+      queryClient.invalidateQueries({ queryKey: ["complaint"] });
+      queryClient.invalidateQueries({ queryKey: ["complaints"] });
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || err?.response?.data?.message || "Failed to escalate case.");
+    } finally {
+      setIsEscalating(false);
+    }
+  };
+
   const handleReportSubmit = async (category: string, details: string) => {
     const targetIdentifier = complaint?.docketNumber || complaint?.complaintId;
     if (!targetIdentifier || isFlagging) return;
@@ -765,7 +788,9 @@ export function ComplaintDetailView({
       setIsFlagged(true);
       setFlagCategory(category);
       setIsReportModalOpen(false);
-      toast.success("Report submitted successfully.");
+      toast.success("Information flagged for review.");
+      queryClient.invalidateQueries({ queryKey: ["complaint"] });
+      queryClient.invalidateQueries({ queryKey: ["complaints"] });
     } catch (err: any) {
       if (err?.response?.status === 409) {
         setIsFlagged(true);
@@ -788,7 +813,9 @@ export function ComplaintDetailView({
     try {
       await complaintsApi.submitGovernanceFeedback(targetIdentifier, { isAccurate: true });
       setGovernanceFeedback("ACCURATE");
-      toast.success("Thanks for confirming. Your feedback has been recorded.");
+      toast.success("Thanks — your confirmation has been recorded.");
+      queryClient.invalidateQueries({ queryKey: ["complaint"] });
+      queryClient.invalidateQueries({ queryKey: ["complaints"] });
     } catch (err: any) {
       if (err?.response?.status === 409) {
         setGovernanceFeedback("ACCURATE");
@@ -824,7 +851,10 @@ export function ComplaintDetailView({
       setGovernanceFeedback("NEEDS_REVIEW");
       setGovernanceReason(reasonCategory);
       setIsReviewModalOpen(false);
-      toast.success("Review request submitted. Thank you for helping improve case accuracy.");
+      toast.success("Review request submitted.");
+      queryClient.invalidateQueries({ queryKey: ["complaint"] });
+      queryClient.invalidateQueries({ queryKey: ["complaints"] });
+
     } catch (err: any) {
       if (err?.response?.status === 409) {
         setGovernanceFeedback("NEEDS_REVIEW");
@@ -839,6 +869,7 @@ export function ComplaintDetailView({
       setIsSubmittingFeedback(false);
     }
   };
+
 
   const handleCopyCoords = () => {
     if (hasValidCoords) {
@@ -1617,14 +1648,48 @@ export function ComplaintDetailView({
             </div>
 
             {/* SLA Callout Banner */}
-            <div className="p-3.5 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-200 text-xs flex items-start gap-2.5">
-              <span className="material-symbols-outlined text-[18px] text-emerald-700 shrink-0 mt-0.5">
-                verified
-              </span>
-              <p className="leading-snug">
-                {slaCalloutText}
-              </p>
+            <div className={`p-4 rounded-2xl border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+              slaHealth === "OVERDUE" || slaHealth === "SLA_BREACHED"
+                ? isEscalated
+                  ? "bg-emerald-950/60 border-emerald-800/60 text-emerald-200"
+                  : "bg-amber-950/60 border-amber-800/60 text-amber-200"
+                : "bg-emerald-50/80 dark:bg-emerald-950/60 border-emerald-200/80 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-200"
+            }`}>
+              <div className="flex items-start gap-2.5">
+                <span className="material-symbols-outlined text-[20px] shrink-0 mt-0.5">
+                  {slaHealth === "OVERDUE" || slaHealth === "SLA_BREACHED"
+                    ? (isEscalated ? "verified" : "warning")
+                    : "check_circle"}
+                </span>
+                <p className="leading-snug font-bold">
+                  {slaCalloutText}
+                </p>
+              </div>
+
+              {(slaHealth === "OVERDUE" || slaHealth === "SLA_BREACHED") && !isEscalated && (
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  disabled={isEscalating}
+                  onClick={handleEscalateCase}
+                  className="bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs rounded-xl h-8 px-3 shrink-0 flex items-center gap-1 shadow-xs"
+                >
+                  {isEscalating ? (
+                    <>
+                      <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      Escalating...
+                    </>
+                  ) : (
+                    <>
+                      <span className="material-symbols-outlined text-[16px]">priority_high</span>
+                      Escalate Case
+                    </>
+                  )}
+                </Button>
+              )}
             </div>
+
           </div>
 
           {/* Case Actions */}
