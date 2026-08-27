@@ -17,18 +17,19 @@ from app.core.exceptions import ConflictError
 from app.db.enums import ComplaintStatus, WorkStatus
 
 COMPLAINT_TRANSITIONS: dict[ComplaintStatus, set[ComplaintStatus]] = {
-    ComplaintStatus.SUBMITTED: {ComplaintStatus.ACKNOWLEDGED, ComplaintStatus.CONFIRMED, ComplaintStatus.REJECTED},
-    ComplaintStatus.ACKNOWLEDGED: {ComplaintStatus.UNDER_REVIEW, ComplaintStatus.CONFIRMED, ComplaintStatus.REJECTED},
-    ComplaintStatus.UNDER_REVIEW: {ComplaintStatus.CONFIRMED, ComplaintStatus.REJECTED},
-    ComplaintStatus.CONFIRMED: {ComplaintStatus.ASSIGNED, ComplaintStatus.REJECTED},
-    ComplaintStatus.ASSIGNED: {ComplaintStatus.IN_PROGRESS},
-    ComplaintStatus.IN_PROGRESS: {ComplaintStatus.RESOLVED},
-    ComplaintStatus.RESOLVED: {ComplaintStatus.VERIFIED, ComplaintStatus.IN_PROGRESS},
-    ComplaintStatus.VERIFIED: {ComplaintStatus.CLOSED},
+    ComplaintStatus.SUBMITTED: {ComplaintStatus.ACKNOWLEDGED, ComplaintStatus.CONFIRMED, ComplaintStatus.ASSIGNED, ComplaintStatus.REJECTED},
+    ComplaintStatus.ACKNOWLEDGED: {ComplaintStatus.UNDER_REVIEW, ComplaintStatus.CONFIRMED, ComplaintStatus.ASSIGNED, ComplaintStatus.REJECTED},
+    ComplaintStatus.UNDER_REVIEW: {ComplaintStatus.CONFIRMED, ComplaintStatus.ASSIGNED, ComplaintStatus.REJECTED},
+    ComplaintStatus.CONFIRMED: {ComplaintStatus.ASSIGNED, ComplaintStatus.IN_PROGRESS, ComplaintStatus.REJECTED},
+    ComplaintStatus.ASSIGNED: {ComplaintStatus.IN_PROGRESS, ComplaintStatus.CONFIRMED, ComplaintStatus.REJECTED},
+    ComplaintStatus.IN_PROGRESS: {ComplaintStatus.RESOLVED, ComplaintStatus.VERIFIED, ComplaintStatus.CLOSED},
+    ComplaintStatus.RESOLVED: {ComplaintStatus.VERIFIED, ComplaintStatus.CLOSED, ComplaintStatus.IN_PROGRESS},
+    ComplaintStatus.VERIFIED: {ComplaintStatus.CLOSED, ComplaintStatus.RESOLVED},
     ComplaintStatus.CLOSED: {ComplaintStatus.REOPENED},
     ComplaintStatus.REJECTED: set(),
     ComplaintStatus.REOPENED: set(),
 }
+
 
 WORK_ORDER_TRANSITIONS: dict[WorkStatus, set[WorkStatus]] = {
     WorkStatus.PENDING: {WorkStatus.SCHEDULED, WorkStatus.IN_PROGRESS, WorkStatus.CANCELLED},

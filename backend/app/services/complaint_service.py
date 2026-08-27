@@ -1094,17 +1094,23 @@ class ComplaintService:
         self.db.add(sla_hist)
 
         old_status = complaint.status
-        complaint.status = ComplaintStatus.ASSIGNED
+        target_status = ComplaintStatus.ASSIGNED if getattr(body, "execution_provider_id", None) else ComplaintStatus.CONFIRMED
+        complaint.status = target_status
 
         self.complaints.add_history_entry(
             ComplaintStatusHistory(
                 complaint_id=complaint_id,
                 old_status=old_status,
-                new_status=ComplaintStatus.ASSIGNED,
-                remarks=body.notes or f"Verified and assigned by Officer #{requester.user_id}",
+                new_status=target_status,
+                remarks=body.notes or (
+                    f"Officer verified & assigned execution provider #{body.execution_provider_id}"
+                    if getattr(body, "execution_provider_id", None)
+                    else f"Officer verified details; ready for execution provider assignment"
+                ),
                 updated_by=requester.user_id,
             )
         )
+
 
         await self.db.commit()
 

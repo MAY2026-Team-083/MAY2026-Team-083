@@ -653,10 +653,11 @@ export function ComplaintDetailView({
 
   const officerName = complaint.officerName || "Not assigned";
 
-
   const departmentName = complaint.departmentName || "Not assigned";
   const contractorName = complaint.contractorName || "Not assigned";
   const workOrderNumber = complaint.workOrderNumber || "Not created";
+  const hasAssignedProvider = Boolean(complaint.executionProviderId || (complaint.contractorName && complaint.contractorName !== "Not assigned"));
+
 
   const isSlaAvailable = Boolean(complaint.slaDeadline);
   const slaHealth = isSlaAvailable ? (complaint.slaHealth || "ON_SCHEDULE") : "TARGET_PENDING";
@@ -901,7 +902,8 @@ export function ComplaintDetailView({
               </button>
             </h1>
 
-            <ComplaintStatusBadge status={complaint.status} />
+            <ComplaintStatusBadge status={complaint.status} hasProvider={hasAssignedProvider} />
+
 
             <Badge tone={priorityTone as any} className="text-xs font-bold px-2.5 py-0.5">
               {priorityStr} PRIORITY
@@ -1155,15 +1157,16 @@ export function ComplaintDetailView({
             <div className="bg-emerald-500/10 dark:bg-emerald-950/30 rounded-3xl border border-emerald-500/40 p-5 space-y-2">
               <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 font-black text-xs uppercase tracking-wider">
                 <span className="material-symbols-outlined text-[18px]">verified</span>
-                OFFICER VERIFIED & ASSIGNED
+                {hasAssignedProvider ? "OFFICER VERIFIED & EXECUTION PROVIDER ASSIGNED" : "OFFICER VERIFIED"}
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-1">
                 <div><span className="text-on-surface-variant font-medium">Ward:</span> <span className="font-bold text-on-surface">{wardName}</span></div>
                 <div><span className="text-on-surface-variant font-medium">Priority:</span> <span className="font-bold text-on-surface">{priorityStr}</span></div>
                 <div><span className="text-on-surface-variant font-medium">Department:</span> <span className="font-bold text-on-surface">{departmentName}</span></div>
-                <div><span className="text-on-surface-variant font-medium">Status:</span> <span className="font-bold text-on-surface">{complaint.status}</span></div>
+                <div><span className="text-on-surface-variant font-medium">Verification Status:</span> <span className="font-bold text-on-surface">{hasAssignedProvider ? "EXECUTION PROVIDER ASSIGNED" : "VERIFIED (AWAITING PROVIDER)"}</span></div>
               </div>
             </div>
+
           )}
 
           {/* AI Executive Summary Banner */}

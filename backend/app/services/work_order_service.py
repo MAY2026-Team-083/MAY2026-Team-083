@@ -90,9 +90,10 @@ class WorkOrderService:
         # Resolved ambiguity (see misc/gaps/...): the complaint flips to
         # IN_PROGRESS at work-order creation time, not at the later
         # PATCH-to-IN_PROGRESS.
-        if complaint.status == ComplaintStatus.ASSIGNED:
+        if complaint.status in (ComplaintStatus.CONFIRMED, ComplaintStatus.ASSIGNED):
             assert_complaint_transition(complaint.status, ComplaintStatus.IN_PROGRESS)
             complaint.status = ComplaintStatus.IN_PROGRESS
+
 
         await self.work_orders.commit()
 

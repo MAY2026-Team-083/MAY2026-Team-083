@@ -1031,6 +1031,37 @@ class SeedService:
         await self.db.commit()
         await self._ensure_tenders_and_projects(summary, verbose=verbose)
 
+        # Enforce canonical data consistency rules across all complaints & assignments
+        from app.db.models.assignment import Assignment
+        from app.db.models.work_order import WorkOrder
+        all_comps = (await self.db.execute(select(Complaint))).scalars().all()
+
+        for comp in all_comps:
+            asgn_stmt = select(Assignment).where(Assignment.complaint_id == comp.complaint_id)
+            asgn = (await self.db.execute(asgn_stmt)).scalars().first()
+            wo = None
+            if asgn:
+                wo_stmt = select(WorkOrder).where(WorkOrder.assignment_id == asgn.assignment_id)
+                wo = (await self.db.execute(wo_stmt)).scalars().first()
+
+            # Rule 1: Never allow status == ASSIGNED when execution_provider_id is missing -> set to CONFIRMED
+            if comp.status == ComplaintStatus.ASSIGNED and (not asgn or not asgn.execution_provider_id):
+                comp.status = ComplaintStatus.CONFIRMED
+
+            # Rule 2: Synchronize provider between assignment and work order if present
+            if wo and asgn:
+                if wo.execution_provider_id and not asgn.execution_provider_id:
+                    asgn.execution_provider_id = wo.execution_provider_id
+                elif asgn.execution_provider_id and not wo.execution_provider_id:
+                    wo.execution_provider_id = asgn.execution_provider_id
+
+            # Rule 3: Never allow status == IN_PROGRESS without a work order -> adjust to ASSIGNED or CONFIRMED
+            if comp.status == ComplaintStatus.IN_PROGRESS and not wo:
+                comp.status = ComplaintStatus.ASSIGNED if (asgn and asgn.execution_provider_id) else ComplaintStatus.CONFIRMED
+
+        await self.db.commit()
+
+
         if verbose:
 
             logger.info(
