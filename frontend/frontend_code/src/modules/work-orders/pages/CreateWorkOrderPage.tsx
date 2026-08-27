@@ -309,27 +309,37 @@ export function CreateWorkOrderPage() {
 
   return (
     <div className="min-h-screen space-y-6 pb-28 font-sans text-on-surface">
-      {/* ── 1. Top Navigation & Breadcrumbs ───────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-outline-variant/40">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-on-surface-variant/70 mb-1">
+      {/* ── 1. Top Navigation & Page Header ───────────────────────────────── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-outline-variant/40">
+        <div className="space-y-2">
+          {/* Breadcrumbs Row */}
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-semibold text-on-surface-variant/70">
             <button
               type="button"
               onClick={() => navigate(ROUTES.WORK_ORDER_LIST)}
-              className="hover:text-primary transition-colors flex items-center gap-1"
+              className="hover:text-primary transition-colors flex items-center gap-1 font-extrabold"
             >
-              <span className="material-symbols-outlined text-[14px]">engineering</span>
+              <span className="material-symbols-outlined text-[15px]">engineering</span>
               Work Orders
             </button>
-            <span>&rsaquo;</span>
-            <span className="text-on-surface font-bold">New Work Order Dispatch</span>
+            <span className="text-on-surface-variant/50">&rsaquo;</span>
+            <span className="text-on-surface font-extrabold">New Work Order Dispatch</span>
+          </nav>
+
+          {/* Title Row */}
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-[24px]">construction</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-on-surface">
+              Dispatch Municipal Work Order
+            </h1>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-on-surface flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-xl bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 flex items-center justify-center text-[22px] font-material">
-              construction
-            </span>
-            Dispatch Municipal Work Order
-          </h1>
+
+          {/* Subtitle Row */}
+          <p className="text-xs sm:text-body-sm text-on-surface-variant max-w-3xl">
+            Select an officer-verified grievance, configure contractor dispatch directives, and establish operational SLA windows.
+          </p>
         </div>
 
         {selectedComplaint && (
@@ -338,13 +348,14 @@ export function CreateWorkOrderPage() {
             variant="outline"
             size="sm"
             onClick={() => setSelectedComplaint(null)}
-            className="border-outline-variant/60 text-xs font-bold rounded-xl h-9 flex items-center gap-1.5"
+            className="border-outline-variant/60 text-xs font-bold rounded-xl h-10 px-4 flex items-center gap-1.5 shrink-0 self-start sm:self-auto"
           >
             <span className="material-symbols-outlined text-[16px]">swap_horiz</span>
             Change Selected Complaint
           </Button>
         )}
       </div>
+
 
       {/* ─────────────────────────────────────────────────────────────────────────────
        * STEP 1: COMPLAINT SELECTION VIEW (Active when no complaint is selected)
