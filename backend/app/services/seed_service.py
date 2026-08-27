@@ -239,60 +239,60 @@ TEST_ACCOUNTS = [
     },
     {
         "email": "provider.test@civicsaathi.gov.in",
-        "full_name": "Apex Infra Solutions Lead",
+        "full_name": "Apex Infra Solutions Pvt Ltd",
         "role": UserRole.EXECUTION_PROVIDER,
         "phone_number": "+919876543212",
         "extra_type": "provider",
         "org_name": "Apex Infra Solutions Pvt Ltd",
         "p_type": ExecutionProviderType.CONTRACTED,
-
-        "spec": "Road Repair & Infrastructure",
+        "spec": "Road Surface Repair & Asphalt Patching",
         "dept_name": "Roads & Transport Department",
     },
     {
         "email": "provider.roads@civicsaathi.gov.in",
-        "full_name": "Municipal Roads Operations Lead",
+        "full_name": "Municipal Roads Infrastructure Crew",
         "role": UserRole.EXECUTION_PROVIDER,
         "phone_number": "+919876543214",
         "extra_type": "provider",
-        "org_name": "Municipal Roads Maintenance Team",
+        "org_name": "Municipal Roads Infrastructure Crew",
         "p_type": ExecutionProviderType.IN_HOUSE,
         "spec": "Potholes & Asphalt Resurfacing",
         "dept_name": "Roads & Transport Department",
     },
     {
         "email": "provider.water@civicsaathi.gov.in",
-        "full_name": "Water & Sewerage Field Lead",
+        "full_name": "Water Supply & Sewerage Operations Agency",
         "role": UserRole.EXECUTION_PROVIDER,
         "phone_number": "+919876543215",
         "extra_type": "provider",
-        "org_name": "Water & Sewerage Maintenance Wing",
+        "org_name": "Water Supply & Sewerage Operations Agency",
         "p_type": ExecutionProviderType.IN_HOUSE,
         "spec": "Pipeline Repair & Water Supply",
-        "dept_name": "Water Supply & Sewerage",
+        "dept_name": "Water Supply & Sewerage Board",
     },
     {
         "email": "provider.power@civicsaathi.gov.in",
-        "full_name": "Electrical & Grid Field Lead",
+        "full_name": "Power Grid & Electrical Services Team",
         "role": UserRole.EXECUTION_PROVIDER,
         "phone_number": "+919876543216",
         "extra_type": "provider",
-        "org_name": "Power Grid Repair Crew",
+        "org_name": "Power Grid & Electrical Services Team",
         "p_type": ExecutionProviderType.IN_HOUSE,
-        "spec": "Street Lighting & Transformer Lines",
-        "dept_name": "Electricity & Power Distribution",
+        "spec": "Street Lighting & Electrical Power Grid",
+        "dept_name": "Electrical & Energy Department",
     },
     {
         "email": "provider.sanitation@civicsaathi.gov.in",
-        "full_name": "Sanitation & Waste Operations Lead",
+        "full_name": "Civic Sanitation & Waste Management Services",
         "role": UserRole.EXECUTION_PROVIDER,
         "phone_number": "+919876543217",
         "extra_type": "provider",
-        "org_name": "Civic Sanitation Services Team",
+        "org_name": "Civic Sanitation & Waste Management Services",
         "p_type": ExecutionProviderType.IN_HOUSE,
-        "spec": "Waste Clearance & Drain Silt Removal",
-        "dept_name": "Sanitation & Waste Management",
+        "spec": "Solid Waste Clearance & Drain Jetting",
+        "dept_name": "Solid Waste Management Department",
     },
+
 
     {
         "email": "analyst.test@civicsaathi.gov.in",
@@ -1354,10 +1354,31 @@ class SeedService:
                 test_pwd_hash = hash_password(DEFAULT_DEVELOPMENT_PASSWORD)
             if existing is not None:
                 existing.password_hash = test_pwd_hash
+                existing.full_name = acc["full_name"]
+                if acc["extra_type"] == "provider":
+                    p_dept_id = dept_map.get(acc.get("dept_name")) or (list(dept_map.values())[0] if dept_map else 1)
+                    ep = await self.db.scalar(select(ExecutionProvider).where(ExecutionProvider.user_id == existing.user_id))
+                    if ep is None:
+                        ep = ExecutionProvider(
+                            user_id=existing.user_id,
+                            provider_id=f"EP-{existing.user_id:06d}",
+                            provider_type=acc.get("p_type", ExecutionProviderType.CONTRACTED),
+                            organization_name=acc.get("org_name", "Apex Infra Solutions Pvt Ltd"),
+                            department_id=p_dept_id,
+                            specialization=acc.get("spec", "Road Surface Repair & Asphalt Patching"),
+                            current_workload=0,
+                        )
+                        self.db.add(ep)
+                    else:
+                        ep.organization_name = acc.get("org_name", ep.organization_name)
+                        ep.department_id = p_dept_id
+                        ep.specialization = acc.get("spec", ep.specialization)
                 summary["users_skipped"] += 1
                 if verbose:
-                    logger.info("  ✓ Existing Test User updated to default pwd: %s (%s)", email, existing.role.value)
+                    logger.info("  ✓ Existing Test User updated: %s (%s)", email, existing.role.value)
             else:
+
+
                 try:
                     new_user = User(
                         full_name=acc["full_name"],
@@ -1418,11 +1439,29 @@ class SeedService:
                     summary["users_created"] += 1
                     if verbose:
                         logger.info("  + Created Test User: %s (%s)", email, acc["role"].value)
-                except IntegrityError:
-                    await self.db.rollback()
-                    summary["users_skipped"] += 1
+        # Reconcile all ExecutionProvider database records to match their actual department
+        all_eps = (await self.db.execute(select(ExecutionProvider))).scalars().all()
+        for ep in all_eps:
+            spec = (ep.specialization or "").lower()
+            org = (ep.organization_name or "").lower()
+            if any(k in spec or k in org for k in ["water", "sewer", "pipe"]):
+                target_d = dept_map.get("Water Supply & Sewerage Board")
+                if target_d: ep.department_id = target_d
+            elif any(k in spec or k in org for k in ["power", "electric", "grid", "light"]):
+                target_d = dept_map.get("Electrical & Energy Department")
+                if target_d: ep.department_id = target_d
+            elif any(k in spec or k in org for k in ["sanitation", "waste", "garbage", "drain"]):
+                target_d = dept_map.get("Solid Waste Management Department")
+                if target_d: ep.department_id = target_d
+            elif any(k in spec or k in org for k in ["park", "tree", "garden", "environment"]):
+                target_d = dept_map.get("Horticulture & Environment Department")
+                if target_d: ep.department_id = target_d
+            elif any(k in spec or k in org for k in ["road", "pothole", "asphalt", "infra"]):
+                target_d = dept_map.get("Roads & Transport Department")
+                if target_d: ep.department_id = target_d
 
         await self.db.commit()
+
 
     async def _ensure_complaints(
         self, cat_map: dict[str, int], issue_map: dict[str, int], summary: dict[str, Any], *, verbose: bool

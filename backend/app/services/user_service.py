@@ -32,20 +32,33 @@ class UserService:
 
     async def list_execution_providers(self, department_id: int | None = None) -> list[dict]:
         from app.db.models.department import Department
-        from sqlalchemy import or_
+        from app.db.models.work_order import WorkOrder
+        from app.db.enums import WorkStatus
+        from sqlalchemy import or_, func
 
         stmt = select(User, ExecutionProvider).join(
             ExecutionProvider, User.user_id == ExecutionProvider.user_id
         ).where(User.role == UserRole.EXECUTION_PROVIDER)
 
         if department_id:
-            stmt = stmt.where(or_(ExecutionProvider.department_id == department_id, ExecutionProvider.department_id.is_(None)))
+            stmt = stmt.where(ExecutionProvider.department_id == department_id)
+
 
         results = await self.db.execute(stmt)
         depts_by_id = {d.department_id: d.department_name for d in (await self.db.scalars(select(Department))).all()}
 
+        # Compute actual active workload per provider from DB WorkOrders table
+        workload_stmt = (
+            select(WorkOrder.execution_provider_id, func.count(WorkOrder.work_order_id))
+            .where(WorkOrder.work_status.in_([WorkStatus.SCHEDULED, WorkStatus.IN_PROGRESS]))
+            .group_by(WorkOrder.execution_provider_id)
+        )
+        workload_counts = dict((await self.db.execute(workload_stmt)).all())
+
+        raw_rows = results.all()
         providers = []
-        for user, ep in results.all():
+        for user, ep in raw_rows:
+            active_wl = int(workload_counts.get(user.user_id, 0))
             providers.append({
                 "userId": user.user_id,
                 "providerId": ep.provider_id,
@@ -57,11 +70,15 @@ class UserService:
                 "departmentId": ep.department_id,
                 "departmentName": depts_by_id.get(ep.department_id) if ep.department_id else None,
                 "specialization": ep.specialization,
-                "currentWorkload": ep.current_workload or 0,
+                "currentWorkload": active_wl,
             })
-        return providers
+
+        min_wl = min([p["currentWorkload"] for p in providers]) if providers else 0
+        for p in providers:
+            p["isLowestWorkload"] = (p["currentWorkload"] == min_wl)
 
         return providers
+
 
     async def register_citizen(self, body: RegisterRequest) -> RegisterResponseData:
         existing = await self.users.get_by_email(body.email)

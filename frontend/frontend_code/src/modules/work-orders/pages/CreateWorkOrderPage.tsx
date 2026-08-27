@@ -168,22 +168,23 @@ export function CreateWorkOrderPage() {
 
   const eligibleProviders: ProviderOption[] = departmentFiltered.map((ep: any) => {
     const workload = ep.currentWorkload ?? 0;
-    const isLowest = workload === minWorkload;
+    const isLowest = ep.isLowestWorkload ?? (workload === minWorkload && departmentFiltered.length > 1);
     return {
       id: String(ep.userId),
       providerId: ep.providerId || `EP-${ep.userId}`,
-      name: ep.fullName || ep.organizationName,
+      name: ep.organizationName || ep.fullName,
       organizationName: ep.organizationName || ep.fullName,
       departmentId: ep.departmentId || ep.department_id,
       departmentName: ep.departmentName || ep.department_name || selectedComplaint?.departmentName || "Municipal Department",
-      specialization: ep.specialization || "General Field Repairs & Maintenance",
+      specialization: ep.specialization || "General Field Maintenance",
       providerType: (ep.providerType || "CONTRACTED").replace("_", " "),
       currentWorkload: workload,
-      isRecommended: isLowest && departmentFiltered.length > 1,
-      availabilityStatus: workload < 3 ? "Available" : workload < 6 ? "Moderate Queue" : "Heavy Workload",
+      isRecommended: isLowest,
+      availabilityStatus: workload < 3 ? "Available" : workload < 6 ? "Limited Capacity" : "At Capacity",
       avatarBg: isLowest ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30" : "bg-blue-500/20 text-blue-400 border-blue-500/30",
     };
   });
+
 
   /* Flow A: Handle pre-selected complaint passed via router state */
   useEffect(() => {

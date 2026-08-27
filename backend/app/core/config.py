@@ -17,7 +17,10 @@ class Settings(BaseSettings):
     environment: str = "development"
     auto_seed_development_data: bool = False
     demo_seed_enabled: bool = True
-    demo_seed_version: int = 1
+    demo_seed_version: int = 4
+
+
+
 
     # Selects the active login flow. Only "password" is implemented today;
     # "sso" is reserved for a future single sign-on integration.
