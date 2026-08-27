@@ -44,24 +44,6 @@ export interface StatusUpdate {
 }
 
 /**
- * Completion evidence.
- */
-export interface WorkOrderEvidence {
-  beforeImages?: string[];
-  afterImages?: string[];
-}
-
-/**
- * Timeline/status history entry.
- */
-export interface StatusUpdate {
-  status?: WorkStatus;
-  updatedAt?: string;
-  updatedBy?: string;
-  comment?: string;
-}
-
-/**
  * Full work order API response schema (mirrors backend WorkOrderResponse).
  */
 export interface WorkOrderResponse {
@@ -113,4 +95,16 @@ export interface WorkOrderFilterParams extends PaginationParams {
   overdue?: boolean;
   sortBy?: string;
   sortOrder?: "asc" | "desc";
+}
+
+export interface WorkOrderDashboardSummary {
+  assigned: number;
+  dueToday: number;
+  overdue: number;
+  completedThisWeek: number;
+  totalAll: number;
+  avgDispatchDays?: number | null;
+  efficiencyPct: number;
+  onTrackPct: number;
+  queueCounts: Record<string, number>;
 }

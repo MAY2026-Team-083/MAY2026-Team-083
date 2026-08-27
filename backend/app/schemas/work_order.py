@@ -51,3 +51,15 @@ class WorkOrderBatchResponse(CamelModel):
     radius_meters: int | None
     planned_visit_date: datetime | None
     work_orders: list[WorkOrderResponse] = []
+
+
+class WorkOrderDashboardSummary(CamelModel):
+    assigned: int = 0
+    due_today: int = 0
+    overdue: int = 0
+    completed_this_week: int = 0
+    total_all: int = 0
+    avg_dispatch_days: float | None = None
+    efficiency_pct: float = 100.0
+    on_track_pct: float = 100.0
+    queue_counts: dict[str, int] = {}

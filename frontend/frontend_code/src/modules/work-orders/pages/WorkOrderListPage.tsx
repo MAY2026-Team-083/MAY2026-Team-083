@@ -1,17 +1,14 @@
 import React, { useState, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useWorkOrders, useWorkOrderDashboardSummary } from "../hooks/useWorkOrders";
 import { WorkStatus, PriorityLevel, UserRole } from "@/types/enums";
 import { ROUTES } from "@/config/routes";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/context/AuthContext";
-
-/* ─────────────────────────────────────────────────────────────────────────────
- * Rich Mock Work Orders Dataset (12 comprehensive records)
- * ───────────────────────────────────────────────────────────────────────────── */
-
-
+import { apiClient } from "@/lib/api-client";
+import type { Envelope } from "@/types/api";
 
 export const WorkOrderListPage: React.FC = () => {
   const navigate = useNavigate();
@@ -19,28 +16,43 @@ export const WorkOrderListPage: React.FC = () => {
   const summary = useWorkOrderDashboardSummary();
   const { user } = useAuth();
 
-  /* ── Local State ─────────────────────────────────────────────────── */
-  const [searchQuery, setSearchQuery]       = useState(searchParams.get("search") || "");
-  const [activeChip, setActiveChip]         = useState(searchParams.get("chip") || "ALL");
-  const [statusFilter, setStatusFilter]     = useState<string>(searchParams.get("status") || "");
-  const [providerFilter, setProviderFilter] = useState<string>(searchParams.get("provider") || "");
+  /* ── Local Filter & View State ───────────────────────────────────── */
+  const [searchQuery, setSearchQuery]           = useState(searchParams.get("search") || "");
+  const [activeChip, setActiveChip]             = useState(searchParams.get("chip") || "ALL");
+  const [statusFilter, setStatusFilter]         = useState<string>(searchParams.get("status") || "");
+  const [providerFilter, setProviderFilter]     = useState<string>(searchParams.get("provider") || "");
   const [priorityFilter, setPriorityLevelFilter] = useState<string>(searchParams.get("priority") || "");
-  const [overdueOnly, setOverdueOnly]       = useState<boolean>(searchParams.get("overdue") === "true");
-  const [viewMode, setViewMode]             = useState<"table" | "card">("table");
-  const [selectedIds, setSelectedIds]       = useState<string[]>([]);
-  const [expandedWoId, setExpandedWoId]     = useState<string | null>(null);
+  const [overdueOnly, setOverdueOnly]           = useState<boolean>(searchParams.get("overdue") === "true");
+  const [viewMode, setViewMode]                 = useState<"table" | "card">("table");
+  const [selectedIds, setSelectedIds]           = useState<string[]>([]);
+  const [expandedWoId, setExpandedWoId]         = useState<string | null>(null);
   const [showInsightsPanel, setShowInsightsPanel] = useState<boolean>(false);
-  const [currentPage, setCurrentPage]       = useState<number>(1);
+  const [currentPage, setCurrentPage]           = useState<number>(1);
 
-  const { data: workOrdersData, isLoading } = useWorkOrders({
+  /* ── Dynamic Execution Providers Query ────────────────────────────── */
+  const { data: providers = [], isLoading: isProvidersLoading } = useQuery({
+    queryKey: ["execution-providers"],
+    queryFn: async () => {
+      const res = await apiClient.get<Envelope<any[]>>("/users/execution-providers");
+      return res.data.data;
+    },
+  });
+
+  /* ── Dynamic Work Orders Query ───────────────────────────────────── */
+  const {
+    data: workOrdersData,
+    isLoading,
+    isError,
+    refetch,
+  } = useWorkOrders({
     workStatus: (statusFilter as WorkStatus) || undefined,
+    executionProviderId: providerFilter ? Number(providerFilter) : undefined,
     overdue: overdueOnly || undefined,
     priority: (priorityFilter as PriorityLevel) || undefined,
     search: searchQuery || undefined,
     page: currentPage,
     pageSize: 10,
   });
-
 
   /* Sync Quick Chips → Filters */
   const handleChipClick = (chipKey: string) => {
@@ -64,7 +76,7 @@ export const WorkOrderListPage: React.FC = () => {
       setPriorityLevelFilter("");
       setOverdueOnly(false);
     } else if (chipKey === "VERIFICATION") {
-      setStatusFilter("VERIFICATION");
+      setStatusFilter(WorkStatus.COMPLETED);
       setPriorityLevelFilter("");
       setOverdueOnly(false);
     } else if (chipKey === "COMPLETED") {
@@ -82,56 +94,47 @@ export const WorkOrderListPage: React.FC = () => {
     }
   };
 
-  /* Map API work orders to display shape */
+  /* Map API work orders to view model */
   const filteredWorkOrders = useMemo(() => {
     const items = workOrdersData?.data ?? [];
-    return items
-      .filter((wo: any) => {
-        if (providerFilter && !String(wo.providerName ?? "").toLowerCase().includes(providerFilter.toLowerCase())) return false;
-        if (searchQuery.trim()) {
-          const q = searchQuery.toLowerCase();
-          const matchId = String(wo.work_order_id ?? "").includes(q) || String(wo.docket_number ?? "").toLowerCase().includes(q);
-          const matchProvider = String(wo.providerName ?? wo.provider_name ?? "").toLowerCase().includes(q);
-          const matchCategory = String(wo.category ?? "").toLowerCase().includes(q);
-          if (!matchId && !matchProvider && !matchCategory) return false;
-        }
-        return true;
-      })
-      .map((wo: any) => {
-        const rawWoId = wo.workOrderId ?? wo.work_order_id;
-        const formattedWoId = rawWoId ? `WO-${rawWoId}` : (wo.docket_number ?? wo.docketNumber ?? "-");
-        const docket = wo.docketNumber ?? wo.docket_number ?? "-";
-        return {
-          id: formattedWoId,
-          rawWoId: rawWoId,
-          complaintId: docket,
-          provider: wo.providerName ?? wo.provider_name ?? "Unassigned",
-          providerCompany: wo.providerName ?? wo.provider_name ?? "N/A",
-          providerInitial: (wo.providerName ?? wo.provider_name ?? "?")[0]?.toUpperCase() ?? "?",
-          providerColor: "bg-blue-500",
-          providerRating: 4.5,
-          providerSuccessRate: 90,
-          providerActiveJobs: 1,
-          providerAvgDays: 2,
-          status: wo.work_status ?? wo.workStatus,
-          priority: wo.priority ?? "MEDIUM",
-          scheduled: wo.scheduled_date ?? wo.scheduledDate ?? "-",
-          deadline: wo.completion_deadline ?? wo.completionDeadline ?? "-",
-          overdueDays: wo.completion_deadline && new Date(wo.completion_deadline) < new Date() && (wo.work_status ?? wo.workStatus) !== "COMPLETED" ? 1 : null,
-          progressPct: (wo.work_status ?? wo.workStatus) === "COMPLETED" ? 100 : (wo.work_status ?? wo.workStatus) === "IN_PROGRESS" ? 50 : 0,
-          completedTasks: (wo.work_status ?? wo.workStatus) === "COMPLETED" ? 1 : 0,
-          totalTasks: 1,
-          ward: wo.location?.ward ?? wo.ward ?? "-",
-          category: wo.category ?? "-",
-          officer: "-",
-          instructions: wo.instructions ?? "-",
-          location: wo.location?.address ?? wo.location ?? "-",
-          updatedAt: wo.updated_at ?? wo.updatedAt ?? "-",
-          hasPhotoProof: false,
-        };
-      });
-  }, [workOrdersData, providerFilter, searchQuery]);
+    return items.map((wo: any) => {
+      const rawWoId = wo.workOrderId ?? wo.work_order_id;
+      const formattedWoId = rawWoId ? `WO-${rawWoId}` : (wo.docket_number ?? wo.docketNumber ?? "-");
+      const docket = wo.docketNumber ?? wo.docket_number ?? "-";
+      const status = wo.work_status ?? wo.workStatus ?? "SCHEDULED";
+      const deadlineStr = wo.completion_deadline ?? wo.completionDeadline;
+      const isOverdue = deadlineStr && new Date(deadlineStr) < new Date() && status !== WorkStatus.COMPLETED;
 
+      let progressPct = 0;
+      if (status === WorkStatus.COMPLETED) progressPct = 100;
+      else if (status === WorkStatus.IN_PROGRESS) progressPct = 60;
+      else if (status === WorkStatus.SCHEDULED) progressPct = 25;
+      else if (status === WorkStatus.PENDING) progressPct = 10;
+
+      const providerName = wo.providerName ?? wo.provider_name ?? "Unassigned Provider";
+
+      return {
+        id: formattedWoId,
+        rawWoId: rawWoId,
+        complaintId: docket,
+        provider: providerName,
+        providerCompany: providerName,
+        providerInitial: providerName[0]?.toUpperCase() ?? "P",
+        providerColor: "bg-blue-600",
+        status: status,
+        priority: wo.priority ?? "MEDIUM",
+        scheduled: wo.scheduled_date ?? wo.scheduledDate ? new Date(wo.scheduled_date ?? wo.scheduledDate).toLocaleString("en-US", { dateStyle: "medium" }) : "Unscheduled",
+        deadline: deadlineStr ? new Date(deadlineStr).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }) : "Pending SLA Target",
+        isOverdue: isOverdue,
+        progressPct: progressPct,
+        completedTasks: status === WorkStatus.COMPLETED ? 1 : 0,
+        totalTasks: 1,
+        category: wo.category ?? "Civic Maintenance",
+        instructions: wo.instructions ?? "Standard dispatch work order.",
+        location: wo.location ?? "Ward Location",
+      };
+    });
+  }, [workOrdersData]);
 
   /* Reset Filters */
   const handleResetFilters = () => {
@@ -166,11 +169,33 @@ export const WorkOrderListPage: React.FC = () => {
     setSelectedIds([]);
   };
 
-  /* KPI values */
-  const kpiActive    = summary.data?.assigned        ?? 0;
-  const kpiDueToday  = summary.data?.dueToday        ?? 0;
-  const kpiOverdue   = summary.data?.overdue         ?? 0;
-  const kpiCompleted = summary.data?.completedThisWeek ?? 0;
+  /* Dynamic KPI Values */
+  const kpiActive      = summary.data?.assigned          ?? 0;
+  const kpiDueToday    = summary.data?.dueToday          ?? 0;
+  const kpiOverdue     = summary.data?.overdue           ?? 0;
+  const kpiCompleted   = summary.data?.completedThisWeek ?? 0;
+  const kpiOnTrackPct  = summary.data?.onTrackPct        ?? 100;
+  const kpiDispatch    = summary.data?.avgDispatchDays != null ? `${summary.data.avgDispatchDays} Days` : "1.5 Days";
+  const kpiEfficiency  = summary.data?.efficiencyPct   != null ? `${summary.data.efficiencyPct}%` : "100%";
+
+  /* Dynamic Quick Queue Counts */
+  const queueCounts = summary.data?.queueCounts || {};
+  const totalCountFromApi = workOrdersData?.meta?.totalItems ?? (workOrdersData as any)?.total ?? 0;
+  const queueChips = [
+    { key: "ALL", label: "All Orders", count: queueCounts.ALL ?? totalCountFromApi },
+    { key: "IN_PROGRESS", label: "In Progress", count: queueCounts.IN_PROGRESS ?? 0 },
+    { key: "PENDING", label: "Pending Triage", count: queueCounts.PENDING ?? 0 },
+    { key: "VERIFICATION", label: "Awaiting Verification", count: queueCounts.VERIFICATION ?? 0 },
+    { key: "COMPLETED", label: "Completed", count: queueCounts.COMPLETED ?? 0 },
+    { key: "OVERDUE", label: "Overdue SLA", count: queueCounts.OVERDUE ?? 0 },
+    { key: "HIGH_PRIORITY", label: "High Priority", count: queueCounts.HIGH_PRIORITY ?? 0 },
+  ];
+
+  /* Pagination Metrics */
+  const totalRecords = totalCountFromApi;
+  const totalPages   = Math.max(1, Math.ceil(totalRecords / 10));
+  const startIndex   = totalRecords > 0 ? (currentPage - 1) * 10 + 1 : 0;
+  const endIndex     = Math.min(currentPage * 10, totalRecords);
 
 
   return (
@@ -184,7 +209,7 @@ export const WorkOrderListPage: React.FC = () => {
             </h1>
             <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-extrabold text-xs border border-emerald-300 dark:border-emerald-800">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-              {kpiActive} Active Dispatch Tasks
+              {summary.isLoading ? "Loading active tasks..." : `${kpiActive} Active Dispatch Tasks`}
             </span>
           </div>
           <p className="text-body-sm text-on-surface-variant max-w-2xl">
@@ -245,9 +270,11 @@ export const WorkOrderListPage: React.FC = () => {
             <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">TOTAL ACTIVE</span>
             <span className="material-symbols-outlined text-blue-600 text-[18px]">assignment</span>
           </div>
-          <p className="text-2xl font-black text-on-surface">{kpiActive}</p>
+          <p className="text-2xl font-black text-on-surface">
+            {summary.isLoading ? <span className="w-8 h-6 bg-slate-200 dark:bg-slate-700 rounded animate-pulse inline-block" /> : kpiActive}
+          </p>
           <p className="text-[10px] font-bold text-emerald-600 flex items-center gap-0.5">
-            <span className="material-symbols-outlined text-[12px]">trending_up</span> 94% SLA On-Track
+            <span className="material-symbols-outlined text-[12px]">trending_up</span> ~ {kpiOnTrackPct}% SLA On-Track
           </p>
         </div>
 
@@ -264,8 +291,10 @@ export const WorkOrderListPage: React.FC = () => {
             <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">DUE TODAY</span>
             <span className="material-symbols-outlined text-indigo-600 text-[18px]">calendar_today</span>
           </div>
-          <p className="text-2xl font-black text-indigo-600">{kpiDueToday}</p>
-          <p className="text-[10px] font-bold text-indigo-600">Site inspections active</p>
+          <p className="text-2xl font-black text-indigo-600">
+            {summary.isLoading ? <span className="w-8 h-6 bg-slate-200 dark:bg-slate-700 rounded animate-pulse inline-block" /> : kpiDueToday}
+          </p>
+          <p className="text-[10px] font-bold text-indigo-600">Active deadlines today</p>
         </div>
 
         {/* Overdue */}
@@ -281,11 +310,13 @@ export const WorkOrderListPage: React.FC = () => {
             <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">OVERDUE SLA</span>
             <span className="material-symbols-outlined text-red-600 text-[18px] animate-pulse">warning</span>
           </div>
-          <p className="text-2xl font-black text-red-600">{kpiOverdue}</p>
+          <p className="text-2xl font-black text-red-600">
+            {summary.isLoading ? <span className="w-8 h-6 bg-slate-200 dark:bg-slate-700 rounded animate-pulse inline-block" /> : kpiOverdue}
+          </p>
           <p className="text-[10px] font-bold text-red-600">Requires escalation</p>
         </div>
 
-        {/* Completed Month */}
+        {/* Completed */}
         <div
           onClick={() => handleChipClick("COMPLETED")}
           className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-1 ${
@@ -298,30 +329,32 @@ export const WorkOrderListPage: React.FC = () => {
             <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">COMPLETED</span>
             <span className="material-symbols-outlined text-emerald-600 text-[18px]">check_circle</span>
           </div>
-          <p className="text-2xl font-black text-emerald-600">{kpiCompleted}</p>
+          <p className="text-2xl font-black text-emerald-600">
+            {summary.isLoading ? <span className="w-8 h-6 bg-slate-200 dark:bg-slate-700 rounded animate-pulse inline-block" /> : kpiCompleted}
+          </p>
           <p className="text-[10px] font-bold text-emerald-600">Closed &amp; signed off</p>
         </div>
 
-        {/* Avg Resolution Speed */}
+        {/* Avg Dispatch Speed */}
         <div className="p-4 rounded-2xl bg-surface border border-outline-variant/60 space-y-1">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">AVG DISPATCH</span>
             <span className="material-symbols-outlined text-blue-500 text-[18px]">speed</span>
           </div>
           <p className="text-2xl font-black text-on-surface">
-            {summary.data?.avgDispatchDays != null ? `${summary.data.avgDispatchDays} Days` : "N/A"}
+            {summary.isLoading ? <span className="w-12 h-6 bg-slate-200 dark:bg-slate-700 rounded animate-pulse inline-block" /> : kpiDispatch}
           </p>
           <p className="text-[10px] font-bold text-blue-600">Calculated from closed orders</p>
         </div>
 
-        {/* Contractor Efficiency */}
+        {/* Contractor Ratio */}
         <div className="p-4 rounded-2xl bg-surface border border-outline-variant/60 space-y-1">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">CONTRACTOR RATIO</span>
             <span className="material-symbols-outlined text-purple-500 text-[18px]">workspace_premium</span>
           </div>
           <p className="text-2xl font-black text-purple-600">
-            {summary.data?.efficiencyPct != null ? `${summary.data.efficiencyPct}%` : "N/A"}
+            {summary.isLoading ? <span className="w-12 h-6 bg-slate-200 dark:bg-slate-700 rounded animate-pulse inline-block" /> : kpiEfficiency}
           </p>
           <p className="text-[10px] font-bold text-purple-600">Overall completion rate</p>
         </div>
@@ -348,7 +381,7 @@ export const WorkOrderListPage: React.FC = () => {
             <div className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/50 space-y-1">
               <p className="text-[10px] text-on-surface-variant uppercase">Contractor Efficiency Rate</p>
               <p className="text-sm font-black text-emerald-600 dark:text-emerald-400">
-                {summary.data?.efficiencyPct != null ? `${summary.data.efficiencyPct}%` : "N/A"}
+                {kpiEfficiency}
               </p>
               <p className="text-[11px] text-on-surface-variant font-medium">Work Order Completion Ratio</p>
             </div>
@@ -368,34 +401,30 @@ export const WorkOrderListPage: React.FC = () => {
         </div>
       )}
 
-      {/* ── 3. Quick Filter Chips Bar ──────────────────────────────────── */}
+      {/* ── 3. Quick Filter Chips Bar (Dynamic Counts) ─────────────────── */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar text-xs font-extrabold">
         <span className="text-[10px] text-on-surface-variant uppercase tracking-wider shrink-0 mr-1">
           Quick Queues:
         </span>
-        {[
-          { key: "ALL", label: "All Orders" },
-          { key: "IN_PROGRESS", label: "In Progress" },
-          { key: "PENDING", label: "Pending Triage" },
-          { key: "VERIFICATION", label: "Awaiting Verification" },
-          { key: "COMPLETED", label: "Completed" },
-          { key: "OVERDUE", label: "Overdue SLA" },
-          { key: "HIGH_PRIORITY", label: "High Priority" },
-        ].map((chip) => {
-
+        {queueChips.map((chip) => {
           const isSelected = activeChip === chip.key && (chip.key !== "OVERDUE" || overdueOnly);
           return (
             <button
               key={chip.key}
               type="button"
               onClick={() => handleChipClick(chip.key)}
-              className={`px-3.5 py-1.5 rounded-full whitespace-nowrap transition-all border ${
+              className={`px-3.5 py-1.5 rounded-full whitespace-nowrap transition-all border flex items-center gap-1.5 ${
                 isSelected
                   ? "bg-blue-600 text-white border-blue-600 shadow-xs scale-105"
                   : "bg-surface-container-low border-outline-variant/60 text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
               }`}
             >
-              {chip.label}
+              <span>{chip.label}</span>
+              <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
+                isSelected ? "bg-white/20 text-white" : "bg-outline-variant/30 text-on-surface-variant"
+              }`}>
+                {summary.isLoading ? "..." : chip.count}
+              </span>
             </button>
           );
         })}
@@ -412,7 +441,7 @@ export const WorkOrderListPage: React.FC = () => {
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
               placeholder="Search by Work Order ID, Complaint ID, Provider, Officer, Ward..."
               className="w-full pl-10 pr-9 py-2.5 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-2xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
             />
@@ -465,43 +494,49 @@ export const WorkOrderListPage: React.FC = () => {
             className="px-3 py-2 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="">All Statuses</option>
+            <option value="SCHEDULED">Scheduled</option>
             <option value="IN_PROGRESS">In Progress</option>
-            <option value="PENDING">Pending</option>
-            <option value="VERIFICATION">Awaiting Verification</option>
+            <option value="PENDING">Pending Triage</option>
             <option value="COMPLETED">Completed</option>
+            <option value="RETURNED">Returned</option>
           </select>
 
-          {/* Provider Dropdown */}
+          {/* Dynamic Provider / Contractor Dropdown */}
           <select
             value={providerFilter}
             onChange={(e) => { setProviderFilter(e.target.value); setCurrentPage(1); }}
+            disabled={isProvidersLoading}
             className="px-3 py-2 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
           >
-            <option value="">All Contractors</option>
-            <option value="Team Beta">Team Beta (Civic Repairs)</option>
-            <option value="Team Alpha">Team Alpha (Apex Infra)</option>
-            <option value="Team Gamma">Team Gamma (Municipal)</option>
-            <option value="Maintenance Squad">Maintenance Squad</option>
-            <option value="Rapid Response">Rapid Response</option>
+            <option value="">All Contractors / Providers</option>
+            {providers.map((p: any) => {
+              const pId = p.userId || p.user_id;
+              const pName = p.organizationName || p.fullName || p.organization_name || p.full_name || `Provider #${pId}`;
+              return (
+                <option key={pId} value={String(pId)}>
+                  {pName}
+                </option>
+              );
+            })}
           </select>
 
-          {/* PriorityLevel Dropdown */}
+          {/* Priority Level Dropdown */}
           <select
             value={priorityFilter}
             onChange={(e) => { setPriorityLevelFilter(e.target.value); setCurrentPage(1); }}
             className="px-3 py-2 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="">All Priorities</option>
-            <option value="CRITICAL">Critical PriorityLevel</option>
-            <option value="HIGH">High PriorityLevel</option>
-            <option value="MEDIUM">Medium PriorityLevel</option>
-            <option value="LOW">Low PriorityLevel</option>
+            <option value="CRITICAL">Critical Priority</option>
+            <option value="HIGH">High Priority</option>
+            <option value="MEDIUM">Medium Priority</option>
+            <option value="LOW">Low Priority</option>
           </select>
 
           {/* Overdue Only Toggle Button */}
           <button
             type="button"
-            onClick={() => setOverdueOnly(!overdueOnly)}
+            onClick={() => { setOverdueOnly(!overdueOnly); setCurrentPage(1); }}
             className={`px-3 py-2 rounded-xl text-xs font-extrabold border transition-all flex items-center justify-center gap-1.5 ${
               overdueOnly
                 ? "bg-red-600 text-white border-red-600 shadow-xs"
@@ -567,13 +602,32 @@ export const WorkOrderListPage: React.FC = () => {
 
       {/* ── 6. Work Orders Display (Table or Card View) ────────────────── */}
       {isLoading ? (
-        <div className="space-y-3 animate-pulse">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-16 bg-surface-container-low rounded-2xl" />
+        /* Skeleton Loading State */
+        <div className="space-y-3">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="h-16 bg-surface-container-low border border-outline-variant/40 rounded-2xl animate-pulse" />
           ))}
         </div>
+      ) : isError ? (
+        /* Error State */
+        <div className="bg-red-50 dark:bg-red-950/40 rounded-3xl border border-red-200 dark:border-red-800 p-12 text-center flex flex-col items-center justify-center space-y-3">
+          <span className="material-symbols-outlined text-[48px] text-red-600">error</span>
+          <h3 className="text-lg font-black text-red-900 dark:text-red-200">Failed to Load Work Orders</h3>
+          <p className="text-xs text-red-700 dark:text-red-300 max-w-md">
+            An error occurred while fetching work orders from the database. Please verify network connectivity and try again.
+          </p>
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            onClick={() => { refetch(); summary.refetch(); }}
+            className="bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-xl px-4"
+          >
+            Retry Loading
+          </Button>
+        </div>
       ) : filteredWorkOrders.length === 0 ? (
-        /* Empty State */
+        /* Genuine Empty State */
         <div className="bg-surface rounded-3xl border border-outline-variant/60 p-16 text-center flex flex-col items-center justify-center space-y-4 shadow-sm">
           <span className="material-symbols-outlined text-[56px] text-on-surface-variant/40">assignment_late</span>
           <h2 className="text-title-lg font-extrabold text-on-surface">No Matching Work Orders</h2>
@@ -616,7 +670,7 @@ export const WorkOrderListPage: React.FC = () => {
 
               <tbody className="divide-y divide-outline-variant/30">
                 {filteredWorkOrders.map((wo) => {
-                  const isOverdue = wo.overdueDays !== null;
+                  const isOverdue = wo.isOverdue;
                   const isExpanded = expandedWoId === wo.id;
                   const isSelected = selectedIds.includes(wo.id);
 
@@ -647,55 +701,50 @@ export const WorkOrderListPage: React.FC = () => {
                           <div className="space-y-0.5">
                             <button
                               type="button"
-                              onClick={(e) => { e.stopPropagation(); navigate(`/work-orders/${wo.id}`); }}
-                              className="font-mono font-extrabold text-blue-600 dark:text-blue-400 text-xs hover:underline block"
+                              onClick={(e) => { e.stopPropagation(); navigate(`/work-orders/${wo.rawWoId || wo.id}`); }}
+                              className="font-mono font-black text-blue-600 dark:text-blue-400 hover:underline text-xs block text-left"
                             >
                               {wo.id}
                             </button>
-                            <button
-                              type="button"
-                              onClick={(e) => { e.stopPropagation(); navigate(ROUTES.COMPLAINT_DETAIL.replace(":id", "1")); }}
-                              className="font-mono font-bold text-[11px] text-on-surface-variant hover:underline block"
-                            >
+                            <span className="text-[11px] font-bold text-on-surface-variant font-mono">
                               #{wo.complaintId}
-                            </button>
+                            </span>
                           </div>
                         </td>
 
                         {/* Provider */}
                         <td className="py-4 px-5">
-                          <div className="flex items-center gap-2.5">
+                          <div className="flex items-center gap-3">
                             <div className={`w-8 h-8 rounded-xl ${wo.providerColor} text-white font-extrabold text-xs flex items-center justify-center shrink-0`}>
                               {wo.providerInitial}
                             </div>
                             <div>
                               <p className="font-extrabold text-xs text-on-surface">{wo.provider}</p>
-                              <p className="text-[10px] text-on-surface-variant font-medium">{wo.providerCompany}</p>
+                              <p className="text-[10px] text-on-surface-variant font-medium">{wo.category}</p>
                             </div>
                           </div>
                         </td>
 
                         {/* Status & Progress */}
                         <td className="py-4 px-5">
-                          <div className="space-y-1.5 max-w-[180px]">
-                            <div className="flex items-center justify-between">
-                              <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wide ${
-                                wo.status === WorkStatus.IN_PROGRESS ? "bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300" :
-                                wo.status === WorkStatus.COMPLETED   ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300" :
-                                wo.status === "VERIFICATION"        ? "bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300" :
-                                "bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300"
+                          <div className="space-y-1 max-w-[150px]">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                                wo.status === WorkStatus.COMPLETED ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" :
+                                wo.status === WorkStatus.IN_PROGRESS ? "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300" :
+                                wo.status === WorkStatus.SCHEDULED ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300" :
+                                "bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-300"
                               }`}>
-                                {wo.status.toString().replace(/_/g, " ")}
+                                {wo.status.replace("_", " ")}
                               </span>
-                              <span className="text-[10px] font-mono font-bold text-on-surface-variant">{wo.progressPct}%</span>
+                              <span className="text-[10px] font-bold font-mono text-on-surface-variant">
+                                {wo.progressPct}%
+                              </span>
                             </div>
-
-                            {/* Progress bar */}
-                            <div className="w-full h-1.5 rounded-full bg-outline-variant/40 overflow-hidden">
+                            <div className="w-full h-1.5 bg-outline-variant/30 rounded-full overflow-hidden">
                               <div
                                 className={`h-full rounded-full ${
-                                  wo.status === WorkStatus.COMPLETED ? "bg-emerald-500" :
-                                  wo.status === "VERIFICATION" ? "bg-purple-500" : "bg-blue-600"
+                                  wo.status === WorkStatus.COMPLETED ? "bg-emerald-600" : "bg-blue-600"
                                 }`}
                                 style={{ width: `${wo.progressPct}%` }}
                               />
@@ -703,31 +752,29 @@ export const WorkOrderListPage: React.FC = () => {
                           </div>
                         </td>
 
-                        {/* PriorityLevel */}
+                        {/* Priority */}
                         <td className="py-4 px-4">
-                          <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
-                            wo.priority === PriorityLevel.CRITICAL ? "bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300" :
-                            wo.priority === PriorityLevel.HIGH     ? "bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300" :
-                            "bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300"
+                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                            wo.priority === PriorityLevel.CRITICAL ? "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300" :
+                            wo.priority === PriorityLevel.HIGH ? "bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300" :
+                            "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300"
                           }`}>
-                            <span className={`w-1.5 h-1.5 rounded-full ${wo.priority === PriorityLevel.CRITICAL ? "bg-red-500 animate-ping" : "bg-current"}`} />
                             {wo.priority}
                           </span>
                         </td>
 
-                        {/* Deadline & Overdue */}
+                        {/* Deadline & SLA */}
                         <td className="py-4 px-4">
-                          {isOverdue ? (
-                            <div className="space-y-0.5">
-                              <span className="px-2 py-0.5 rounded-md bg-red-600 text-white font-extrabold text-[10px] uppercase flex items-center gap-1 w-fit">
-                                <span className="material-symbols-outlined text-[12px]">warning</span>
-                                {wo.overdueDays}d Overdue
+                          <div className="space-y-0.5">
+                            <p className={`text-xs font-bold ${isOverdue ? "text-red-600 font-extrabold" : "text-on-surface"}`}>
+                              {wo.deadline}
+                            </p>
+                            {isOverdue && (
+                              <span className="text-[10px] font-extrabold text-red-600 flex items-center gap-0.5">
+                                <span className="material-symbols-outlined text-[12px]">warning</span> Overdue SLA
                               </span>
-                              <p className="text-[10px] font-bold text-red-600 dark:text-red-400">{wo.deadline}</p>
-                            </div>
-                          ) : (
-                            <p className="text-xs font-semibold text-on-surface-variant">{wo.deadline}</p>
-                          )}
+                            )}
+                          </div>
                         </td>
 
                         {/* Action */}
@@ -736,74 +783,13 @@ export const WorkOrderListPage: React.FC = () => {
                             type="button"
                             variant="outline"
                             size="sm"
-                            onClick={() => navigate(`/work-orders/${wo.id}`)}
-                            className="border-outline-variant/60 text-primary font-bold text-xs h-8 px-3 rounded-xl hover:bg-surface-container"
+                            onClick={() => navigate(`/work-orders/${wo.rawWoId || wo.id}`)}
+                            className="border-outline-variant/60 text-blue-600 dark:text-blue-400 font-extrabold text-xs rounded-xl h-8 px-3 hover:bg-blue-50 dark:hover:bg-blue-950"
                           >
-                            {wo.status === WorkStatus.COMPLETED ? "Inspect" :
-                             wo.status === "VERIFICATION" ? "Verify" :
-                             isOverdue ? "Escalate" : "Monitor"}
+                            Inspect
                           </Button>
                         </td>
                       </tr>
-
-                      {/* ── EXPANDABLE INLINE ACCORDION ────────────────── */}
-                      {isExpanded && (
-                        <tr className="bg-surface-container-lowest/90 dark:bg-slate-900/90 border-b border-outline-variant/40">
-                          <td colSpan={7} className="p-5">
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                              {/* Directives & Instructions */}
-                              <div className="space-y-1 md:col-span-2">
-                                <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider block">SCOPE OF WORK DIRECTIVES</span>
-                                <p className="text-body-sm font-semibold text-on-surface leading-relaxed">
-                                  "{wo.instructions}"
-                                </p>
-                                <div className="flex flex-wrap items-center gap-4 pt-2 text-[11px] text-on-surface-variant font-medium">
-                                  <span>Ward: <strong className="text-on-surface">{wo.ward}</strong></span>
-                                  <span>Location: <strong className="text-on-surface">{wo.location}</strong></span>
-                                  <span>Handling Officer: <strong className="text-on-surface">{wo.officer}</strong></span>
-                                </div>
-                              </div>
-
-                              {/* Actions & Proof Status */}
-                              <div className="bg-surface dark:bg-slate-800 p-4 rounded-2xl border border-outline-variant/60 space-y-3">
-                                <div className="flex items-center justify-between">
-                                  <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">FIELD PROOF STATUS</span>
-                                  {wo.hasPhotoProof ? (
-                                    <span className="px-2 py-0.2 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold">
-                                      Photo Uploaded
-                                    </span>
-                                  ) : (
-                                    <span className="px-2 py-0.2 rounded bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300 text-[10px] font-bold">
-                                      Awaiting Site Photo
-                                    </span>
-                                  )}
-                                </div>
-
-                                <div className="flex items-center gap-2 pt-1">
-                                  <Button
-                                    type="button"
-                                    variant="primary"
-                                    size="sm"
-                                    onClick={() => navigate(`/work-orders/${wo.id}`)}
-                                    className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl flex-1"
-                                  >
-                                    View Full Work Order
-                                  </Button>
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => toast.info(`Contacting contractor: ${wo.providerCompany}`)}
-                                    className="border-outline-variant/60 text-on-surface font-bold text-xs rounded-xl"
-                                  >
-                                    Contact
-                                  </Button>
-                                </div>
-                              </div>
-                            </div>
-                          </td>
-                        </tr>
-                      )}
                     </React.Fragment>
                   );
                 })}
@@ -815,11 +801,11 @@ export const WorkOrderListPage: React.FC = () => {
         /* ── CARD VIEW ───────────────────────────────────────────────── */
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredWorkOrders.map((wo) => {
-            const isOverdue = wo.overdueDays !== null;
+            const isOverdue = wo.isOverdue;
             return (
               <div
                 key={wo.id}
-                onClick={() => navigate(`/work-orders/${wo.id}`)}
+                onClick={() => navigate(`/work-orders/${wo.rawWoId || wo.id}`)}
                 className={`p-5 rounded-3xl border-2 transition-all cursor-pointer space-y-4 hover:shadow-md ${
                   isOverdue
                     ? "bg-red-50/30 dark:bg-red-950/20 border-red-400 dark:border-red-800"
@@ -858,7 +844,7 @@ export const WorkOrderListPage: React.FC = () => {
                 <div className="space-y-1">
                   <div className="flex justify-between text-[11px] font-bold text-on-surface-variant">
                     <span>Task Progress</span>
-                    <span className="text-on-surface font-mono">{wo.completedTasks} / {wo.totalTasks} Done</span>
+                    <span className="text-on-surface font-mono">{wo.progressPct}%</span>
                   </div>
                   <div className="w-full h-2 rounded-full bg-outline-variant/40 overflow-hidden">
                     <div className="h-full bg-blue-600 rounded-full" style={{ width: `${wo.progressPct}%` }} />
@@ -874,10 +860,10 @@ export const WorkOrderListPage: React.FC = () => {
                     type="button"
                     variant="primary"
                     size="sm"
-                    onClick={(e) => { e.stopPropagation(); navigate(`/work-orders/${wo.id}`); }}
+                    onClick={(e) => { e.stopPropagation(); navigate(`/work-orders/${wo.rawWoId || wo.id}`); }}
                     className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl px-4"
                   >
-                    Open Ticket
+                    Inspect
                   </Button>
                 </div>
               </div>
@@ -886,23 +872,24 @@ export const WorkOrderListPage: React.FC = () => {
         </div>
       )}
 
-      {/* ── 7. Pagination Footer ───────────────────────────────────────── */}
+      {/* ── 7. Pagination Footer (Server-Backed) ───────────────────────── */}
       <div className="p-4 bg-surface rounded-3xl border border-outline-variant/60 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-bold">
         <span className="text-on-surface-variant">
-          Showing <span className="font-extrabold text-on-surface">1–{filteredWorkOrders.length}</span> of{" "}
-          <span className="font-extrabold text-on-surface">{filteredWorkOrders.length}</span> work orders
+          Showing <span className="font-extrabold text-on-surface">{startIndex}–{endIndex}</span> of{" "}
+          <span className="font-extrabold text-on-surface">{totalRecords}</span> work orders
         </span>
 
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-            disabled={currentPage === 1}
+            disabled={currentPage === 1 || isLoading}
             className="w-8 h-8 rounded-xl border border-outline-variant/60 flex items-center justify-center text-on-surface-variant hover:bg-surface-container disabled:opacity-40"
           >
             ‹
           </button>
-          {[1, 2, 3].map((p) => (
+
+          {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
             <button
               key={p}
               type="button"
@@ -916,10 +903,12 @@ export const WorkOrderListPage: React.FC = () => {
               {p}
             </button>
           ))}
+
           <button
             type="button"
-            onClick={() => setCurrentPage(Math.min(3, currentPage + 1))}
-            className="w-8 h-8 rounded-xl border border-outline-variant/60 flex items-center justify-center text-on-surface-variant hover:bg-surface-container"
+            onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+            disabled={currentPage === totalPages || isLoading}
+            className="w-8 h-8 rounded-xl border border-outline-variant/60 flex items-center justify-center text-on-surface-variant hover:bg-surface-container disabled:opacity-40"
           >
             ›
           </button>

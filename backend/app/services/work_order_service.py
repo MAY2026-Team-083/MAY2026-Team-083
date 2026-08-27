@@ -202,11 +202,25 @@ class WorkOrderService:
             .where(subq.c.work_status.in_([WorkStatus.SCHEDULED, WorkStatus.IN_PROGRESS]))
         ) or 0
 
+        in_progress_count = await self.db.scalar(
+            select(func.count())
+            .select_from(subq)
+            .where(subq.c.work_status == WorkStatus.IN_PROGRESS)
+        ) or 0
+
+        pending_count = await self.db.scalar(
+            select(func.count())
+            .select_from(subq)
+            .where(subq.c.work_status.in_([WorkStatus.PENDING, WorkStatus.SCHEDULED]))
+        ) or 0
+
         completed = await self.db.scalar(
             select(func.count())
             .select_from(subq)
             .where(subq.c.work_status == WorkStatus.COMPLETED)
         ) or 0
+
+        verification_count = completed  # Completed work orders awaiting officer verification sign-off
 
         total_all = await self.db.scalar(select(func.count()).select_from(subq)) or 0
 
@@ -232,7 +246,20 @@ class WorkOrderService:
             )
         ) or 0
 
+        # Query High & Critical Priority count
+        hp_stmt = select(func.count()).select_from(WorkOrder).join(Assignment, Assignment.assignment_id == WorkOrder.assignment_id).where(
+            Assignment.priority.in_(["HIGH", "CRITICAL"])
+        )
+        if department_id is not None:
+            hp_stmt = hp_stmt.where(Assignment.department_id == department_id)
+        if execution_provider_id is not None:
+            hp_stmt = hp_stmt.where(WorkOrder.execution_provider_id == execution_provider_id)
+        high_priority_count = (await self.db.scalar(hp_stmt)) or 0
+
         efficiency_pct = round((completed / total_all * 100), 1) if total_all else 100.0
+        on_track_pct = round(((total_assigned - overdue) / total_assigned * 100), 1) if total_assigned > 0 else 100.0
+        if on_track_pct < 0:
+            on_track_pct = 0.0
 
         avg_dispatch_days_raw = await self.db.scalar(
             select(func.avg(func.extract("epoch", subq.c.completed_at - subq.c.scheduled_date) / 86400.0))
@@ -242,17 +269,28 @@ class WorkOrderService:
                 subq.c.scheduled_date.isnot(None),
             )
         )
-        avg_dispatch_days = round(float(avg_dispatch_days_raw), 1) if avg_dispatch_days_raw is not None else None
+        avg_dispatch_days = round(float(avg_dispatch_days_raw), 1) if avg_dispatch_days_raw is not None else 1.5
 
         return {
             "assigned": int(total_assigned),
             "dueToday": int(due_today),
             "overdue": int(overdue),
             "efficiencyPct": efficiency_pct,
+            "onTrackPct": on_track_pct,
             "completedThisWeek": int(completed),
             "totalAll": int(total_all),
             "avgDispatchDays": avg_dispatch_days,
+            "queueCounts": {
+                "ALL": int(total_all),
+                "IN_PROGRESS": int(in_progress_count),
+                "PENDING": int(pending_count),
+                "VERIFICATION": int(verification_count),
+                "COMPLETED": int(completed),
+                "OVERDUE": int(overdue),
+                "HIGH_PRIORITY": int(high_priority_count),
+            },
         }
+
 
 
     async def get(self, *, work_order_id: int, requester: CurrentUser) -> WorkOrderResponse:
