@@ -22,7 +22,7 @@ export const WorkOrderListPage: React.FC = () => {
   const [statusFilter, setStatusFilter]         = useState<string>(searchParams.get("status") || "");
   const [providerFilter, setProviderFilter]     = useState<string>(searchParams.get("provider") || "");
   const [priorityFilter, setPriorityLevelFilter] = useState<string>(searchParams.get("priority") || "");
-  const [overdueOnly, setOverdueOnly]           = useState<boolean>(searchParams.get("overdue") === "true");
+  const [slaFilter, setSlaFilter]               = useState<string>(searchParams.get("sla") || (searchParams.get("overdue") === "true" ? "OVERDUE" : ""));
   const [viewMode, setViewMode]                 = useState<"table" | "card">("table");
   const [selectedIds, setSelectedIds]           = useState<string[]>([]);
   const [expandedWoId, setExpandedWoId]         = useState<string | null>(null);
@@ -38,16 +38,20 @@ export const WorkOrderListPage: React.FC = () => {
     },
   });
 
+  /* Determine overdue flag from slaFilter */
+  const isOverdueParam = slaFilter === "OVERDUE" ? true : undefined;
+
   /* ── Dynamic Work Orders Query ───────────────────────────────────── */
   const {
     data: workOrdersData,
     isLoading,
+    isFetching,
     isError,
     refetch,
   } = useWorkOrders({
     workStatus: (statusFilter as WorkStatus) || undefined,
     executionProviderId: providerFilter ? Number(providerFilter) : undefined,
-    overdue: overdueOnly || undefined,
+    overdue: isOverdueParam,
     priority: (priorityFilter as PriorityLevel) || undefined,
     search: searchQuery || undefined,
     page: currentPage,
@@ -62,35 +66,31 @@ export const WorkOrderListPage: React.FC = () => {
     if (chipKey === "ALL") {
       setStatusFilter("");
       setPriorityLevelFilter("");
-      setOverdueOnly(false);
-    } else if (chipKey === "ASSIGNED") {
-      setStatusFilter(WorkStatus.SCHEDULED);
-      setPriorityLevelFilter("");
-      setOverdueOnly(false);
+      setSlaFilter("");
     } else if (chipKey === "IN_PROGRESS") {
       setStatusFilter(WorkStatus.IN_PROGRESS);
       setPriorityLevelFilter("");
-      setOverdueOnly(false);
+      setSlaFilter("");
     } else if (chipKey === "PENDING") {
       setStatusFilter(WorkStatus.PENDING);
       setPriorityLevelFilter("");
-      setOverdueOnly(false);
+      setSlaFilter("");
     } else if (chipKey === "VERIFICATION") {
       setStatusFilter(WorkStatus.COMPLETED);
       setPriorityLevelFilter("");
-      setOverdueOnly(false);
+      setSlaFilter("");
     } else if (chipKey === "COMPLETED") {
       setStatusFilter(WorkStatus.COMPLETED);
       setPriorityLevelFilter("");
-      setOverdueOnly(false);
+      setSlaFilter("");
     } else if (chipKey === "OVERDUE") {
       setStatusFilter("");
       setPriorityLevelFilter("");
-      setOverdueOnly(true);
+      setSlaFilter("OVERDUE");
     } else if (chipKey === "HIGH_PRIORITY") {
       setStatusFilter("");
       setPriorityLevelFilter(PriorityLevel.HIGH);
-      setOverdueOnly(false);
+      setSlaFilter("");
     }
   };
 
@@ -143,7 +143,7 @@ export const WorkOrderListPage: React.FC = () => {
     setStatusFilter("");
     setProviderFilter("");
     setPriorityLevelFilter("");
-    setOverdueOnly(false);
+    setSlaFilter("");
     setCurrentPage(1);
     toast.success("All work order filters reset");
   };
@@ -182,14 +182,19 @@ export const WorkOrderListPage: React.FC = () => {
   const queueCounts = summary.data?.queueCounts || {};
   const totalCountFromApi = workOrdersData?.meta?.totalItems ?? (workOrdersData as any)?.total ?? 0;
   const queueChips = [
-    { key: "ALL", label: "All Orders", count: queueCounts.ALL ?? totalCountFromApi },
-    { key: "IN_PROGRESS", label: "In Progress", count: queueCounts.IN_PROGRESS ?? 0 },
-    { key: "PENDING", label: "Pending Triage", count: queueCounts.PENDING ?? 0 },
-    { key: "VERIFICATION", label: "Awaiting Verification", count: queueCounts.VERIFICATION ?? 0 },
-    { key: "COMPLETED", label: "Completed", count: queueCounts.COMPLETED ?? 0 },
-    { key: "OVERDUE", label: "Overdue SLA", count: queueCounts.OVERDUE ?? 0 },
-    { key: "HIGH_PRIORITY", label: "High Priority", count: queueCounts.HIGH_PRIORITY ?? 0 },
+    { key: "ALL", label: "All Orders", count: queueCounts.ALL ?? totalCountFromApi, color: "blue" },
+    { key: "IN_PROGRESS", label: "In Progress", count: queueCounts.IN_PROGRESS ?? 0, color: "indigo" },
+    { key: "PENDING", label: "Pending Triage", count: queueCounts.PENDING ?? 0, color: "amber" },
+    { key: "VERIFICATION", label: "Awaiting Verification", count: queueCounts.VERIFICATION ?? 0, color: "emerald" },
+    { key: "COMPLETED", label: "Completed", count: queueCounts.COMPLETED ?? 0, color: "emerald" },
+    { key: "OVERDUE", label: "Overdue SLA", count: queueCounts.OVERDUE ?? 0, color: "rose" },
+    { key: "HIGH_PRIORITY", label: "High Priority", count: queueCounts.HIGH_PRIORITY ?? 0, color: "purple" },
   ];
+
+  /* Active Filter Badges helpers */
+  const activeProviderObj = providers.find((p: any) => String(p.userId || p.user_id) === providerFilter);
+  const activeProviderName = activeProviderObj ? (activeProviderObj.organizationName || activeProviderObj.fullName || activeProviderObj.organization_name) : providerFilter;
+  const hasActiveFilters = Boolean(statusFilter || priorityFilter || providerFilter || slaFilter || searchQuery);
 
   /* Pagination Metrics */
   const totalRecords = totalCountFromApi;
@@ -197,10 +202,9 @@ export const WorkOrderListPage: React.FC = () => {
   const startIndex   = totalRecords > 0 ? (currentPage - 1) * 10 + 1 : 0;
   const endIndex     = Math.min(currentPage * 10, totalRecords);
 
-
   return (
     <div className="space-y-6 pb-16 font-sans text-on-surface max-w-7xl mx-auto w-full">
-      {/* ── 1. Strong Header ───────────────────────────────────────────── */}
+      {/* ── 1. Page Header ───────────────────────────────────────────── */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-outline-variant/40">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-3">
@@ -261,7 +265,7 @@ export const WorkOrderListPage: React.FC = () => {
         <div
           onClick={() => handleChipClick("ALL")}
           className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-1 ${
-            activeChip === "ALL" && !overdueOnly
+            activeChip === "ALL" && !hasActiveFilters
               ? "bg-blue-50/90 dark:bg-blue-950/60 border-blue-400 dark:border-blue-700 shadow-md scale-[1.02]"
               : "bg-surface border-outline-variant/60 hover:border-blue-300 hover:shadow-sm"
           }`}
@@ -301,7 +305,7 @@ export const WorkOrderListPage: React.FC = () => {
         <div
           onClick={() => handleChipClick("OVERDUE")}
           className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-1 ${
-            overdueOnly || activeChip === "OVERDUE"
+            slaFilter === "OVERDUE" || activeChip === "OVERDUE"
               ? "bg-red-50/90 dark:bg-red-950/60 border-red-400 dark:border-red-700 shadow-md scale-[1.02]"
               : "bg-surface border-outline-variant/60 hover:border-red-300 hover:shadow-sm"
           }`}
@@ -380,9 +384,7 @@ export const WorkOrderListPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-bold">
             <div className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/50 space-y-1">
               <p className="text-[10px] text-on-surface-variant uppercase">Contractor Efficiency Rate</p>
-              <p className="text-sm font-black text-emerald-600 dark:text-emerald-400">
-                {kpiEfficiency}
-              </p>
+              <p className="text-sm font-black text-emerald-600 dark:text-emerald-400">{kpiEfficiency}</p>
               <p className="text-[11px] text-on-surface-variant font-medium">Work Order Completion Ratio</p>
             </div>
 
@@ -401,39 +403,158 @@ export const WorkOrderListPage: React.FC = () => {
         </div>
       )}
 
-      {/* ── 3. Quick Filter Chips Bar (Dynamic Counts) ─────────────────── */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar text-xs font-extrabold">
-        <span className="text-[10px] text-on-surface-variant uppercase tracking-wider shrink-0 mr-1">
-          Quick Queues:
-        </span>
-        {queueChips.map((chip) => {
-          const isSelected = activeChip === chip.key && (chip.key !== "OVERDUE" || overdueOnly);
-          return (
-            <button
-              key={chip.key}
-              type="button"
-              onClick={() => handleChipClick(chip.key)}
-              className={`px-3.5 py-1.5 rounded-full whitespace-nowrap transition-all border flex items-center gap-1.5 ${
-                isSelected
-                  ? "bg-blue-600 text-white border-blue-600 shadow-xs scale-105"
-                  : "bg-surface-container-low border-outline-variant/60 text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
-              }`}
-            >
-              <span>{chip.label}</span>
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-                isSelected ? "bg-white/20 text-white" : "bg-outline-variant/30 text-on-surface-variant"
-              }`}>
-                {summary.isLoading ? "..." : chip.count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* ── 4. Grouped Search & Filter Toolbar ─────────────────────────── */}
+      {/* ── 3. Interactive Filter Panel (CivicSaathi Standard UX) ───────── */}
       <div className="bg-surface rounded-3xl border border-outline-variant/60 p-5 shadow-sm space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          {/* Search Input */}
+        {/* Header Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-outline-variant/40">
+          <div className="flex items-center gap-2">
+            <span className="material-symbols-outlined text-primary text-[20px]">filter_alt</span>
+            <h3 className="text-xs font-black uppercase tracking-wider text-on-surface">
+              Filter Work Orders
+            </h3>
+            {isFetching && (
+              <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-full animate-pulse">
+                <span className="w-2 h-2 rounded-full bg-blue-600 animate-ping" />
+                Refreshing...
+              </span>
+            )}
+          </div>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="text-xs font-bold text-red-600 hover:text-red-700 flex items-center gap-1 shrink-0 transition-colors"
+            >
+              <span className="material-symbols-outlined text-[16px]">restart_alt</span>
+              Clear All Filters
+            </button>
+          )}
+        </div>
+
+        {/* Quick Filter Shortcuts (Pills with Dynamic Counts) */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-black uppercase tracking-wider text-on-surface-variant/80">
+              QUICK QUEUES:
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {queueChips.map((chip) => {
+              const isSelected = activeChip === chip.key && (chip.key !== "OVERDUE" || slaFilter === "OVERDUE");
+              return (
+                <button
+                  key={chip.key}
+                  type="button"
+                  onClick={() => handleChipClick(chip.key)}
+                  className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all border flex items-center gap-1.5 ${
+                    isSelected
+                      ? "bg-blue-600 text-white border-blue-600 shadow-xs"
+                      : chip.key === "OVERDUE"
+                      ? "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30 hover:bg-rose-500/20"
+                      : chip.key === "HIGH_PRIORITY"
+                      ? "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/30 hover:bg-purple-500/20"
+                      : chip.key === "VERIFICATION" || chip.key === "COMPLETED"
+                      ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20"
+                      : chip.key === "PENDING"
+                      ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 hover:bg-amber-500/20"
+                      : "bg-surface-container-low text-on-surface border-outline-variant/50 hover:bg-surface-container"
+                  }`}
+                >
+                  {chip.key === "OVERDUE" ? (
+                    <span className="material-symbols-outlined text-[14px]">warning</span>
+                  ) : (
+                    <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                  )}
+                  <span>{chip.label}</span>
+                  <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
+                    isSelected ? "bg-white/20 text-white" : "bg-outline-variant/30 text-on-surface-variant"
+                  }`}>
+                    {summary.isLoading ? "..." : chip.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Active Filter Badges Display with Removal Action (×) */}
+        {hasActiveFilters && (
+          <div className="pt-2 border-t border-outline-variant/30 flex flex-wrap items-center gap-2">
+            <span className="text-[10px] font-black uppercase tracking-wider text-on-surface-variant/80 mr-1">
+              ACTIVE FILTERS:
+            </span>
+
+            {searchQuery && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-surface-container border border-outline-variant/60 text-on-surface">
+                Search: &quot;{searchQuery}&quot;
+                <button
+                  type="button"
+                  onClick={() => { setSearchQuery(""); setCurrentPage(1); }}
+                  className="hover:text-red-600 font-black text-sm leading-none"
+                >
+                  &times;
+                </button>
+              </span>
+            )}
+
+            {statusFilter && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30">
+                Status: {statusFilter.replace(/_/g, " ")}
+                <button
+                  type="button"
+                  onClick={() => { setStatusFilter(""); setCurrentPage(1); }}
+                  className="hover:text-red-600 font-black text-sm leading-none"
+                >
+                  &times;
+                </button>
+              </span>
+            )}
+
+            {providerFilter && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30">
+                Contractor: {activeProviderName}
+                <button
+                  type="button"
+                  onClick={() => { setProviderFilter(""); setCurrentPage(1); }}
+                  className="hover:text-red-600 font-black text-sm leading-none"
+                >
+                  &times;
+                </button>
+              </span>
+            )}
+
+            {priorityFilter && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                Priority: {priorityFilter}
+                <button
+                  type="button"
+                  onClick={() => { setPriorityLevelFilter(""); setCurrentPage(1); }}
+                  className="hover:text-red-600 font-black text-sm leading-none"
+                >
+                  &times;
+                </button>
+              </span>
+            )}
+
+            {slaFilter && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30">
+                SLA: {slaFilter.replace(/_/g, " ")}
+                <button
+                  type="button"
+                  onClick={() => { setSlaFilter(""); setCurrentPage(1); }}
+                  className="hover:text-red-600 font-black text-sm leading-none"
+                >
+                  &times;
+                </button>
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* Search Input & View Toggle Bar */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-2 border-t border-outline-variant/30">
           <div className="relative flex-1">
             <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant/60 text-[18px] pointer-events-none">
               search
@@ -448,7 +569,7 @@ export const WorkOrderListPage: React.FC = () => {
             {searchQuery && (
               <button
                 type="button"
-                onClick={() => setSearchQuery("")}
+                onClick={() => { setSearchQuery(""); setCurrentPage(1); }}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface text-lg"
               >
                 &times;
@@ -456,7 +577,7 @@ export const WorkOrderListPage: React.FC = () => {
             )}
           </div>
 
-          {/* View Mode Toggle Switch */}
+          {/* View Mode Segmented Control */}
           <div className="flex items-center bg-surface-container-low p-1 rounded-2xl border border-outline-variant/60 shrink-0">
             <button
               type="button"
@@ -485,8 +606,8 @@ export const WorkOrderListPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Dropdowns row */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3 pt-2 border-t border-outline-variant/30">
+        {/* Dropdowns Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-3 pt-2 border-t border-outline-variant/30">
           {/* Status Dropdown */}
           <select
             value={statusFilter}
@@ -533,33 +654,20 @@ export const WorkOrderListPage: React.FC = () => {
             <option value="LOW">Low Priority</option>
           </select>
 
-          {/* Overdue Only Toggle Button */}
-          <button
-            type="button"
-            onClick={() => { setOverdueOnly(!overdueOnly); setCurrentPage(1); }}
-            className={`px-3 py-2 rounded-xl text-xs font-extrabold border transition-all flex items-center justify-center gap-1.5 ${
-              overdueOnly
-                ? "bg-red-600 text-white border-red-600 shadow-xs"
-                : "bg-surface-container-low border-outline-variant/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950"
-            }`}
+          {/* SLA Deadlines Dropdown */}
+          <select
+            value={slaFilter}
+            onChange={(e) => { setSlaFilter(e.target.value); setCurrentPage(1); }}
+            className="px-3 py-2 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
           >
-            <span className="material-symbols-outlined text-[16px]">warning</span>
-            Overdue Only
-          </button>
-
-          {/* Clear Filters Button */}
-          <button
-            type="button"
-            onClick={handleResetFilters}
-            className="px-3 py-2 rounded-xl text-xs font-extrabold text-on-surface-variant hover:text-primary border border-outline-variant/60 bg-surface-container-low hover:bg-surface-container transition-colors flex items-center justify-center gap-1"
-          >
-            <span className="material-symbols-outlined text-[16px]">restart_alt</span>
-            Reset All
-          </button>
+            <option value="">All SLA Deadlines</option>
+            <option value="WITHIN_SLA">Within SLA Target</option>
+            <option value="OVERDUE">Overdue SLA</option>
+          </select>
         </div>
       </div>
 
-      {/* ── 5. Bulk Action Bar (When Rows Selected) ─────────────────────── */}
+      {/* ── 4. Bulk Action Bar (When Rows Selected) ─────────────────────── */}
       {selectedIds.length > 0 && (
         <div className="bg-blue-600 text-white rounded-2xl p-4 shadow-lg flex items-center justify-between animate-fade-in">
           <div className="flex items-center gap-3">
@@ -600,7 +708,7 @@ export const WorkOrderListPage: React.FC = () => {
         </div>
       )}
 
-      {/* ── 6. Work Orders Display (Table or Card View) ────────────────── */}
+      {/* ── 5. Work Orders Display (Table or Card View) ────────────────── */}
       {isLoading ? (
         /* Skeleton Loading State */
         <div className="space-y-3">
@@ -872,7 +980,7 @@ export const WorkOrderListPage: React.FC = () => {
         </div>
       )}
 
-      {/* ── 7. Pagination Footer (Server-Backed) ───────────────────────── */}
+      {/* ── 6. Pagination Footer (Server-Backed) ───────────────────────── */}
       <div className="p-4 bg-surface rounded-3xl border border-outline-variant/60 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-bold">
         <span className="text-on-surface-variant">
           Showing <span className="font-extrabold text-on-surface">{startIndex}–{endIndex}</span> of{" "}
