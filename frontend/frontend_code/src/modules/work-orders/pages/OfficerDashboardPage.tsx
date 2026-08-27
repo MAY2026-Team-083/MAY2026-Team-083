@@ -113,7 +113,7 @@ export function OfficerDashboardPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Pending Complaints */}
         <Card
-          onClick={() => navigate(`${ROUTES.COMPLAINT_LIST}?status=SUBMITTED`)}
+          onClick={() => navigate(ROUTES.COMPLAINT_LIST)}
           className="p-5 bg-surface rounded-2xl border border-outline-variant/50 shadow-sm hover:shadow-lg hover:border-blue-500/50 hover:-translate-y-0.5 transition-all cursor-pointer group flex flex-col justify-between"
         >
           <div className="flex items-center justify-between">
@@ -123,7 +123,7 @@ export function OfficerDashboardPage() {
               </span>
             </div>
             <span className="text-[11px] font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full">
-              {summary.data?.pendingTrend ?? "Active Queue"}
+              {summary.isLoading ? "Loading..." : summary.data?.pendingTrend ?? "Active Queue"}
             </span>
           </div>
           <div className="mt-4">
@@ -131,14 +131,18 @@ export function OfficerDashboardPage() {
               Pending Complaints
             </p>
             <p className="text-3xl font-extrabold text-blue-700 mt-1">
-              {summary.data?.pendingComplaints ?? 0}
+              {summary.isLoading ? (
+                <span className="w-12 h-8 bg-slate-200 dark:bg-slate-700 rounded animate-pulse inline-block" />
+              ) : (
+                summary.data?.pendingComplaints ?? 0
+              )}
             </p>
           </div>
         </Card>
 
         {/* Overdue SLA */}
         <Card
-          onClick={() => navigate(`${ROUTES.COMPLAINT_LIST}?priority=CRITICAL`)}
+          onClick={() => navigate(`${ROUTES.COMPLAINT_LIST}?slaStatus=OVERDUE`)}
           className="p-5 bg-surface rounded-2xl border border-outline-variant/50 shadow-sm hover:shadow-lg hover:border-red-500/50 hover:-translate-y-0.5 transition-all cursor-pointer group flex flex-col justify-between"
         >
           <div className="flex items-center justify-between">
@@ -148,7 +152,7 @@ export function OfficerDashboardPage() {
               </span>
             </div>
             <span className="text-[11px] font-bold text-red-700 bg-red-50 px-2.5 py-1 rounded-full">
-              {summary.data?.overdueSla === 0 ? "Within SLA" : "Action Required"}
+              {summary.isLoading ? "Loading..." : summary.data?.overdueSla === 0 ? "Within SLA" : "Action Required"}
             </span>
           </div>
           <div className="mt-4">
@@ -156,14 +160,18 @@ export function OfficerDashboardPage() {
               Overdue (SLA)
             </p>
             <p className="text-3xl font-extrabold text-red-600 mt-1">
-              {summary.data?.overdueSla ?? 0}
+              {summary.isLoading ? (
+                <span className="w-12 h-8 bg-slate-200 dark:bg-slate-700 rounded animate-pulse inline-block" />
+              ) : (
+                summary.data?.overdueSla ?? 0
+              )}
             </p>
           </div>
         </Card>
 
         {/* Avg Resolution MTTR */}
         <Card
-          onClick={() => navigate(`${ROUTES.COMPLAINT_LIST}?status=IN_PROGRESS`)}
+          onClick={() => navigate(`${ROUTES.COMPLAINT_LIST}?status=RESOLVED`)}
           className="p-5 bg-surface rounded-2xl border border-outline-variant/50 shadow-sm hover:shadow-lg hover:border-blue-500/50 hover:-translate-y-0.5 transition-all cursor-pointer group flex flex-col justify-between"
         >
           <div className="flex items-center justify-between">
@@ -173,7 +181,7 @@ export function OfficerDashboardPage() {
               </span>
             </div>
             <span className="text-[11px] font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full">
-              {summary.data?.avgResolutionDays != null ? "Overall Avg" : "No Resolved Data"}
+              {summary.isLoading ? "Loading..." : summary.data?.avgResolutionDays != null ? "Overall Avg" : "No Resolved Data"}
             </span>
           </div>
           <div className="mt-4">
@@ -181,7 +189,13 @@ export function OfficerDashboardPage() {
               Avg. Resolution (MTTR)
             </p>
             <p className="text-3xl font-extrabold text-on-surface mt-1">
-              {summary.data?.avgResolutionDays != null ? `${summary.data.avgResolutionDays} days` : "N/A"}
+              {summary.isLoading ? (
+                <span className="w-16 h-8 bg-slate-200 dark:bg-slate-700 rounded animate-pulse inline-block" />
+              ) : summary.data?.avgResolutionDays != null ? (
+                `${summary.data.avgResolutionDays} days`
+              ) : (
+                "N/A"
+              )}
             </p>
           </div>
         </Card>
@@ -198,7 +212,7 @@ export function OfficerDashboardPage() {
               </span>
             </div>
             <span className="text-[11px] font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full">
-              {summary.data?.deptWorkloadPct != null ? `${summary.data.deptWorkloadPct}% Active Workload` : "N/A"}
+              {summary.isLoading ? "Loading..." : summary.data?.deptWorkloadPct != null ? `${summary.data.deptWorkloadPct}% Active Workload` : "N/A"}
             </span>
           </div>
           <div className="mt-4 space-y-1.5">
@@ -207,7 +221,13 @@ export function OfficerDashboardPage() {
             </p>
             <div className="flex items-center justify-between">
               <span className="text-2xl font-extrabold text-on-surface">
-                {summary.data?.deptWorkloadPct != null ? `${summary.data.deptWorkloadPct}%` : "N/A"}
+                {summary.isLoading ? (
+                  <span className="w-12 h-8 bg-slate-200 dark:bg-slate-700 rounded animate-pulse inline-block" />
+                ) : summary.data?.deptWorkloadPct != null ? (
+                  `${summary.data.deptWorkloadPct}%`
+                ) : (
+                  "N/A"
+                )}
               </span>
             </div>
             <div className="h-2 rounded-full bg-outline-variant/30 overflow-hidden">
@@ -219,6 +239,7 @@ export function OfficerDashboardPage() {
           </div>
         </Card>
       </div>
+
 
       {/* ── Main Section: 70/30 Split Layout ────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-10 gap-6 items-start">
