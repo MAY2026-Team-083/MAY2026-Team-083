@@ -1148,7 +1148,7 @@ class SeedService:
 
             logger.info(
                 "Development data initialization completed. "
-                "Summary: departments(+%d/✓%d), categories(+%d/✓%d), issue_types(+%d/✓%d), slas(+%d/✓%d), users(+%d/✓%d), complaints(+%d/✓%d)",
+                "Summary: departments(+%d/  [OK]%d), categories(+%d/  [OK]%d), issue_types(+%d/  [OK]%d), slas(+%d/  [OK]%d), users(+%d/  [OK]%d), complaints(+%d/  [OK]%d)",
                 summary["departments_created"],
                 summary["departments_skipped"],
                 summary["categories_created"],
@@ -1223,7 +1223,7 @@ class SeedService:
                 dept_map[name] = existing.department_id
                 summary["departments_skipped"] += 1
                 if verbose:
-                    logger.info("  ✓ Existing Department: %s", name)
+                    logger.info("    [OK] Existing Department: %s", name)
             else:
                 try:
                     new_dept = Department(
@@ -1255,7 +1255,7 @@ class SeedService:
             if existing is not None:
                 summary["wards_skipped"] += 1
                 if verbose:
-                    logger.info("  ✓ Existing Ward: %s", ward_data["ward_name"])
+                    logger.info("    [OK] Existing Ward: %s", ward_data["ward_name"])
             else:
                 try:
                     new_ward = MunicipalWard(
@@ -1285,7 +1285,7 @@ class SeedService:
                 cat_map[name] = existing.category_id
                 summary["categories_skipped"] += 1
                 if verbose:
-                    logger.info("  ✓ Existing Category: %s", name)
+                    logger.info("    [OK] Existing Category: %s", name)
             else:
                 try:
                     new_cat = ComplaintCategory(category_name=name)
@@ -1375,7 +1375,7 @@ class SeedService:
                         ep.specialization = acc.get("spec", ep.specialization)
                 summary["users_skipped"] += 1
                 if verbose:
-                    logger.info("  ✓ Existing Test User updated: %s (%s)", email, existing.role.value)
+                    logger.info("    [OK] Existing Test User updated: %s (%s)", email, existing.role.value)
             else:
 
 
@@ -1439,6 +1439,10 @@ class SeedService:
                     summary["users_created"] += 1
                     if verbose:
                         logger.info("  + Created Test User: %s (%s)", email, acc["role"].value)
+                except IntegrityError:
+                    await self.db.rollback()
+                    summary["users_skipped"] += 1
+
         # Reconcile all ExecutionProvider database records to match their actual department
         all_eps = (await self.db.execute(select(ExecutionProvider))).scalars().all()
         for ep in all_eps:
@@ -1461,6 +1465,7 @@ class SeedService:
                 if target_d: ep.department_id = target_d
 
         await self.db.commit()
+
 
 
     async def _ensure_complaints(
@@ -1516,7 +1521,7 @@ class SeedService:
                         existing.submission_date = utc_now_naive() - timedelta(days=10)
                     summary["complaints_skipped"] += 1
                     if verbose:
-                        logger.info("  ✓ Existing Complaint: %s (%s)", docket_num, email)
+                        logger.info("    [OK] Existing Complaint: %s (%s)", docket_num, email)
                 else:
                     ai_sum = comp_data.get("ai_summary")
                     ai_ver = comp_data.get("ai_verified", False)
@@ -1871,7 +1876,7 @@ class SeedService:
                 skipped += 1
 
         if verbose:
-            logger.info("  + Notifications seed: +%d created, ✓%d skipped", created, skipped)
+            logger.info("  + Notifications seed: +%d created,   [OK]%d skipped", created, skipped)
 
     async def _ensure_tenders_and_projects(self, summary: dict[str, Any], *, verbose: bool = True) -> None:
         from sqlalchemy import func
