@@ -272,7 +272,9 @@ class ComplaintService:
         asgn = (await self.db.execute(asgn_stmt)).scalars().first()
 
         if asgn:
+            resp.assignment_id = asgn.assignment_id
             resp.priority = asgn.priority.value if hasattr(asgn.priority, "value") else str(asgn.priority)
+
 
             # Fetch Department explicitly assigned to this Assignment
             if asgn.department_id:
@@ -751,7 +753,9 @@ class ComplaintService:
 
             asgn = asgns_by_cid.get(c.complaint_id)
             if asgn:
+                resp.assignment_id = asgn.assignment_id
                 resp.priority = asgn.priority.value if hasattr(asgn.priority, "value") else str(asgn.priority)
+
                 if asgn.department_id and asgn.department_id in depts_by_id:
                     d_obj = depts_by_id[asgn.department_id]
                     resp.department_name = d_obj.department_name

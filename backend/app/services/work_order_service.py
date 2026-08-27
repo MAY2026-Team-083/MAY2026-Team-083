@@ -77,6 +77,13 @@ class WorkOrderService:
         if getattr(provider, "department_id", None) and provider.department_id != assignment.department_id:
             raise BadRequestError("Selected Execution Provider does not belong to the assigned department.")
 
+        # Reject duplicate active work orders for the same assignment
+        existing_wos = await self.work_orders.list_for_assignment(assignment_id)
+        active_wos = [w for w in existing_wos if w.work_status not in (WorkStatus.CANCELLED, WorkStatus.RETURNED)]
+        if active_wos:
+            raise BadRequestError(f"An active Work Order (WO-{active_wos[0].work_order_id:04d}) already exists for this complaint.")
+
+
         work_order = WorkOrder(
             assignment_id=assignment_id,
             execution_provider_id=provider_id,

@@ -157,6 +157,8 @@ class ComplaintResponse(CamelModel):
     contractor_phone: str | None = None
     execution_provider_id: int | None = None
     provider_type: str | None = None
+    assignment_id: int | None = None
+
 
     work_order_number: str | None = None
     work_order_status: str | None = None

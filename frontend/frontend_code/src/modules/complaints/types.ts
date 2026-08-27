@@ -90,7 +90,9 @@ export interface ComplaintResponse {
   executionProviderId?: number | null;
   providerType?: string | null;
 
+  assignmentId?: number | null;
   workOrderNumber?: string | null;
+
 
   workOrderStatus?: string | null;
   slaTargetHours?: number | null;
