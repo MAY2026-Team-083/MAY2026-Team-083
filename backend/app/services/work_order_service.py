@@ -77,11 +77,18 @@ class WorkOrderService:
         if getattr(provider, "department_id", None) and provider.department_id != assignment.department_id:
             raise BadRequestError("Selected Execution Provider does not belong to the assigned department.")
 
+        if not body.instructions or not body.instructions.strip():
+            raise BadRequestError("Detailed operational directives are required for work-order creation.")
+
+        if body.completion_deadline <= body.scheduled_date:
+            raise BadRequestError("Completion deadline must be strictly after the scheduled start date.")
+
         # Reject duplicate active work orders for the same assignment
         existing_wos = await self.work_orders.list_for_assignment(assignment_id)
         active_wos = [w for w in existing_wos if w.work_status not in (WorkStatus.CANCELLED, WorkStatus.RETURNED)]
         if active_wos:
             raise BadRequestError(f"An active Work Order (WO-{active_wos[0].work_order_id:04d}) already exists for this complaint.")
+
 
 
         assignment.execution_provider_id = provider_id
@@ -521,6 +528,120 @@ class WorkOrderService:
         await self.work_orders.commit()
 
     async def remove_from_batch(self, *, batch_id: int, work_order_id: int, requester: CurrentUser) -> None:
+        work_order = await self.work_orders.get_by_id(work_order_id)
+        if work_order and work_order.work_order_batch_id == batch_id:
+            work_order.work_order_batch_id = None
+            await self.work_orders.commit()
+
+    async def get_operational_templates(
+        self, department_id: int | None = None, department_name: str | None = None
+    ) -> list[dict]:
+        from app.db.models.department import Department
+        from sqlalchemy import select
+        dept = None
+        if department_id:
+            dept = await self.db.scalar(select(Department).where(Department.department_id == department_id))
+        elif department_name:
+            dept = await self.db.scalar(select(Department).where(Department.department_name.ilike(f"%{department_name}%")))
+
+
+        dept_title = dept.department_name.lower() if dept else (department_name or "").lower()
+
+        templates = [
+            {
+                "templateId": "TMPL-ROAD-01",
+                "title": "Pothole Excavation & Hot-Mix Patching",
+                "icon": "engineering",
+                "departmentName": "Roads & Transport Department",
+                "categoryName": "Roads & Footpaths",
+                "executionDurationHours": 24,
+                "directives": "Excavate damaged asphalt around pothole to solid base, clean debris, apply asphalt tack coat, lay hot-mix asphalt in 50mm layers, and compact using vibratory roller.",
+                "keywords": ["road", "pothole", "asphalt", "infra", "footpath", "transport"],
+            },
+            {
+                "templateId": "TMPL-ROAD-02",
+                "title": "Asphalt Resurfacing & Edge Sealing",
+                "icon": "construction",
+                "departmentName": "Roads & Transport Department",
+                "categoryName": "Roads & Footpaths",
+                "executionDurationHours": 48,
+                "directives": "Mill degraded road surface layer, apply prime coat emulsion, lay dense bituminous macadam, roll to 98% compaction, and seal outer curb edges.",
+                "keywords": ["road", "pothole", "asphalt", "infra", "footpath", "transport"],
+            },
+            {
+                "templateId": "TMPL-WATER-01",
+                "title": "Main Pipeline Valve Isolation & Joint Repair",
+                "icon": "plumbing",
+                "departmentName": "Water Supply & Sewerage Board",
+                "categoryName": "Water Supply & Drainage",
+                "executionDurationHours": 12,
+                "directives": "Isolate main control valve, pump standing water from repair trench, replace fractured PVC/DI pipe joint, conduct hydrostatic pressure test, and backfill with gravel.",
+                "keywords": ["water", "sewer", "pipe", "leak", "drain"],
+            },
+            {
+                "templateId": "TMPL-WATER-02",
+                "title": "Sewer Line Unblocking & Hydro-Jetting",
+                "icon": "water_drop",
+                "departmentName": "Water Supply & Sewerage Board",
+                "categoryName": "Water Supply & Drainage",
+                "executionDurationHours": 24,
+                "directives": "Deploy high-pressure hydraulic jetting unit, clear silt and grease blockages, inspect manhole chamber walls, and spray disinfectant solution.",
+                "keywords": ["water", "sewer", "pipe", "leak", "drain"],
+            },
+            {
+                "templateId": "TMPL-ELEC-01",
+                "title": "Streetlight LED Fixture & Photocell Replacement",
+                "icon": "lightbulb",
+                "departmentName": "Electrical & Energy Department",
+                "categoryName": "Electricity & Streetlighting",
+                "executionDurationHours": 24,
+                "directives": "Deploy hydraulic bucket truck to access pole fixture, replace faulty 120W LED fixture, inspect wiring harness and earthing, and verify automatic photocell sensor timer.",
+                "keywords": ["electric", "power", "light", "grid", "wire", "street"],
+            },
+            {
+                "templateId": "TMPL-ELEC-02",
+                "title": "Overhead Line Repair & Grid Transformer Fix",
+                "icon": "electric_bolt",
+                "departmentName": "Electrical & Energy Department",
+                "categoryName": "Electricity & Streetlighting",
+                "executionDurationHours": 12,
+                "directives": "De-energize feeder line, inspect blown transformer fuse link, replace damaged aluminum conductor line, measure grounding resistance, and restore power.",
+                "keywords": ["electric", "power", "light", "grid", "wire", "street"],
+            },
+            {
+                "templateId": "TMPL-SAN-01",
+                "title": "Garbage Vulnerable Point Clearance & Sanitization",
+                "icon": "cleaning_services",
+                "departmentName": "Solid Waste Management Department",
+                "categoryName": "Solid Waste & Sanitation",
+                "executionDurationHours": 12,
+                "directives": "Clear illegal garbage dumping point using compact loader, haul waste to transfer station, sanitize area with lime powder/bleach spray, and erect warning signage.",
+                "keywords": ["sanitation", "waste", "garbage", "trash", "clean"],
+            },
+            {
+                "templateId": "TMPL-SAN-02",
+                "title": "Stormwater Drain Desilting & Culvert Jetting",
+                "icon": "recycling",
+                "departmentName": "Solid Waste Management Department",
+                "categoryName": "Solid Waste & Sanitation",
+                "executionDurationHours": 24,
+                "directives": "Desilt blocked roadside stormwater drain, remove accumulated plastic waste, clear culvert mouth, and haul silt to designated landfill site.",
+                "keywords": ["sanitation", "waste", "garbage", "trash", "clean", "drain"],
+            },
+        ]
+
+        def matches_dept(t: dict) -> bool:
+            t_dept = t["departmentName"].lower()
+            if dept_title in t_dept or t_dept in dept_title:
+                return True
+            t_kw = t.get("keywords", [])
+            dept_words = [w for w in dept_title.split() if w not in ("&", "department", "board", "management", "services")]
+            return any(w in t_dept or any(w in kw for kw in t_kw) for w in dept_words)
+
+        filtered = [t for t in templates if matches_dept(t)]
+        return filtered if filtered else templates
+
+
         work_order = await self.work_orders.get_by_id(work_order_id)
         if work_order is None or work_order.work_order_batch_id != batch_id:
             raise NotFoundError("Work order not found in this batch.")

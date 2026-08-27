@@ -58,6 +58,14 @@ export const workOrdersApi = {
       .get<Envelope<any[]>>("/users/execution-providers", { params: departmentId ? { departmentId } : {} })
       .then((res) => res.data.data),
 
+  getOperationalTemplates: (departmentId?: number, departmentName?: string) =>
+    apiClient
+      .get<Envelope<any[]>>("/work-orders/operational-templates", {
+        params: { departmentId, departmentName },
+      })
+      .then((res) => res.data.data),
+
+
 
   getById: (id: number | string) =>
     apiClient

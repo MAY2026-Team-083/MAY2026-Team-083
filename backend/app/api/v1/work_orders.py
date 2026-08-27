@@ -39,6 +39,18 @@ async def get_work_order_dashboard_summary(
     return Envelope(data=data)
 
 
+@router.get("/work-orders/operational-templates")
+async def get_operational_templates(
+    departmentId: int | None = Query(None),
+    departmentName: str | None = Query(None),
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    data = await WorkOrderService(db).get_operational_templates(department_id=departmentId, department_name=departmentName)
+    return Envelope(data=data)
+
+
+
 
 @router.get("/work-orders/{work_order_id}", response_model=Envelope[WorkOrderResponse])
 async def get_work_order(
