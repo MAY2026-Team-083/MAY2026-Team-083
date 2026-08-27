@@ -320,7 +320,9 @@ class ComplaintService:
                 if ep_row:
                     ep_obj, ep_user = ep_row
                     resp.contractor_name = ep_obj.organization_name or ep_user.full_name or "Contracted Provider"
+                    resp.contractor_phone = ep_user.phone_number
                     resp.provider_type = ep_obj.provider_type.value if hasattr(ep_obj.provider_type, "value") else str(ep_obj.provider_type)
+
 
 
         # 5. SLA Policy Calculation (strictly derived from SLAPolicy database entity)
@@ -696,18 +698,26 @@ class ComplaintService:
         # 6. Work Orders & Contractors
         asgn_ids = list(set(a.assignment_id for a in asgn_rows))
         wos_by_asgn_id = {}
-        ep_user_ids = set()
+        ep_user_ids = set(a.execution_provider_id for a in asgn_rows if getattr(a, "execution_provider_id", None))
         if asgn_ids:
             wo_rows = (await self.db.scalars(select(WorkOrder).where(WorkOrder.assignment_id.in_(asgn_ids)))).all()
             wos_by_asgn_id = {w.assignment_id: w for w in wo_rows}
-            ep_user_ids = list(set(w.execution_provider_id for w in wo_rows if w.execution_provider_id))
+            for w in wo_rows:
+                if w.execution_provider_id:
+                    ep_user_ids.add(w.execution_provider_id)
 
-        ep_names_by_uid = {}
+        ep_details_by_uid = {}
         if ep_user_ids:
             ep_rows = (await self.db.execute(
-                select(ExecutionProvider, User).join(User, User.user_id == ExecutionProvider.user_id).where(ExecutionProvider.user_id.in_(ep_user_ids))
+                select(ExecutionProvider, User).join(User, User.user_id == ExecutionProvider.user_id).where(ExecutionProvider.user_id.in_(list(ep_user_ids)))
             )).all()
-            ep_names_by_uid = {ep.user_id: (ep.organization_name or u.full_name or "Contracted Provider") for ep, u in ep_rows}
+            ep_details_by_uid = {
+                ep.user_id: {
+                    "name": ep.organization_name or u.full_name or "Contracted Provider",
+                    "phone": u.phone_number,
+                    "type": ep.provider_type.value if hasattr(ep.provider_type, "value") else str(ep.provider_type)
+                } for ep, u in ep_rows
+            }
 
         # In-memory enrichment
         now = datetime.now(timezone.utc)
@@ -754,12 +764,21 @@ class ComplaintService:
                     resp.officer_designation = off_obj.designation or "Municipal Inspector"
                     resp.officer_ward = resp.ward
 
+                target_ep_id = getattr(asgn, "execution_provider_id", None)
                 wo = wos_by_asgn_id.get(asgn.assignment_id)
                 if wo:
                     resp.work_order_number = f"WO-{wo.work_order_id:04d}"
                     resp.work_order_status = wo.work_status.value if hasattr(wo.work_status, "value") else str(wo.work_status)
                     if wo.execution_provider_id:
-                        resp.contractor_name = ep_names_by_uid.get(wo.execution_provider_id, "Contracted Provider")
+                        target_ep_id = wo.execution_provider_id
+
+                if target_ep_id and target_ep_id in ep_details_by_uid:
+                    resp.execution_provider_id = target_ep_id
+                    ep_info = ep_details_by_uid[target_ep_id]
+                    resp.contractor_name = ep_info["name"]
+                    resp.contractor_phone = ep_info["phone"]
+                    resp.provider_type = ep_info["type"]
+
 
             # Dual SLA Calculation (Response SLA & Resolution SLA)
             sub_dt = c.submission_date

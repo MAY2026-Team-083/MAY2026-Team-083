@@ -654,9 +654,21 @@ export function ComplaintDetailView({
   const officerName = complaint.officerName || "Not assigned";
 
   const departmentName = complaint.departmentName || "Not assigned";
+
+
   const contractorName = complaint.contractorName || "Not assigned";
+  const contractorPhone = complaint.contractorPhone;
+  const hasContractorPhone = Boolean(contractorPhone);
+
   const workOrderNumber = complaint.workOrderNumber || "Not created";
   const hasAssignedProvider = Boolean(complaint.executionProviderId || (complaint.contractorName && complaint.contractorName !== "Not assigned"));
+
+  const handleCopyProviderPhone = () => {
+    if (!contractorPhone) return;
+    navigator.clipboard.writeText(contractorPhone);
+    toast.success("Execution provider number copied");
+  };
+
 
 
   const isSlaAvailable = Boolean(complaint.slaDeadline);
@@ -737,11 +749,6 @@ export function ComplaintDetailView({
   const hasDepartmentPhone = Boolean(departmentPhone && departmentPhone.trim() !== "");
   const departmentPhoneDisplay = hasDepartmentPhone ? departmentPhone!.trim() : (departmentName !== "Not assigned" ? "Not available" : "Not assigned");
 
-  const handleCopyDepartmentPhone = () => {
-    if (!departmentPhone || departmentPhone.trim() === "") return;
-    navigator.clipboard.writeText(departmentPhone.trim());
-    toast.success("Department phone number copied");
-  };
 
   const handleOpenReportModal = () => {
     if (isFlagged) {
@@ -1558,13 +1565,14 @@ export function ComplaintDetailView({
                 type="button"
                 variant="outline"
                 size="md"
-                disabled={!hasDepartmentPhone}
-                onClick={handleCopyDepartmentPhone}
+                disabled={!hasContractorPhone}
+                onClick={handleCopyProviderPhone}
                 className="w-full border-outline-variant/60 text-on-surface hover:bg-surface-container-low font-bold text-xs rounded-xl h-10 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <span className="material-symbols-outlined text-[18px]">content_copy</span>
-                {hasDepartmentPhone ? "Copy Department Phone" : "Phone number unavailable"}
+                {hasContractorPhone ? "Copy Execution Provider Number" : "Contact number unavailable"}
               </Button>
+
             </div>
           </div>
 

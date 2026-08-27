@@ -86,8 +86,10 @@ export interface ComplaintResponse {
   officerDesignation?: string | null;
   officerWard?: string | null;
   contractorName?: string | null;
+  contractorPhone?: string | null;
   executionProviderId?: number | null;
   providerType?: string | null;
+
   workOrderNumber?: string | null;
 
   workOrderStatus?: string | null;

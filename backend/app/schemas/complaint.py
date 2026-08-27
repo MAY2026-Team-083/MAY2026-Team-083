@@ -154,8 +154,10 @@ class ComplaintResponse(CamelModel):
     officer_designation: str | None = None
     officer_ward: str | None = None
     contractor_name: str | None = None
+    contractor_phone: str | None = None
     execution_provider_id: int | None = None
     provider_type: str | None = None
+
     work_order_number: str | None = None
     work_order_status: str | None = None
     sla_target_hours: int | float | None = None
