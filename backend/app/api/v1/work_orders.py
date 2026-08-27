@@ -53,22 +53,32 @@ async def list_work_orders(
     params: PageParams = Depends(page_params),
     execution_provider_id: int | None = Query(default=None, alias="executionProviderId"),
     work_status: WorkStatus | None = Query(default=None, alias="workStatus"),
+    status: WorkStatus | None = Query(default=None, alias="status"),
     priority: PriorityLevel | None = Query(default=None),
     search: str | None = Query(default=None),
     overdue: bool | None = None,
+    sla_status: str | None = Query(default=None, alias="slaStatus"),
     current_user: CurrentUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    final_status = work_status or status
+    final_overdue = overdue
+    if sla_status == "OVERDUE":
+        final_overdue = True
+    elif sla_status == "WITHIN_SLA":
+        final_overdue = False
+
     items, total = await WorkOrderService(db).list_work_orders(
         requester=current_user,
         params=params,
         execution_provider_id=execution_provider_id,
-        work_status=work_status,
-        overdue=overdue,
+        work_status=final_status,
+        overdue=final_overdue,
         priority=priority,
         search=search,
     )
     return ListEnvelope(data=items, meta=build_meta(params=params, total_items=total))
+
 
 
 

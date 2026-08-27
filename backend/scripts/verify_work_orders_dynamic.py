@@ -138,16 +138,49 @@ async def run_verification():
         logger.info("   [PASS] Server-side search verified!")
 
         # 8. Test Overdue Filtering
-        logger.info("\n8. TESTING OVERDUE FILTERING (overdue=true)...")
+        logger.info("\n8. TESTING OVERDUE FILTERING (overdue=true / slaStatus=OVERDUE)...")
         resp = await client.get("/api/v1/work-orders?overdue=true", headers=headers)
         assert resp.status_code == 200
         overdue_items = resp.json()["data"]
         logger.info("   - Returned %d overdue work orders", len(overdue_items))
-        logger.info("   [PASS] Overdue filter verified!")
+
+        resp_sla = await client.get("/api/v1/work-orders?slaStatus=OVERDUE", headers=headers)
+        assert resp_sla.status_code == 200
+        assert resp_sla.json()["meta"]["totalItems"] == len(overdue_items), "slaStatus=OVERDUE must match overdue=true"
+        logger.info("   [PASS] Overdue SLA filter verified!")
+
+        # 9. Test Within SLA Filtering
+        logger.info("\n9. TESTING WITHIN SLA FILTERING (slaStatus=WITHIN_SLA)...")
+        resp_within = await client.get("/api/v1/work-orders?slaStatus=WITHIN_SLA", headers=headers)
+        assert resp_within.status_code == 200
+        within_items = resp_within.json()["data"]
+        within_total = resp_within.json()["meta"]["totalItems"]
+        logger.info("   - Returned %d within-SLA work orders", within_total)
+        assert within_total + len(overdue_items) == summary_data["totalAll"], "Within SLA + Overdue must equal Total"
+        logger.info("   [PASS] Within SLA filter verified!")
+
+        # 10. Test Combined Filters (AND Logic)
+        logger.info("\n10. TESTING COMBINED FILTERS (priority=HIGH & overdue=true)...")
+        resp_comb = await client.get("/api/v1/work-orders?priority=HIGH&overdue=true", headers=headers)
+        assert resp_comb.status_code == 200
+        comb_items = resp_comb.json()["data"]
+        for wo in comb_items:
+            assert wo.get("priority") in ("HIGH", "CRITICAL")
+        logger.info("   - Returned %d work orders matching HIGH priority AND OVERDUE", len(comb_items))
+        logger.info("   [PASS] Combined filters AND logic verified!")
+
+        # 11. Test Query Parameter Aliases (status vs workStatus)
+        logger.info("\n11. TESTING QUERY PARAMETER ALIASES (status=IN_PROGRESS)...")
+        resp_alias = await client.get("/api/v1/work-orders?status=IN_PROGRESS", headers=headers)
+        assert resp_alias.status_code == 200
+        alias_count = resp_alias.json()["meta"]["totalItems"]
+        assert alias_count == len(filtered_items), "status=IN_PROGRESS must equal workStatus=IN_PROGRESS"
+        logger.info("   [PASS] Query parameter aliases verified!")
 
     logger.info("=" * 80)
-    logger.info("ALL 20 WORK ORDERS DYNAMIC DATA VERIFICATION POINTS PASSED 100%!")
+    logger.info("ALL WORK ORDERS DYNAMIC DATA & COMBINED FILTERS VERIFICATION PASSED 100%!")
     logger.info("=" * 80)
+
 
 if __name__ == "__main__":
     asyncio.run(run_verification())

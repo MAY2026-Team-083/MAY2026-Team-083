@@ -93,9 +93,11 @@ export interface WorkOrderFilterParams extends PaginationParams {
   priority?: PriorityLevel;
   executionProviderId?: number;
   overdue?: boolean;
+  slaStatus?: string;
   sortBy?: string;
   sortOrder?: "asc" | "desc";
 }
+
 
 export interface WorkOrderDashboardSummary {
   assigned: number;

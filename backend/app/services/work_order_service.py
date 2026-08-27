@@ -305,91 +305,100 @@ class WorkOrderService:
         if not work_orders:
             return []
 
+        import asyncio
         from sqlalchemy import select
         from app.db.models.assignment import Assignment
         from app.db.models.complaint import Complaint, ComplaintCategory, ComplaintLocation
         from app.db.models.user import ExecutionProvider, User
 
-        asgn_ids = list(set(w.assignment_id for w in work_orders if w.assignment_id))
-        asgns_by_id = {}
-        c_ids = set()
-        if asgn_ids:
-            asgn_rows = (await self.db.scalars(select(Assignment).where(Assignment.assignment_id.in_(asgn_ids)))).all()
-            asgns_by_id = {a.assignment_id: a for a in asgn_rows}
-            c_ids = list(set(a.complaint_id for a in asgn_rows if a.complaint_id))
+        for attempt in range(3):
+            try:
+                asgn_ids = list(set(w.assignment_id for w in work_orders if w.assignment_id))
+                asgns_by_id = {}
+                c_ids = set()
+                if asgn_ids:
+                    asgn_rows = (await self.db.scalars(select(Assignment).where(Assignment.assignment_id.in_(asgn_ids)))).all()
+                    asgns_by_id = {a.assignment_id: a for a in asgn_rows}
+                    c_ids = list(set(a.complaint_id for a in asgn_rows if a.complaint_id))
 
-        complaints_by_id = {}
-        cat_ids = set()
-        if c_ids:
-            c_rows = (await self.db.scalars(select(Complaint).where(Complaint.complaint_id.in_(c_ids)))).all()
-            complaints_by_id = {c.complaint_id: c for c in c_rows}
-            cat_ids = list(set(c.category_id for c in c_rows if c.category_id))
+                complaints_by_id = {}
+                cat_ids = set()
+                if c_ids:
+                    c_rows = (await self.db.scalars(select(Complaint).where(Complaint.complaint_id.in_(c_ids)))).all()
+                    complaints_by_id = {c.complaint_id: c for c in c_rows}
+                    cat_ids = list(set(c.category_id for c in c_rows if c.category_id))
 
-        cats_by_id = {}
-        if cat_ids:
-            cat_rows = (await self.db.scalars(select(ComplaintCategory).where(ComplaintCategory.category_id.in_(cat_ids)))).all()
-            cats_by_id = {c.category_id: c.category_name for c in cat_rows}
+                cats_by_id = {}
+                if cat_ids:
+                    cat_rows = (await self.db.scalars(select(ComplaintCategory).where(ComplaintCategory.category_id.in_(cat_ids)))).all()
+                    cats_by_id = {c.category_id: c.category_name for c in cat_rows}
 
-        locs_by_cid = {}
-        if c_ids:
-            loc_rows = (await self.db.scalars(select(ComplaintLocation).where(ComplaintLocation.complaint_id.in_(c_ids)))).all()
-            locs_by_cid = {l.complaint_id: l.address for l in loc_rows}
+                locs_by_cid = {}
+                if c_ids:
+                    loc_rows = (await self.db.scalars(select(ComplaintLocation).where(ComplaintLocation.complaint_id.in_(c_ids)))).all()
+                    locs_by_cid = {l.complaint_id: l.address for l in loc_rows}
 
-        ep_ids = list(set(w.execution_provider_id for w in work_orders if w.execution_provider_id))
-        providers_by_id = {}
-        if ep_ids:
-            ep_rows = (await self.db.scalars(select(ExecutionProvider).where(ExecutionProvider.user_id.in_(ep_ids)))).all()
-            user_rows = (await self.db.scalars(select(User).where(User.user_id.in_(ep_ids)))).all()
-            users_by_id = {u.user_id: u.full_name for u in user_rows}
-            for ep in ep_rows:
-                providers_by_id[ep.user_id] = ep.organization_name or users_by_id.get(ep.user_id, "Contracted Provider")
+                ep_ids = list(set(w.execution_provider_id for w in work_orders if w.execution_provider_id))
+                providers_by_id = {}
+                if ep_ids:
+                    ep_rows = (await self.db.scalars(select(ExecutionProvider).where(ExecutionProvider.user_id.in_(ep_ids)))).all()
+                    user_rows = (await self.db.scalars(select(User).where(User.user_id.in_(ep_ids)))).all()
+                    users_by_id = {u.user_id: u.full_name for u in user_rows}
+                    for ep in ep_rows:
+                        providers_by_id[ep.user_id] = ep.organization_name or users_by_id.get(ep.user_id, "Contracted Provider")
 
-        responses = []
-        for w in work_orders:
-            docket_number = None
-            title = None
-            category = None
-            description = None
-            location = None
-            complaint_id = None
-            priority = None
+                responses = []
+                for w in work_orders:
+                    docket_number = None
+                    title = None
+                    category = None
+                    description = None
+                    location = None
+                    complaint_id = None
+                    priority = None
 
-            asgn = asgns_by_id.get(w.assignment_id)
-            if asgn:
-                priority = asgn.priority.value if hasattr(asgn.priority, "value") else str(asgn.priority)
-                complaint_id = asgn.complaint_id
-                c = complaints_by_id.get(asgn.complaint_id)
-                if c:
-                    docket_number = c.docket_number
-                    title = c.title
-                    description = c.description
-                    category = cats_by_id.get(c.category_id)
-                    location = locs_by_cid.get(c.complaint_id)
+                    asgn = asgns_by_id.get(w.assignment_id)
+                    if asgn:
+                        priority = asgn.priority.value if hasattr(asgn.priority, "value") else str(asgn.priority)
+                        complaint_id = asgn.complaint_id
+                        c = complaints_by_id.get(asgn.complaint_id)
+                        if c:
+                            docket_number = c.docket_number
+                            title = c.title
+                            description = c.description
+                            category = cats_by_id.get(c.category_id)
+                            location = locs_by_cid.get(c.complaint_id)
 
-            provider_name = providers_by_id.get(w.execution_provider_id)
+                    provider_name = providers_by_id.get(w.execution_provider_id)
 
-            responses.append(
-                WorkOrderResponse(
-                    work_order_id=w.work_order_id,
-                    assignment_id=w.assignment_id,
-                    execution_provider_id=w.execution_provider_id,
-                    work_order_batch_id=w.work_order_batch_id,
-                    work_status=w.work_status,
-                    scheduled_date=w.scheduled_date,
-                    completion_deadline=w.completion_deadline,
-                    instructions=w.instructions,
-                    completed_at=w.completed_at,
-                    docket_number=docket_number,
-                    title=title,
-                    category=category,
-                    description=description,
-                    location=location,
-                    complaint_id=complaint_id,
-                    priority=priority,
-                    provider_name=provider_name,
-                )
-            )
-        return responses
+                    responses.append(
+                        WorkOrderResponse(
+                            work_order_id=w.work_order_id,
+                            assignment_id=w.assignment_id,
+                            execution_provider_id=w.execution_provider_id,
+                            work_order_batch_id=w.work_order_batch_id,
+                            work_status=w.work_status,
+                            scheduled_date=w.scheduled_date,
+                            completion_deadline=w.completion_deadline,
+                            instructions=w.instructions,
+                            completed_at=w.completed_at,
+                            docket_number=docket_number,
+                            title=title,
+                            category=category,
+                            description=description,
+                            location=location,
+                            complaint_id=complaint_id,
+                            priority=priority,
+                            provider_name=provider_name,
+                        )
+                    )
+                return responses
+            except Exception as e:
+                if attempt < 2:
+                    await asyncio.sleep(0.1)
+                    continue
+                raise e
+
 
     async def list_work_orders(
         self,

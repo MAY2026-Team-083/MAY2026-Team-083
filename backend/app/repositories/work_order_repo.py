@@ -48,23 +48,49 @@ class WorkOrderRepository(BaseRepository):
             stmt = stmt.where(WorkOrder.work_status == filters.work_status)
         if filters.department_id is not None:
             stmt = stmt.where(Assignment.department_id == filters.department_id)
-        if filters.overdue:
+        if filters.overdue is True:
             stmt = stmt.where(
                 WorkOrder.completion_deadline < utc_now_naive(),
                 WorkOrder.work_status.notin_(_TERMINAL_STATUSES),
+            )
+        elif filters.overdue is False:
+            stmt = stmt.where(
+                (WorkOrder.completion_deadline >= utc_now_naive())
+                | (WorkOrder.completion_deadline.is_(None))
+                | (WorkOrder.work_status.in_(_TERMINAL_STATUSES))
             )
         if filters.priority:
             p_val = filters.priority.value if hasattr(filters.priority, "value") else str(filters.priority)
             stmt = stmt.where(Assignment.priority == p_val)
         if filters.search:
-            from app.db.models.complaint import Complaint
-            term = f"%{filters.search.strip()}%"
-            stmt = stmt.join(Complaint, Complaint.complaint_id == Assignment.complaint_id).where(
-                (Complaint.docket_number.ilike(term))
-                | (WorkOrder.instructions.ilike(term))
-                | (Complaint.title.ilike(term))
-            )
+            from sqlalchemy import or_
+            from app.db.models.complaint import Complaint, ComplaintLocation
+            from app.db.models.user import ExecutionProvider, User
+            clean_term = filters.search.strip()
+            term = f"%{clean_term}%"
+
+            wo_id_clean = clean_term.upper().replace("WO-", "").strip()
+
+            conds = [
+                Complaint.docket_number.ilike(term),
+                Complaint.title.ilike(term),
+                WorkOrder.instructions.ilike(term),
+                ExecutionProvider.organization_name.ilike(term),
+                User.full_name.ilike(term),
+                ComplaintLocation.ward.ilike(term),
+                ComplaintLocation.address.ilike(term),
+            ]
+            if wo_id_clean.isdigit():
+                conds.append(WorkOrder.work_order_id == int(wo_id_clean))
+
+            stmt = stmt.outerjoin(Complaint, Complaint.complaint_id == Assignment.complaint_id)\
+                       .outerjoin(ComplaintLocation, ComplaintLocation.complaint_id == Complaint.complaint_id)\
+                       .outerjoin(ExecutionProvider, ExecutionProvider.user_id == WorkOrder.execution_provider_id)\
+                       .outerjoin(User, User.user_id == WorkOrder.execution_provider_id)\
+                       .where(or_(*conds))
         return stmt
+
+
 
 
     async def list(self, params: PageParams, filters: WorkOrderFilters) -> tuple[list[WorkOrder], int]:
