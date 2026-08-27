@@ -10,63 +10,21 @@ import type { ComplaintResponse } from "@/modules/complaints/types";
 import { ComplaintStatus } from "@/types/enums";
 import { Button } from "@/components/ui/Button";
 
-/* ── Provider Option Interface ────────────────────────────────────────── */
+/* ── Execution Provider Interface (100% Real DB Attributes) ───────────── */
 interface ProviderOption {
   id: string;
+  providerId: string;
   name: string;
-  company: string;
-  activeOrders: number;
-  workloadPct: number;
-  rating: number;
-  successRate: number;
-  avgDays: number;
-  availability: string;
-  isRecommended?: boolean;
-  avatarBg: string;
+  organizationName: string;
   departmentId?: number;
+  departmentName?: string;
+  specialization: string;
+  providerType: string;
+  currentWorkload: number;
+  isRecommended: boolean;
+  availabilityStatus: string;
+  avatarBg: string;
 }
-
-const FALLBACK_PROVIDERS: ProviderOption[] = [
-  {
-    id: "214",
-    name: "Apex Infra Solutions",
-    company: "Apex Infra Solutions",
-    activeOrders: 1,
-    workloadPct: 20,
-    rating: 4.9,
-    successRate: 98,
-    avgDays: 1.4,
-    availability: "Available Today",
-    isRecommended: true,
-    avatarBg: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
-  },
-  {
-    id: "215",
-    name: "Civic Sanitation Services Team",
-    company: "Civic Sanitation Services",
-    activeOrders: 2,
-    workloadPct: 40,
-    rating: 4.6,
-    successRate: 95,
-    avgDays: 1.8,
-    availability: "Available",
-    isRecommended: false,
-    avatarBg: "bg-blue-500/20 text-blue-400 border-blue-500/30",
-  },
-  {
-    id: "216",
-    name: "Municipal Roads Maintenance Team",
-    company: "Municipal Roads Maintenance",
-    activeOrders: 0,
-    workloadPct: 0,
-    rating: 4.8,
-    successRate: 96,
-    avgDays: 1.5,
-    availability: "Immediate Dispatch",
-    isRecommended: true,
-    avatarBg: "bg-purple-500/20 text-purple-400 border-purple-500/30",
-  },
-];
 
 /* Instruction Templates */
 const INSTRUCTION_TEMPLATES = [
@@ -78,7 +36,7 @@ const INSTRUCTION_TEMPLATES = [
   {
     title: "Water Pipeline Leak Repair",
     icon: "plumbing",
-    text: "Isolate main valve, pump standing water from trench, replace broken 200mm PVC joint, pressure test at 6 bar, and backfill with gravel.",
+    text: "Isolate main valve, pump standing water from trench, replace broken PVC joint, pressure test, and backfill with gravel.",
   },
   {
     title: "Streetlight LED Fixture Swap",
@@ -113,6 +71,20 @@ function checkWorkOrderEligibility(c: ComplaintResponse): EligibilityResult {
       isEligible: false,
       reason: "Officer Verification Required",
       badgeTone: "danger",
+    };
+  }
+  if (!c.ward || c.ward === "Unassigned Ward") {
+    return {
+      isEligible: false,
+      reason: "Municipal Ward Missing",
+      badgeTone: "amber",
+    };
+  }
+  if (!c.priority) {
+    return {
+      isEligible: false,
+      reason: "Priority Assignment Missing",
+      badgeTone: "amber",
     };
   }
   if (c.workOrderNumber && c.workOrderNumber !== "Not created" && c.workOrderNumber !== "None (Ready)") {
@@ -155,37 +127,63 @@ export function CreateWorkOrderPage() {
     data: complaintsData,
     isLoading: isLoadingComplaints,
     isError: isErrorComplaints,
-    refetch: refetchComplaints,
   } = useQuery({
+
     queryKey: ["complaints-work-order-selection"],
     queryFn: () => complaintsApi.list({ page: 1, pageSize: 100 }),
   });
 
   const allComplaints: ComplaintResponse[] = (complaintsData?.data as any) || [];
 
-  /* Fetch Live Execution Providers */
+  /* Fetch Live Execution Providers for Department */
+  const targetDepartmentId = selectedComplaint?.departmentId;
   const { data: liveProviders, isLoading: isLoadingProviders } = useQuery({
-    queryKey: ["execution-providers"],
-    queryFn: () => workOrdersApi.listExecutionProviders(),
+    queryKey: ["execution-providers", targetDepartmentId],
+    queryFn: () => workOrdersApi.listExecutionProviders(targetDepartmentId || undefined),
   });
 
-  /* Merge Providers list */
-  const providerOptions: ProviderOption[] = (liveProviders && liveProviders.length > 0)
-    ? liveProviders.map((ep: any) => ({
-        id: String(ep.userId),
-        name: ep.organizationName || ep.fullName,
-        company: ep.organizationName || ep.fullName,
-        activeOrders: ep.currentWorkload ?? 0,
-        workloadPct: Math.min((ep.currentWorkload ?? 0) * 20, 100),
-        rating: 4.8,
-        successRate: 95,
-        avgDays: 1.5,
-        availability: (ep.currentWorkload ?? 0) < 3 ? "Available Today" : "Heavy Workload",
-        isRecommended: (ep.currentWorkload ?? 99) === 0,
-        avatarBg: "bg-blue-500/20 text-blue-400 border-blue-500/30",
-        departmentId: ep.departmentId || ep.department_id,
-      }))
-    : FALLBACK_PROVIDERS;
+
+  /* Filter Eligible Providers matching Selected Complaint's Department */
+  const rawProviderList: any[] = liveProviders || [];
+  const departmentFiltered = selectedComplaint
+    ? rawProviderList.filter((ep) => {
+        const epDeptId = ep.departmentId || ep.department_id;
+        const epDeptName = (ep.departmentName || ep.department_name || "").toLowerCase();
+        const compDeptName = (selectedComplaint.departmentName || "").toLowerCase();
+
+        if (targetDepartmentId && epDeptId) {
+          return epDeptId === targetDepartmentId;
+        }
+        if (compDeptName && epDeptName) {
+          return epDeptName.includes(compDeptName) || compDeptName.includes(epDeptName);
+        }
+        return true;
+      })
+    : rawProviderList;
+
+  /* Find lowest workload for Recommendation Logic */
+  const minWorkload = departmentFiltered.length > 0
+    ? Math.min(...departmentFiltered.map((p) => p.currentWorkload ?? 0))
+    : 0;
+
+  const eligibleProviders: ProviderOption[] = departmentFiltered.map((ep: any) => {
+    const workload = ep.currentWorkload ?? 0;
+    const isLowest = workload === minWorkload;
+    return {
+      id: String(ep.userId),
+      providerId: ep.providerId || `EP-${ep.userId}`,
+      name: ep.fullName || ep.organizationName,
+      organizationName: ep.organizationName || ep.fullName,
+      departmentId: ep.departmentId || ep.department_id,
+      departmentName: ep.departmentName || ep.department_name || selectedComplaint?.departmentName || "Municipal Department",
+      specialization: ep.specialization || "General Field Repairs & Maintenance",
+      providerType: (ep.providerType || "CONTRACTED").replace("_", " "),
+      currentWorkload: workload,
+      isRecommended: isLowest && departmentFiltered.length > 1,
+      availabilityStatus: workload < 3 ? "Available" : workload < 6 ? "Moderate Queue" : "Heavy Workload",
+      avatarBg: isLowest ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30" : "bg-blue-500/20 text-blue-400 border-blue-500/30",
+    };
+  });
 
   /* Flow A: Handle pre-selected complaint passed via router state */
   useEffect(() => {
@@ -198,18 +196,18 @@ export function CreateWorkOrderPage() {
     }
   }, [state?.complaintId, allComplaints]);
 
-  /* Pre-select existing or recommended provider when complaint is selected */
+  /* Pre-select lowest workload provider when eligible providers load */
   useEffect(() => {
-    if (selectedComplaint) {
-      if (selectedComplaint.executionProviderId) {
-        setProvider(String(selectedComplaint.executionProviderId));
-      } else if (state?.executionProviderId) {
-        setProvider(String(state.executionProviderId));
-      } else if (providerOptions.length > 0 && !provider) {
-        setProvider(providerOptions[0].id);
-      }
+    if (eligibleProviders.length > 0 && (!provider || !eligibleProviders.some((p) => p.id === provider))) {
+      const rec = eligibleProviders.find((p) => p.isRecommended) || eligibleProviders[0];
+      setProvider(rec.id);
     }
-  }, [selectedComplaint, providerOptions, state?.executionProviderId, provider]);
+  }, [eligibleProviders, provider]);
+
+  /* Calculate Priority-Based SLA Target Window */
+  const prioritySlaTargetHours = selectedComplaint?.priority === "CRITICAL" ? 24 :
+    selectedComplaint?.priority === "HIGH" ? 48 :
+    selectedComplaint?.priority === "MEDIUM" ? 72 : 168;
 
   /* Filter complaints list for selection table */
   const filteredComplaints = allComplaints.filter((c) => {
@@ -229,12 +227,7 @@ export function CreateWorkOrderPage() {
     return true;
   });
 
-  const selectedProviderMeta = providerOptions.find((p) => p.id === provider) || providerOptions[0];
-
-  /* Calculate Duration Window */
-  const start = new Date(scheduledDate).getTime();
-  const end = new Date(deadlineDate).getTime();
-  const durationHours = Math.max(0, Math.round((end - start) / (1000 * 60 * 60)));
+  const selectedProviderMeta = eligibleProviders.find((p) => p.id === provider);
 
   /* File Handlers */
   const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
@@ -248,7 +241,7 @@ export function CreateWorkOrderPage() {
       progress: 100,
     }));
     setAttachments((prev) => [...prev, ...newAtts]);
-    toast.success(`Attached ${files.length} file(s) successfully`);
+    toast.success(`Attached ${files.length} inspection file(s)`);
   };
 
   const removeAttachment = (id: string) => {
@@ -259,6 +252,7 @@ export function CreateWorkOrderPage() {
   /* Step 1 Complaint Selection Action */
   const handleSelectComplaint = (c: ComplaintResponse) => {
     setSelectedComplaint(c);
+    setProvider("");
     setCurrentStep(2);
     toast.success(`Selected Complaint #${c.docketNumber || c.complaintId}`);
   };
@@ -273,13 +267,13 @@ export function CreateWorkOrderPage() {
 
     const assignmentId = selectedComplaint.assignmentId || state?.assignmentId;
     if (!assignmentId) {
-      toast.error("Assignment record missing for selected complaint. Please complete officer verification first.");
+      toast.error("Assignment record missing for selected complaint. Complete officer verification first.");
       return;
     }
 
     const epId = parseInt(provider, 10);
     if (!epId) {
-      toast.error("Execution Provider selection required before Work Order dispatch.");
+      toast.error("An eligible Execution Provider must be selected for dispatch.");
       return;
     }
 
@@ -353,7 +347,7 @@ export function CreateWorkOrderPage() {
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => { setSelectedComplaint(null); setCurrentStep(1); }}
+            onClick={() => { setSelectedComplaint(null); setProvider(""); setCurrentStep(1); }}
             className="border-outline-variant/60 text-xs font-bold rounded-xl h-10 px-4 flex items-center gap-1.5 shrink-0 self-start sm:self-auto"
           >
             <span className="material-symbols-outlined text-[16px]">swap_horiz</span>
@@ -416,7 +410,7 @@ export function CreateWorkOrderPage() {
       </div>
 
       {/* ─────────────────────────────────────────────────────────────────────────────
-       * STEP 1: COMPLAINT SELECTION VIEW (Active when in Step 1)
+       * STEP 1: COMPLAINT SELECTION VIEW
        * ───────────────────────────────────────────────────────────────────────────── */}
       {currentStep === 1 || !selectedComplaint ? (
         <div className="space-y-6">
@@ -430,7 +424,7 @@ export function CreateWorkOrderPage() {
               Select Verified Grievance Docket
             </h2>
             <p className="text-xs sm:text-body-sm text-blue-200/90 max-w-3xl">
-              Work Orders can be generated for grievances that have completed officer verification and ward/priority assignment. Execution Provider will be assigned in Step 2.
+              Work Orders can only be generated for grievances that have completed officer verification, municipal ward &amp; priority assignment, and an eligible department provider.
             </p>
           </div>
 
@@ -460,7 +454,7 @@ export function CreateWorkOrderPage() {
                 )}
               </div>
 
-              {/* Quick Filter Tabs */}
+              {/* Filter Tabs */}
               <div className="flex items-center gap-1 bg-surface-container-low p-1 rounded-2xl border border-outline-variant/40 shrink-0">
                 <button
                   type="button"
@@ -507,17 +501,6 @@ export function CreateWorkOrderPage() {
             <div className="bg-surface rounded-3xl border border-outline-variant/60 p-8 text-center space-y-3 shadow-xs">
               <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
               <p className="text-xs font-bold text-on-surface-variant">Fetching live grievances queue from server...</p>
-            </div>
-          )}
-
-          {/* Error State */}
-          {isErrorComplaints && (
-            <div className="bg-surface rounded-3xl border border-red-500/40 p-8 text-center space-y-3 shadow-xs">
-              <span className="material-symbols-outlined text-red-500 text-[36px]">error</span>
-              <p className="text-sm font-bold text-on-surface">Failed to load complaints registry.</p>
-              <Button type="button" variant="outline" size="sm" onClick={() => refetchComplaints()}>
-                Retry Fetching
-              </Button>
             </div>
           )}
 
@@ -572,7 +555,6 @@ export function CreateWorkOrderPage() {
                               : "bg-surface-container-low/40 opacity-70 cursor-not-allowed"
                           }`}
                         >
-                          {/* Radio Selector */}
                           <td className="p-4 text-center">
                             <input
                               type="radio"
@@ -584,12 +566,10 @@ export function CreateWorkOrderPage() {
                             />
                           </td>
 
-                          {/* Docket ID */}
                           <td className="p-4 font-mono font-bold text-blue-600 dark:text-blue-400 shrink-0 whitespace-nowrap">
                             #{docket}
                           </td>
 
-                          {/* Grievance & Category */}
                           <td className="p-4 max-w-xs">
                             <p className="font-extrabold text-on-surface truncate">{item.title}</p>
                             <span className="text-[10px] text-on-surface-variant font-medium block mt-0.5">
@@ -597,7 +577,6 @@ export function CreateWorkOrderPage() {
                             </span>
                           </td>
 
-                          {/* Ward & Department */}
                           <td className="p-4 whitespace-nowrap">
                             <p className="font-bold text-on-surface">{item.ward || "Unassigned Ward"}</p>
                             <span className="text-[10px] text-on-surface-variant font-medium block">
@@ -605,7 +584,6 @@ export function CreateWorkOrderPage() {
                             </span>
                           </td>
 
-                          {/* Priority */}
                           <td className="p-4 whitespace-nowrap">
                             <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase ${
                               item.priority === "CRITICAL" ? "bg-red-100 text-red-800" :
@@ -616,12 +594,10 @@ export function CreateWorkOrderPage() {
                             </span>
                           </td>
 
-                          {/* Verification Status */}
                           <td className="p-4 whitespace-nowrap">
                             <ComplaintStatusBadge status={item.status} hasProvider={Boolean(item.executionProviderId)} />
                           </td>
 
-                          {/* Execution Provider */}
                           <td className="p-4 whitespace-nowrap">
                             {item.contractorName && item.contractorName !== "Not assigned" ? (
                               <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300 font-bold">
@@ -635,7 +611,6 @@ export function CreateWorkOrderPage() {
                             )}
                           </td>
 
-                          {/* Work Order State */}
                           <td className="p-4 whitespace-nowrap font-mono text-[11px] font-bold">
                             {item.workOrderNumber && item.workOrderNumber !== "Not created" && item.workOrderNumber !== "None (Ready)" ? (
                               <span className="text-indigo-600 dark:text-indigo-400">{item.workOrderNumber}</span>
@@ -647,7 +622,6 @@ export function CreateWorkOrderPage() {
                             )}
                           </td>
 
-                          {/* Action */}
                           <td className="p-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                             {eligibility.isEligible ? (
                               <Button
@@ -708,7 +682,7 @@ export function CreateWorkOrderPage() {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => { setSelectedComplaint(null); setCurrentStep(1); }}
+                onClick={() => { setSelectedComplaint(null); setProvider(""); setCurrentStep(1); }}
                 className="border-white/20 text-white hover:bg-white/10 font-bold text-xs rounded-xl h-9 px-4 shrink-0"
               >
                 Change Selected Complaint
@@ -728,72 +702,96 @@ export function CreateWorkOrderPage() {
                       <span className="material-symbols-outlined text-primary text-[20px]">badge</span>
                       Step 2: Assign Execution Provider *
                     </h3>
-                    <p className="text-xs text-on-surface-variant">Select qualified contractor for field dispatch &amp; execution</p>
+                    <p className="text-xs text-on-surface-variant">
+                      Showing qualified contractors for Department: <strong className="text-on-surface">{selectedComplaint.departmentName || "Assigned Department"}</strong>
+                    </p>
                   </div>
                   <span className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider">
-                    {providerOptions.length} PROVIDERS AVAILABLE
+                    {eligibleProviders.length} PROVIDERS ELIGIBLE
                   </span>
                 </div>
 
+                {/* Provider Loading State */}
                 {isLoadingProviders && (
-                  <div className="p-4 text-center text-xs font-bold text-on-surface-variant">
-                    Loading qualified execution providers from database...
+                  <div className="p-6 text-center text-xs font-bold text-on-surface-variant space-y-2">
+                    <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
+                    <p>Loading department execution providers from database...</p>
                   </div>
                 )}
 
-                <div className="space-y-3">
-                  {providerOptions.map((p) => {
-                    const isSelected = provider === p.id;
-                    return (
-                      <div
-                        key={p.id}
-                        onClick={() => setProvider(p.id)}
-                        className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
-                          isSelected
-                            ? "border-blue-600 bg-blue-50/60 dark:bg-blue-950/40 shadow-md scale-[1.01]"
-                            : "border-outline-variant/60 bg-surface hover:border-blue-400 hover:shadow-xs"
-                        }`}
-                      >
-                        <div className="flex items-start gap-3.5">
-                          <input
-                            type="radio"
-                            name="execution-provider-radio"
-                            checked={isSelected}
-                            onChange={() => setProvider(p.id)}
-                            className="mt-3 w-4 h-4 text-blue-600 focus:ring-blue-500 border-outline-variant"
-                          />
-                          <div className={`w-11 h-11 rounded-2xl border flex items-center justify-center font-black text-sm shrink-0 ${p.avatarBg}`}>
-                            {p.name.split(" ")[0][0]}
-                          </div>
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                              <h4 className="text-body-sm font-extrabold text-on-surface">{p.name}</h4>
-                              {p.isRecommended && (
-                                <span className="px-2 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-bold text-[9px] uppercase">
-                                  RECOMMENDED
-                                </span>
-                              )}
-                            </div>
+                {/* Zero Eligible Providers Alert */}
+                {!isLoadingProviders && eligibleProviders.length === 0 && (
+                  <div className="p-6 bg-amber-500/10 border border-amber-500/30 rounded-2xl text-center space-y-2">
+                    <span className="material-symbols-outlined text-amber-500 text-[32px]">warning</span>
+                    <h4 className="text-sm font-extrabold text-on-surface">No Eligible Execution Providers Available</h4>
+                    <p className="text-xs text-on-surface-variant max-w-md mx-auto">
+                      No active execution provider is currently registered for Department: <strong className="text-on-surface">{selectedComplaint.departmentName || "Unassigned"}</strong>.
+                      Please onboard or assign an execution provider to this department before creating a Work Order.
+                    </p>
+                  </div>
+                )}
 
-                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-on-surface-variant">
-                              <span className="flex items-center gap-1 font-semibold">
-                                <span className="material-symbols-outlined text-[14px] text-amber-500">star</span>
-                                <strong className="text-on-surface">{p.rating}</strong>/5
-                              </span>
-                              <span>&bull; Success: <strong className="text-emerald-600 font-bold">{p.successRate}%</strong></span>
+                {/* Provider Options Cards */}
+                {!isLoadingProviders && eligibleProviders.length > 0 && (
+                  <div className="space-y-3">
+                    {eligibleProviders.map((p) => {
+                      const isSelected = provider === p.id;
+                      return (
+                        <div
+                          key={p.id}
+                          onClick={() => setProvider(p.id)}
+                          className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                            isSelected
+                              ? "border-blue-600 bg-blue-50/60 dark:bg-blue-950/40 shadow-md scale-[1.01]"
+                              : "border-outline-variant/60 bg-surface hover:border-blue-400 hover:shadow-xs"
+                          }`}
+                        >
+                          <div className="flex items-start gap-3.5">
+                            <input
+                              type="radio"
+                              name="execution-provider-radio"
+                              checked={isSelected}
+                              onChange={() => setProvider(p.id)}
+                              className="mt-3 w-4 h-4 text-blue-600 focus:ring-blue-500 border-outline-variant"
+                            />
+                            <div className={`w-11 h-11 rounded-2xl border flex items-center justify-center font-black text-sm shrink-0 ${p.avatarBg}`}>
+                              {p.name.split(" ")[0][0]}
                             </div>
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2">
+                                <h4 className="text-body-sm font-extrabold text-on-surface">{p.name}</h4>
+                                {p.isRecommended && (
+                                  <span className="px-2 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-bold text-[9px] uppercase">
+                                    LOWEST WORKLOAD
+                                  </span>
+                                )}
+                              </div>
+
+                              <p className="text-xs font-semibold text-primary">{p.specialization}</p>
+
+                              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-on-surface-variant">
+                                <span>Dept: <strong className="text-on-surface font-semibold">{p.departmentName}</strong></span>
+                                <span>&bull; Active Workload: <strong className="text-on-surface font-bold">{p.currentWorkload} orders</strong></span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0">
+                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                              p.currentWorkload < 3 ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300" :
+                              "bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300"
+                            }`}>
+                              {p.availabilityStatus}
+                            </span>
+                            <span className="text-[10px] font-bold text-on-surface-variant/70 uppercase">
+                              {p.providerType}
+                            </span>
                           </div>
                         </div>
-
-                        <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0">
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300">
-                            {p.availability}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               {/* Scheduling & Target SLA */}
@@ -924,8 +922,8 @@ export function CreateWorkOrderPage() {
                     <span className="material-symbols-outlined text-blue-600 text-[20px]">verified</span>
                     <h3 className="text-sm font-black text-on-surface">Step 3: Work Order Summary</h3>
                   </div>
-                  <span className="px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 font-mono font-bold text-[10px]">
-                    DISPATCH READY
+                  <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-on-surface font-mono font-bold text-[10px] uppercase">
+                    {isSubmitting ? "CREATING..." : "READY TO CREATE"}
                   </span>
                 </div>
 
@@ -938,13 +936,20 @@ export function CreateWorkOrderPage() {
 
                   <div className="p-3.5 rounded-xl bg-blue-50/80 dark:bg-blue-950/60 border border-blue-400/40 space-y-1">
                     <span className="text-[10px] font-extrabold text-blue-800 dark:text-blue-300 uppercase tracking-wider block">ASSIGNED EXECUTION PROVIDER</span>
-                    <p className="font-extrabold text-sm text-blue-900 dark:text-blue-100">{selectedProviderMeta.name}</p>
+                    {selectedProviderMeta ? (
+                      <div>
+                        <p className="font-extrabold text-sm text-blue-900 dark:text-blue-100">{selectedProviderMeta.name}</p>
+                        <p className="text-[11px] text-blue-700 dark:text-blue-300">{selectedProviderMeta.specialization}</p>
+                      </div>
+                    ) : (
+                      <p className="text-xs font-bold text-amber-600 italic">No provider selected</p>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
                     <div className="p-3 rounded-xl bg-surface-container-low border border-outline-variant/40 space-y-1">
-                      <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider block">ESTIMATED WINDOW</span>
-                      <p className="font-bold text-on-surface">{durationHours} Hours</p>
+                      <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider block">SLA TARGET WINDOW</span>
+                      <p className="font-bold text-on-surface">{prioritySlaTargetHours} Hours</p>
                     </div>
                     <div className="p-3 rounded-xl bg-surface-container-low border border-outline-variant/40 space-y-1">
                       <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider block">WARD</span>
@@ -957,12 +962,12 @@ export function CreateWorkOrderPage() {
                   type="submit"
                   variant="primary"
                   size="md"
-                  disabled={!selectedComplaint || !provider || isSubmitting}
+                  disabled={!selectedComplaint || !provider || eligibleProviders.length === 0 || isSubmitting}
                   isLoading={isSubmitting}
                   className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl h-12 shadow-lg flex items-center justify-center gap-2 mt-4 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <span className="material-symbols-outlined text-[18px]">send</span>
-                  Create &amp; Dispatch Work Order
+                  {isSubmitting ? "Creating Work Order..." : "Create & Dispatch Work Order"}
                 </Button>
               </div>
             </div>

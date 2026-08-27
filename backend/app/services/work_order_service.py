@@ -84,6 +84,9 @@ class WorkOrderService:
             raise BadRequestError(f"An active Work Order (WO-{active_wos[0].work_order_id:04d}) already exists for this complaint.")
 
 
+        assignment.execution_provider_id = provider_id
+        self.db.add(assignment)
+
         work_order = WorkOrder(
             assignment_id=assignment_id,
             execution_provider_id=provider_id,
@@ -92,6 +95,7 @@ class WorkOrderService:
             instructions=body.instructions,
         )
         self.work_orders.add(work_order)
+
 
 
         # Resolved ambiguity (see misc/gaps/...): the complaint flips to

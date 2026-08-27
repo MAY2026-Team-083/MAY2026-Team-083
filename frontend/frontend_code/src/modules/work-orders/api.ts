@@ -53,10 +53,11 @@ export const workOrdersApi = {
       .get<Envelope<any>>("/work-orders/dashboard-summary")
       .then((res) => res.data.data),
 
-  listExecutionProviders: () =>
+  listExecutionProviders: (departmentId?: number) =>
     apiClient
-      .get<Envelope<any[]>>("/users/execution-providers")
+      .get<Envelope<any[]>>("/users/execution-providers", { params: departmentId ? { departmentId } : {} })
       .then((res) => res.data.data),
+
 
   getById: (id: number | string) =>
     apiClient
