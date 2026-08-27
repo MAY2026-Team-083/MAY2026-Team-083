@@ -111,7 +111,7 @@ export function OfficerDashboardPage() {
 
       {/* ── KPI Cards Grid (4 Cards) ────────────────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Pending Complaints */}
+        {/* Active Complaints */}
         <Card
           onClick={() => navigate(ROUTES.COMPLAINT_LIST)}
           className="p-5 bg-surface rounded-2xl border border-outline-variant/50 shadow-sm hover:shadow-lg hover:border-blue-500/50 hover:-translate-y-0.5 transition-all cursor-pointer group flex flex-col justify-between"
@@ -128,17 +128,18 @@ export function OfficerDashboardPage() {
           </div>
           <div className="mt-4">
             <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest group-hover:text-primary transition-colors">
-              Pending Complaints
+              Active Complaints
             </p>
             <p className="text-3xl font-extrabold text-blue-700 mt-1">
               {summary.isLoading ? (
                 <span className="w-12 h-8 bg-slate-200 dark:bg-slate-700 rounded animate-pulse inline-block" />
               ) : (
-                summary.data?.pendingComplaints ?? 0
+                summary.data?.activeComplaints ?? summary.data?.pendingComplaints ?? 0
               )}
             </p>
           </div>
         </Card>
+
 
         {/* Overdue SLA */}
         <Card

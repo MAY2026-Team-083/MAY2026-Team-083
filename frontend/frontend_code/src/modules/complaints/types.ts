@@ -39,12 +39,15 @@ export interface ComplaintDashboardSummary {
 
 /** GET /complaints/officer-dashboard-summary — powers the Overview KPI row on the officer "Department Overview" dashboard. */
 export interface OfficerDashboardSummary {
+  activeComplaints?: number;
   pendingComplaints: number;
+  totalComplaints?:  number;
   pendingTrend:      string;
   overdueSla:        number;
   avgResolutionDays: number | null;
   deptWorkloadPct:   number | null;
 }
+
 
 export interface DailyComplaintVolumeItem {
   date:  string;
