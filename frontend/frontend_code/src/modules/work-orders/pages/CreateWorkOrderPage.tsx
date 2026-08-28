@@ -837,16 +837,40 @@ export function CreateWorkOrderPage() {
                   )}
 
                   {!isLoadingTemplates && operationalTemplates.length === 0 && (
-                    <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl text-xs text-on-surface-variant flex items-start gap-3">
-                      <span className="material-symbols-outlined text-amber-500 text-[20px] shrink-0 mt-0.5">info</span>
-                      <div>
-                        <p className="font-bold text-on-surface">No operational procedure is configured for this complaint type.</p>
-                        <p className="text-[11px] text-on-surface-variant/80 mt-0.5">
-                          No pre-configured operational templates found for sub-issue &quot;{(selectedComplaint as any)?.issueTypeName || (selectedComplaint as any)?.issueType || selectedComplaint?.title || 'Selected Sub-issue'}&quot;. Please enter custom detailed directives manually below.
-                        </p>
-                      </div>
-                    </div>
+                    (() => {
+                      const isNonFieldExecutable =
+                        selectedComplaint?.category === "Noise & Public Nuisance" ||
+                        selectedComplaint?.category === "Other Civic Issue" ||
+                        (selectedComplaint as any)?.isFieldExecutable === false;
+
+                      if (isNonFieldExecutable) {
+                        return (
+                          <div className="p-4 bg-blue-500/10 border border-blue-500/30 rounded-2xl text-xs text-on-surface-variant flex items-start gap-3">
+                            <span className="material-symbols-outlined text-blue-400 text-[20px] shrink-0 mt-0.5">info</span>
+                            <div>
+                              <p className="font-bold text-on-surface">This complaint type does not require a municipal field Work Order.</p>
+                              <p className="text-[11px] text-on-surface-variant/80 mt-0.5">
+                                Sub-issue &quot;{(selectedComplaint as any)?.issueTypeName || (selectedComplaint as any)?.issueType || selectedComplaint?.title || 'Selected Sub-issue'}&quot; is categorized as an administrative/policy grievance. Custom field directives can be entered manually below if needed.
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <div className="p-4 bg-rose-500/10 border border-rose-500/30 rounded-2xl text-xs text-on-surface-variant flex items-start gap-3">
+                          <span className="material-symbols-outlined text-rose-500 text-[20px] shrink-0 mt-0.5">error</span>
+                          <div>
+                            <p className="font-bold text-on-surface">No operational procedures are configured for this field-executable complaint type.</p>
+                            <p className="text-[11px] text-on-surface-variant/80 mt-0.5">
+                              No pre-configured operational templates found for sub-issue &quot;{(selectedComplaint as any)?.issueTypeName || (selectedComplaint as any)?.issueType || selectedComplaint?.title || 'Selected Sub-issue'}&quot;. Please enter custom detailed directives manually below.
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })()
                   )}
+
 
                   {!isLoadingTemplates && operationalTemplates.length > 0 && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
