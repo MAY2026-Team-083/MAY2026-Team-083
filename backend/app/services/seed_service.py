@@ -546,6 +546,18 @@ TEST_ACCOUNTS = [
         "spec": "Solid Waste Clearance & Drain Jetting",
         "dept_name": "Solid Waste Management Department",
     },
+    {
+        "email": "provider.parks@civicsaathi.gov.in",
+        "full_name": "Horticulture & Urban Forestry Operations",
+        "role": UserRole.EXECUTION_PROVIDER,
+        "phone_number": "+919876543218",
+        "extra_type": "provider",
+        "org_name": "Horticulture & Urban Forestry Operations",
+        "p_type": ExecutionProviderType.IN_HOUSE,
+        "spec": "Tree Pruning & Park Maintenance",
+        "dept_name": "Horticulture & Environment Department",
+    },
+
 
 
     {
