@@ -572,16 +572,19 @@ class WorkOrderService:
             if dept:
                 resolved_dept_id = dept.department_id
 
-        query = select(OperationalTemplate).where(OperationalTemplate.is_active == True)
+        # 3. Query with STRICT AND CONDITIONS across all specified relational IDs
+        conditions = [OperationalTemplate.is_active == True]
 
         if resolved_issue_type_id:
-            query = query.where(OperationalTemplate.issue_type_id == resolved_issue_type_id)
-        elif resolved_category_id:
-            query = query.where(OperationalTemplate.category_id == resolved_category_id)
-        elif resolved_dept_id:
-            query = query.where(OperationalTemplate.department_id == resolved_dept_id)
+            conditions.append(OperationalTemplate.issue_type_id == resolved_issue_type_id)
+        if resolved_category_id:
+            conditions.append(OperationalTemplate.category_id == resolved_category_id)
+        if resolved_dept_id:
+            conditions.append(OperationalTemplate.department_id == resolved_dept_id)
 
+        query = select(OperationalTemplate).where(*conditions)
         rows = (await self.db.execute(query)).scalars().all()
+
 
         results = []
         for tmpl in rows:

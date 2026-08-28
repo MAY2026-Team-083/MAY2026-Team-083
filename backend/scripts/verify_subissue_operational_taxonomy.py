@@ -88,25 +88,23 @@ async def main():
             assert all(t["departmentName"] == "Water Supply & Sewerage Board" for t in water_tmpl_data)
             print("   [PASS] Water sub-issue returned water templates without mixing road or electric templates!")
 
-            # C. Test Streetlight LED Complaint Operational Templates Lookup
-            elec_issue = await db.scalar(
-                select(ComplaintIssueType).where(ComplaintIssueType.issue_name == "Dark Streetlight / Lamp Failure")
-            )
+            # D. Test Strict SQL AND Matching & Zero Cross-Contamination
+            # Passing Pothole issueTypeId with Water categoryId MUST return 0 templates (no category fallback!)
+            water_category = (await db.execute(
+                select(ComplaintCategory).where(ComplaintCategory.category_name == "Water Supply & Drainage")
+            )).scalars().first()
+            assert water_category is not None, "Water category missing"
 
-            assert elec_issue is not None, "Streetlight issue type missing"
-
-            res_elec = await ac.get(
-                f"/api/v1/work-orders/operational-templates?issueTypeId={elec_issue.issue_type_id}",
+            res_mismatch = await ac.get(
+                f"/api/v1/work-orders/operational-templates?issueTypeId={road_issue.issue_type_id}&categoryId={water_category.category_id}",
                 headers=headers
             )
-            assert res_elec.status_code == 200, f"Failed elec tmpl lookup: {res_elec.text}"
-            elec_tmpl_data = res_elec.json()["data"]
-            print(f"\n4. STREETLIGHT ISSUE TYPE (#{elec_issue.issue_type_id}) TEMPLATES RETURNED: {len(elec_tmpl_data)}")
-            for t in elec_tmpl_data:
-                print(f"   - [{t['templateCode']}] {t['title']} | Target: {t['executionDurationHours']}h")
-            assert len(elec_tmpl_data) == 1, f"Expected 1 elec template, got {len(elec_tmpl_data)}"
-            assert elec_tmpl_data[0]["departmentName"] == "Electrical & Energy Department"
-            print("   [PASS] Electricity sub-issue returned electricity templates strictly!")
+            assert res_mismatch.status_code == 200
+            mismatch_data = res_mismatch.json()["data"]
+            print(f"\n5. MISMATCHED QUERY (Road Issue #{road_issue.issue_type_id} + Water Cat #{water_category.category_id}) RETURNED: {len(mismatch_data)}")
+            assert len(mismatch_data) == 0, f"Cross-contamination detected! Expected 0 templates, got {len(mismatch_data)}"
+            print("   [PASS] Strict SQL AND condition verified: zero cross-contamination when category does not match sub-issue!")
+
 
             # 4. Test Rule 2: Server-Side Incompatible Provider Rejection
             # Find an active assignment for Roads Department
