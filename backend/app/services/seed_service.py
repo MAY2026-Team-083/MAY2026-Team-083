@@ -1433,24 +1433,27 @@ class SeedService:
                 """
             )
         )
-        await self.db.execute(
-            text("CREATE INDEX IF NOT EXISTS idx_issue_types_category ON complaint_issue_types(category_id);")
-        )
-        await self.db.execute(
-            text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS issue_type_id INTEGER REFERENCES complaint_issue_types(issue_type_id);")
-        )
-        try:
-            await self.db.execute(text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS ai_summary TEXT;"))
-            await self.db.execute(text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS ai_verified BOOLEAN NOT NULL DEFAULT FALSE;"))
-            await self.db.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS email_notifications BOOLEAN NOT NULL DEFAULT TRUE;"))
-            await self.db.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS push_notifications BOOLEAN NOT NULL DEFAULT TRUE;"))
-            await self.db.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS sla_warnings BOOLEAN NOT NULL DEFAULT TRUE;"))
-            await self.db.execute(text("ALTER TABLE citizens DROP COLUMN IF EXISTS ward;"))
-        except Exception as e:
-            logger.warning("Minor DDL migration notice: %s", e)
 
-        await self.db.execute(
-            text("""
+    async def _safe_ddl(self, stmt: str) -> None:
+
+        try:
+            await self.db.execute(text(stmt))
+            await self.db.commit()
+        except Exception as e:
+            await self.db.rollback()
+            logger.debug("Minor DDL notice or concurrent lock handled: %s", e)
+
+    async def _ensure_tables_exist(self) -> None:
+        ddl_statements = [
+            "CREATE INDEX IF NOT EXISTS idx_issue_types_category ON complaint_issue_types(category_id);",
+            "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS issue_type_id INTEGER REFERENCES complaint_issue_types(issue_type_id);",
+            "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS ai_summary TEXT;",
+            "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS ai_verified BOOLEAN NOT NULL DEFAULT FALSE;",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS email_notifications BOOLEAN NOT NULL DEFAULT TRUE;",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS push_notifications BOOLEAN NOT NULL DEFAULT TRUE;",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS sla_warnings BOOLEAN NOT NULL DEFAULT TRUE;",
+            "ALTER TABLE citizens DROP COLUMN IF EXISTS ward;",
+            """
                 CREATE TABLE IF NOT EXISTS complaint_reinforcements (
                     reinforcement_id SERIAL PRIMARY KEY,
                     parent_complaint_id INTEGER NOT NULL REFERENCES complaints(complaint_id),
@@ -1460,16 +1463,10 @@ class SeedService:
                     longitude NUMERIC(9, 6),
                     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW()
                 );
-            """)
-        )
-        await self.db.execute(
-            text("CREATE INDEX IF NOT EXISTS idx_reinforcement_parent ON complaint_reinforcements(parent_complaint_id);")
-        )
-        await self.db.execute(
-            text("CREATE INDEX IF NOT EXISTS idx_reinforcement_citizen ON complaint_reinforcements(citizen_id);")
-        )
-        await self.db.execute(
-            text("""
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_reinforcement_parent ON complaint_reinforcements(parent_complaint_id);",
+            "CREATE INDEX IF NOT EXISTS idx_reinforcement_citizen ON complaint_reinforcements(citizen_id);",
+            """
                 CREATE TABLE IF NOT EXISTS complaint_flags (
                     flag_id SERIAL PRIMARY KEY,
                     complaint_id INTEGER NOT NULL REFERENCES complaints(complaint_id) ON DELETE CASCADE,
@@ -1479,13 +1476,10 @@ class SeedService:
                     reason TEXT,
                     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
                 );
-            """)
-        )
-        await self.db.execute(text("ALTER TABLE complaint_flags ADD COLUMN IF NOT EXISTS category VARCHAR(100);"))
-        await self.db.execute(text("ALTER TABLE complaint_flags ADD COLUMN IF NOT EXISTS details TEXT;"))
-
-        await self.db.execute(
-            text("""
+            """,
+            "ALTER TABLE complaint_flags ADD COLUMN IF NOT EXISTS category VARCHAR(100);",
+            "ALTER TABLE complaint_flags ADD COLUMN IF NOT EXISTS details TEXT;",
+            """
                 CREATE TABLE IF NOT EXISTS complaint_governance_feedback (
                     feedback_id SERIAL PRIMARY KEY,
                     complaint_id INTEGER NOT NULL REFERENCES complaints(complaint_id) ON DELETE CASCADE,
@@ -1496,65 +1490,66 @@ class SeedService:
                     comments TEXT,
                     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
                 );
-            """)
-        )
-        await self.db.execute(text("ALTER TABLE complaint_governance_feedback ADD COLUMN IF NOT EXISTS reason_category VARCHAR(100);"))
-        await self.db.execute(text("ALTER TABLE complaint_governance_feedback ADD COLUMN IF NOT EXISTS details TEXT;"))
-        await self.db.execute(text("ALTER TABLE complaint_locations ADD COLUMN IF NOT EXISTS ward_id INTEGER REFERENCES municipal_wards(ward_id);"))
+            """,
+            "ALTER TABLE complaint_governance_feedback ADD COLUMN IF NOT EXISTS reason_category VARCHAR(100);",
+            "ALTER TABLE complaint_governance_feedback ADD COLUMN IF NOT EXISTS details TEXT;",
+            "ALTER TABLE complaint_locations ADD COLUMN IF NOT EXISTS ward_id INTEGER REFERENCES municipal_wards(ward_id);",
+            "ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS department_id INTEGER REFERENCES departments(department_id);",
+            "ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS issue_type_id INTEGER REFERENCES complaint_issue_types(issue_type_id);",
+            "ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS priority priority_level;",
+            "ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS response_target_hours DOUBLE PRECISION DEFAULT 24.0;",
+            "ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS resolution_target_hours DOUBLE PRECISION DEFAULT 72.0;",
+            "ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS escalation_threshold_pct DOUBLE PRECISION DEFAULT 80.0;",
+            "ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS is_business_hours BOOLEAN DEFAULT FALSE;",
+            "ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE;",
+            "ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS effective_from TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW();",
+            "ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS effective_until TIMESTAMP WITHOUT TIME ZONE;",
+            "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS response_deadline TIMESTAMP WITHOUT TIME ZONE;",
+            "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS resolution_deadline TIMESTAMP WITHOUT TIME ZONE;",
+            "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS response_completed_at TIMESTAMP WITHOUT TIME ZONE;",
+            "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS sla_policy_id INTEGER REFERENCES sla_policies(policy_id);",
+            "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS is_escalated BOOLEAN DEFAULT FALSE;",
+            "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS escalated_at TIMESTAMP WITHOUT TIME ZONE;",
+            "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS escalation_reason TEXT;",
+            """
+                CREATE TABLE IF NOT EXISTS complaint_sla_history (
+                    history_id SERIAL PRIMARY KEY,
+                    complaint_id INTEGER NOT NULL REFERENCES complaints(complaint_id),
+                    previous_policy_id INTEGER REFERENCES sla_policies(policy_id),
+                    previous_priority VARCHAR,
+                    previous_response_deadline TIMESTAMP WITHOUT TIME ZONE,
+                    previous_resolution_deadline TIMESTAMP WITHOUT TIME ZONE,
+                    new_policy_id INTEGER REFERENCES sla_policies(policy_id),
+                    new_priority VARCHAR NOT NULL,
+                    new_response_deadline TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+                    new_resolution_deadline TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+                    changed_by INTEGER REFERENCES users(user_id),
+                    changed_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
+                    reason TEXT
+                );
+            """,
+            "ALTER TABLE execution_providers ADD COLUMN IF NOT EXISTS department_id INTEGER REFERENCES departments(department_id);",
+            "ALTER TABLE assignments ADD COLUMN IF NOT EXISTS execution_provider_id INTEGER REFERENCES execution_providers(user_id);",
+        ]
 
-        # SLA Policies schema updates & Audit History table
-        await self.db.execute(text("ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS department_id INTEGER REFERENCES departments(department_id);"))
-        await self.db.execute(text("ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS issue_type_id INTEGER REFERENCES complaint_issue_types(issue_type_id);"))
-        await self.db.execute(text("ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS priority priority_level;"))
-        await self.db.execute(text("ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS response_target_hours DOUBLE PRECISION DEFAULT 24.0;"))
-        await self.db.execute(text("ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS resolution_target_hours DOUBLE PRECISION DEFAULT 72.0;"))
-        await self.db.execute(text("ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS escalation_threshold_pct DOUBLE PRECISION DEFAULT 80.0;"))
-        await self.db.execute(text("ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS is_business_hours BOOLEAN DEFAULT FALSE;"))
-        await self.db.execute(text("ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE;"))
-        await self.db.execute(text("ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS effective_from TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW();"))
-        await self.db.execute(text("ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS effective_until TIMESTAMP WITHOUT TIME ZONE;"))
-
-        await self.db.execute(text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS response_deadline TIMESTAMP WITHOUT TIME ZONE;"))
-        await self.db.execute(text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS resolution_deadline TIMESTAMP WITHOUT TIME ZONE;"))
-        await self.db.execute(text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS response_completed_at TIMESTAMP WITHOUT TIME ZONE;"))
-        await self.db.execute(text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS sla_policy_id INTEGER REFERENCES sla_policies(policy_id);"))
-        await self.db.execute(text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS is_escalated BOOLEAN DEFAULT FALSE;"))
-        await self.db.execute(text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS escalated_at TIMESTAMP WITHOUT TIME ZONE;"))
-        await self.db.execute(text("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS escalation_reason TEXT;"))
-
-
-        await self.db.execute(text("""
-            CREATE TABLE IF NOT EXISTS complaint_sla_history (
-                history_id SERIAL PRIMARY KEY,
-                complaint_id INTEGER NOT NULL REFERENCES complaints(complaint_id),
-                previous_policy_id INTEGER REFERENCES sla_policies(policy_id),
-                previous_priority VARCHAR,
-                previous_response_deadline TIMESTAMP WITHOUT TIME ZONE,
-                previous_resolution_deadline TIMESTAMP WITHOUT TIME ZONE,
-                new_policy_id INTEGER REFERENCES sla_policies(policy_id),
-                new_priority VARCHAR NOT NULL,
-                new_response_deadline TIMESTAMP WITHOUT TIME ZONE NOT NULL,
-                new_resolution_deadline TIMESTAMP WITHOUT TIME ZONE NOT NULL,
-                changed_by INTEGER REFERENCES users(user_id),
-                changed_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW(),
-                reason TEXT
-            );
-        """))
-
-        await self.db.execute(text("ALTER TABLE execution_providers ADD COLUMN IF NOT EXISTS department_id INTEGER REFERENCES departments(department_id);"))
-        await self.db.execute(text("ALTER TABLE assignments ADD COLUMN IF NOT EXISTS execution_provider_id INTEGER REFERENCES execution_providers(user_id);"))
-
+        for stmt in ddl_statements:
+            await self._safe_ddl(stmt)
 
         # Backfill complaint_locations.ward_id from municipal_wards where ward matches ward_name
-        await self.db.execute(text("""
-            UPDATE complaint_locations
-            SET ward_id = municipal_wards.ward_id
-            FROM municipal_wards
-            WHERE complaint_locations.ward_id IS NULL
-              AND complaint_locations.ward IS NOT NULL
-              AND (complaint_locations.ward = municipal_wards.ward_name OR complaint_locations.ward = municipal_wards.ward_code);
-        """))
-        await self.db.commit()
+        try:
+            await self.db.execute(text("""
+                UPDATE complaint_locations
+                SET ward_id = municipal_wards.ward_id
+                FROM municipal_wards
+                WHERE complaint_locations.ward_id IS NULL
+                  AND complaint_locations.ward IS NOT NULL
+                  AND (complaint_locations.ward = municipal_wards.ward_name OR complaint_locations.ward = municipal_wards.ward_code);
+            """))
+            await self.db.commit()
+        except Exception as e:
+            await self.db.rollback()
+            logger.debug("Minor location backfill notice: %s", e)
+
 
 
     async def ensure_development_data(self, *, verbose: bool = True) -> dict[str, Any]:
