@@ -1315,43 +1315,15 @@ class SeedService:
                 wo_stmt = select(WorkOrder).where(WorkOrder.assignment_id == asgn.assignment_id)
                 wo = (await self.db.execute(wo_stmt)).scalars().first()
 
-            # Rule 1: Never allow status == ASSIGNED when execution_provider_id is missing -> set to CONFIRMED
-            if comp.status == ComplaintStatus.ASSIGNED and (not asgn or not asgn.execution_provider_id):
-                comp.status = ComplaintStatus.CONFIRMED
-
-            # Rule 2: If execution_provider_id is present and no work order exists -> set status to ASSIGNED (eligible for creation)
-            if asgn and asgn.execution_provider_id and not wo and comp.status != ComplaintStatus.SUBMITTED:
-                comp.status = ComplaintStatus.ASSIGNED
-
-            # Rule 3: Synchronize provider between assignment and work order if present
             if wo and asgn:
-                if wo.execution_provider_id and not asgn.execution_provider_id:
-                    asgn.execution_provider_id = wo.execution_provider_id
-                elif asgn.execution_provider_id and not wo.execution_provider_id:
-                    wo.execution_provider_id = asgn.execution_provider_id
+                asgn.execution_provider_id = wo.execution_provider_id
+                if comp.status in (ComplaintStatus.SUBMITTED, ComplaintStatus.CONFIRMED, ComplaintStatus.ASSIGNED):
+                    comp.status = ComplaintStatus.IN_PROGRESS
+            elif asgn and not wo:
+                asgn.execution_provider_id = None
+                if comp.status not in (ComplaintStatus.SUBMITTED, ComplaintStatus.REJECTED):
+                    comp.status = ComplaintStatus.CONFIRMED
 
-            # Rule 4: Never allow status == IN_PROGRESS without a work order -> adjust to ASSIGNED or CONFIRMED
-            if comp.status == ComplaintStatus.IN_PROGRESS and not wo:
-                comp.status = ComplaintStatus.ASSIGNED if (asgn and asgn.execution_provider_id) else ComplaintStatus.CONFIRMED
-
-        # Guarantee at least 5 complaints are in the ASSIGNED state with Execution Provider and NO WorkOrder (eligible for Work Order creation flow)
-        eligible_candidates = [c for c in all_comps if c.status not in (ComplaintStatus.SUBMITTED, ComplaintStatus.CLOSED, ComplaintStatus.RESOLVED)]
-        for c in eligible_candidates[:5]:
-            asgn_stmt = select(Assignment).where(Assignment.complaint_id == c.complaint_id)
-            asgn = (await self.db.execute(asgn_stmt)).scalars().first()
-            if asgn:
-                wo_stmt = select(WorkOrder).where(WorkOrder.assignment_id == asgn.assignment_id)
-                wos = (await self.db.execute(wo_stmt)).scalars().all()
-                for wo_item in wos:
-                    await self.db.delete(wo_item)
-                if not asgn.execution_provider_id:
-                    from app.db.models.user import ExecutionProvider
-                    ep_stmt = select(ExecutionProvider).where(
-                        (ExecutionProvider.department_id == asgn.department_id) | (ExecutionProvider.department_id.is_(None))
-                    )
-                    ep = (await self.db.execute(ep_stmt)).scalars().first()
-                    asgn.execution_provider_id = ep.user_id if ep else 1
-                c.status = ComplaintStatus.ASSIGNED
 
         # Seed explicit governance feedback records & escalation states for demonstration cases
         from app.db.models.feedback import ComplaintFlag, ComplaintGovernanceFeedback
@@ -2038,7 +2010,6 @@ class SeedService:
                 if getattr(row[0], "department_id", None) == asgn.department_id
             ]
             prov_id = dept_providers[i % len(dept_providers)] if dept_providers else provider_ids[i % len(provider_ids)]
-            asgn.execution_provider_id = prov_id
 
             if i < len(wo_specs) - 4:
                 status, instructions, days_deadline, _overdue = wo_specs[i]
@@ -2057,6 +2028,12 @@ class SeedService:
                     )
                     self.db.add(wo)
                     created_wo += 1
+                    asgn.execution_provider_id = prov_id
+                else:
+                    asgn.execution_provider_id = existing.execution_provider_id
+            else:
+                asgn.execution_provider_id = None
+
 
 
 

@@ -222,13 +222,7 @@ export function CreateWorkOrderPage() {
     }
   }, [selectedComplaint, operationalTemplates, deadlineDate, selectedTemplateId, prioritySlaTargetHours]);
 
-  /* Pre-select lowest workload provider when eligible providers load */
-  useEffect(() => {
-    if (eligibleProviders.length > 0 && (!provider || !eligibleProviders.some((p) => p.id === provider))) {
-      const rec = eligibleProviders.find((p) => p.isRecommended) || eligibleProviders[0];
-      setProvider(rec.id);
-    }
-  }, [eligibleProviders, provider]);
+
 
   /* Filter complaints list for selection table */
   const filteredComplaints = allComplaints.filter((c) => {
@@ -640,14 +634,14 @@ export function CreateWorkOrderPage() {
 
                           <td className="p-4 whitespace-nowrap font-mono text-[11px] font-bold">
                             {item.workOrderNumber && item.workOrderNumber !== "Not created" && item.workOrderNumber !== "None (Ready)" ? (
-                              <span className="text-indigo-600 dark:text-indigo-400">{item.workOrderNumber}</span>
+                              <span className="text-indigo-600 dark:text-indigo-400 font-bold">{item.workOrderNumber}</span>
                             ) : (
-                              <span className="text-emerald-600 dark:text-emerald-400 font-extrabold flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
-                                None (Ready)
+                              <span className="text-gray-400 dark:text-gray-500 font-medium italic">
+                                NOT CREATED
                               </span>
                             )}
                           </td>
+
 
                           <td className="p-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                             {eligibility.isEligible ? (

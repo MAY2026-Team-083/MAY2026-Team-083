@@ -1,171 +1,278 @@
 import asyncio
-import logging
+import os
 import sys
-from pathlib import Path
+from datetime import datetime, timedelta
 
-# Add backend directory to sys.path
-backend_dir = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(backend_dir))
+# Ensure backend root is on sys.path
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from httpx import AsyncClient, ASGITransport
 from app.main import app
 from app.db.session import AsyncSessionLocal
 from app.services.seed_service import SeedService
-from app.db.enums import ComplaintStatus, PriorityLevel, WorkStatus
-from sqlalchemy import select
-from app.db.models.user import ExecutionProvider, User, DepartmentOfficer
+from app.db.models.user import ExecutionProvider, DepartmentOfficer, User
+from app.db.models.complaint import Complaint
 from app.db.models.assignment import Assignment
 from app.db.models.work_order import WorkOrder
-from app.db.models.complaint import Complaint
+from app.db.enums import ComplaintStatus, WorkStatus, PriorityLevel, SeverityLevel
+from app.core.security import create_access_token, utc_now_naive
+from sqlalchemy import select, func
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s: %(message)s")
-logger = logging.getLogger(__name__)
+
+async def main():
+    print("=" * 70)
+    print("CIVICSAATHI WORK ORDER CREATION WORKFLOW & STATE SEPARATION AUDIT")
+    print("=" * 70)
+
+    # 1. Run seed service in isolated session
+    async with AsyncSessionLocal() as seed_db:
+        seeder = SeedService(seed_db)
+        await seeder.ensure_development_data(verbose=False)
+        officer_user = await seed_db.scalar(select(User).where(User.email == "officer.test@civicsaathi.gov.in"))
+        assert officer_user is not None, "Test officer user not found"
+        officer_user_id = officer_user.user_id
+        officer_role = officer_user.role.value
+
+        from app.db.models.user import Citizen
+        from app.db.models.complaint import ComplaintCategory, ComplaintIssueType, MunicipalWard
+        from app.db.models.department import Department
+
+        road_cat = (await seed_db.execute(select(ComplaintCategory).where(ComplaintCategory.category_name == "Roads & Infrastructure"))).scalars().first()
+        if not road_cat:
+            road_cat = (await seed_db.execute(select(ComplaintCategory))).scalars().first()
+
+        category_id = road_cat.category_id
+
+        road_issue = (await seed_db.execute(select(ComplaintIssueType).where(ComplaintIssueType.category_id == category_id))).scalars().first()
+        issue_type_id = road_issue.issue_type_id
+
+        road_dept = (await seed_db.execute(select(Department).where(Department.department_name.ilike("%road%")))).scalars().first()
+        department_id = road_dept.department_id
+
+        ward = (await seed_db.execute(select(MunicipalWard))).scalars().first()
+        ward_id = ward.ward_id
+
+        citizen = (await seed_db.execute(select(Citizen))).scalars().first()
+        citizen_id = citizen.user_id if citizen else officer_user_id
+
+    token, _ = create_access_token(user_id=officer_user_id, role=officer_role, session_id="test_session")
+    headers = {"Authorization": f"Bearer {token}"}
 
 
-async def run_work_order_creation_verification():
-    logger.info("=" * 75)
-    logger.info("CIVICSAATHI WORK ORDER CREATION & COMPLAINT SELECTION FLOW VERIFICATION")
-    logger.info("=" * 75)
 
-    # 1. Test Seed Idempotency & Audit Workflow Representation
-    logger.info("\n1. SEED IDEMPOTENCY & WORKFLOW REPRESENTATION AUDIT...")
     async with AsyncSessionLocal() as db:
-        seeder = SeedService(db)
-        await seeder.ensure_development_data(verbose=False)
-        await seeder.ensure_development_data(verbose=False)
 
-        all_comps = (await db.scalars(select(Complaint))).all()
-        eligible_count = 0
-        unverified_count = 0
-        missing_provider_count = 0
-        wo_exists_count = 0
 
-        for comp in all_comps:
-            asgn = (await db.scalars(select(Assignment).where(Assignment.complaint_id == comp.complaint_id))).first()
-            wo = (await db.scalars(select(WorkOrder).where(WorkOrder.assignment_id == asgn.assignment_id))).first() if asgn else None
+        # ----------------------------------------------------------------------
+        # TEST 1: Verified complaint with no provider and no Work Order
+        # ----------------------------------------------------------------------
+        print("\nTEST 1: Verifying Pre-Work-Order Complaint State...")
+        import time
+        t_ms = int(time.time() * 1000)
 
-            if comp.status == ComplaintStatus.SUBMITTED:
-                unverified_count += 1
-            elif asgn and asgn.execution_provider_id and not wo:
-                eligible_count += 1
-            elif asgn and not asgn.execution_provider_id:
-                missing_provider_count += 1
-            elif wo:
-                wo_exists_count += 1
+        # Create a fresh verified complaint with an assignment (no provider, no WO)
 
-        logger.info("   - Total complaints audited: %d", len(all_comps))
-        logger.info("   - Eligible complaints (Verified + Provider Assigned + No Work Order): %d", eligible_count)
-        logger.info("   - Unverified complaints (SUBMITTED): %d", unverified_count)
-        logger.info("   - Ineligible complaints (Missing Provider): %d", missing_provider_count)
-        logger.info("   - Ineligible complaints (Work Order Exists): %d", wo_exists_count)
-
-        assert eligible_count > 0, "No eligible complaints found in seed data!"
-        logger.info("   [PASS] Seed data contains valid representative examples for all 4 workflow states!")
-
-    # 2. Test API Validations for Work Order Creation
-    transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
-        # Officer Login
-        login_resp = await client.post(
-            "/api/v1/auth/login",
-            json={"email": "officer.test@civicsaathi.gov.in", "password": "TestPass123!"},
+        c1 = Complaint(
+            docket_number=f"CS-2026-WOFLOW-{t_ms}",
+            citizen_id=citizen_id,
+            title="Test Pothole Locus Hazard",
+            description="Verified test complaint for work order creation flow.",
+            category_id=category_id,
+            issue_type_id=issue_type_id,
+            status=ComplaintStatus.CONFIRMED,
         )
-        assert login_resp.status_code == 200, f"Officer login failed: {login_resp.text}"
-        token = login_resp.json()["data"]["accessToken"]
-        headers = {"Authorization": f"Bearer {token}"}
 
-        # 2a. Attempt Work Order Creation for Unverified Complaint -> Rejects with 400
-        logger.info("\n2. TESTING WORK ORDER REJECTION FOR UNVERIFIED COMPLAINT...")
-        async with AsyncSessionLocal() as db:
-            unverified_c = (await db.scalars(select(Complaint).where(Complaint.status == ComplaintStatus.SUBMITTED))).first()
-            assert unverified_c is not None, "No unverified complaint found for test!"
+
+        db.add(c1)
+        await db.flush()
+
+        from app.db.models.complaint import ComplaintLocation
+        loc1 = ComplaintLocation(
+            complaint_id=c1.complaint_id,
+            ward_id=ward_id,
+            address="Sector 4 Road Hazard",
+        )
+        db.add(loc1)
+        await db.flush()
+
+
+
+        a1 = Assignment(
+            complaint_id=c1.complaint_id,
+            department_id=department_id,
+            assigned_by=officer_user_id,
+            execution_provider_id=None, # MUST BE NULL PRE-WORK-ORDER
+            priority=PriorityLevel.HIGH,
+            severity=SeverityLevel.SEVERE,
+        )
+        db.add(a1)
+        await db.commit()
+
+        # Query API for work order selection complaints
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+            res_list = await ac.get("/api/v1/complaints", headers=headers)
+            assert res_list.status_code == 200, f"Failed listing selection complaints: {res_list.text}"
+            selection_list = res_list.json()["data"]
+
+            match_c1 = next((item for item in selection_list if item["complaintId"] == c1.complaint_id), None)
+            assert match_c1 is not None, f"Complaint #{c1.complaint_id} not found in selection list"
+
+            print(f"   Complaint Docket: #{match_c1.get('docketNumber') or match_c1['complaintId']}")
+            print(f"   Verification Status: {match_c1.get('status')} (VERIFIED)")
+            print(f"   Execution Provider: {match_c1.get('contractorName') or 'NOT ASSIGNED'}")
+            print(f"   Work Order Status: {match_c1.get('workOrderNumber') or 'NOT CREATED'}")
+
+            assert match_c1.get("executionProviderId") is None or match_c1.get("contractorName") in (None, "Not assigned"), \
+                "PREMATURE PROVIDER ASSIGNED BEFORE WORK ORDER CREATION!"
+            print("   [PASS] Pre-Work-Order complaint state verified: Verification: VERIFIED, Execution Provider: NOT ASSIGNED, Work Order: NOT CREATED")
+
+            # ----------------------------------------------------------------------
+            # TEST 2: Incompatible Execution Provider Rejection (Wrong Department)
+            # ----------------------------------------------------------------------
+            print("\nTEST 2: Server-Side Incompatible Provider Rejection...")
+            water_ep = (await db.execute(
+                select(ExecutionProvider).where(ExecutionProvider.department_id != department_id)
+            )).scalars().first()
+            assert water_ep is not None, "Incompatible execution provider not found"
+
+            res_bad_ep = await ac.post(
+                f"/api/v1/assignments/{a1.assignment_id}/work-orders",
+                headers=headers,
+                json={
+                    "executionProviderId": water_ep.user_id,
+                    "scheduledDate": (utc_now_naive() + timedelta(hours=1)).isoformat(),
+                    "completionDeadline": (utc_now_naive() + timedelta(hours=25)).isoformat(),
+                    "instructions": "Invalid cross-department provider test",
+                }
+            )
+            assert res_bad_ep.status_code == 400, f"Expected 400 Bad Request, got {res_bad_ep.status_code}"
+            print(f"   Backend Response (400 Bad Request): {res_bad_ep.json()['error']['message']}")
+            print("   [PASS] Backend strictly rejected incompatible provider for complaint department!")
+
+            # ----------------------------------------------------------------------
+            # TEST 3: Validation Failure Rollback (Atomicity)
+            # ----------------------------------------------------------------------
+            print("\nTEST 3: Transactional Atomicity on Validation Failure...")
+            road_ep = (await db.execute(
+                select(ExecutionProvider).where(ExecutionProvider.department_id == department_id)
+            )).scalars().first()
+            assert road_ep is not None, "Road execution provider not found"
+
+
+            # Pass invalid completion deadline (before scheduled date)
+            res_invalid_date = await ac.post(
+                f"/api/v1/assignments/{a1.assignment_id}/work-orders",
+                headers=headers,
+                json={
+                    "executionProviderId": road_ep.user_id,
+                    "scheduledDate": (utc_now_naive() + timedelta(hours=24)).isoformat(),
+                    "completionDeadline": (utc_now_naive() + timedelta(hours=12)).isoformat(), # INVALID
+                    "instructions": "Invalid deadline test",
+                }
+            )
+            assert res_invalid_date.status_code == 400, "Backend failed to reject invalid completion deadline"
             
-            # Ensure assignment exists
-            off_user = (await db.scalars(select(User).where(User.email == "officer.test@civicsaathi.gov.in"))).first()
-            off_obj = (await db.scalars(select(DepartmentOfficer).where(DepartmentOfficer.user_id == off_user.user_id))).first()
-            valid_dept_id = off_obj.department_id if off_obj else 1
+            # Verify DB state remained strictly unchanged (no provider set on assignment, no WO created)
+            await db.refresh(a1)
+            assert a1.execution_provider_id is None, "Assignment provider modified despite validation failure!"
+            wo_count = (await db.execute(
+                select(func.count(WorkOrder.work_order_id)).where(WorkOrder.assignment_id == a1.assignment_id)
+            )).scalar()
+            assert wo_count == 0, "WorkOrder created despite validation failure!"
+            print("   [PASS] Transaction rolled back cleanly! Zero partial state persisted.")
 
-            asgn_unverified = (await db.scalars(select(Assignment).where(Assignment.complaint_id == unverified_c.complaint_id))).first()
-            if not asgn_unverified:
-                asgn_unverified = Assignment(
-                    complaint_id=unverified_c.complaint_id,
-                    department_id=valid_dept_id,
-                    assigned_by=off_user.user_id,
-                    priority=PriorityLevel.MEDIUM,
-                )
-                db.add(asgn_unverified)
-                await db.commit()
-                await db.refresh(asgn_unverified)
-            unverified_asgn_id = asgn_unverified.assignment_id
+            # ----------------------------------------------------------------------
+            # TEST 4: Successful Create & Dispatch Work Order Transaction
+            # ----------------------------------------------------------------------
+            print("\nTEST 4: Successful Create & Dispatch Work Order Transaction...")
+            res_create = await ac.post(
+                f"/api/v1/assignments/{a1.assignment_id}/work-orders",
+                headers=headers,
+                json={
+                    "executionProviderId": road_ep.user_id,
+                    "scheduledDate": (utc_now_naive() + timedelta(hours=1)).isoformat(),
+                    "completionDeadline": (utc_now_naive() + timedelta(hours=24)).isoformat(),
+                    "instructions": "Pothole excavation and hot-mix asphalt patching.",
+                }
+            )
+            assert res_create.status_code in (200, 201), f"Failed creating Work Order: {res_create.text}"
+            wo_data = res_create.json()["data"]
+            wo_id = wo_data["workOrderId"]
+            print(f"   Created Work Order WO-{wo_id:04d} successfully!")
 
-        ep_obj = (await db.scalars(select(ExecutionProvider).where(
-            (ExecutionProvider.department_id == valid_dept_id) | (ExecutionProvider.department_id.is_(None))
-        ))).first()
-        valid_ep_id = ep_obj.user_id if ep_obj else 1
+            # Verify persistent DB state
+            await db.refresh(a1)
+            await db.refresh(c1)
+            assert a1.execution_provider_id == road_ep.user_id, "Execution provider not assigned to Assignment!"
+            assert c1.status == ComplaintStatus.IN_PROGRESS, f"Complaint status expected IN_PROGRESS, got {c1.status}"
+            print("   [PASS] Work Order created, Provider assigned to Assignment, and Complaint status updated to IN_PROGRESS!")
 
-        payload_unverified = {
-            "instructions": "Testing unverified creation rejection.",
-            "executionProviderId": valid_ep_id,
-        }
-        resp_unv = await client.post(f"/api/v1/assignments/{unverified_asgn_id}/work-orders", json=payload_unverified, headers=headers)
-        assert resp_unv.status_code in (400, 422), f"Expected 400 rejection for unverified complaint, got {resp_unv.status_code}"
-        logger.info("   - Server Rejection Msg: %s", resp_unv.json().get("error", {}).get("message") or resp_unv.json().get("detail"))
-        logger.info("   [PASS] Unverified complaint creation properly rejected by server!")
+            # ----------------------------------------------------------------------
+            # TEST 5: Duplicate Work Order Creation Rejection
+            # ----------------------------------------------------------------------
+            print("\nTEST 5: Duplicate Work Order Creation Rejection...")
+            res_dup = await ac.post(
+                f"/api/v1/assignments/{a1.assignment_id}/work-orders",
+                headers=headers,
+                json={
+                    "executionProviderId": road_ep.user_id,
+                    "scheduledDate": (utc_now_naive() + timedelta(hours=1)).isoformat(),
+                    "completionDeadline": (utc_now_naive() + timedelta(hours=24)).isoformat(),
+                    "instructions": "Attempt duplicate work order dispatch",
+                }
+            )
+            assert res_dup.status_code == 400, f"Expected 400 Bad Request for duplicate WO, got {res_dup.status_code}"
+            print(f"   Backend Response (400 Bad Request): {res_dup.json()['error']['message']}")
+            print("   [PASS] Backend strictly prevented duplicate Work Order creation!")
 
-        # 2b. Work Order Creation for Eligible Complaint -> Succeeds
-        logger.info("\n3. TESTING WORK ORDER CREATION FOR ELIGIBLE COMPLAINT...")
-        async with AsyncSessionLocal() as db:
-            # Find an eligible complaint (ASSIGNED or CONFIRMED with execution provider and no work order)
-            eligible_c = None
-            eligible_asgn = None
-            all_c = (await db.scalars(select(Complaint))).all()
-            for comp in all_c:
-                asgn = (await db.scalars(select(Assignment).where(Assignment.complaint_id == comp.complaint_id))).first()
-                wo = (await db.scalars(select(WorkOrder).where(WorkOrder.assignment_id == asgn.assignment_id))).first() if asgn else None
-                if comp.status != ComplaintStatus.SUBMITTED and asgn and not wo:
-                    eligible_c = comp
-                    eligible_asgn = asgn
-                    break
+            # ----------------------------------------------------------------------
+            # TEST 6: Unverified Complaint Rejection
+            # ----------------------------------------------------------------------
+            print("\nTEST 6: Unverified Complaint Work Order Creation Rejection...")
+            c_unverified = Complaint(
+                docket_number=f"CS-2026-UNVER-{t_ms+1}",
+                citizen_id=citizen_id,
+                title="Unverified Citizen Pothole Complaint",
+                description="Raw citizen submission unverified by officer.",
+                category_id=category_id,
+                issue_type_id=issue_type_id,
+                status=ComplaintStatus.SUBMITTED,
+            )
 
-            if not eligible_c:
-                # Prepare one complaint as eligible
-                comp = all_c[0]
-                comp.status = ComplaintStatus.CONFIRMED
-                asgn = (await db.scalars(select(Assignment).where(Assignment.complaint_id == comp.complaint_id))).first()
-                if not asgn:
-                    asgn = Assignment(complaint_id=comp.complaint_id, department_id=valid_dept_id, assigned_by=off_user.user_id, priority=PriorityLevel.HIGH)
-                    db.add(asgn)
-                asgn.execution_provider_id = valid_ep_id
-                await db.commit()
-                eligible_c = comp
-                eligible_asgn = asgn
 
-            target_assignment_id = eligible_asgn.assignment_id
+            db.add(c_unverified)
+            await db.flush()
 
-        wo_valid_payload = {
-            "instructions": "Dispatch ground repair crew for verified road pothole hazard.",
-            "executionProviderId": valid_ep_id,
-        }
-        resp_wo = await client.post(f"/api/v1/assignments/{target_assignment_id}/work-orders", json=wo_valid_payload, headers=headers)
-        assert resp_wo.status_code in (200, 201), f"Expected 201 Created, got {resp_wo.status_code}: {resp_wo.text}"
-        wo_data = resp_wo.json()["data"]
-        created_wo_id = wo_data.get("workOrderId")
-        logger.info("   - Created Work Order ID: WO-%04d", created_wo_id)
-        logger.info("   - Work Status: %s", wo_data.get("workStatus"))
-        assert created_wo_id is not None, "Work Order ID missing from response!"
-        logger.info("   [PASS] Work order created successfully with generated ID!")
+            a_unverified = Assignment(
+                complaint_id=c_unverified.complaint_id,
+                department_id=department_id,
+                assigned_by=officer_user_id,
+                execution_provider_id=None,
+                priority=PriorityLevel.MEDIUM,
 
-        # 2c. Attempt Duplicate Active Work Order Creation -> Rejects with 400
-        logger.info("\n4. TESTING DUPLICATE WORK ORDER CREATION REJECTION...")
-        resp_dup = await client.post(f"/api/v1/assignments/{target_assignment_id}/work-orders", json=wo_valid_payload, headers=headers)
-        assert resp_dup.status_code in (400, 409, 422), f"Expected 400 duplicate rejection, got {resp_dup.status_code}: {resp_dup.text}"
-        logger.info("   - Server Rejection Msg: %s", resp_dup.json().get("error", {}).get("message") or resp_dup.json().get("detail"))
-        logger.info("   [PASS] Duplicate active work order creation correctly rejected by server!")
+                severity=SeverityLevel.MODERATE,
+            )
+            db.add(a_unverified)
+            await db.commit()
 
-    logger.info("=" * 75)
-    logger.info("WORK ORDER CREATION & COMPLAINT SELECTION FLOW VERIFICATION PASSED 100%!")
-    logger.info("=" * 75)
+            res_unverified = await ac.post(
+                f"/api/v1/assignments/{a_unverified.assignment_id}/work-orders",
+                headers=headers,
+                json={
+                    "executionProviderId": road_ep.user_id,
+                    "scheduledDate": (utc_now_naive() + timedelta(hours=1)).isoformat(),
+                    "completionDeadline": (utc_now_naive() + timedelta(hours=24)).isoformat(),
+                    "instructions": "Dispatch unverified complaint",
+                }
+            )
+            assert res_unverified.status_code == 400, f"Expected 400 Bad Request for unverified complaint, got {res_unverified.status_code}"
+            print(f"   Backend Response (400 Bad Request): {res_unverified.json()['error']['message']}")
+            print("   [PASS] Backend strictly rejected Work Order creation for unverified complaint!")
+
+    print("\n" + "=" * 70)
+    print("ALL WORK ORDER CREATION WORKFLOW & STATE SEPARATION AUDITS PASSED 100% PERFECTLY!")
+    print("=" * 70)
 
 
 if __name__ == "__main__":
-    asyncio.run(run_work_order_creation_verification())
+    asyncio.run(main())
