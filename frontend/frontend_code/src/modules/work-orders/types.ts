@@ -110,3 +110,21 @@ export interface WorkOrderDashboardSummary {
   onTrackPct: number;
   queueCounts: Record<string, number>;
 }
+
+export interface OperationalTemplate {
+  templateId: string;
+  templateCode?: string;
+  title: string;
+  shortDescription?: string;
+  categoryId?: number;
+  categoryName?: string;
+  issueTypeId?: number;
+  issueTypeName?: string;
+  departmentId?: number;
+  departmentName?: string;
+  workType?: string;
+  executionDurationHours: number;
+  directives: string;
+  iconName?: string;
+  icon?: string;
+}

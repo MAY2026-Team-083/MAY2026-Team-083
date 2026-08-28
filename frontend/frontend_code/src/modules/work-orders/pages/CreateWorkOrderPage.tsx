@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ROUTES } from "@/config/routes";
 import { workOrdersApi } from "../api";
+import type { OperationalTemplate } from "../types";
 import { complaintsApi } from "@/modules/complaints/api";
 import { ComplaintStatusBadge } from "@/modules/complaints/components/ComplaintStatusBadge";
 import type { ComplaintResponse } from "@/modules/complaints/types";
@@ -26,19 +27,8 @@ interface ProviderOption {
   avatarBg: string;
 }
 
-/* ── Operational Template Interface (Dynamic Backend DB Derived) ──────── */
-interface OperationalTemplate {
-  templateId: string;
-  title: string;
-  icon: string;
-  departmentName: string;
-  categoryName: string;
-  executionDurationHours: number;
-  directives: string;
-  keywords: string[];
-}
-
 interface AttachedFile {
+
   id: string;
   name: string;
   size: string;
@@ -130,16 +120,24 @@ export function CreateWorkOrderPage() {
     enabled: Boolean(selectedComplaint),
   });
 
-  /* Fetch Dynamic Operational Templates for Department from Backend DB */
+  /* Fetch Dynamic Operational Templates for Sub-Issue from Backend DB */
   const { data: dbTemplates, isLoading: isLoadingTemplates } = useQuery({
-    queryKey: ["operational-templates", targetDepartmentId, selectedComplaint?.departmentName],
+    queryKey: [
+      "operational-templates",
+      selectedComplaint?.complaintId,
+      (selectedComplaint as any)?.issueTypeId,
+      targetDepartmentId,
+    ],
     queryFn: () =>
-      workOrdersApi.getOperationalTemplates(
-        targetDepartmentId || undefined,
-        selectedComplaint?.departmentName || undefined
-      ),
+      workOrdersApi.getOperationalTemplates({
+        complaintId: selectedComplaint?.complaintId || undefined,
+        issueTypeId: (selectedComplaint as any)?.issueTypeId || undefined,
+        departmentId: targetDepartmentId || undefined,
+      }),
     enabled: Boolean(selectedComplaint),
   });
+
+
 
 
   const operationalTemplates: OperationalTemplate[] = dbTemplates || [];
@@ -826,14 +824,16 @@ export function CreateWorkOrderPage() {
                     Operational Instructions &amp; Field Scope *
                   </h3>
                   <span className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider">
-                    {operationalTemplates.length} TEMPLATES CONFIGURED
+                    {operationalTemplates.length === 0
+                      ? "NO TEMPLATES CONFIGURED"
+                      : `${operationalTemplates.length} TEMPLATE${operationalTemplates.length > 1 ? "S" : ""} CONFIGURED`}
                   </span>
                 </div>
 
                 {/* Dynamic Preset Cards */}
                 <div className="space-y-2">
                   <label className="text-[11px] font-extrabold text-on-surface-variant uppercase tracking-wider block">
-                    Quick Operational Presets (Contextual for {selectedComplaint?.departmentName || "Department"})
+                    Quick Operational Presets (Contextual for {(selectedComplaint as any)?.issueTypeName || (selectedComplaint as any)?.issueType || selectedComplaint?.category || selectedComplaint?.departmentName || "Sub-Issue"})
                   </label>
 
                   {isLoadingTemplates && (
@@ -843,8 +843,14 @@ export function CreateWorkOrderPage() {
                   )}
 
                   {!isLoadingTemplates && operationalTemplates.length === 0 && (
-                    <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl text-xs text-on-surface-variant">
-                      No operational templates are configured for this complaint type. You may enter custom directives below.
+                    <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl text-xs text-on-surface-variant flex items-start gap-3">
+                      <span className="material-symbols-outlined text-amber-500 text-[20px] shrink-0 mt-0.5">info</span>
+                      <div>
+                        <p className="font-bold text-on-surface">No operational procedure is configured for this complaint type.</p>
+                        <p className="text-[11px] text-on-surface-variant/80 mt-0.5">
+                          No pre-configured operational templates found for sub-issue &quot;{(selectedComplaint as any)?.issueTypeName || (selectedComplaint as any)?.issueType || selectedComplaint?.title || 'Selected Sub-issue'}&quot;. Please enter custom detailed directives manually below.
+                        </p>
+                      </div>
                     </div>
                   )}
 
@@ -864,14 +870,21 @@ export function CreateWorkOrderPage() {
                             }`}
                           >
                             <div className="w-8 h-8 rounded-xl bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 flex items-center justify-center shrink-0 mt-0.5">
-                              <span className="material-symbols-outlined text-[18px]">{tmpl.icon}</span>
+                              <span className="material-symbols-outlined text-[18px]">{tmpl.iconName || tmpl.icon || "construction"}</span>
                             </div>
                             <div className="space-y-1 overflow-hidden">
-                              <p className="text-xs font-extrabold text-on-surface truncate">{tmpl.title}</p>
-                              <p className="text-[10px] text-on-surface-variant line-clamp-2 leading-relaxed">{tmpl.directives}</p>
-                              <span className="text-[9px] font-bold text-primary block mt-1">
-                                Execution SLA: {tmpl.executionDurationHours} Hours
-                              </span>
+                              <div className="flex items-center justify-between gap-1">
+                                <p className="text-xs font-extrabold text-on-surface truncate">{tmpl.title}</p>
+                              </div>
+                              <p className="text-[10px] text-on-surface-variant line-clamp-2 leading-relaxed">{tmpl.shortDescription || tmpl.directives}</p>
+                              <div className="flex items-center justify-between text-[9px] font-bold text-primary pt-1">
+                                <span>Execution Target: {tmpl.executionDurationHours} Hours</span>
+                                {tmpl.issueTypeName && (
+                                  <span className="text-on-surface-variant/70 bg-surface-container px-1.5 py-0.5 rounded text-[8px] font-semibold">
+                                    {tmpl.issueTypeName}
+                                  </span>
+                                )}
+                              </div>
                             </div>
                           </button>
                         );
@@ -879,6 +892,8 @@ export function CreateWorkOrderPage() {
                     </div>
                   )}
                 </div>
+
+
 
                 <div className="space-y-1.5 pt-2">
                   <div className="flex items-center justify-between">

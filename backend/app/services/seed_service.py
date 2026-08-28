@@ -208,7 +208,261 @@ DEFAULT_ISSUE_TYPES: dict[str, list[dict[str, str]]] = {
     ],
 }
 
+DEFAULT_OPERATIONAL_TEMPLATES = [
+    # 1. Roads & Infrastructure (Roads & Transport Department)
+    {
+        "code": "TMPL-ROAD-POTHOLE-01",
+        "title": "Pothole Excavation & Hot-Mix Patching",
+        "shortDescription": "Excavate damaged asphalt around pothole to solid base, clean debris, apply tack coat, lay hot-mix asphalt in 50mm layers, and compact using vibratory roller.",
+        "categoryName": "Roads & Infrastructure",
+        "issueName": "Pothole / Road Surface Crater",
+        "deptName": "Roads & Transport Department",
+        "workType": "Road Repair & Asphalt Patching",
+        "executionDurationHours": 24,
+        "directives": "1. Set up traffic cones and safety signages around the work zone.\n2. Cut out rectangular boundary around damaged pothole 100mm beyond cracked area.\n3. Excavate loose debris down to solid macadam sub-base.\n4. Spray RS-1 rapid-setting asphalt emulsion tack coat evenly on base and vertical joints.\n5. Fill with hot bituminous concrete mix at 140-160 deg C in 50mm compacted layers.\n6. Compact thoroughly with 8-ton vibratory roller until flush with surrounding pavement.",
+        "iconName": "engineering",
+    },
+    {
+        "code": "TMPL-ROAD-POTHOLE-02",
+        "title": "Asphalt Resurfacing & Edge Sealing",
+        "shortDescription": "Mill degraded road surface layer, apply prime coat emulsion, lay dense bituminous macadam, roll to 98% compaction, and seal outer curb edges.",
+        "categoryName": "Roads & Infrastructure",
+        "issueName": "Pothole / Road Surface Crater",
+        "deptName": "Roads & Transport Department",
+        "workType": "Road Repair & Asphalt Patching",
+        "executionDurationHours": 48,
+        "directives": "1. Cold-mill top 40mm degraded asphalt layer across full lane width.\n2. Sweep clean using mechanical road broom and blow dry compressed air.\n3. Apply SS-1 bituminious prime coat at 0.6 kg/sq.m.\n4. Pave dense bituminous macadam (DBM) wearing course using electronic sensor paver.\n5. Roll with tandem steel roller and rubber-tyred pneumatic roller.\n6. Seal edge joints against curb with hot rubberized asphalt sealant.",
+        "iconName": "construction",
+    },
+    {
+        "code": "TMPL-ROAD-FOOTPATH-01",
+        "title": "Pedestrian Footpath Paver Relay & Curb Resetting",
+        "shortDescription": "Remove damaged interlock concrete pavers, level sand bedding, relay new 60mm heavy-duty paver blocks, and reset dislodged granite curbs.",
+        "categoryName": "Roads & Infrastructure",
+        "issueName": "Broken Footpath / Pavement Hazard",
+        "deptName": "Roads & Transport Department",
+        "workType": "Footpath & Pedestrian Infrastructure Repair",
+        "executionDurationHours": 24,
+        "directives": "1. Barricade walkway section and divert pedestrian traffic safely.\n2. Remove broken paver blocks and excavate contaminated bedding sand.\n3. Reset granite kerb stones to true line and level with M15 concrete backing.\n4. Spread 50mm clean coarse sand bedding and screed level.\n5. Lay 60mm M40 grade interlocking paver blocks in zig-zag pattern.\n6. Compact with plate compactor and sweep fine silica sand into joints.",
+        "iconName": "signpost",
+    },
+    {
+        "code": "TMPL-ROAD-DIVIDER-01",
+        "title": "Median Divider Repair & Reflector Installation",
+        "shortDescription": "Reconstruct damaged concrete median divider blocks, repaint yellow-black hazard stripes, and install high-visibility retroreflective studs.",
+        "categoryName": "Roads & Infrastructure",
+        "issueName": "Damaged Road Divider / Guardrail",
+        "deptName": "Roads & Transport Department",
+        "workType": "Road Safety & Infrastructure Maintenance",
+        "executionDurationHours": 24,
+        "directives": "1. Erect temporary hazard warning lights and arrow board on approach.\n2. Demolish shattered concrete median section and clear steel debris.\n3. Formwork and pour M25 grade quick-setting concrete median block.\n4. Apply thermoplastic yellow and black retroreflective paint code IS:164.\n5. Anchor double-sided cat-eye road studs at 3-meter intervals along median top.",
+        "iconName": "warning",
+    },
+    {
+        "code": "TMPL-ROAD-SIGN-01",
+        "title": "Retroreflective Traffic Signboard Mounting",
+        "shortDescription": "Erect galvanized steel pole, mount high-intensity microprismatic retroreflective signboard, and anchor base in M20 concrete foundation.",
+        "categoryName": "Roads & Infrastructure",
+        "issueName": "Missing / Broken Traffic & Street Sign",
+        "deptName": "Roads & Transport Department",
+        "workType": "Traffic Signage & Markings",
+        "executionDurationHours": 12,
+        "directives": "1. Excavate 600x600x750mm pit at designated roadside location.\n2. Set 75mm Class B GI pipe post plumb using spirit level.\n3. Pour M20 concrete footing and allow 24h curing with anchor bolts.\n4. Fix Type-IV microprismatic retroreflective aluminum sign panel with anti-theft clamps.\n5. Clean sign face and verify night-time retroreflectivity under headlights.",
+        "iconName": "traffic",
+    },
+    {
+        "code": "TMPL-ROAD-PATCH-01",
+        "title": "Trench Base Compaction & Bituminous Base Course",
+        "shortDescription": "Backfill utility trench excavation in 150mm layers, compact to 95% Proctor density, and lay 75mm bituminous macadam base patch.",
+        "categoryName": "Roads & Infrastructure",
+        "issueName": "Unsurfaced / Unfinished Road Patch",
+        "deptName": "Roads & Transport Department",
+        "workType": "Road Restoration & Trenching Fix",
+        "executionDurationHours": 36,
+        "directives": "1. Inspect open utility trench for proper pipe/cable embedding depth.\n2. Backfill with granular sub-base (GSB) material in 150mm lifts.\n3. Compact each layer using heavy mechanical rammer to 95% Proctor density.\n4. Apply 500mm lap tack coat on adjacent cut pavement edges.\n5. Lay 75mm Bituminous Macadam (BM) followed by 30mm Asphaltic Concrete (AC) wearing coat.",
+        "iconName": "alt_route",
+    },
+
+    # 2. Water Supply & Drainage (Water Supply & Sewerage Board)
+    {
+        "code": "TMPL-WATER-LEAK-01",
+        "title": "Main Pipeline Valve Isolation & Joint Repair",
+        "shortDescription": "Isolate main control valve, pump standing water from repair trench, replace fractured PVC/DI pipe joint, conduct hydrostatic pressure test, and backfill with gravel.",
+        "categoryName": "Water Supply & Drainage",
+        "issueName": "Clean Water Pipeline Leakage",
+        "deptName": "Water Supply & Sewerage Board",
+        "workType": "Water Pipeline Repair & Maintenance",
+        "executionDurationHours": 12,
+        "directives": "1. Shut off sluice valve to isolate damaged 300mm main line section.\n2. Deploy submersible dewatering pumps to clear flooded excavation pit.\n3. Cut out cracked pipe section and install mechanical repair collar/sleeve.\n4. Tighten flange bolts with torque wrench to specified 150 Nm rating.\n5. Slowly open control valve, pressurize line to 6 bar, and check for leakage.\n6. Disinfect pipe interior with 50ppm chlorine solution before restoring supply.",
+        "iconName": "plumbing",
+    },
+    {
+        "code": "TMPL-WATER-LEAK-02",
+        "title": "Sub-Surface Pipe Sleeve Replacement",
+        "shortDescription": "Excavate utility trench around leaking distribution pipe, fit stainless steel repair clamp sleeve, and seal rubber gaskets.",
+        "categoryName": "Water Supply & Drainage",
+        "issueName": "Clean Water Pipeline Leakage",
+        "deptName": "Water Supply & Sewerage Board",
+        "workType": "Water Pipeline Repair & Maintenance",
+        "executionDurationHours": 24,
+        "directives": "1. Hand-excavate around distribution line to avoid underground power cables.\n2. Clean pipe outer wall surface with wire brush and remove rust scale.\n3. Fit full-circle stainless steel repair clamp with NBR rubber gasket.\n4. Torque stainless steel bolts evenly across clamp body.\n5. Conduct 30-minute pressure hold test at operating pressure.\n6. Surround pipe with 150mm pea gravel bedding prior to soil backfill.",
+        "iconName": "water_drop",
+    },
+    {
+        "code": "TMPL-WATER-OUTAGE-01",
+        "title": "Pumping Station Booster Valve Overhaul",
+        "shortDescription": "Inspect non-return check valves, service booster pump impellers, flush suction strainer, and restore main feeder line pressure.",
+        "categoryName": "Water Supply & Drainage",
+        "issueName": "Complete Water Outage / No Supply",
+        "deptName": "Water Supply & Sewerage Board",
+        "workType": "Water Supply Operations & Pump Repair",
+        "executionDurationHours": 12,
+        "directives": "1. Isolate booster pump electrical panel and lock out/tag out power.\n2. Dismantle check valve bonnet and replace worn neoprene flap gasket.\n3. Clear debris and calcified scale from pump suction strainer screen.\n4. Prime pump casing and purge air from high-point automatic air release valves.\n5. Restart booster pump motor, measure current draw, and confirm normal flow rate.",
+        "iconName": "power_off",
+    },
+    {
+        "code": "TMPL-WATER-CONTAM-01",
+        "title": "Feeder Pipe Flushing & Chlorine Disinfection",
+        "shortDescription": "Isolate contaminated distribution loop, execute high-velocity scour flushing from fire hydrants, inject sodium hypochlorite solution, and sample chlorine residual.",
+        "categoryName": "Water Supply & Drainage",
+        "issueName": "Contaminated / Muddy Water Supply",
+        "deptName": "Water Supply & Sewerage Board",
+        "workType": "Water Quality Treatment & Disinfection",
+        "executionDurationHours": 24,
+        "directives": "1. Close isolation valves to enclose affected residential distribution loop.\n2. Open terminal washout valves and hydrants to scour line at >1.5 m/s velocity.\n3. Douse line with 50 mg/L sodium hypochlorite disinfectant solution.\n4. Hold chlorine solution in line for 12 hours minimum detention period.\n5. Flush system until free chlorine residual measures between 0.5 - 2.0 mg/L.\n6. Collect water sample for turbidity, coliform, and chemical lab test clearance.",
+        "iconName": "sanitizer",
+    },
+    {
+        "code": "TMPL-WATER-PRESSURE-01",
+        "title": "Distribution Line Air-Lock Venting & PRV Calibration",
+        "shortDescription": "Vent trapped air from high-point release valves, calibrate pressure reducing valve (PRV), and balance zone supply pressure.",
+        "categoryName": "Water Supply & Drainage",
+        "issueName": "Low Water Supply Pressure",
+        "deptName": "Water Supply & Sewerage Board",
+        "workType": "Water Pressure Balancing & Valve Control",
+        "executionDurationHours": 12,
+        "directives": "1. Attach pressure data loggers at key residential consumer taps in zone.\n2. Inspect high-altitude automatic air release valves for stuck float orifices.\n3. Manually bleed air lock from line high points until steady water stream flows.\n4. Adjust pilot spring on Pressure Reducing Valve (PRV) to set 2.5 bar outlet rating.\n5. Verify balanced dynamic pressure across all downstream distribution branches.",
+        "iconName": "speed",
+    },
+    {
+        "code": "TMPL-WATER-DRAIN-01",
+        "title": "Stormwater Drain Channel Dredging & Silt Clearing",
+        "shortDescription": "Dredge accumulated silt, fallen leaves, and plastic debris from open drainage ditch, repair stone pitching walls, and spray larvicide.",
+        "categoryName": "Water Supply & Drainage",
+        "issueName": "Open Drain / Uncovered Gutter",
+        "deptName": "Water Supply & Sewerage Board",
+        "workType": "Stormwater Drainage Maintenance",
+        "executionDurationHours": 24,
+        "directives": "1. Deploy mini-excavator with ditching bucket to dredge silt along drain channel.\n2. Manually clear culvert inlet grates and remove trapped plastic blockages.\n3. Repair dislodged dry stone masonry lining walls along drain banks.\n4. Haul excavated silt and sludge directly to designated processing facility.\n5. Spray eco-friendly anti-mosquito larvicidal oil along stagnant water margins.",
+        "iconName": "waves",
+    },
+
+    # 3. Solid Waste & Sanitation (Solid Waste Management Department)
+    {
+        "code": "TMPL-SAN-BIN-01",
+        "title": "Garbage Vulnerable Point Clearance & Sanitization",
+        "shortDescription": "Clear illegal garbage dumping point using compact loader, haul waste to transfer station, sanitize area with lime powder/bleach spray, and erect warning signage.",
+        "categoryName": "Solid Waste & Sanitation",
+        "issueName": "Uncollected Garbage & Overflowing Bins",
+        "deptName": "Solid Waste Management Department",
+        "workType": "Solid Waste Collection & Spot Sanitization",
+        "executionDurationHours": 12,
+        "directives": "1. Deploy hydraulic compactor truck and skid-steer loader to clear blackspot.\n2. Scoop unsegregated municipal solid waste down to bare ground level.\n3. Wash paved area with high-pressure water jet and disinfectant detergent.\n4. Sprinkle bleaching powder and hydrated lime to deodorize and eliminate flies.\n5. Install 'No Littering - CCTV Monitored - Fines Apply' municipal signboard.",
+        "iconName": "cleaning_services",
+    },
+    {
+        "code": "TMPL-SAN-HOUSE-01",
+        "title": "Door-to-Door Secondary Sanitation Sweep",
+        "shortDescription": "Dispatch dedicated green/blue auto-tipper route vehicle to collect missed residential waste bins and log route completion.",
+        "categoryName": "Solid Waste & Sanitation",
+        "issueName": "Street Sweeping & Debris Cleanup Required",
+        "deptName": "Solid Waste Management Department",
+        "workType": "Residential Solid Waste Management",
+        "executionDurationHours": 12,
+        "directives": "1. Dispatch designated 3-wheeler waste collection vehicle to specific street.\n2. Collect segregated wet organic waste in green bin and dry waste in blue bin.\n3. Inspect domestic bins for non-segregated hazardous or e-waste items.\n4. Transport collected waste to ward dry waste collection center (DWCC).\n5. Log vehicle GPS route timestamp and notify ward supervisor upon clearance.",
+        "iconName": "delete_sweep",
+    },
+    {
+        "code": "TMPL-SAN-LITTER-01",
+        "title": "Public Debris Clearing & Disinfectant Spraying",
+        "shortDescription": "Clear dumped construction debris/litter from public roadside, sweep curb line, and spray sanitizing disinfectant.",
+        "categoryName": "Solid Waste & Sanitation",
+        "issueName": "Illegal Dumping / Bulk Littering",
+        "deptName": "Solid Waste Management Department",
+        "workType": "Public Sanitation & Street Cleaning",
+        "executionDurationHours": 12,
+        "directives": "1. Load dumped construction & demolition (C&D) waste onto tipper truck.\n2. Mechanically sweep roadside gutter line to remove fine grit and paper litter.\n3. Spray quaternary ammonium disinfectant solution over cleared footprint.\n4. Transport C&D waste to official processing plant for recycling.",
+        "iconName": "recycling",
+    },
+
+    # 4. Electricity & Streetlighting (Electrical & Energy Department)
+    {
+        "code": "TMPL-ELEC-LIGHT-01",
+        "title": "Streetlight LED Fixture & Photocell Replacement",
+        "shortDescription": "Deploy hydraulic bucket truck to access pole fixture, replace faulty 120W LED fixture, inspect wiring harness and earthing, and verify automatic photocell sensor timer.",
+        "categoryName": "Electricity & Streetlighting",
+        "issueName": "Dark Streetlight / Lamp Failure",
+        "deptName": "Electrical & Energy Department",
+        "workType": "Streetlight Maintenance & Pole Wiring",
+        "executionDurationHours": 24,
+        "directives": "1. Park aerial ladder truck with hazard flashers and outriggers deployed.\n2. De-energize pole junction box switch and test for zero voltage with multimeter.\n3. Remove failed streetlight luminaire and unclamp mounting arm bracket.\n4. Install new IP66-rated 120W LED streetlight luminaire with 5-year driver.\n5. Connect SPD surge protection device and verify 5-ohm earth pit continuity.\n6. Test automatic twilight photocell sensor and record lux meter reading.",
+        "iconName": "lightbulb",
+    },
+    {
+        "code": "TMPL-ELEC-WIRE-01",
+        "title": "Exposed Cable Insulation & Junction Box Sealing",
+        "shortDescription": "Secure loose underground feeder cables, replace broken pole door cover, insulate exposed copper conductors, and apply waterproof sealant.",
+        "categoryName": "Electricity & Streetlighting",
+        "issueName": "Hanging / Exposed Electrical Wire",
+        "deptName": "Electrical & Energy Department",
+        "workType": "Electrical Safety & Cable Repair",
+        "executionDurationHours": 12,
+        "directives": "1. Immediately isolate power supply to street feeder pillar panel.\n2. Trim damaged cable ends and apply heavy-wall heat-shrinkable insulation tubing.\n3. Secure armored power cables inside pole terminal box using brass glands.\n4. Replace missing pole inspection door cover and lock with tamper-proof bolt.\n5. Seal junction box entry conduits with expanding polyurethane foam.\n6. Re-energize line and verify neutral-to-earth voltage is under 2 volts.",
+        "iconName": "cable",
+    },
+    {
+        "code": "TMPL-ELEC-TRANS-01",
+        "title": "Overhead Line Repair & Grid Transformer Fix",
+        "shortDescription": "De-energize feeder line, inspect blown transformer fuse link, replace damaged aluminum conductor line, measure grounding resistance, and restore power.",
+        "categoryName": "Electricity & Streetlighting",
+        "issueName": "Damaged Electric Pole / Transformer",
+        "deptName": "Electrical & Energy Department",
+        "workType": "High-Voltage Power Distribution Fix",
+        "executionDurationHours": 12,
+        "directives": "1. Issue Permit-to-Work (PTW) and open 11kV feeder breaker at substation.\n2. Discharge residual capacitance and apply portable earthing leads to all 3 phases.\n3. Replace blown HG fuse units on transformer pole structure with correct rating.\n4. Re-tension sagged ACSR overhead conductor wires using come-along clamps.\n5. Test transformer oil dielectric strength and measure grounding resistance.\n6. Remove safety earths, cancel PTW, and energize transformer under observation.",
+        "iconName": "electric_bolt",
+    },
+
+    # 5. Public Parks & Environment (Horticulture & Environment Department)
+    {
+        "code": "TMPL-HORT-TREE-01",
+        "title": "Hazardous Tree Branch Pruning & Wood Removal",
+        "shortDescription": "Prune storm-damaged or low-hanging tree branches using hydraulic chainsaw, chip foliage, and haul heavy logs away.",
+        "categoryName": "Public Parks & Environment",
+        "issueName": "Overgrown Trees / Dangerous Branch Trimming",
+        "deptName": "Horticulture & Environment Department",
+        "workType": "Tree Management & Park Horticulture",
+        "executionDurationHours": 12,
+        "directives": "1. Cordon off sidewalk and road under tree canopy using safety tape.\n2. Rig heavy overhanging branches with lowering ropes to prevent free fall.\n3. Prune hazardous limbs back to main trunk collar using professional chainsaw.\n4. Feed small branches into wood chipper and load heavy logs onto flatbed truck.\n5. Treat cut tree scars with anti-fungal pruning sealant paint.\n6. Clear sawdust and leaves from road and reopen traffic lane.",
+        "iconName": "park",
+    },
+    {
+        "code": "TMPL-HORT-PARK-01",
+        "title": "Park Lawn Mowing & Landscape Maintenance",
+        "shortDescription": "Mow overgrown turf grass, trim hedge borders, clean litter from walking tracks, and repair broken park benches.",
+        "categoryName": "Public Parks & Environment",
+        "issueName": "Garden Waste / Fallen Leaves Cleanup",
+        "deptName": "Horticulture & Environment Department",
+        "workType": "Tree Management & Park Horticulture",
+        "executionDurationHours": 48,
+        "directives": "1. Mow lawn area using riding mower set to 50mm turf cutting height.\n2. Edgetrim lawn borders along stone walkways using nylon brush cutter.\n3. Prune overgrown shrub hedges and weed flower beds.\n4. Rake dry leaves, bag organic waste, and transport to park composting pit.\n5. Repair and paint damaged wooden/cast-iron park seating benches.",
+        "iconName": "grass",
+    },
+
+]
+
 TEST_ACCOUNTS = [
+
     {
         "email": "citizen.test@civicsaathi.gov.in",
         "full_name": "Test Citizen (Alpha)",
@@ -1009,7 +1263,26 @@ class SeedService:
                     due_date DATE
                 );
             """))
+
+            await self.db.execute(text("""
+                CREATE TABLE IF NOT EXISTS operational_templates (
+                    template_id SERIAL PRIMARY KEY,
+                    template_code VARCHAR(50) NOT NULL UNIQUE,
+                    title VARCHAR(200) NOT NULL,
+                    short_description VARCHAR(500),
+                    category_id INTEGER NOT NULL REFERENCES complaint_categories(category_id),
+                    issue_type_id INTEGER NOT NULL REFERENCES complaint_issue_types(issue_type_id),
+                    department_id INTEGER NOT NULL REFERENCES departments(department_id),
+                    work_type VARCHAR(100) NOT NULL,
+                    execution_duration_hours INTEGER NOT NULL DEFAULT 24,
+                    default_instructions TEXT NOT NULL,
+                    icon_name VARCHAR(50) DEFAULT 'construction',
+                    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+                    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL
+                );
+            """))
             await self.db.commit()
+
 
         except Exception as e:
             logger.warning("Schema migration notice: %s", e)
@@ -1020,7 +1293,9 @@ class SeedService:
         await self._ensure_wards(summary, verbose=verbose)
         issue_map = await self._ensure_issue_types(cat_map, summary, verbose=verbose)
         await self._ensure_sla_policies(cat_map, summary, verbose=verbose)
+        await self._ensure_operational_templates(cat_map, issue_map, dept_map, summary, verbose=verbose)
         await self._ensure_users(dept_map, summary, verbose=verbose)
+
         await self._ensure_complaints(cat_map, issue_map, summary, verbose=verbose)
         asgn_map = await self._ensure_assignments(summary, verbose=verbose)
         await self._ensure_work_orders(asgn_map, summary, verbose=verbose)
@@ -1341,6 +1616,76 @@ class SeedService:
                         await self.db.rollback()
                         summary["sla_policies_skipped"] += 1
         await self.db.commit()
+
+    async def _ensure_operational_templates(
+        self,
+        cat_map: dict[str, int],
+        issue_map: dict[str, int],
+        dept_map: dict[str, int],
+        summary: dict[str, Any],
+        *,
+        verbose: bool,
+    ) -> None:
+        from app.db.models.operational_template import OperationalTemplate
+
+        summary["op_templates_created"] = 0
+        summary["op_templates_skipped"] = 0
+
+        for tmpl_data in DEFAULT_OPERATIONAL_TEMPLATES:
+            code = tmpl_data["code"]
+            cat_name = tmpl_data["categoryName"]
+            issue_name = tmpl_data["issueName"]
+            dept_name = tmpl_data["deptName"]
+
+            cat_id = cat_map.get(cat_name)
+            issue_id = issue_map.get(f"{cat_name}:{issue_name}")
+            dept_id = dept_map.get(dept_name)
+
+            if not cat_id or not issue_id or not dept_id:
+                logger.warning("  [WARN] Skipping template %s (%s - %s): missing cat_id(%s), issue_id(%s), or dept_id(%s)", code, cat_name, issue_name, cat_id, issue_id, dept_id)
+                continue
+
+
+            stmt = select(OperationalTemplate).where(OperationalTemplate.template_code == code)
+            existing = (await self.db.execute(stmt)).scalar_one_or_none()
+
+            if existing is not None:
+                existing.title = tmpl_data["title"]
+                existing.short_description = tmpl_data["shortDescription"]
+                existing.category_id = cat_id
+                existing.issue_type_id = issue_id
+                existing.department_id = dept_id
+                existing.work_type = tmpl_data["workType"]
+                existing.execution_duration_hours = tmpl_data["executionDurationHours"]
+                existing.default_instructions = tmpl_data["directives"]
+                existing.icon_name = tmpl_data.get("iconName", "construction")
+                summary["op_templates_skipped"] += 1
+            else:
+                try:
+                    new_tmpl = OperationalTemplate(
+                        template_code=code,
+                        title=tmpl_data["title"],
+                        short_description=tmpl_data["shortDescription"],
+                        category_id=cat_id,
+                        issue_type_id=issue_id,
+                        department_id=dept_id,
+                        work_type=tmpl_data["workType"],
+                        execution_duration_hours=tmpl_data["executionDurationHours"],
+                        default_instructions=tmpl_data["directives"],
+                        icon_name=tmpl_data.get("iconName", "construction"),
+                        is_active=True,
+                    )
+                    self.db.add(new_tmpl)
+                    await self.db.flush()
+                    summary["op_templates_created"] += 1
+                    if verbose:
+                        logger.info("  + Created Operational Template: [%s] %s", code, tmpl_data["title"])
+                except IntegrityError:
+                    await self.db.rollback()
+                    summary["op_templates_skipped"] += 1
+
+        await self.db.commit()
+
 
 
     async def _ensure_users(self, dept_map: dict[str, int], summary: dict[str, Any], *, verbose: bool) -> None:

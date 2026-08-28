@@ -17,4 +17,5 @@ from app.db.models import (  # noqa: F401
     user,
     verification,
     work_order,
+    operational_template,
 )

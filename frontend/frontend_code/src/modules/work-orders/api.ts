@@ -6,7 +6,9 @@ import type {
   WorkOrderFilterParams,
   WorkOrderListItem,
   StatusUpdate,
+  OperationalTemplate,
 } from "./types";
+
 
 export interface CreateWorkOrderPayload {
   executionProviderId: number;
@@ -58,12 +60,19 @@ export const workOrdersApi = {
       .get<Envelope<any[]>>("/users/execution-providers", { params: departmentId ? { departmentId } : {} })
       .then((res) => res.data.data),
 
-  getOperationalTemplates: (departmentId?: number, departmentName?: string) =>
+  getOperationalTemplates: (params?: {
+    complaintId?: number;
+    issueTypeId?: number;
+    categoryId?: number;
+    departmentId?: number;
+    departmentName?: string;
+  }) =>
     apiClient
-      .get<Envelope<any[]>>("/work-orders/operational-templates", {
-        params: { departmentId, departmentName },
+      .get<Envelope<OperationalTemplate[]>>("/work-orders/operational-templates", {
+        params,
       })
       .then((res) => res.data.data),
+
 
 
 
