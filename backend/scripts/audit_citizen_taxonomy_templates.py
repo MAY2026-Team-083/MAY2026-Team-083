@@ -19,12 +19,9 @@ async def main():
     print("HARD CITIZEN TAXONOMY & OPERATIONAL TEMPLATES AUDIT")
     print("=" * 110)
 
-    # 1. Establish baseline data state using seed service
-    async with AsyncSessionLocal() as seed_db:
-        seeder = SeedService(seed_db)
-        await seeder.ensure_development_data(verbose=False)
-
+    # 1. Query live database directly (100% Read-Only Audit)
     async with AsyncSessionLocal() as db:
+
         categories = (await db.execute(select(ComplaintCategory))).scalars().all()
         issue_types = (await db.execute(select(ComplaintIssueType))).scalars().all()
         templates = (await db.execute(select(OperationalTemplate))).scalars().all()

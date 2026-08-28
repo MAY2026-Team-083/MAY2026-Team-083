@@ -1,6 +1,7 @@
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
+
 
 
 from sqlalchemy import func, select
@@ -1434,8 +1435,27 @@ class SeedService:
             )
         )
 
-    async def _safe_ddl(self, stmt: str) -> None:
+    async def _safe_add_column(self, table_name: str, column_name: str, column_def: str) -> None:
+        """Checks information_schema.columns before issuing ALTER TABLE ADD COLUMN.
+        Prevents redundant DDL locks and eliminates startup deadlocks.
+        """
+        try:
+            check_sql = text("""
+                SELECT 1 FROM information_schema.columns
+                WHERE table_name = :table AND column_name = :col
+            """)
+            res = await self.db.execute(check_sql, {"table": table_name, "col": column_name})
+            if res.scalar() is not None:
+                return  # Column already exists! DO NOT issue ALTER TABLE!
 
+            alter_sql = text(f"ALTER TABLE {table_name} ADD COLUMN IF NOT EXISTS {column_name} {column_def};")
+            await self.db.execute(alter_sql)
+            await self.db.commit()
+        except Exception as e:
+            await self.db.rollback()
+            logger.debug("Column check/addition notice for %s.%s: %s", table_name, column_name, e)
+
+    async def _safe_ddl(self, stmt: str) -> None:
         try:
             await self.db.execute(text(stmt))
             await self.db.commit()
@@ -1444,15 +1464,8 @@ class SeedService:
             logger.debug("Minor DDL notice or concurrent lock handled: %s", e)
 
     async def _ensure_tables_exist(self) -> None:
-        ddl_statements = [
-            "CREATE INDEX IF NOT EXISTS idx_issue_types_category ON complaint_issue_types(category_id);",
-            "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS issue_type_id INTEGER REFERENCES complaint_issue_types(issue_type_id);",
-            "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS ai_summary TEXT;",
-            "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS ai_verified BOOLEAN NOT NULL DEFAULT FALSE;",
-            "ALTER TABLE users ADD COLUMN IF NOT EXISTS email_notifications BOOLEAN NOT NULL DEFAULT TRUE;",
-            "ALTER TABLE users ADD COLUMN IF NOT EXISTS push_notifications BOOLEAN NOT NULL DEFAULT TRUE;",
-            "ALTER TABLE users ADD COLUMN IF NOT EXISTS sla_warnings BOOLEAN NOT NULL DEFAULT TRUE;",
-            "ALTER TABLE citizens DROP COLUMN IF EXISTS ward;",
+        # 1. First ensure core tables exist via CREATE TABLE IF NOT EXISTS
+        create_table_statements = [
             """
                 CREATE TABLE IF NOT EXISTS complaint_reinforcements (
                     reinforcement_id SERIAL PRIMARY KEY,
@@ -1464,8 +1477,6 @@ class SeedService:
                     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT NOW()
                 );
             """,
-            "CREATE INDEX IF NOT EXISTS idx_reinforcement_parent ON complaint_reinforcements(parent_complaint_id);",
-            "CREATE INDEX IF NOT EXISTS idx_reinforcement_citizen ON complaint_reinforcements(citizen_id);",
             """
                 CREATE TABLE IF NOT EXISTS complaint_flags (
                     flag_id SERIAL PRIMARY KEY,
@@ -1477,8 +1488,6 @@ class SeedService:
                     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
                 );
             """,
-            "ALTER TABLE complaint_flags ADD COLUMN IF NOT EXISTS category VARCHAR(100);",
-            "ALTER TABLE complaint_flags ADD COLUMN IF NOT EXISTS details TEXT;",
             """
                 CREATE TABLE IF NOT EXISTS complaint_governance_feedback (
                     feedback_id SERIAL PRIMARY KEY,
@@ -1491,26 +1500,6 @@ class SeedService:
                     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
                 );
             """,
-            "ALTER TABLE complaint_governance_feedback ADD COLUMN IF NOT EXISTS reason_category VARCHAR(100);",
-            "ALTER TABLE complaint_governance_feedback ADD COLUMN IF NOT EXISTS details TEXT;",
-            "ALTER TABLE complaint_locations ADD COLUMN IF NOT EXISTS ward_id INTEGER REFERENCES municipal_wards(ward_id);",
-            "ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS department_id INTEGER REFERENCES departments(department_id);",
-            "ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS issue_type_id INTEGER REFERENCES complaint_issue_types(issue_type_id);",
-            "ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS priority priority_level;",
-            "ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS response_target_hours DOUBLE PRECISION DEFAULT 24.0;",
-            "ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS resolution_target_hours DOUBLE PRECISION DEFAULT 72.0;",
-            "ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS escalation_threshold_pct DOUBLE PRECISION DEFAULT 80.0;",
-            "ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS is_business_hours BOOLEAN DEFAULT FALSE;",
-            "ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE;",
-            "ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS effective_from TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW();",
-            "ALTER TABLE sla_policies ADD COLUMN IF NOT EXISTS effective_until TIMESTAMP WITHOUT TIME ZONE;",
-            "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS response_deadline TIMESTAMP WITHOUT TIME ZONE;",
-            "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS resolution_deadline TIMESTAMP WITHOUT TIME ZONE;",
-            "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS response_completed_at TIMESTAMP WITHOUT TIME ZONE;",
-            "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS sla_policy_id INTEGER REFERENCES sla_policies(policy_id);",
-            "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS is_escalated BOOLEAN DEFAULT FALSE;",
-            "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS escalated_at TIMESTAMP WITHOUT TIME ZONE;",
-            "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS escalation_reason TEXT;",
             """
                 CREATE TABLE IF NOT EXISTS complaint_sla_history (
                     history_id SERIAL PRIMARY KEY,
@@ -1528,12 +1517,80 @@ class SeedService:
                     reason TEXT
                 );
             """,
-            "ALTER TABLE execution_providers ADD COLUMN IF NOT EXISTS department_id INTEGER REFERENCES departments(department_id);",
-            "ALTER TABLE assignments ADD COLUMN IF NOT EXISTS execution_provider_id INTEGER REFERENCES execution_providers(user_id);",
+            """
+                CREATE TABLE IF NOT EXISTS operational_templates (
+                    template_id SERIAL PRIMARY KEY,
+                    template_code VARCHAR(50) NOT NULL UNIQUE,
+                    title VARCHAR(200) NOT NULL,
+                    short_description VARCHAR(500),
+                    category_id INTEGER NOT NULL REFERENCES complaint_categories(category_id),
+                    issue_type_id INTEGER NOT NULL REFERENCES complaint_issue_types(issue_type_id),
+                    department_id INTEGER NOT NULL REFERENCES departments(department_id),
+                    work_type VARCHAR(100) NOT NULL,
+                    execution_duration_hours INTEGER NOT NULL DEFAULT 24,
+                    default_instructions TEXT NOT NULL,
+                    icon_name VARCHAR(50) DEFAULT 'construction',
+                    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+                    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT now() NOT NULL
+                );
+            """,
+            "CREATE INDEX IF NOT EXISTS idx_issue_types_category ON complaint_issue_types(category_id);",
+            "CREATE INDEX IF NOT EXISTS idx_reinforcement_parent ON complaint_reinforcements(parent_complaint_id);",
+            "CREATE INDEX IF NOT EXISTS idx_reinforcement_citizen ON complaint_reinforcements(citizen_id);",
         ]
 
-        for stmt in ddl_statements:
+        for stmt in create_table_statements:
             await self._safe_ddl(stmt)
+
+        # 2. Check information_schema.columns before issuing any ALTER TABLE ADD COLUMN
+        columns_to_ensure = [
+            ("complaint_issue_types", "is_field_executable", "BOOLEAN NOT NULL DEFAULT TRUE"),
+            ("execution_providers", "department_id", "INTEGER REFERENCES departments(department_id)"),
+            ("assignments", "execution_provider_id", "INTEGER REFERENCES execution_providers(user_id)"),
+            ("complaints", "issue_type_id", "INTEGER REFERENCES complaint_issue_types(issue_type_id)"),
+            ("complaints", "ai_summary", "TEXT"),
+            ("complaints", "ai_verified", "BOOLEAN NOT NULL DEFAULT FALSE"),
+            ("complaints", "response_deadline", "TIMESTAMP WITHOUT TIME ZONE"),
+            ("complaints", "resolution_deadline", "TIMESTAMP WITHOUT TIME ZONE"),
+            ("complaints", "response_completed_at", "TIMESTAMP WITHOUT TIME ZONE"),
+            ("complaints", "sla_policy_id", "INTEGER REFERENCES sla_policies(policy_id)"),
+            ("complaints", "is_escalated", "BOOLEAN DEFAULT FALSE"),
+            ("complaints", "escalated_at", "TIMESTAMP WITHOUT TIME ZONE"),
+            ("complaints", "escalation_reason", "TEXT"),
+            ("users", "email_notifications", "BOOLEAN NOT NULL DEFAULT TRUE"),
+            ("users", "push_notifications", "BOOLEAN NOT NULL DEFAULT TRUE"),
+            ("users", "sla_warnings", "BOOLEAN NOT NULL DEFAULT TRUE"),
+            ("users", "is_verified", "BOOLEAN NOT NULL DEFAULT FALSE"),
+            ("users", "last_login_at", "TIMESTAMP WITHOUT TIME ZONE"),
+            ("users", "previous_login_at", "TIMESTAMP WITHOUT TIME ZONE"),
+            ("complaint_flags", "category", "VARCHAR(100)"),
+            ("complaint_flags", "details", "TEXT"),
+            ("complaint_governance_feedback", "reason_category", "VARCHAR(100)"),
+            ("complaint_governance_feedback", "details", "TEXT"),
+            ("complaint_locations", "ward_id", "INTEGER REFERENCES municipal_wards(ward_id)"),
+            ("sla_policies", "department_id", "INTEGER REFERENCES departments(department_id)"),
+            ("sla_policies", "issue_type_id", "INTEGER REFERENCES complaint_issue_types(issue_type_id)"),
+            ("sla_policies", "priority", "priority_level"),
+            ("sla_policies", "response_target_hours", "DOUBLE PRECISION DEFAULT 24.0"),
+            ("sla_policies", "resolution_target_hours", "DOUBLE PRECISION DEFAULT 72.0"),
+            ("sla_policies", "escalation_threshold_pct", "DOUBLE PRECISION DEFAULT 80.0"),
+            ("sla_policies", "is_business_hours", "BOOLEAN DEFAULT FALSE"),
+            ("sla_policies", "is_active", "BOOLEAN DEFAULT TRUE"),
+            ("sla_policies", "effective_from", "TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW()"),
+            ("sla_policies", "effective_until", "TIMESTAMP WITHOUT TIME ZONE"),
+            ("tenders", "category", "VARCHAR"),
+            ("tenders", "department_id", "INTEGER REFERENCES departments(department_id)"),
+            ("tenders", "budget_amount", "NUMERIC(15, 2) DEFAULT 0"),
+            ("projects", "ward_id", "INTEGER REFERENCES municipal_wards(ward_id)"),
+            ("projects", "project_manager", "VARCHAR"),
+            ("projects", "budget_amount", "NUMERIC(15, 2) DEFAULT 0"),
+            ("projects", "budget_spent", "NUMERIC(15, 2) DEFAULT 0"),
+            ("projects", "start_date", "DATE"),
+            ("projects", "target_completion", "DATE"),
+        ]
+
+        for table_name, col_name, col_def in columns_to_ensure:
+            await self._safe_add_column(table_name, col_name, col_def)
 
         # Backfill complaint_locations.ward_id from municipal_wards where ward matches ward_name
         try:
@@ -1549,6 +1606,7 @@ class SeedService:
         except Exception as e:
             await self.db.rollback()
             logger.debug("Minor location backfill notice: %s", e)
+
 
 
 
@@ -3035,37 +3093,51 @@ class SeedService:
 
         await self.db.commit()
 
+    async def _acquire_advisory_lock(self, lock_id: int = 7463821) -> bool:
+        try:
+            res = await self.db.execute(text("SELECT pg_try_advisory_lock(:id)"), {"id": lock_id})
+            return bool(res.scalar())
+        except Exception:
+            return True
+
+    async def _release_advisory_lock(self, lock_id: int = 7463821) -> None:
+        try:
+            await self.db.execute(text("SELECT pg_advisory_unlock(:id)"), {"id": lock_id})
+            await self.db.commit()
+        except Exception:
+            pass
+
     async def ensure_demo_dataset(self, version: int = 1, verbose: bool = True) -> None:
         from app.db.models.seed_metadata import DemoSeedMetadata
 
-        await self._ensure_tables_exist()
+        got_lock = await self._acquire_advisory_lock()
+        if not got_lock:
+            if verbose:
+                logger.info("[DEMO SEED] Another process is running schema/seed initialization - skipping concurrent run.")
+            return
 
         try:
-            stmt = select(DemoSeedMetadata).where(
-                DemoSeedMetadata.seed_key == "civicsaathi_demo_dataset",
-                DemoSeedMetadata.seed_version == version,
-            )
+            await self._ensure_tables_exist()
+
+            stmt = select(DemoSeedMetadata).where(DemoSeedMetadata.seed_key == "civicsaathi_demo_dataset")
             existing = (await self.db.execute(stmt)).scalars().first()
-            if existing:
+            if existing and existing.seed_version >= version:
                 if verbose:
                     logger.info("[DEMO SEED] Demo dataset version %s already initialized - skipping", version)
                 return
-        except Exception as e:
-            await self.db.rollback()
+
             if verbose:
-                logger.info("[DEMO SEED] Metadata check exception: %s", e)
+                logger.info("[DEMO SEED] Inserting/reconciling demonstration dataset version %s...", version)
+            await self.ensure_development_data(verbose=verbose)
 
-        if verbose:
-            logger.info("[DEMO SEED] Inserting/reconciling demonstration dataset version %s...", version)
-        await self.ensure_development_data(verbose=verbose)
-
-        try:
-            meta = DemoSeedMetadata(seed_key="civicsaathi_demo_dataset", seed_version=version)
-            self.db.add(meta)
+            if existing:
+                existing.seed_version = version
+                existing.seeded_at = datetime.utcnow()
+            else:
+                meta = DemoSeedMetadata(seed_key="civicsaathi_demo_dataset", seed_version=version)
+                self.db.add(meta)
             await self.db.commit()
             if verbose:
                 logger.info("[DEMO SEED] Demo dataset version %s completed and recorded successfully.", version)
-        except Exception as e:
-            await self.db.rollback()
-            if verbose:
-                logger.info("[DEMO SEED] Recorded metadata info: %s", e)
+        finally:
+            await self._release_advisory_lock()
