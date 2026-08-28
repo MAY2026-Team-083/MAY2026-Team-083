@@ -3,7 +3,7 @@ from datetime import timedelta
 from typing import Any
 
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -1328,6 +1328,11 @@ class SeedService:
                 wo = (await self.db.execute(wo_stmt)).scalars().first()
 
             if wo and asgn:
+                ep = await self.db.scalar(select(ExecutionProvider).where(ExecutionProvider.user_id == wo.execution_provider_id))
+                if not ep or ep.department_id != asgn.department_id:
+                    valid_ep = await self.db.scalar(select(ExecutionProvider).where(ExecutionProvider.department_id == asgn.department_id))
+                    if valid_ep:
+                        wo.execution_provider_id = valid_ep.user_id
                 asgn.execution_provider_id = wo.execution_provider_id
                 if comp.status in (ComplaintStatus.SUBMITTED, ComplaintStatus.CONFIRMED, ComplaintStatus.ASSIGNED):
                     comp.status = ComplaintStatus.IN_PROGRESS
@@ -1335,6 +1340,7 @@ class SeedService:
                 asgn.execution_provider_id = None
                 if comp.status not in (ComplaintStatus.SUBMITTED, ComplaintStatus.REJECTED):
                     comp.status = ComplaintStatus.CONFIRMED
+
 
 
         # Seed explicit governance feedback records & escalation states for demonstration cases
@@ -1947,23 +1953,29 @@ class SeedService:
         for comp in comps:
             stmt = select(Assignment).where(Assignment.complaint_id == comp.complaint_id)
             asgn = (await self.db.execute(stmt)).scalars().first()
-            if not asgn and comp.status in (ComplaintStatus.ASSIGNED, ComplaintStatus.IN_PROGRESS, ComplaintStatus.RESOLVED, ComplaintStatus.CLOSED):
-                # Determine department from complaint category
-                dept = default_dept
-                cat_id = comp.category_id
-                if cat_id == 1: # Roads
-                    dept = next((d for k, d in dept_by_name.items() if "road" in k), default_dept)
-                elif cat_id == 2: # Water
-                    dept = next((d for k, d in dept_by_name.items() if "water" in k), default_dept)
-                elif cat_id == 3: # Sanitation
-                    dept = next((d for k, d in dept_by_name.items() if "sanitat" in k or "waste" in k), default_dept)
-                elif cat_id == 4: # Electricity
-                    dept = next((d for k, d in dept_by_name.items() if "electric" in k or "power" in k or "energy" in k), default_dept)
 
+            # Determine correct department from complaint category
+            dept = default_dept
+            cat = await self.db.scalar(select(ComplaintCategory).where(ComplaintCategory.category_id == comp.category_id))
+            cat_name = (cat.category_name if cat else "").lower()
+            if "road" in cat_name or "transport" in cat_name or "footpath" in cat_name or "traffic" in cat_name:
+                dept = next((d for k, d in dept_by_name.items() if "road" in k), default_dept)
+            elif "water" in cat_name or "sewer" in cat_name or "drain" in cat_name:
+                dept = next((d for k, d in dept_by_name.items() if "water" in k), default_dept)
+            elif "sanitat" in cat_name or "waste" in cat_name or "toilet" in cat_name or "animal" in cat_name:
+                dept = next((d for k, d in dept_by_name.items() if "waste" in k or "sanitat" in k), default_dept)
+            elif "electric" in cat_name or "light" in cat_name or "power" in cat_name:
+                dept = next((d for k, d in dept_by_name.items() if "electric" in k or "energy" in k), default_dept)
+            elif "park" in cat_name or "horticulture" in cat_name or "environment" in cat_name or "tree" in cat_name:
+                dept = next((d for k, d in dept_by_name.items() if "horticulture" in k or "park" in k), default_dept)
+
+            target_dept_id = dept.department_id if dept else (default_dept.department_id if default_dept else 1)
+
+            if not asgn and comp.status in (ComplaintStatus.CONFIRMED, ComplaintStatus.ASSIGNED, ComplaintStatus.IN_PROGRESS, ComplaintStatus.RESOLVED, ComplaintStatus.CLOSED):
                 target_priority = seed_priority_map.get(comp.docket_number, PriorityLevel.MEDIUM)
                 asgn = Assignment(
                     complaint_id=comp.complaint_id,
-                    department_id=dept.department_id if dept else 1,
+                    department_id=target_dept_id,
                     role=AssignmentRole.OWNER,
                     assigned_by=officer_user_id,
                     priority=target_priority,
@@ -1971,8 +1983,12 @@ class SeedService:
                 )
                 self.db.add(asgn)
                 await self.db.flush()
+            elif asgn:
+                asgn.department_id = target_dept_id
+
             if asgn:
                 asgn_map[comp.docket_number] = asgn.assignment_id
+
 
         await self.db.commit()
         return asgn_map
@@ -2017,11 +2033,14 @@ class SeedService:
 
         created_wo = 0
         for i, asgn in enumerate(assignments_list):
-            dept_providers = [
-                row[0].user_id for row in ep_rows
-                if getattr(row[0], "department_id", None) == asgn.department_id
-            ]
-            prov_id = dept_providers[i % len(dept_providers)] if dept_providers else provider_ids[i % len(provider_ids)]
+            dept_eps = (await self.db.execute(
+                select(ExecutionProvider).where(ExecutionProvider.department_id == asgn.department_id)
+            )).scalars().all()
+            if dept_eps:
+                prov_id = dept_eps[i % len(dept_eps)].user_id
+            else:
+                any_ep = (await self.db.execute(select(ExecutionProvider))).scalars().first()
+                prov_id = any_ep.user_id if any_ep else 1
 
             if i < len(wo_specs) - 4:
                 status, instructions, days_deadline, _overdue = wo_specs[i]
@@ -2042,16 +2061,46 @@ class SeedService:
                     created_wo += 1
                     asgn.execution_provider_id = prov_id
                 else:
+                    ep_obj = await self.db.scalar(select(ExecutionProvider).where(ExecutionProvider.user_id == existing.execution_provider_id))
+                    if not ep_obj or ep_obj.department_id != asgn.department_id:
+                        existing.execution_provider_id = prov_id
                     asgn.execution_provider_id = existing.execution_provider_id
+
             else:
                 asgn.execution_provider_id = None
 
 
+        # Post-seed WorkOrder & Assignment Provider Department Reconciliation
+        all_wos = (await self.db.execute(select(WorkOrder))).scalars().all()
+        for wo in all_wos:
+            asgn = await self.db.scalar(select(Assignment).where(Assignment.assignment_id == wo.assignment_id))
+            if asgn:
+                ep = await self.db.scalar(select(ExecutionProvider).where(ExecutionProvider.user_id == wo.execution_provider_id))
+                if not ep or ep.department_id != asgn.department_id:
+                    valid_ep = await self.db.scalar(
+                        select(ExecutionProvider).where(ExecutionProvider.department_id == asgn.department_id)
+                    )
+                    if valid_ep:
+                        wo.execution_provider_id = valid_ep.user_id
+                        asgn.execution_provider_id = valid_ep.user_id
 
+        # Recalculate and update current_workload on all ExecutionProviders based on active WorkOrders
+        all_eps = (await self.db.execute(select(ExecutionProvider))).scalars().all()
+        for ep in all_eps:
+            active_cnt = await self.db.scalar(
+                select(func.count(WorkOrder.work_order_id)).where(
+                    WorkOrder.execution_provider_id == ep.user_id,
+                    WorkOrder.work_status.in_([WorkStatus.SCHEDULED, WorkStatus.IN_PROGRESS])
+                )
+            )
+            ep.current_workload = active_cnt or 0
 
         await self.db.commit()
         if verbose and created_wo > 0:
             logger.info("  + Created %d development WorkOrders", created_wo)
+
+
+
 
     async def _ensure_notifications(self, summary: dict[str, Any], *, verbose: bool) -> None:
         from app.db.models.notification import Notification
