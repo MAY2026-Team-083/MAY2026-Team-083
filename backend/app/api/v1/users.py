@@ -2,9 +2,10 @@ from fastapi import APIRouter, Depends, Query, status
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import CurrentUser, get_current_user, get_db
+from app.api.deps import CurrentUser, get_current_user, get_current_user_unrestricted, get_db
 from app.core.schemas import Envelope
 from app.schemas.user import (
+    ChangePasswordRequest,
     ExecutionProviderRegisterRequest,
     QuickStatsResponse,
     RegisterRequest,
@@ -101,3 +102,13 @@ async def update_user(
 ):
     data = await UserService(db).update_profile(target_user_id=user_id, requester=current_user, body=body)
     return Envelope(data=data)
+
+
+@router.post("/{user_id}/password", status_code=status.HTTP_204_NO_CONTENT)
+async def change_password(
+    user_id: int,
+    body: ChangePasswordRequest,
+    current_user: CurrentUser = Depends(get_current_user_unrestricted),
+    db: AsyncSession = Depends(get_db),
+):
+    await UserService(db).change_password(target_user_id=user_id, requester=current_user, body=body)

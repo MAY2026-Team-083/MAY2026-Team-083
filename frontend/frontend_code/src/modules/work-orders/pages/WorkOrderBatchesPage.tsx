@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
+import { useWorkOrders } from "../hooks/useWorkOrders";
 
 interface BatchItem {
   id: string;
@@ -11,24 +12,35 @@ interface BatchItem {
   icon: string;
 }
 
-const INITIAL_BATCH_ITEMS: BatchItem[] = [
-  { id: "wo-1", title: "Pipe Leakage - St. Andrews Ave", ticket: "CS-1092", priority: "HIGH", estTime: "45 mins", icon: "water_drop" },
-  { id: "wo-2", title: "Streetlight Repair - Sector 4", ticket: "CS-2144", priority: "MEDIUM", estTime: "20 mins", icon: "light_mode" },
-  { id: "wo-3", title: "Garbage Collection - Block B", ticket: "CS-0982", priority: "LOW", estTime: "15 mins", icon: "delete" },
-];
-
 export function WorkOrderBatchesPage() {
-  const [items, setItems] = useState<BatchItem[]>(INITIAL_BATCH_ITEMS);
+  const { data: workOrdersData } = useWorkOrders({});
+  const rawOrders = workOrdersData?.data ?? (Array.isArray(workOrdersData) ? workOrdersData : []);
+
+  const [items, setItems] = useState<BatchItem[]>([]);
   const [radius, setRadius] = useState<number>(1250);
   const [centerPoint, setCenterPoint] = useState<string>("");
-  const [scheduleDate, setScheduleDate] = useState<string>("2026-07-29");
+  const [scheduleDate, setScheduleDate] = useState<string>(new Date().toISOString().slice(0, 10));
+
+  useEffect(() => {
+    if (rawOrders && rawOrders.length > 0 && items.length === 0) {
+      const initial = rawOrders.slice(0, 4).map((wo: any, idx: number) => ({
+        id: `wo-${wo.workOrderId || wo.id || idx}`,
+        title: wo.title || wo.complaintTitle || `Work Order #${wo.workOrderId || wo.id}`,
+        ticket: `CS-${wo.complaintId || (1000 + idx)}`,
+        priority: (wo.priority || "MEDIUM") as any,
+        estTime: "45 mins",
+        icon: "build",
+      }));
+      setItems(initial);
+    }
+  }, [rawOrders]);
 
   const removeItem = (id: string) => {
     setItems(items.filter((item) => item.id !== id));
   };
 
   const handleSaveBatch = () => {
-    toast.success("Batch #91 Saved Successfully!");
+    toast.success("Batch Grouping Saved Successfully!");
   };
 
   return (
@@ -315,7 +327,7 @@ export function WorkOrderBatchesPage() {
                   type="button"
                   variant="outline"
                   size="md"
-                  onClick={() => setItems(INITIAL_BATCH_ITEMS)}
+                  onClick={() => setItems([])}
                   className="border-outline-variant/60 font-semibold rounded-xl flex-1 sm:flex-initial h-11"
                 >
                   Discard

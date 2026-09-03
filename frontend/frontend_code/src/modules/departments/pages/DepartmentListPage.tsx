@@ -1,112 +1,32 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
+import { useDepartments, useCreateDepartment } from "../hooks/useDepartments";
+import type { Department } from "../types";
 
-interface DepartmentItem {
-  id: string;
-  name: string;
-  code: string;
-  icon: string;
-  status: "Active" | "Inactive";
-  headName: string;
-  description: string;
-  officersAssigned: number;
-  openComplaints: number;
-  avgResolution: string;
-  slaPerformance: number;
-  workload: "High" | "Normal" | "Low";
+const DEPARTMENT_ICON_MAP: Record<string, string> = {
+  roads: "build",
+  water: "water_drop",
+  electricity: "bolt",
+  sanitation: "delete",
+  drainage: "water",
+  transit: "directions_bus",
+  health: "health_and_safety",
+};
+
+function getDepartmentIcon(name: string): string {
+  const lower = name.toLowerCase();
+  for (const [key, icon] of Object.entries(DEPARTMENT_ICON_MAP)) {
+    if (lower.includes(key)) return icon;
+  }
+  return "corporate_fare";
 }
-
-const DEPARTMENTS_DATA: DepartmentItem[] = [
-  {
-    id: "bbmp-roads",
-    name: "BBMP Roads & Infrastructure",
-    code: "DEPT-ROADS",
-    icon: "build",
-    status: "Active",
-    headName: "Er. Ramesh Kumar (Chief Engineer)",
-    description: "Civic road maintenance, pothole repair, and heavy civil infrastructure development.",
-    officersAssigned: 24,
-    openComplaints: 52,
-    avgResolution: "4.2 days",
-    slaPerformance: 88,
-    workload: "High",
-  },
-  {
-    id: "bwssb-water",
-    name: "BWSSB Water Supply",
-    code: "DEPT-WATER",
-    icon: "water_drop",
-    status: "Active",
-    headName: "Priya Menon (Superintending Engineer)",
-    description: "Potable water distribution, pipeline maintenance, and reservoir capacity management.",
-    officersAssigned: 18,
-    openComplaints: 28,
-    avgResolution: "2.8 days",
-    slaPerformance: 94,
-    workload: "Normal",
-  },
-  {
-    id: "bescom-electricity",
-    name: "BESCOM Electricity",
-    code: "DEPT-ELEC",
-    icon: "bolt",
-    status: "Active",
-    headName: "K. V. Satish (Director Operations)",
-    description: "Power grid maintenance, transformer maintenance, and street lighting energy control.",
-    officersAssigned: 32,
-    openComplaints: 42,
-    avgResolution: "1.5 days",
-    slaPerformance: 96,
-    workload: "High",
-  },
-  {
-    id: "bbmp-sanitation",
-    name: "BBMP Public Sanitation",
-    code: "DEPT-SAN",
-    icon: "delete",
-    status: "Active",
-    headName: "Dr. Ananya Roy (Health Inspector)",
-    description: "Solid waste collection, street sweeping, and public hygiene management.",
-    officersAssigned: 22,
-    openComplaints: 64,
-    avgResolution: "3.1 days",
-    slaPerformance: 82,
-    workload: "High",
-  },
-  {
-    id: "bwssb-sewerage",
-    name: "BWSSB Underground Drainage",
-    code: "DEPT-SEWER",
-    icon: "water",
-    status: "Inactive",
-    headName: "Er. Suresh Patil",
-    description: "Sewage treatment plants and main underground drainage pipeline maintenance.",
-    officersAssigned: 0,
-    openComplaints: 0,
-    avgResolution: "N/A",
-    slaPerformance: 0,
-    workload: "Low",
-  },
-  {
-    id: "bmtc-transport",
-    name: "BMTC Transit Infrastructure",
-    code: "DEPT-TRANS",
-    icon: "directions_bus",
-    status: "Active",
-    headName: "Mahesh Sharma (General Manager)",
-    description: "Bus shelter maintenance, transit station facilities, and corridor traffic signals.",
-    officersAssigned: 12,
-    openComplaints: 14,
-    avgResolution: "2.1 days",
-    slaPerformance: 91,
-    workload: "Normal",
-  },
-];
 
 export function DepartmentListPage() {
   const navigate = useNavigate();
+  const { data: departmentsData, isLoading, isError, refetch } = useDepartments();
+  const createDepartmentMutation = useCreateDepartment();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
@@ -120,29 +40,63 @@ export function DepartmentListPage() {
   const [newDeptHead, setNewDeptHead] = useState("");
   const [newDeptDesc, setNewDeptDesc] = useState("");
 
-  const filteredDepartments = DEPARTMENTS_DATA.filter((dept) => {
-    const matchesSearch =
-      dept.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      dept.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      dept.headName.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus = statusFilter === "ALL" || dept.status === statusFilter;
-    const matchesWorkload = workloadFilter === "ALL" || dept.workload === workloadFilter;
-    return matchesSearch && matchesStatus && matchesWorkload;
-  });
+  const departments: Department[] = useMemo(() => {
+    if (!departmentsData) return [];
+    const items = Array.isArray(departmentsData)
+      ? departmentsData
+      : (departmentsData as any).data ?? [];
+    return items;
+  }, [departmentsData]);
+
+  const filteredDepartments = useMemo(() => {
+    return departments.filter((dept: Department) => {
+      const name = dept.departmentName || dept.name || "";
+      const code = dept.code || `DEPT-${dept.departmentId || dept.id || ""}`;
+      const head = (dept as any).headName || dept.head || "Nodal Officer";
+      const status = dept.status || "Active";
+      const workload = (dept as any).workload || "Normal";
+
+      const matchesSearch =
+        name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        code.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        head.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesStatus = statusFilter === "ALL" || status === statusFilter;
+      const matchesWorkload = workloadFilter === "ALL" || workload === workloadFilter;
+      return matchesSearch && matchesStatus && matchesWorkload;
+    });
+  }, [departments, searchQuery, statusFilter, workloadFilter]);
 
   const handleCreateDepartment = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newDeptName || !newDeptCode) {
-      toast.error("Please fill department name and code.");
+    if (!newDeptName.trim()) {
+      toast.error("Please provide a department name.");
       return;
     }
-    toast.success(`Department ${newDeptName} Created Successfully!`);
-    setIsAddModalOpen(false);
-    setNewDeptName("");
-    setNewDeptCode("");
-    setNewDeptHead("");
-    setNewDeptDesc("");
+    createDepartmentMutation.mutate(
+      {
+        departmentName: newDeptName.trim(),
+        description: newDeptDesc.trim() || undefined,
+        code: newDeptCode.trim() || undefined,
+        head: newDeptHead.trim() || undefined,
+      },
+      {
+        onSuccess: () => {
+          toast.success(`Department ${newDeptName} created successfully!`);
+          setIsAddModalOpen(false);
+          setNewDeptName("");
+          setNewDeptCode("");
+          setNewDeptHead("");
+          setNewDeptDesc("");
+        },
+        onError: (err: any) => {
+          toast.error(err?.response?.data?.error?.message || "Failed to create department.");
+        },
+      }
+    );
   };
+
+  const totalDepartments = departments.length;
+  const activeDepartments = departments.filter((d) => (d.status ?? "Active") === "Active").length;
 
   return (
     <div className="space-y-6 pb-12 font-sans text-on-surface">
@@ -154,7 +108,7 @@ export function DepartmentListPage() {
               Department Management
             </h1>
             <span className="px-3 py-1 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/30 text-[11px] font-black uppercase tracking-wider">
-              {DEPARTMENTS_DATA.length} ACTIVE DEPARTMENTS
+              {totalDepartments} ACTIVE DEPARTMENTS
             </span>
           </div>
           <p className="text-body-sm text-on-surface-variant mt-1 font-medium">
@@ -181,35 +135,35 @@ export function DepartmentListPage() {
             <span className="text-[10px] font-black uppercase tracking-wider">TOTAL DEPARTMENTS</span>
             <span className="material-symbols-outlined text-blue-500 text-[20px]">corporate_fare</span>
           </div>
-          <p className="text-3xl font-black text-on-surface">6</p>
-          <p className="text-[11px] text-emerald-400 font-bold">5 Fully Operational</p>
+          <p className="text-3xl font-black text-on-surface">{totalDepartments}</p>
+          <p className="text-[11px] text-emerald-400 font-bold">{activeDepartments} Operational</p>
         </div>
 
         <div className="bg-surface rounded-3xl border border-outline-variant/60 p-5 shadow-sm space-y-1">
           <div className="flex items-center justify-between text-on-surface-variant">
-            <span className="text-[10px] font-black uppercase tracking-wider">ACTIVE OFFICERS</span>
+            <span className="text-[10px] font-black uppercase tracking-wider">OPERATIONAL STATUS</span>
             <span className="material-symbols-outlined text-indigo-500 text-[20px]">badge</span>
           </div>
-          <p className="text-3xl font-black text-on-surface">108</p>
-          <p className="text-[11px] text-on-surface-variant font-medium">Deployed across 52 Wards</p>
+          <p className="text-3xl font-black text-on-surface">{activeDepartments > 0 ? "100%" : "0%"}</p>
+          <p className="text-[11px] text-on-surface-variant font-medium">Live Services Active</p>
         </div>
 
         <div className="bg-surface rounded-3xl border border-outline-variant/60 p-5 shadow-sm space-y-1">
           <div className="flex items-center justify-between text-on-surface-variant">
-            <span className="text-[10px] font-black uppercase tracking-wider">OPEN COMPLAINTS</span>
-            <span className="material-symbols-outlined text-amber-500 text-[20px]">assignment_late</span>
+            <span className="text-[10px] font-black uppercase tracking-wider">DEPT JURISDICTIONS</span>
+            <span className="material-symbols-outlined text-amber-500 text-[20px]">location_city</span>
           </div>
-          <p className="text-3xl font-black text-amber-500">200</p>
-          <p className="text-[11px] text-on-surface-variant font-medium">Under active resolution</p>
+          <p className="text-3xl font-black text-amber-500">{totalDepartments}</p>
+          <p className="text-[11px] text-on-surface-variant font-medium">Municipal Divisions</p>
         </div>
 
         <div className="bg-surface rounded-3xl border border-outline-variant/60 p-5 shadow-sm space-y-1">
           <div className="flex items-center justify-between text-on-surface-variant">
-            <span className="text-[10px] font-black uppercase tracking-wider">AVG RESOLUTION</span>
-            <span className="material-symbols-outlined text-emerald-500 text-[20px]">timer</span>
+            <span className="text-[10px] font-black uppercase tracking-wider">GOVERNANCE LEVEL</span>
+            <span className="material-symbols-outlined text-emerald-500 text-[20px]">verified</span>
           </div>
-          <p className="text-3xl font-black text-emerald-400">2.8 Days</p>
-          <p className="text-[11px] text-emerald-400 font-bold">92.4% SLA Compliance</p>
+          <p className="text-3xl font-black text-emerald-400">Tier-1</p>
+          <p className="text-[11px] text-emerald-400 font-bold">City Municipal Board</p>
         </div>
       </div>
 
@@ -279,19 +233,45 @@ export function DepartmentListPage() {
       </div>
 
       {/* ── Department Grid / Table View ───────────────────────────────── */}
-      {viewMode === "card" ? (
+      {isLoading ? (
+        <div className="py-20 flex flex-col items-center justify-center space-y-3">
+          <div className="w-10 h-10 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
+          <p className="text-xs font-bold text-on-surface-variant">Loading municipal departments...</p>
+        </div>
+      ) : isError ? (
+        <div className="py-16 text-center space-y-3 bg-surface rounded-3xl border border-outline-variant/60">
+          <p className="text-sm font-bold text-red-500">Failed to load department registry.</p>
+          <Button variant="outline" size="sm" onClick={() => refetch()}>
+            Retry
+          </Button>
+        </div>
+      ) : filteredDepartments.length === 0 ? (
+        <div className="py-16 text-center space-y-3 bg-surface rounded-3xl border border-dashed border-outline-variant/60">
+          <span className="material-symbols-outlined text-4xl text-on-surface-variant/50">corporate_fare</span>
+          <p className="text-sm font-bold text-on-surface">No matching departments found</p>
+          <p className="text-xs text-on-surface-variant font-medium">Try adjusting your search query or status filter.</p>
+        </div>
+      ) : viewMode === "card" ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredDepartments.map((dept) => {
-            const isActive = dept.status === "Active";
+            const deptId = dept.departmentId || dept.id || 1;
+            const deptName = dept.departmentName || dept.name || "Department";
+            const code = dept.code || `DEPT-${deptId}`;
+            const desc = dept.description || "Municipal division managing civic infrastructure and public service delivery.";
+            const head = dept.head || (dept as any).headName || "Nodal Officer";
+            const icon = getDepartmentIcon(deptName);
+            const status = dept.status || "Active";
+            const isActive = status === "Active";
+
             return (
               <div
-                key={dept.id}
+                key={deptId}
                 className="bg-surface rounded-3xl border border-outline-variant/60 p-6 shadow-sm flex flex-col justify-between hover:border-blue-500/50 hover:shadow-lg transition-all space-y-5 group"
               >
                 <div className="space-y-4">
                   <div className="flex items-start justify-between">
                     <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-200/60 shadow-sm group-hover:scale-105 transition-transform">
-                      <span className="material-symbols-outlined text-[24px]">{dept.icon}</span>
+                      <span className="material-symbols-outlined text-[24px]">{icon}</span>
                     </div>
                     <span
                       className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase ${
@@ -299,36 +279,28 @@ export function DepartmentListPage() {
                       }`}
                     >
                       <span className={`w-2 h-2 rounded-full ${isActive ? "bg-emerald-500" : "bg-slate-400"}`} />
-                      {dept.status}
+                      {status}
                     </span>
                   </div>
 
                   <div>
                     <h3 className="text-lg font-black text-on-surface leading-snug group-hover:text-primary transition-colors">
-                      {dept.name}
+                      {deptName}
                     </h3>
-                    <p className="text-[11px] font-mono text-blue-600 dark:text-blue-400 font-extrabold mt-0.5">{dept.code}</p>
-                    <p className="text-xs text-on-surface-variant font-medium mt-2 leading-relaxed">
-                      {dept.description}
+                    <p className="text-[11px] font-mono text-blue-600 dark:text-blue-400 font-extrabold mt-0.5">{code}</p>
+                    <p className="text-xs text-on-surface-variant font-medium mt-2 leading-relaxed line-clamp-2">
+                      {desc}
                     </p>
                   </div>
 
                   <div className="space-y-2 pt-3 border-t border-outline-variant/30 text-xs font-semibold">
                     <div className="flex items-center justify-between">
                       <span className="text-on-surface-variant">Nodal Head</span>
-                      <span className="font-bold text-on-surface truncate max-w-[160px]">{dept.headName}</span>
+                      <span className="font-bold text-on-surface truncate max-w-[160px]">{head}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-on-surface-variant">Officers Deployed</span>
-                      <span className="font-bold text-on-surface font-mono">{dept.officersAssigned}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-on-surface-variant">Open Complaints</span>
-                      <span className="font-bold text-amber-500 font-mono">{dept.openComplaints}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-on-surface-variant">Avg Resolution SLA</span>
-                      <span className="font-bold text-emerald-400 font-mono">{dept.avgResolution}</span>
+                      <span className="text-on-surface-variant">Contact</span>
+                      <span className="font-bold text-on-surface truncate max-w-[160px]">{dept.contactNumber || dept.email || "Active Helpdesk"}</span>
                     </div>
                   </div>
                 </div>
@@ -338,19 +310,11 @@ export function DepartmentListPage() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => navigate(`/departments/${dept.id}`)}
+                    onClick={() => navigate(`/departments/${deptId}`)}
                     className="border-outline-variant/60 text-on-surface font-bold text-xs rounded-xl h-9 px-3 hover:bg-surface-container-low"
                   >
                     View Details &rarr;
                   </Button>
-                  <button
-                    type="button"
-                    onClick={() => toast.info(`Editing configuration for ${dept.name}...`)}
-                    className="p-2 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low"
-                    title="Edit Department"
-                  >
-                    <span className="material-symbols-outlined text-[18px]">edit</span>
-                  </button>
                 </div>
               </div>
             );
@@ -366,40 +330,46 @@ export function DepartmentListPage() {
                   <th className="py-3.5 px-5">Code</th>
                   <th className="py-3.5 px-5">Status</th>
                   <th className="py-3.5 px-5">Nodal Head</th>
-                  <th className="py-3.5 px-5">Officers</th>
-                  <th className="py-3.5 px-5">Open Complaints</th>
-                  <th className="py-3.5 px-5">Avg SLA</th>
+                  <th className="py-3.5 px-5">Contact</th>
                   <th className="py-3.5 px-5 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant/30 font-semibold">
-                {filteredDepartments.map((dept) => (
-                  <tr key={dept.id} className="hover:bg-surface-container-low/60 transition-colors">
-                    <td className="py-4 px-5 font-extrabold text-on-surface flex items-center gap-2.5">
-                      <span className="material-symbols-outlined text-blue-600 text-[18px]">{dept.icon}</span>
-                      {dept.name}
-                    </td>
-                    <td className="py-4 px-5 font-mono text-blue-600 dark:text-blue-400 font-bold">{dept.code}</td>
-                    <td className="py-4 px-5">
-                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black ${dept.status === "Active" ? "bg-emerald-500/10 text-emerald-400" : "bg-slate-500/10 text-slate-400"}`}>
-                        {dept.status}
-                      </span>
-                    </td>
-                    <td className="py-4 px-5 text-on-surface">{dept.headName}</td>
-                    <td className="py-4 px-5 font-mono text-on-surface">{dept.officersAssigned}</td>
-                    <td className="py-4 px-5 font-mono text-amber-500 font-bold">{dept.openComplaints}</td>
-                    <td className="py-4 px-5 font-mono text-emerald-400 font-bold">{dept.avgResolution}</td>
-                    <td className="py-4 px-5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/departments/${dept.id}`)}
-                        className="text-xs font-extrabold text-blue-600 hover:underline"
-                      >
-                        View &rarr;
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {filteredDepartments.map((dept) => {
+                  const deptId = dept.departmentId || dept.id || 1;
+                  const deptName = dept.departmentName || dept.name || "Department";
+                  const code = dept.code || `DEPT-${deptId}`;
+                  const head = dept.head || (dept as any).headName || "Nodal Officer";
+                  const icon = getDepartmentIcon(deptName);
+                  const status = dept.status || "Active";
+                  const isActive = status === "Active";
+
+                  return (
+                    <tr key={deptId} className="hover:bg-surface-container-low/60 transition-colors">
+                      <td className="py-4 px-5 font-extrabold text-on-surface flex items-center gap-2.5">
+                        <span className="material-symbols-outlined text-blue-600 text-[18px]">{icon}</span>
+                        {deptName}
+                      </td>
+                      <td className="py-4 px-5 font-mono text-blue-600 dark:text-blue-400 font-bold">{code}</td>
+                      <td className="py-4 px-5">
+                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black ${isActive ? "bg-emerald-500/10 text-emerald-400" : "bg-slate-500/10 text-slate-400"}`}>
+                          {status}
+                        </span>
+                      </td>
+                      <td className="py-4 px-5 text-on-surface">{head}</td>
+                      <td className="py-4 px-5 text-on-surface-variant">{dept.contactNumber || dept.email || "Active Helpdesk"}</td>
+                      <td className="py-4 px-5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/departments/${deptId}`)}
+                          className="text-xs font-extrabold text-blue-600 hover:underline"
+                        >
+                          View &rarr;
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

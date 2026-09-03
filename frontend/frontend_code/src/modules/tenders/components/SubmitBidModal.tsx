@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
+import { useProjects } from "@/modules/projects/hooks/useProjects";
 
 interface SubmitBidModalProps {
   isOpen: boolean;
@@ -46,6 +47,9 @@ export const SubmitBidModal: React.FC<SubmitBidModalProps> = ({
   tender,
   onBidSubmitted,
 }) => {
+  const { data: dbProjects } = useProjects();
+  const rawPrjs = Array.isArray(dbProjects) ? dbProjects : (dbProjects as any)?.data ?? [];
+
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedReceipt, setSubmittedReceipt] = useState<any | null>(null);
@@ -74,10 +78,21 @@ export const SubmitBidModal: React.FC<SubmitBidModalProps> = ({
   );
 
   // SECTION 4: Previous Projects
-  const [projects, setProjects] = useState<ProjectRecord[]>([
-    { id: 1, name: "Zone West Smart LED Grid Retrofit", client: "BBMP Electrical", year: "2025", value: "₹45.0 Lakhs" },
-    { id: 2, name: "ORR Highway Lighting AMC", client: "Karnataka State Highways", year: "2024", value: "₹72.0 Lakhs" },
-  ]);
+  const [projects, setProjects] = useState<ProjectRecord[]>([]);
+
+  useEffect(() => {
+    if (rawPrjs && rawPrjs.length > 0 && projects.length === 0) {
+      const mapped = rawPrjs.slice(0, 3).map((p: any, idx: number) => ({
+        id: p.projectId || p.id || (idx + 1),
+        name: p.projectName || p.name || `Project #${p.projectId || (idx + 1)}`,
+        client: p.departmentName || "Municipal Board",
+        year: "2025",
+        value: `₹${((p.budgetAmount || 4500000) / 100000).toFixed(1)} Lakhs`,
+      }));
+      setProjects(mapped);
+    }
+  }, [rawPrjs]);
+  
   const [newPrjName, setNewPrjName]   = useState("");
   const [newPrjClient, setNewPrjClient] = useState("");
   const [newPrjValue, setNewPrjValue]   = useState("");

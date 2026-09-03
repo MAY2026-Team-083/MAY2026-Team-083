@@ -852,12 +852,69 @@ TEST_ACCOUNTS = [
         "extra_type": "citizen",
     },
     {
+        "email": "citizen.priya@civicsaathi.gov.in",
+        "full_name": "Priya Sharma (Ward 3 Resident)",
+        "role": UserRole.CITIZEN,
+        "phone_number": "+919876543231",
+        "extra_type": "citizen",
+    },
+    {
+        "email": "citizen.rahul@civicsaathi.gov.in",
+        "full_name": "Rahul Verma (Ward 4 Resident)",
+        "role": UserRole.CITIZEN,
+        "phone_number": "+919876543232",
+        "extra_type": "citizen",
+    },
+    {
+        "email": "citizen.ananya@civicsaathi.gov.in",
+        "full_name": "Ananya Rao (Ward 6 Resident)",
+        "role": UserRole.CITIZEN,
+        "phone_number": "+919876543233",
+        "extra_type": "citizen",
+    },
+    {
+        "email": "citizen.vikram@civicsaathi.gov.in",
+        "full_name": "Vikram Patel (Ward 7 Resident)",
+        "role": UserRole.CITIZEN,
+        "phone_number": "+919876543234",
+        "extra_type": "citizen",
+    },
+    {
+        "email": "citizen.deepa@civicsaathi.gov.in",
+        "full_name": "Deepa Menon (Ward 2 Resident)",
+        "role": UserRole.CITIZEN,
+        "phone_number": "+919876543235",
+        "extra_type": "citizen",
+    },
+    {
+        "email": "citizen.suresh@civicsaathi.gov.in",
+        "full_name": "Suresh Kumar (Ward 8 Resident)",
+        "role": UserRole.CITIZEN,
+        "phone_number": "+919876543236",
+        "extra_type": "citizen",
+    },
+    {
+        "email": "citizen.sneha@civicsaathi.gov.in",
+        "full_name": "Sneha Reddy (Ward 5 Resident)",
+        "role": UserRole.CITIZEN,
+        "phone_number": "+919876543237",
+        "extra_type": "citizen",
+    },
+    {
+        "email": "citizen.karthik@civicsaathi.gov.in",
+        "full_name": "Karthik Iyer (Ward 10 Resident)",
+        "role": UserRole.CITIZEN,
+        "phone_number": "+919876543238",
+        "extra_type": "citizen",
+    },
+    {
         "email": "officer.test@civicsaathi.gov.in",
         "full_name": "Test Officer",
         "role": UserRole.DEPARTMENT_OFFICER,
         "phone_number": "+919876543211",
         "extra_type": "officer",
     },
+    # ── Roads & Transport Department Providers ────────────────────────────────
     {
         "email": "provider.test@civicsaathi.gov.in",
         "full_name": "Apex Infra Solutions Pvt Ltd",
@@ -866,8 +923,9 @@ TEST_ACCOUNTS = [
         "extra_type": "provider",
         "org_name": "Apex Infra Solutions Pvt Ltd",
         "p_type": ExecutionProviderType.CONTRACTED,
-        "spec": "Road Surface Repair & Asphalt Patching",
+        "spec": "Asphalt Resurfacing, Highway Maintenance & Potholes",
         "dept_name": "Roads & Transport Department",
+        "initial_workload": 12,
     },
     {
         "email": "provider.roads@civicsaathi.gov.in",
@@ -877,9 +935,48 @@ TEST_ACCOUNTS = [
         "extra_type": "provider",
         "org_name": "Municipal Roads Infrastructure Crew",
         "p_type": ExecutionProviderType.IN_HOUSE,
-        "spec": "Potholes & Asphalt Resurfacing",
+        "spec": "Potholes & Bituminous Trench Repair",
         "dept_name": "Roads & Transport Department",
+        "initial_workload": 5,
     },
+    {
+        "email": "provider.traffic.contracted@civicsaathi.gov.in",
+        "full_name": "Urban Safety Markings & Signage Corp",
+        "role": UserRole.EXECUTION_PROVIDER,
+        "phone_number": "+919876543250",
+        "extra_type": "provider",
+        "org_name": "Urban Safety Markings & Signage Corp",
+        "p_type": ExecutionProviderType.CONTRACTED,
+        "spec": "Traffic Signals, Signboards, Zebra Crossings & Speed Humps",
+        "dept_name": "Roads & Transport Department",
+        "initial_workload": 7,
+    },
+    {
+        "email": "provider.pedestrian.contracted@civicsaathi.gov.in",
+        "full_name": "Pedestrian Infrastructure & Footpath Works",
+        "role": UserRole.EXECUTION_PROVIDER,
+        "phone_number": "+919876543251",
+        "extra_type": "provider",
+        "org_name": "Pedestrian Infrastructure & Footpath Works",
+        "p_type": ExecutionProviderType.CONTRACTED,
+        "spec": "Paver Blocks, Footpath Railings, Accessibility Ramps & Dividers",
+        "dept_name": "Roads & Transport Department",
+        "initial_workload": 2,
+    },
+    {
+        "email": "provider.transit.contracted@civicsaathi.gov.in",
+        "full_name": "Rapid Transit & Civic Amenities Maintenance Unit",
+        "role": UserRole.EXECUTION_PROVIDER,
+        "phone_number": "+919876543252",
+        "extra_type": "provider",
+        "org_name": "Rapid Transit & Civic Amenities Maintenance Unit",
+        "p_type": ExecutionProviderType.CONTRACTED,
+        "spec": "Bus Shelters, Transit Signage, Municipal Buildings & Anti-Hoardings",
+        "dept_name": "Roads & Transport Department",
+        "initial_workload": 4,
+    },
+
+    # ── Water Supply & Sewerage Board Providers ──────────────────────────────
     {
         "email": "provider.water@civicsaathi.gov.in",
         "full_name": "Water Supply & Sewerage Operations Agency",
@@ -888,20 +985,48 @@ TEST_ACCOUNTS = [
         "extra_type": "provider",
         "org_name": "Water Supply & Sewerage Operations Agency",
         "p_type": ExecutionProviderType.IN_HOUSE,
-        "spec": "Pipeline Repair & Water Supply",
+        "spec": "Pipeline Leak Repair, Valve Isolation & Main Outage Overhaul",
         "dept_name": "Water Supply & Sewerage Board",
+        "initial_workload": 3,
     },
     {
-        "email": "provider.power@civicsaathi.gov.in",
-        "full_name": "Power Grid & Electrical Services Team",
+        "email": "provider.water.contracted@civicsaathi.gov.in",
+        "full_name": "HydroTech Pipeline & Disinfection Services Ltd",
         "role": UserRole.EXECUTION_PROVIDER,
-        "phone_number": "+919876543216",
+        "phone_number": "+919876543253",
         "extra_type": "provider",
-        "org_name": "Power Grid & Electrical Services Team",
-        "p_type": ExecutionProviderType.IN_HOUSE,
-        "spec": "Street Lighting & Electrical Power Grid",
-        "dept_name": "Electrical & Energy Department",
+        "org_name": "HydroTech Pipeline & Disinfection Services Ltd",
+        "p_type": ExecutionProviderType.CONTRACTED,
+        "spec": "Sub-Surface Pipe Sleeves, Chlorine Flushing & Pressure PRV Control",
+        "dept_name": "Water Supply & Sewerage Board",
+        "initial_workload": 8,
     },
+    {
+        "email": "provider.sewerage.contracted@civicsaathi.gov.in",
+        "full_name": "Sewerage & Heavy Jetting Infrastructure Corp",
+        "role": UserRole.EXECUTION_PROVIDER,
+        "phone_number": "+919876543254",
+        "extra_type": "provider",
+        "org_name": "Sewerage & Heavy Jetting Infrastructure Corp",
+        "p_type": ExecutionProviderType.CONTRACTED,
+        "spec": "Heavy SFRC Manholes, High-Pressure Jetting & Sewer Degassing",
+        "dept_name": "Water Supply & Sewerage Board",
+        "initial_workload": 12,
+    },
+    {
+        "email": "provider.drainage.inhouse@civicsaathi.gov.in",
+        "full_name": "Stormwater Drain & Canal Dredging Team",
+        "role": UserRole.EXECUTION_PROVIDER,
+        "phone_number": "+919876543255",
+        "extra_type": "provider",
+        "org_name": "Stormwater Drain & Canal Dredging Team",
+        "p_type": ExecutionProviderType.IN_HOUSE,
+        "spec": "Open Drain Dredging, Culvert Cleaning & Channel Silt Clearance",
+        "dept_name": "Water Supply & Sewerage Board",
+        "initial_workload": 1,
+    },
+
+    # ── Solid Waste Management Department Providers ─────────────────────────
     {
         "email": "provider.sanitation@civicsaathi.gov.in",
         "full_name": "Civic Sanitation & Waste Management Services",
@@ -910,9 +1035,74 @@ TEST_ACCOUNTS = [
         "extra_type": "provider",
         "org_name": "Civic Sanitation & Waste Management Services",
         "p_type": ExecutionProviderType.IN_HOUSE,
-        "spec": "Solid Waste Clearance & Drain Jetting",
+        "spec": "Garbage Blackspot Clearance, Bins & Secondary Door-to-Door Sweeping",
         "dept_name": "Solid Waste Management Department",
+        "initial_workload": 4,
     },
+    {
+        "email": "provider.sanitation.contracted@civicsaathi.gov.in",
+        "full_name": "CleanCity Waste Transport & Biohazard Services",
+        "role": UserRole.EXECUTION_PROVIDER,
+        "phone_number": "+919876543256",
+        "extra_type": "provider",
+        "org_name": "CleanCity Waste Transport & Biohazard Services",
+        "p_type": ExecutionProviderType.CONTRACTED,
+        "spec": "Bulk Littering, C&D Construction Debris & Animal Carcass Removal",
+        "dept_name": "Solid Waste Management Department",
+        "initial_workload": 9,
+    },
+    {
+        "email": "provider.hygiene.inhouse@civicsaathi.gov.in",
+        "full_name": "Public Toilet Hygiene & Sanitation Maintenance Squad",
+        "role": UserRole.EXECUTION_PROVIDER,
+        "phone_number": "+919876543257",
+        "extra_type": "provider",
+        "org_name": "Public Toilet Hygiene & Sanitation Maintenance Squad",
+        "p_type": ExecutionProviderType.IN_HOUSE,
+        "spec": "Public Restroom Deep Clean, Washroom Plumbing & Water Tank Repair",
+        "dept_name": "Solid Waste Management Department",
+        "initial_workload": 2,
+    },
+    {
+        "email": "provider.pest.contracted@civicsaathi.gov.in",
+        "full_name": "Municipal Pest & Vector Control Squad",
+        "role": UserRole.EXECUTION_PROVIDER,
+        "phone_number": "+919876543258",
+        "extra_type": "provider",
+        "org_name": "Municipal Pest & Vector Control Squad",
+        "p_type": ExecutionProviderType.CONTRACTED,
+        "spec": "Mosquito Fogging, Drain Rodent Control, Animal Birth Control & Livestock Clearance",
+        "dept_name": "Solid Waste Management Department",
+        "initial_workload": 6,
+    },
+
+    # ── Electrical & Energy Department Providers ──────────────────────────────
+    {
+        "email": "provider.power@civicsaathi.gov.in",
+        "full_name": "Power Grid & Electrical Services Team",
+        "role": UserRole.EXECUTION_PROVIDER,
+        "phone_number": "+919876543216",
+        "extra_type": "provider",
+        "org_name": "Power Grid & Electrical Services Team",
+        "p_type": ExecutionProviderType.IN_HOUSE,
+        "spec": "Streetlight LED Replacement, Photocell Timers & Fixture Repairs",
+        "dept_name": "Electrical & Energy Department",
+        "initial_workload": 3,
+    },
+    {
+        "email": "provider.electrical.contracted@civicsaathi.gov.in",
+        "full_name": "ElectraGrid High-Voltage Distribution Corp",
+        "role": UserRole.EXECUTION_PROVIDER,
+        "phone_number": "+919876543259",
+        "extra_type": "provider",
+        "org_name": "ElectraGrid High-Voltage Distribution Corp",
+        "p_type": ExecutionProviderType.CONTRACTED,
+        "spec": "Hanging Exposed Wires, Transformer Fuse Overhaul & Pole Maintenance",
+        "dept_name": "Electrical & Energy Department",
+        "initial_workload": 11,
+    },
+
+    # ── Horticulture & Environment Department Providers ─────────────────────
     {
         "email": "provider.parks@civicsaathi.gov.in",
         "full_name": "Horticulture & Urban Forestry Operations",
@@ -921,12 +1111,22 @@ TEST_ACCOUNTS = [
         "extra_type": "provider",
         "org_name": "Horticulture & Urban Forestry Operations",
         "p_type": ExecutionProviderType.IN_HOUSE,
-        "spec": "Tree Pruning & Park Maintenance",
+        "spec": "Tree Pruning, Chainsaw Branch Clearance & Lawn Maintenance",
         "dept_name": "Horticulture & Environment Department",
+        "initial_workload": 2,
     },
-
-
-
+    {
+        "email": "provider.parks.contracted@civicsaathi.gov.in",
+        "full_name": "Park Amenities & Infrastructure Maintenance Ltd",
+        "role": UserRole.EXECUTION_PROVIDER,
+        "phone_number": "+919876543260",
+        "extra_type": "provider",
+        "org_name": "Park Amenities & Infrastructure Maintenance Ltd",
+        "p_type": ExecutionProviderType.CONTRACTED,
+        "spec": "Playground Equipment Repair, Park Fencing, Masonry & Green Belt Irrigation",
+        "dept_name": "Horticulture & Environment Department",
+        "initial_workload": 0,
+    },
     {
         "email": "analyst.test@civicsaathi.gov.in",
         "full_name": "Test Governance Analyst",
@@ -937,444 +1137,193 @@ TEST_ACCOUNTS = [
 ]
 
 
-SAMPLE_CITIZEN_COMPLAINTS = {
-    "citizen.test@civicsaathi.gov.in": [
-        {
-            "docket_number": "CS-2026-100001",
-            "title": "Broken streetlight on Main Road",
-            "description": "Streetlight fixture #42 is flickering and completely dark since yesterday evening.",
-            "status": ComplaintStatus.SUBMITTED,
-            "priority": PriorityLevel.HIGH,
-            "category_name": "Electricity & Streetlighting",
-            "issue_name": "Dark Streetlight / Lamp Failure",
-            "location": {
-                "latitude": 12.9716,
-                "longitude": 77.5946,
-                "address": "100 Feet Road, Indiranagar",
-                "ward": "Ward 3 - Indiranagar",
-                "district": "Bengaluru Urban",
-            },
-        },
-        {
-            "docket_number": "CS-2026-100002",
-            "title": "Water leakage near park entrance",
-            "description": "Clean drinking water pipeline leaking heavily near the main park gate.",
-            "status": ComplaintStatus.IN_PROGRESS,
-            "priority": PriorityLevel.CRITICAL,
-            "category_name": "Water Supply & Drainage",
-            "issue_name": "Clean Water Pipeline Leakage",
-            "location": {
-                "latitude": 12.9352,
-                "longitude": 77.6245,
-                "address": "8th Block, Koramangala",
-                "ward": "Ward 4 - Koramangala",
-                "district": "Bengaluru Urban",
-            },
-        },
-        {
-            "docket_number": "CS-2026-100003",
-            "title": "Garbage pileup at market gate",
-            "description": "Uncollected commercial waste blocking pedestrian access.",
-            "status": ComplaintStatus.RESOLVED,
-            "priority": PriorityLevel.MEDIUM,
-            "category_name": "Solid Waste & Sanitation",
-            "issue_name": "Uncollected Garbage & Overflowing Bins",
-            "location": {
-                "latitude": 12.9784,
-                "longitude": 77.6408,
-                "address": "CMH Road, Indiranagar",
-                "ward": "Ward 3 - Indiranagar",
-                "district": "Bengaluru Urban",
-            },
-        },
-        {
-            "docket_number": "CS-2026-100004",
-            "title": "Road surface crater near bus stop junction",
-            "description": "Deep asphalt pothole causing severe traffic slowdowns and bike hazards.",
-            "status": ComplaintStatus.SUBMITTED,
-            "priority": PriorityLevel.HIGH,
-            "category_name": "Roads & Infrastructure",
-            "issue_name": "Pothole / Road Surface Crater",
-            "location": {
-                "latitude": 12.9340,
-                "longitude": 77.6210,
-                "address": "12th Main Road, 5th Block, Koramangala",
-                "ward": "Ward 4 - Koramangala",
-                "district": "Bengaluru Urban",
-            },
-        },
-        {
-            "docket_number": "CS-2026-100005",
-            "title": "Loose and missing paver blocks on walkway",
-            "description": "Broken tiles and dislodged paver blocks creating severe tripping hazard.",
-            "status": ComplaintStatus.IN_PROGRESS,
-            "priority": PriorityLevel.MEDIUM,
-            "category_name": "Footpaths & Pedestrian Safety",
-            "issue_name": "Missing / Broken Paver Blocks",
-            "location": {
-                "latitude": 12.9985,
-                "longitude": 77.5710,
-                "address": "8th Main Road, Malleshwaram",
-                "ward": "Ward 2 - Malleshwaram",
-                "district": "Bengaluru Urban",
-            },
-        },
-        {
-            "docket_number": "CS-2026-100006",
-            "title": "Overgrown tree branches contacting power lines",
-            "description": "Heavy monsoon tree branches touching low-hanging electrical power wires.",
-            "status": ComplaintStatus.SUBMITTED,
-            "priority": PriorityLevel.HIGH,
-            "category_name": "Public Parks & Environment",
-            "issue_name": "Overgrown Trees / Dangerous Branch Trimming",
-            "location": {
-                "latitude": 12.9280,
-                "longitude": 77.5830,
-                "address": "3rd Block Park, Jayanagar",
-                "ward": "Ward 5 - Jayanagar",
-                "district": "Bengaluru Urban",
-            },
-        },
-        {
-            "docket_number": "CS-2026-100007",
-            "title": "Traffic signal light stuck on yellow cycle",
-            "description": "Four-way junction signal non-responsive, causing heavy peak hour gridlock.",
-            "status": ComplaintStatus.IN_PROGRESS,
-            "priority": PriorityLevel.CRITICAL,
-            "category_name": "Traffic & Road Safety",
-            "issue_name": "Traffic Signal / Light Malfunction",
-            "location": {
-                "latitude": 12.9110,
-                "longitude": 77.6480,
-                "address": "Outer Ring Road Junction, HSR Layout",
-                "ward": "Ward 6 - HSR Layout",
-                "district": "Bengaluru Urban",
-            },
-        },
-        {
-            "docket_number": "CS-2026-100008",
-            "title": "Missing manhole cover on main avenue",
-            "description": "Chamber cover broken and missing near IT park entrance walkway.",
-            "status": ComplaintStatus.RESOLVED,
-            "priority": PriorityLevel.CRITICAL,
-            "category_name": "Sewerage & Manholes",
-            "issue_name": "Open / Missing Manhole Cover",
-            "location": {
-                "latitude": 12.9850,
-                "longitude": 77.7310,
-                "address": "ITPL Main Road, Whitefield",
-                "ward": "Ward 7 - Whitefield",
-                "district": "Bengaluru Urban",
-            },
-        },
-        {
-            "docket_number": "CS-2026-100009",
-            "title": "Public washroom maintenance request",
-            "description": "Community toilet complex requiring scheduled sanitary cleaning.",
-            "status": ComplaintStatus.REJECTED,
-            "priority": PriorityLevel.LOW,
-            "category_name": "Public Toilets & Hygiene",
-            "issue_name": "Unsanitary / Dirty Public Restroom",
-            "location": {
-                "latitude": 12.9890,
-                "longitude": 77.5540,
-                "address": "Rajajinagar Bus Stand Complex",
-                "ward": "Ward 9 - Rajajinagar",
-                "district": "Bengaluru Urban",
-            },
-        },
-        {
-            "docket_number": "CS-2026-100010",
-            "title": "Mosquito fogging required in residential sector",
-            "description": "High mosquito density around open drain behind residential block.",
-            "status": ComplaintStatus.SUBMITTED,
-            "priority": PriorityLevel.MEDIUM,
-            "category_name": "Stray Animals & Pest Control",
-            "issue_name": "Mosquito Fogging Request",
-            "location": {
-                "latitude": 12.9165,
-                "longitude": 77.6101,
-                "address": "2nd Stage, BTM Layout",
-                "ward": "Ward 13 - BTM Layout",
-                "district": "Bengaluru Urban",
-            },
-        },
-        {
-            "docket_number": "CS-2026-100011",
-            "title": "Unauthorized commercial flex hoarding on highway pole",
-            "description": "Large illegal banner installed on lamp pole blocking driver visibility.",
-            "status": ComplaintStatus.SUBMITTED,
-            "priority": PriorityLevel.LOW,
-            "category_name": "Illegal Construction & Encroachment",
-            "issue_name": "Unauthorized Hoardings / Flex Banners",
-            "location": {
-                "latitude": 13.0350,
-                "longitude": 77.5970,
-                "address": "Hebbal Flyover Service Road",
-                "ward": "Ward 10 - Hebbal",
-                "district": "Bengaluru Urban",
-            },
-        },
-        {
-            "docket_number": "CS-2026-100012",
-            "title": "Open trash burning behind commercial complex",
-            "description": "Toxic smoke from open burning of rubber and packaging waste.",
-            "status": ComplaintStatus.RESOLVED,
-            "priority": PriorityLevel.HIGH,
-            "category_name": "Noise & Public Nuisance",
-            "issue_name": "Illegal Burning of Trash / Rubber",
-            "location": {
-                "latitude": 12.8450,
-                "longitude": 77.6620,
-                "address": "Phase 1 Main Gate Road, Electronic City",
-                "ward": "Ward 8 - Electronic City",
-                "district": "Bengaluru Urban",
-            },
-        },
-    ],
-    "citizen.b@civicsaathi.gov.in": [
-        {
-            "docket_number": "CS-2026-200001",
-            "title": "Pothole repair required on 100ft Road",
-            "description": "Deep asphalt crater causing traffic slowdowns and hazard.",
-            "status": ComplaintStatus.SUBMITTED,
-            "priority": PriorityLevel.HIGH,
-            "category_name": "Roads & Infrastructure",
-            "issue_name": "Pothole / Road Surface Crater",
-            "location": {
-                "latitude": 12.9716,
-                "longitude": 77.5946,
-                "address": "100 Feet Road, Indiranagar",
-                "ward": "Ward 3 - Indiranagar",
-                "district": "Bengaluru Urban",
-            },
-        },
-        {
-            "docket_number": "CS-2026-200002",
-            "title": "Sewage overflow near school",
-            "description": "Drainage line overflowing on public pedestrian footpath.",
-            "status": ComplaintStatus.SUBMITTED,
-            "priority": PriorityLevel.CRITICAL,
-            "category_name": "Water Supply & Drainage",
-            "issue_name": "Open Drain / Uncovered Gutter",
-            "location": {
-                "latitude": 12.9250,
-                "longitude": 77.5840,
-                "address": "4th Block, Jayanagar",
-                "ward": "Ward 5 - Jayanagar",
-                "district": "Bengaluru Urban",
-            },
-        },
-        {
-            "docket_number": "CS-2026-200003",
-            "title": "Streetlight outage in 4th block",
-            "description": "Dark stretch of road due to 3 dead streetlight bulbs.",
-            "status": ComplaintStatus.IN_PROGRESS,
-            "priority": PriorityLevel.MEDIUM,
-            "category_name": "Electricity & Streetlighting",
-            "issue_name": "Dark Streetlight / Lamp Failure",
-            "location": {
-                "latitude": 12.9260,
-                "longitude": 77.5850,
-                "address": "Jayanagar 4th Block",
-                "ward": "Ward 5 - Jayanagar",
-                "district": "Bengaluru Urban",
-            },
-        },
-        {
-            "docket_number": "CS-2026-200004",
-            "title": "Illegal dumping on sidewalk",
-            "description": "Construction debris left uncleaned on public walkway.",
-            "status": ComplaintStatus.RESOLVED,
-            "priority": PriorityLevel.MEDIUM,
-            "category_name": "Solid Waste & Sanitation",
-            "issue_name": "Construction Waste / Debris Left on Road",
-            "location": {
-                "latitude": 12.9270,
-                "longitude": 77.5860,
-                "address": "Jayanagar 5th Block",
-                "ward": "Ward 5 - Jayanagar",
-                "district": "Bengaluru Urban",
-            },
-        },
-        {
-            "docket_number": "CS-2026-200005",
-            "title": "Water pipeline leakage",
-            "description": "Overhead pipe leaking onto roadway.",
-            "status": ComplaintStatus.RESOLVED,
-            "priority": PriorityLevel.LOW,
-            "category_name": "Water Supply & Drainage",
-            "issue_name": "Clean Water Pipeline Leakage",
-            "location": {
-                "latitude": 12.9280,
-                "longitude": 77.5870,
-                "address": "Jayanagar 6th Block",
-                "ward": "Ward 5 - Jayanagar",
-                "district": "Bengaluru Urban",
-            },
-        },
-        {
-            "docket_number": "CS-2026-200006",
-            "title": "Overflowing sewage manhole on main arterial corridor",
-            "description": "Raw effluent overflowing from manhole cover during peak commute.",
-            "status": ComplaintStatus.SUBMITTED,
-            "priority": PriorityLevel.CRITICAL,
-            "category_name": "Water Supply & Drainage",
-            "issue_name": "Open Drain / Uncovered Gutter",
-            "location": {
-                "latitude": 12.9750,
-                "longitude": 77.6050,
-                "address": "MG Road Junction",
-                "ward": "Ward 1 - East",
-                "district": "Bengaluru Urban",
-            },
-        },
-        {
-            "docket_number": "CS-2026-200007",
-            "title": "Broken transformer fence exposing high voltage cables",
-            "description": "Safety perimeter chainlink broken around roadside distribution transformer.",
-            "status": ComplaintStatus.ASSIGNED,
-            "priority": PriorityLevel.CRITICAL,
-            "category_name": "Electricity & Streetlighting",
-            "issue_name": "Exposed Cable / Damaged Transformer",
-            "location": {
-                "latitude": 12.9810,
-                "longitude": 77.6120,
-                "address": "Ulsoor Lake Road",
-                "ward": "Ward 1 - East",
-                "district": "Bengaluru Urban",
-            },
-        },
-        {
-            "docket_number": "CS-2026-200008",
-            "title": "Fallen tree branch blocking traffic lane",
-            "description": "Heavy storm branch snapped and resting across left driving lane.",
-            "status": ComplaintStatus.IN_PROGRESS,
-            "priority": PriorityLevel.HIGH,
-            "category_name": "Public Health & Safety",
-            "issue_name": "Fallen Tree Branch / Dangerous Overhang",
-            "location": {
-                "latitude": 12.9620,
-                "longitude": 77.6480,
-                "address": "HAL Airport Road",
-                "ward": "Ward 7 - Whitefield",
-                "district": "Bengaluru Urban",
-            },
-        },
-        {
-            "docket_number": "CS-2026-200009",
-            "title": "Uncollected commercial waste dump near IT park gate",
-            "description": "Massive pileup of wet food waste attracting stray animals.",
-            "status": ComplaintStatus.SUBMITTED,
-            "priority": PriorityLevel.HIGH,
-            "category_name": "Solid Waste & Sanitation",
-            "issue_name": "Uncollected Garbage & Overflowing Bins",
-            "location": {
-                "latitude": 12.9800,
-                "longitude": 77.7500,
-                "address": "ITPL Main Road",
-                "ward": "Ward 7 - Whitefield",
-                "district": "Bengaluru Urban",
-            },
-        },
-        {
-            "docket_number": "CS-2026-200010",
-            "title": "Damaged storm water drain slab causing foot hazard",
-            "description": "Broken concrete footpath slab over deep storm drain.",
-            "status": ComplaintStatus.ASSIGNED,
-            "priority": PriorityLevel.MEDIUM,
-            "category_name": "Roads & Infrastructure",
-            "issue_name": "Broken Footpath / Damaged Sidewalk",
-            "location": {
-                "latitude": 12.8450,
-                "longitude": 77.6600,
-                "address": "Electronic City Phase 1",
-                "ward": "Ward 8 - Electronic City",
-                "district": "Bengaluru Urban",
-            },
-        },
-        {
-            "docket_number": "CS-2026-200011",
-            "title": "Low water pressure in municipal supply line",
-            "description": "Insufficient water pressure reaching residential units during morning hours.",
-            "status": ComplaintStatus.IN_PROGRESS,
-            "priority": PriorityLevel.MEDIUM,
-            "category_name": "Water Supply & Drainage",
-            "issue_name": "Low Water Pressure / Supply Disruption",
-            "location": {
-                "latitude": 12.9100,
-                "longitude": 77.6500,
-                "address": "Sector 2, HSR Layout",
-                "ward": "Ward 6 - HSR Layout",
-                "district": "Bengaluru Urban",
-            },
-        },
-        {
-            "docket_number": "CS-2026-200012",
-            "title": "Flickering high-mast solar streetlight at crossroad",
-            "description": "Solar charging unit failing; light cuts off after 9 PM.",
-            "status": ComplaintStatus.RESOLVED,
-            "priority": PriorityLevel.LOW,
-            "category_name": "Electricity & Streetlighting",
-            "issue_name": "Dark Streetlight / Lamp Failure",
-            "location": {
-                "latitude": 12.9900,
-                "longitude": 77.5500,
-                "address": "Rajajinagar 1st Block",
-                "ward": "Ward 9 - Rajajinagar",
-                "district": "Bengaluru Urban",
-            },
-        },
-        {
-            "docket_number": "CS-2026-200013",
-            "title": "Illegal road cutting without municipal permit",
-            "description": "Unregistered contractor trenching road surface without backfilling.",
-            "status": ComplaintStatus.SUBMITTED,
-            "priority": PriorityLevel.HIGH,
-            "category_name": "Roads & Infrastructure",
-            "issue_name": "Pothole / Road Surface Crater",
-            "location": {
-                "latitude": 13.0350,
-                "longitude": 77.5970,
-                "address": "Hebbal Flyover Service Road",
-                "ward": "Ward 10 - Hebbal",
-                "district": "Bengaluru Urban",
-            },
-        },
-        {
-            "docket_number": "CS-2026-200014",
-            "title": "Open manhole cover on school pedestrian route",
-            "description": "Heavy cast iron lid missing; high risk for children walking to school.",
-            "status": ComplaintStatus.ASSIGNED,
-            "priority": PriorityLevel.CRITICAL,
-            "category_name": "Water Supply & Drainage",
-            "issue_name": "Open Drain / Uncovered Gutter",
-            "location": {
-                "latitude": 13.0380,
-                "longitude": 77.5900,
-                "address": "Hebbal Main Road",
-                "ward": "Ward 10 - Hebbal",
-                "district": "Bengaluru Urban",
-            },
-        },
-        {
-            "docket_number": "CS-2026-200015",
-            "title": "Overgrown park vegetation encroaching electric wires",
-            "description": "Tree canopy touching medium-voltage overhead conductors.",
-            "status": ComplaintStatus.IN_PROGRESS,
-            "priority": PriorityLevel.MEDIUM,
-            "category_name": "Public Health & Safety",
-            "issue_name": "Fallen Tree Branch / Dangerous Overhang",
-            "location": {
-                "latitude": 12.9920,
-                "longitude": 77.5550,
-                "address": "Rajajinagar 3rd Block Park",
-                "ward": "Ward 9 - Rajajinagar",
-                "district": "Bengaluru Urban",
-            },
-        },
-    ],
-}
+BANGALORE_LOCATIONS = [
+    {"ward": "Ward 1 - Kempegowda", "address": "12 Kempegowda Main Road, Majestic", "lat": 12.9767, "lng": 77.5713},
+    {"ward": "Ward 2 - Malleshwaram", "address": "45 8th Cross Road, Malleshwaram", "lat": 13.0031, "lng": 77.5643},
+    {"ward": "Ward 3 - Indiranagar", "address": "100 Feet Road, 2nd Stage, Indiranagar", "lat": 12.9716, "lng": 77.6412},
+    {"ward": "Ward 4 - Koramangala", "address": "80 Feet Road, 4th Block, Koramangala", "lat": 12.9352, "lng": 77.6245},
+    {"ward": "Ward 5 - Jayanagar", "address": "11th Main Road, 4th Block, Jayanagar", "lat": 12.9308, "lng": 77.5838},
+    {"ward": "Ward 6 - HSR Layout", "address": "27th Main Road, Sector 1, HSR Layout", "lat": 12.9121, "lng": 77.6446},
+    {"ward": "Ward 7 - Whitefield", "address": "ITPL Main Road, Prestige Tech Park, Whitefield", "lat": 12.9698, "lng": 77.7499},
+    {"ward": "Ward 8 - Electronic City", "address": "Hosur Main Road, Phase 1, Electronic City", "lat": 12.8452, "lng": 77.6602},
+    {"ward": "Ward 9 - Rajajinagar", "address": "Dr. Rajkumar Road, 2nd Block, Rajajinagar", "lat": 12.9915, "lng": 77.5528},
+    {"ward": "Ward 10 - Hebbal", "address": "Bellary Road, Near Flyover, Hebbal", "lat": 13.0358, "lng": 77.5970},
+    {"ward": "Ward 11 - Yelahanka", "address": "BB Road, Kogilu Cross, Yelahanka", "lat": 13.1007, "lng": 77.5963},
+    {"ward": "Ward 12 - Marathahalli", "address": "Outer Ring Road, Near Kalamandir, Marathahalli", "lat": 12.9591, "lng": 77.6974},
+    {"ward": "Ward 13 - BTM Layout", "address": "Outer Ring Road, 2nd Stage, BTM Layout", "lat": 12.9166, "lng": 77.6101},
+    {"ward": "Ward 14 - Banashankari", "address": "100 Feet Ring Road, 3rd Stage, Banashankari", "lat": 12.9255, "lng": 77.5468},
+    {"ward": "Ward 15 - JP Nagar", "address": "24th Main Road, 5th Phase, JP Nagar", "lat": 12.9063, "lng": 77.5857},
+]
+
+DEMO_CITIZEN_EMAILS = [
+    "citizen.test@civicsaathi.gov.in",
+    "citizen.b@civicsaathi.gov.in",
+    "citizen.priya@civicsaathi.gov.in",
+    "citizen.rahul@civicsaathi.gov.in",
+    "citizen.ananya@civicsaathi.gov.in",
+    "citizen.vikram@civicsaathi.gov.in",
+    "citizen.deepa@civicsaathi.gov.in",
+    "citizen.suresh@civicsaathi.gov.in",
+    "citizen.sneha@civicsaathi.gov.in",
+    "citizen.karthik@civicsaathi.gov.in",
+]
+
+
+def build_canonical_complaints_catalog() -> list[dict[str, Any]]:
+    """Builds a comprehensive, deterministic complaint catalog covering all 71 sub-issues."""
+    complaints: list[dict[str, Any]] = []
+    docket_counter = 100001
+    loc_idx = 0
+    cit_idx = 0
+
+    for cat_name, issues in DEFAULT_ISSUE_TYPES.items():
+        for issue_data in issues:
+            issue_name = issue_data["name"]
+            is_field = issue_data.get("is_field_executable", True)
+
+            is_high_risk = any(
+                k in issue_name.lower()
+                for k in ["pothole", "leakage", "manhole", "wire", "crater", "overflow", "outage", "hazard", "dangerous", "carcass"]
+            )
+            default_prio = (
+                PriorityLevel.CRITICAL
+                if ("manhole" in issue_name.lower() or "wire" in issue_name.lower() or "overflow" in issue_name.lower())
+                else (PriorityLevel.HIGH if is_high_risk else PriorityLevel.MEDIUM)
+            )
+
+            # Complaint 1: SUBMITTED (New citizen report, awaiting triage)
+            loc1 = BANGALORE_LOCATIONS[loc_idx % len(BANGALORE_LOCATIONS)]
+            loc_idx += 1
+            cit1 = DEMO_CITIZEN_EMAILS[cit_idx % len(DEMO_CITIZEN_EMAILS)]
+            cit_idx += 1
+            complaints.append({
+                "docket_number": f"CS-2026-{docket_counter:06d}",
+                "title": f"{issue_name} reported at {loc1['address'].split(',')[0]}",
+                "description": f"Citizen observed {issue_name.lower()} causing public inconvenience near {loc1['address']}. Prompt municipal action requested.",
+                "status": ComplaintStatus.SUBMITTED,
+                "priority": default_prio,
+                "category_name": cat_name,
+                "issue_name": issue_name,
+                "citizen_email": cit1,
+                "location": {
+                    "latitude": loc1["lat"],
+                    "longitude": loc1["lng"],
+                    "address": loc1["address"],
+                    "ward": loc1["ward"],
+                    "district": "Bengaluru Urban",
+                },
+                "days_ago": 0.2,  # 5 hours ago
+            })
+            docket_counter += 1
+
+            # Complaint 2: CONFIRMED (Verified by officer, Ready for Work Order)
+            loc2 = BANGALORE_LOCATIONS[loc_idx % len(BANGALORE_LOCATIONS)]
+            loc_idx += 1
+            cit2 = DEMO_CITIZEN_EMAILS[cit_idx % len(DEMO_CITIZEN_EMAILS)]
+            cit_idx += 1
+            complaints.append({
+                "docket_number": f"CS-2026-{docket_counter:06d}",
+                "title": f"Verified: {issue_name} near {loc2['address'].split(',')[0]}",
+                "description": f"Field inspection confirmed {issue_name.lower()} at {loc2['address']}. Site verified and ready for work order creation and contractor dispatch.",
+                "status": ComplaintStatus.CONFIRMED,
+                "priority": PriorityLevel.CRITICAL if is_high_risk else PriorityLevel.HIGH,
+                "category_name": cat_name,
+                "issue_name": issue_name,
+                "citizen_email": cit2,
+                "location": {
+                    "latitude": loc2["lat"],
+                    "longitude": loc2["lng"],
+                    "address": loc2["address"],
+                    "ward": loc2["ward"],
+                    "district": "Bengaluru Urban",
+                },
+                "days_ago": 0.8,  # 19 hours ago
+            })
+            docket_counter += 1
+
+            # Complaint 3: IN_PROGRESS (Dispatched to execution provider with active Work Order)
+            loc3 = BANGALORE_LOCATIONS[loc_idx % len(BANGALORE_LOCATIONS)]
+            loc_idx += 1
+            cit3 = DEMO_CITIZEN_EMAILS[cit_idx % len(DEMO_CITIZEN_EMAILS)]
+            cit_idx += 1
+            complaints.append({
+                "docket_number": f"CS-2026-{docket_counter:06d}",
+                "title": f"Active Work: {issue_name} along {loc3['address'].split(',')[0]}",
+                "description": f"Municipal field team deployed for {issue_name.lower()} at {loc3['address']}. Site safety barricades positioned, active execution under progress.",
+                "status": ComplaintStatus.IN_PROGRESS,
+                "priority": PriorityLevel.HIGH if is_high_risk else PriorityLevel.MEDIUM,
+                "category_name": cat_name,
+                "issue_name": issue_name,
+                "citizen_email": cit3,
+                "location": {
+                    "latitude": loc3["lat"],
+                    "longitude": loc3["lng"],
+                    "address": loc3["address"],
+                    "ward": loc3["ward"],
+                    "district": "Bengaluru Urban",
+                },
+                "days_ago": 1.8,
+            })
+            docket_counter += 1
+
+            # Complaint 4: RESOLVED (Completed & certified)
+            loc4 = BANGALORE_LOCATIONS[loc_idx % len(BANGALORE_LOCATIONS)]
+            loc_idx += 1
+            cit4 = DEMO_CITIZEN_EMAILS[cit_idx % len(DEMO_CITIZEN_EMAILS)]
+            cit_idx += 1
+            complaints.append({
+                "docket_number": f"CS-2026-{docket_counter:06d}",
+                "title": f"Resolved: {issue_name} at {loc4['address'].split(',')[0]}",
+                "description": f"Field repair and restoration completed for {issue_name.lower()} at {loc4['address']}. Quality audit verified and site cleared.",
+                "status": ComplaintStatus.RESOLVED,
+                "priority": PriorityLevel.MEDIUM,
+                "category_name": cat_name,
+                "issue_name": issue_name,
+                "citizen_email": cit4,
+                "location": {
+                    "latitude": loc4["lat"],
+                    "longitude": loc4["lng"],
+                    "address": loc4["address"],
+                    "ward": loc4["ward"],
+                    "district": "Bengaluru Urban",
+                },
+                "days_ago": 5.0,
+            })
+            docket_counter += 1
+
+            # Extra Complaint 5 for critical / multi-template issues (Pothole, Water Leakage, Open Manhole, Hanging Wire, Overflowing Bins)
+            if issue_name in (
+                "Pothole / Road Surface Crater",
+                "Clean Water Pipeline Leakage",
+                "Open / Missing Manhole Cover",
+                "Hanging / Exposed Electrical Wire",
+                "Uncollected Garbage & Overflowing Bins",
+            ):
+                loc5 = BANGALORE_LOCATIONS[loc_idx % len(BANGALORE_LOCATIONS)]
+                loc_idx += 1
+                cit5 = DEMO_CITIZEN_EMAILS[cit_idx % len(DEMO_CITIZEN_EMAILS)]
+                cit_idx += 1
+                complaints.append({
+                    "docket_number": f"CS-2026-{docket_counter:06d}",
+                    "title": f"Urgent Overdue: {issue_name} at {loc5['address'].split(',')[0]}",
+                    "description": f"Severe hazard: {issue_name.lower()} at {loc5['address']} has exceeded normal resolution SLA threshold. Immediate executive dispatch mandatory.",
+                    "status": ComplaintStatus.CONFIRMED,  # Verified but awaiting immediate work order
+                    "priority": PriorityLevel.CRITICAL,
+                    "category_name": cat_name,
+                    "issue_name": issue_name,
+                    "citizen_email": cit5,
+                    "location": {
+                        "latitude": loc5["lat"],
+                        "longitude": loc5["lng"],
+                        "address": loc5["address"],
+                        "ward": loc5["ward"],
+                        "district": "Bengaluru Urban",
+                    },
+                    "days_ago": 7.0,  # Overdue SLA!
+                })
+                docket_counter += 1
+
+    return complaints
 
 
 DEFAULT_DEVELOPMENT_PASSWORD = "TestPass123!"
@@ -2133,13 +2082,15 @@ class SeedService:
                             organization_name=acc.get("org_name", "Apex Infra Solutions Pvt Ltd"),
                             department_id=p_dept_id,
                             specialization=acc.get("spec", "Road Surface Repair & Asphalt Patching"),
-                            current_workload=0,
+                            current_workload=acc.get("initial_workload", 0),
                         )
                         self.db.add(ep)
                     else:
                         ep.organization_name = acc.get("org_name", ep.organization_name)
                         ep.department_id = p_dept_id
                         ep.specialization = acc.get("spec", ep.specialization)
+                        if "initial_workload" in acc:
+                            ep.current_workload = acc["initial_workload"]
                 summary["users_skipped"] += 1
                 if verbose:
                     logger.info("    [OK] Existing Test User updated: %s (%s)", email, existing.role.value)
@@ -2190,7 +2141,7 @@ class SeedService:
                                 organization_name=org_name,
                                 department_id=p_dept_id,
                                 specialization=spec,
-                                current_workload=0,
+                                current_workload=acc.get("initial_workload", 0),
                             )
                         )
 
@@ -2210,27 +2161,6 @@ class SeedService:
                     await self.db.rollback()
                     summary["users_skipped"] += 1
 
-        # Reconcile all ExecutionProvider database records to match their actual department
-        all_eps = (await self.db.execute(select(ExecutionProvider))).scalars().all()
-        for ep in all_eps:
-            spec = (ep.specialization or "").lower()
-            org = (ep.organization_name or "").lower()
-            if any(k in spec or k in org for k in ["water", "sewer", "pipe"]):
-                target_d = dept_map.get("Water Supply & Sewerage Board")
-                if target_d: ep.department_id = target_d
-            elif any(k in spec or k in org for k in ["power", "electric", "grid", "light"]):
-                target_d = dept_map.get("Electrical & Energy Department")
-                if target_d: ep.department_id = target_d
-            elif any(k in spec or k in org for k in ["sanitation", "waste", "garbage", "drain"]):
-                target_d = dept_map.get("Solid Waste Management Department")
-                if target_d: ep.department_id = target_d
-            elif any(k in spec or k in org for k in ["park", "tree", "garden", "environment"]):
-                target_d = dept_map.get("Horticulture & Environment Department")
-                if target_d: ep.department_id = target_d
-            elif any(k in spec or k in org for k in ["road", "pothole", "asphalt", "infra"]):
-                target_d = dept_map.get("Roads & Transport Department")
-                if target_d: ep.department_id = target_d
-
         await self.db.commit()
 
 
@@ -2242,104 +2172,114 @@ class SeedService:
         from app.db.models.complaint import ComplaintReinforcement
 
         # Clean up demonstrably accidental test artifacts created during prior test runs
-        test_dockets = ["CS-2026-000013", "CS-2026-000014", "CS-2026-000015", "CS-2026-000016", "CS-2026-000017"]
-        sub_dockets = select(Complaint.complaint_id).where(Complaint.docket_number.in_(test_dockets))
-        await self.db.execute(text("DELETE FROM evidence WHERE complaint_id IN (SELECT complaint_id FROM complaints WHERE docket_number IN ('CS-2026-000013', 'CS-2026-000014', 'CS-2026-000015', 'CS-2026-000016', 'CS-2026-000017'))"))
-        await self.db.execute(delete(ComplaintReinforcement).where(ComplaintReinforcement.parent_complaint_id.in_(sub_dockets)))
+        scratch_pattern = "CS-2026-0000%"
+        sub_dockets = select(Complaint.complaint_id).where(
+            Complaint.docket_number.like(scratch_pattern)
+            | Complaint.docket_number.like("CS-2026-UNVER-%")
+            | Complaint.docket_number.like("CS-2026-WOFLOW-%")
+        )
+        await self.db.execute(text("DELETE FROM work_orders WHERE assignment_id IN (SELECT assignment_id FROM assignments WHERE complaint_id IN (SELECT complaint_id FROM complaints WHERE docket_number LIKE 'CS-2026-0000%' OR docket_number LIKE 'CS-2026-UNVER-%' OR docket_number LIKE 'CS-2026-WOFLOW-%'))"))
+        await self.db.execute(text("DELETE FROM assignments WHERE complaint_id IN (SELECT complaint_id FROM complaints WHERE docket_number LIKE 'CS-2026-0000%' OR docket_number LIKE 'CS-2026-UNVER-%' OR docket_number LIKE 'CS-2026-WOFLOW-%')"))
+        await self.db.execute(text("DELETE FROM notifications WHERE complaint_id IN (SELECT complaint_id FROM complaints WHERE docket_number LIKE 'CS-2026-0000%' OR docket_number LIKE 'CS-2026-UNVER-%' OR docket_number LIKE 'CS-2026-WOFLOW-%')"))
+        await self.db.execute(text("DELETE FROM complaint_sla_history WHERE complaint_id IN (SELECT complaint_id FROM complaints WHERE docket_number LIKE 'CS-2026-0000%' OR docket_number LIKE 'CS-2026-UNVER-%' OR docket_number LIKE 'CS-2026-WOFLOW-%')"))
+        await self.db.execute(text("DELETE FROM complaint_flags WHERE complaint_id IN (SELECT complaint_id FROM complaints WHERE docket_number LIKE 'CS-2026-0000%' OR docket_number LIKE 'CS-2026-UNVER-%' OR docket_number LIKE 'CS-2026-WOFLOW-%')"))
+        await self.db.execute(text("DELETE FROM complaint_governance_feedback WHERE complaint_id IN (SELECT complaint_id FROM complaints WHERE docket_number LIKE 'CS-2026-0000%' OR docket_number LIKE 'CS-2026-UNVER-%' OR docket_number LIKE 'CS-2026-WOFLOW-%')"))
         await self.db.execute(delete(ComplaintStatusHistory).where(ComplaintStatusHistory.complaint_id.in_(sub_dockets)))
+        await self.db.execute(delete(ComplaintReinforcement).where(ComplaintReinforcement.parent_complaint_id.in_(sub_dockets)))
+        await self.db.execute(text("DELETE FROM evidence WHERE complaint_id IN (SELECT complaint_id FROM complaints WHERE docket_number LIKE 'CS-2026-0000%' OR docket_number LIKE 'CS-2026-UNVER-%' OR docket_number LIKE 'CS-2026-WOFLOW-%')"))
         await self.db.execute(delete(ComplaintLocation).where(ComplaintLocation.complaint_id.in_(sub_dockets)))
-        await self.db.execute(delete(Complaint).where(Complaint.docket_number.in_(test_dockets)))
+        await self.db.execute(delete(Complaint).where(
+            Complaint.docket_number.like(scratch_pattern)
+            | Complaint.docket_number.like("CS-2026-UNVER-%")
+            | Complaint.docket_number.like("CS-2026-WOFLOW-%")
+        ))
         await self.db.commit()
 
-        for email, complaints_data in SAMPLE_CITIZEN_COMPLAINTS.items():
-            user_stmt = select(User).where(User.email == email)
-            user = (await self.db.execute(user_stmt)).scalar_one_or_none()
-            if user is None:
+        users_list = (await self.db.execute(select(User))).scalars().all()
+        user_by_email = {u.email: u for u in users_list}
+        default_user = next((u for u in users_list if u.email == "citizen.test@civicsaathi.gov.in"), users_list[0] if users_list else None)
+
+        complaints_catalog = build_canonical_complaints_catalog()
+
+        for comp_data in complaints_catalog:
+            docket_num = comp_data["docket_number"]
+            cat_name = comp_data["category_name"]
+            first_cat_id = list(cat_map.values())[0] if cat_map else 1
+            cat_id = cat_map.get(cat_name, first_cat_id)
+            issue_name = comp_data.get("issue_name")
+            issue_id = issue_map.get(f"{cat_name}:{issue_name}") if issue_name else None
+
+            email = comp_data.get("citizen_email", "citizen.test@civicsaathi.gov.in")
+            user = user_by_email.get(email, default_user)
+            if not user:
                 continue
 
-            for comp_data in complaints_data:
-                docket_num = comp_data["docket_number"]
-                cat_name = comp_data["category_name"]
-                first_cat_id = list(cat_map.values())[0] if cat_map else 1
-                cat_id = cat_map.get(cat_name, first_cat_id)
-                issue_name = comp_data.get("issue_name")
+            stmt = select(Complaint).where(Complaint.docket_number == docket_num)
+            existing = (await self.db.execute(stmt)).scalar_one_or_none()
 
-                issue_id = issue_map.get(f"{cat_name}:{issue_name}") if issue_name else None
+            days_ago = comp_data.get("days_ago", 1.0)
+            sub_time = utc_now_naive() - timedelta(days=days_ago)
+            res_date = None
+            if comp_data["status"] in (ComplaintStatus.RESOLVED, ComplaintStatus.CLOSED):
+                res_date = sub_time + timedelta(days=min(days_ago * 0.6, 2.5))
 
-                # Stable seed fingerprint search (docket OR citizen+cat+title)
-                stmt = select(Complaint).where(
-                    (Complaint.docket_number == docket_num)
-                    | (
-                        (Complaint.citizen_id == user.user_id)
-                        & (Complaint.category_id == cat_id)
-                        & (Complaint.title == comp_data["title"])
-                    )
+            if existing is not None:
+                if issue_id:
+                    existing.issue_type_id = issue_id
+                if cat_id:
+                    existing.category_id = cat_id
+                if comp_data.get("title"):
+                    existing.title = comp_data["title"]
+                if comp_data.get("description"):
+                    existing.description = comp_data["description"]
+                existing.status = comp_data["status"]
+                existing.submission_date = sub_time
+                existing.resolution_date = res_date
+                summary["complaints_skipped"] += 1
+                if verbose:
+                    logger.info("    [OK] Existing Complaint: %s (%s)", docket_num, email)
+            else:
+                ai_sum = f"Grievance #{docket_num} regarding {cat_name} ({issue_name}) in {comp_data['location']['ward']}. Priority: {comp_data['priority'].value}, Status: {comp_data['status'].value}."
+                ai_ver = comp_data["status"] != ComplaintStatus.SUBMITTED
+
+                new_complaint = Complaint(
+                    docket_number=docket_num,
+                    citizen_id=user.user_id,
+                    category_id=cat_id,
+                    issue_type_id=issue_id,
+                    title=comp_data["title"],
+                    description=comp_data["description"],
+                    status=comp_data["status"],
+                    submission_date=sub_time,
+                    ai_summary=ai_sum,
+                    ai_verified=ai_ver,
+                    resolution_date=res_date,
                 )
-                existing = (await self.db.execute(stmt)).scalar_one_or_none()
+                self.db.add(new_complaint)
+                await self.db.flush()
 
-                if existing is not None:
-                    # Update issue_type_id if missing
-                    if issue_id and not existing.issue_type_id:
-                        existing.issue_type_id = issue_id
-                    if docket_num == "CS-2026-100001" and not existing.ai_summary:
-                        existing.ai_summary = "Grievance #CS-2026-100001 (Pothole on Main Road) regarding Roads & Infrastructure in Ward 2 - Malleshwaram. Severe asphalt crater causing traffic congestion. Status: IN_PROGRESS."
-                        existing.ai_verified = True
-                    if docket_num in ("CS-2026-100001", "CS-2026-100004", "CS-2026-100006"):
-                        existing.submission_date = utc_now_naive() - timedelta(days=10)
-                    summary["complaints_skipped"] += 1
-                    if verbose:
-                        logger.info("    [OK] Existing Complaint: %s (%s)", docket_num, email)
-                else:
-                    ai_sum = comp_data.get("ai_summary")
-                    ai_ver = comp_data.get("ai_verified", False)
-                    if docket_num == "CS-2026-100001":
-                        ai_sum = "Grievance #CS-2026-100001 (Pothole on Main Road) regarding Roads & Infrastructure in Ward 2 - Malleshwaram. Severe asphalt crater causing traffic congestion. Status: IN_PROGRESS."
-                        ai_ver = True
+                loc_data = comp_data["location"]
+                new_location = ComplaintLocation(
+                    complaint_id=new_complaint.complaint_id,
+                    latitude=loc_data["latitude"],
+                    longitude=loc_data["longitude"],
+                    address=loc_data["address"],
+                    ward=loc_data["ward"],
+                    district=loc_data["district"],
+                    is_gps_captured=True,
+                )
+                self.db.add(new_location)
 
-                    sub_time = utc_now_naive() - timedelta(days=10) if docket_num in ("CS-2026-100001", "CS-2026-100004", "CS-2026-100006") else (utc_now_naive() - timedelta(hours=12))
-                    res_date = None
-                    if comp_data["status"] in (ComplaintStatus.RESOLVED, ComplaintStatus.CLOSED):
-                        sub_time = comp_data.get("submission_date") or (utc_now_naive() - timedelta(days=4))
-                        res_date = sub_time + timedelta(days=2.4)
-
-                    new_complaint = Complaint(
-                        docket_number=docket_num,
-                        citizen_id=user.user_id,
-                        category_id=cat_id,
-                        issue_type_id=issue_id,
-                        title=comp_data["title"],
-                        description=comp_data["description"],
-                        status=comp_data["status"],
-                        submission_date=sub_time,
-                        ai_summary=ai_sum,
-                        ai_verified=ai_ver,
-                        resolution_date=res_date,
-                    )
-
-                    self.db.add(new_complaint)
-                    await self.db.flush()
-
-                    loc_data = comp_data["location"]
-                    new_location = ComplaintLocation(
-                        complaint_id=new_complaint.complaint_id,
-                        latitude=loc_data["latitude"],
-                        longitude=loc_data["longitude"],
-                        address=loc_data["address"],
-                        ward=loc_data["ward"],
-                        district=loc_data["district"],
-                        is_gps_captured=True,
-                    )
-                    self.db.add(new_location)
-
-                    history_entry = ComplaintStatusHistory(
-                        complaint_id=new_complaint.complaint_id,
-                        old_status=None,
-                        new_status=comp_data["status"],
-                        updated_by=user.user_id,
-                    )
-                    self.db.add(history_entry)
-                    if verbose:
-                        logger.info("  + Created Complaint: %s for %s", docket_num, email)
+                history_entry = ComplaintStatusHistory(
+                    complaint_id=new_complaint.complaint_id,
+                    old_status=None,
+                    new_status=comp_data["status"],
+                    updated_by=user.user_id,
+                )
+                self.db.add(history_entry)
+                summary["complaints_created"] = summary.get("complaints_created", 0) + 1
+                if verbose:
+                    logger.info("  + Created Complaint: %s for %s", docket_num, email)
 
         # Backfill resolution_date for any existing RESOLVED/CLOSED complaints where resolution_date is None
         stmt_unfilled = select(Complaint).where(
@@ -2354,10 +2294,7 @@ class SeedService:
 
         await self.db.commit()
 
-
-
     async def _ensure_assignments(self, summary: dict[str, Any], *, verbose: bool) -> dict[str, int]:
-
         from app.db.models.assignment import Assignment
         from app.db.models.department import Department
         from app.db.models.user import DepartmentOfficer, User
@@ -2376,131 +2313,148 @@ class SeedService:
         dept_by_name = {d.department_name.lower(): d for d in depts}
         default_dept = depts[0] if depts else None
 
-        seed_priority_map: dict[str, PriorityLevel] = {}
-        for c_list in SAMPLE_CITIZEN_COMPLAINTS.values():
-            for c_spec in c_list:
-                seed_priority_map[c_spec["docket_number"]] = c_spec.get("priority", PriorityLevel.MEDIUM)
+        catalog = build_canonical_complaints_catalog()
+        priority_map = {c["docket_number"]: c.get("priority", PriorityLevel.MEDIUM) for c in catalog}
 
         comps = (await self.db.execute(select(Complaint))).scalars().all()
         for comp in comps:
             stmt = select(Assignment).where(Assignment.complaint_id == comp.complaint_id)
             asgn = (await self.db.execute(stmt)).scalars().first()
 
-            # Determine correct department from complaint category
+            # Determine correct department from complaint category using explicit canonical mapping
             dept = default_dept
             cat = await self.db.scalar(select(ComplaintCategory).where(ComplaintCategory.category_id == comp.category_id))
-            cat_name = (cat.category_name if cat else "").lower()
-            if "road" in cat_name or "transport" in cat_name or "footpath" in cat_name or "traffic" in cat_name:
+            cat_name = cat.category_name if cat else ""
+
+            # Canonical taxonomy mapping:
+            # - Roads & Infrastructure, Traffic, Transport, Footpaths, Encroachment, Civic Buildings, Other Civic -> Roads & Transport
+            # - Water Supply & Drainage, Sewerage & Manholes -> Water Supply & Sewerage Board
+            # - Solid Waste & Sanitation, Public Toilets & Hygiene, Noise & Public Nuisance -> Solid Waste Management
+            # - Electricity & Streetlighting -> Electrical & Energy
+            # - Public Parks & Environment, Stray Animals & Pest Control -> Horticulture & Environment
+            if cat_name in ("Roads & Infrastructure", "Traffic & Road Safety", "Public Transport & Mobility", "Footpaths & Pedestrian Safety", "Illegal Construction & Encroachment", "Civic Buildings & Public Amenities", "Other Civic Issue"):
                 dept = next((d for k, d in dept_by_name.items() if "road" in k), default_dept)
-            elif "water" in cat_name or "sewer" in cat_name or "drain" in cat_name:
+            elif cat_name in ("Water Supply & Drainage", "Sewerage & Manholes"):
                 dept = next((d for k, d in dept_by_name.items() if "water" in k), default_dept)
-            elif "sanitat" in cat_name or "waste" in cat_name or "toilet" in cat_name or "animal" in cat_name:
+            elif cat_name in ("Solid Waste & Sanitation", "Public Toilets & Hygiene", "Noise & Public Nuisance"):
                 dept = next((d for k, d in dept_by_name.items() if "waste" in k or "sanitat" in k), default_dept)
-            elif "electric" in cat_name or "light" in cat_name or "power" in cat_name:
+            elif cat_name in ("Electricity & Streetlighting",):
                 dept = next((d for k, d in dept_by_name.items() if "electric" in k or "energy" in k), default_dept)
-            elif "park" in cat_name or "horticulture" in cat_name or "environment" in cat_name or "tree" in cat_name:
-                dept = next((d for k, d in dept_by_name.items() if "horticulture" in k or "park" in k), default_dept)
+            elif cat_name in ("Public Parks & Environment", "Stray Animals & Pest Control"):
+                dept = next((d for k, d in dept_by_name.items() if "horticulture" in k or "park" in k or "environment" in k), default_dept)
+            else:
+                # Fallback for any unknown category name
+                cat_lower = cat_name.lower()
+                if "water" in cat_lower or "sewer" in cat_lower or "drain" in cat_lower:
+                    dept = next((d for k, d in dept_by_name.items() if "water" in k), default_dept)
+                elif "sanitat" in cat_lower or "waste" in cat_lower or "toilet" in cat_lower:
+                    dept = next((d for k, d in dept_by_name.items() if "waste" in k or "sanitat" in k), default_dept)
+                elif "electric" in cat_lower or "light" in cat_lower:
+                    dept = next((d for k, d in dept_by_name.items() if "electric" in k or "energy" in k), default_dept)
+                elif "park" in cat_lower or "horticulture" in cat_lower or "pest" in cat_lower or "animal" in cat_lower:
+                    dept = next((d for k, d in dept_by_name.items() if "horticulture" in k or "park" in k), default_dept)
+                else:
+                    dept = next((d for k, d in dept_by_name.items() if "road" in k), default_dept)
 
             target_dept_id = dept.department_id if dept else (default_dept.department_id if default_dept else 1)
 
-            if not asgn and comp.status in (ComplaintStatus.CONFIRMED, ComplaintStatus.ASSIGNED, ComplaintStatus.IN_PROGRESS, ComplaintStatus.RESOLVED, ComplaintStatus.CLOSED):
-                target_priority = seed_priority_map.get(comp.docket_number, PriorityLevel.MEDIUM)
-                asgn = Assignment(
-                    complaint_id=comp.complaint_id,
-                    department_id=target_dept_id,
-                    role=AssignmentRole.OWNER,
-                    assigned_by=officer_user_id,
-                    priority=target_priority,
-                    severity=SeverityLevel.SEVERE if target_priority in (PriorityLevel.CRITICAL, PriorityLevel.HIGH) else SeverityLevel.MODERATE,
-                )
-                self.db.add(asgn)
-                await self.db.flush()
-            elif asgn:
-                asgn.department_id = target_dept_id
+            if comp.status in (ComplaintStatus.CONFIRMED, ComplaintStatus.ASSIGNED, ComplaintStatus.IN_PROGRESS, ComplaintStatus.RESOLVED, ComplaintStatus.CLOSED):
+                target_priority = priority_map.get(comp.docket_number, PriorityLevel.MEDIUM)
+                if not asgn:
+                    asgn = Assignment(
+                        complaint_id=comp.complaint_id,
+                        department_id=target_dept_id,
+                        role=AssignmentRole.OWNER,
+                        assigned_by=officer_user_id,
+                        priority=target_priority,
+                        severity=SeverityLevel.SEVERE if target_priority in (PriorityLevel.CRITICAL, PriorityLevel.HIGH) else SeverityLevel.MODERATE,
+                    )
+                    self.db.add(asgn)
+                    await self.db.flush()
+                else:
+                    asgn.department_id = target_dept_id
+                    asgn.priority = target_priority
 
             if asgn:
                 asgn_map[comp.docket_number] = asgn.assignment_id
 
-
         await self.db.commit()
         return asgn_map
-
 
     async def _ensure_work_orders(self, asgn_map: dict[str, int], summary: dict[str, Any], *, verbose: bool) -> None:
         from app.db.models.work_order import WorkOrder
         from app.db.models.assignment import Assignment
         from app.db.models.user import ExecutionProvider, User
-
+        from app.db.models.operational_template import OperationalTemplate
         from app.db.enums import WorkStatus
         from datetime import timedelta
         from app.core.security import utc_now_naive
 
-        ep_stmt = (
-            select(ExecutionProvider, User)
-            .join(User, User.user_id == ExecutionProvider.user_id)
-        )
-        ep_rows = (await self.db.execute(ep_stmt)).all()
-        provider_ids = [row[0].user_id for row in ep_rows] if ep_rows else [1]
         now = utc_now_naive()
 
-        # Seed work orders across multiple assignments
-        assignments_list = (await self.db.execute(select(Assignment))).scalars().all()
-        wo_specs = [
-            # (status, instructions, days_until_deadline, is_overdue)
-            (WorkStatus.IN_PROGRESS, "Patch asphalt crater and reconstruct sub-base layer.", -2, True), # OVERDUE
-            (WorkStatus.IN_PROGRESS, "Repair high-pressure water trunk line joint leakage.", 3, False),
-            (WorkStatus.IN_PROGRESS, "Replace failed 100W LED street lamp fixture and ballast.", -5, True), # OVERDUE
-            (WorkStatus.IN_PROGRESS, "Clear storm drain channel silt using mechanized excavator.", 7, False),
-            (WorkStatus.SCHEDULED, "Conduct preventive inspection on distribution transformer.", 4, False),
-            (WorkStatus.SCHEDULED, "Prune dangerous tree branches near overhead power lines.", -1, True), # OVERDUE
-            (WorkStatus.SCHEDULED, "Deploy emergency water tanker supply to affected sector.", 2, False),
-            (WorkStatus.SCHEDULED, "Backfill illegal road cut and level asphalt surface.", 5, False),
-            (WorkStatus.COMPLETED, "Resurface 200m damaged asphalt corridor and paint lane markings.", -10, False),
-            (WorkStatus.COMPLETED, "Clear uncollected solid waste dump and sanitize site.", -12, False),
-            (WorkStatus.COMPLETED, "Replaced damaged cast iron manhole cover lid.", -8, False),
-            (WorkStatus.COMPLETED, "Repaired underground cable junction box short circuit.", -14, False),
-            (WorkStatus.CANCELLED, "Duplicate work order issued for same complaint locus.", -15, False),
-            (WorkStatus.RETURNED, "Vendor requested additional equipment specification for heavy excavation.", 1, False),
-        ]
+        # Load all templates grouped by issue_type_id
+        all_templates = (await self.db.execute(select(OperationalTemplate))).scalars().all()
+        tmpl_by_issue_id: dict[int, OperationalTemplate] = {t.issue_type_id: t for t in all_templates if t.issue_type_id}
 
+        # Load all execution providers grouped by department_id
+        all_eps = (await self.db.execute(select(ExecutionProvider))).scalars().all()
+        eps_by_dept: dict[int, list[ExecutionProvider]] = {}
+        for ep in all_eps:
+            eps_by_dept.setdefault(ep.department_id, []).append(ep)
+
+        # Map complaints and assignments
+        stmt = (
+            select(Assignment, Complaint, ComplaintIssueType)
+            .join(Complaint, Complaint.complaint_id == Assignment.complaint_id)
+            .outerjoin(ComplaintIssueType, ComplaintIssueType.issue_type_id == Complaint.issue_type_id)
+        )
+        rows = (await self.db.execute(stmt)).all()
+
+        dept_prov_counter: dict[int, int] = {}
         created_wo = 0
-        for i, asgn in enumerate(assignments_list):
-            dept_eps = (await self.db.execute(
-                select(ExecutionProvider).where(ExecutionProvider.department_id == asgn.department_id)
-            )).scalars().all()
-            if dept_eps:
-                prov_id = dept_eps[i % len(dept_eps)].user_id
-            else:
-                any_ep = (await self.db.execute(select(ExecutionProvider))).scalars().first()
-                prov_id = any_ep.user_id if any_ep else 1
 
-            if i < len(wo_specs) - 4:
-                status, instructions, days_deadline, _overdue = wo_specs[i]
-                stmt = select(WorkOrder).where(WorkOrder.assignment_id == asgn.assignment_id)
-                existing = (await self.db.execute(stmt)).scalars().first()
-                if not existing:
-                    deadline = now + timedelta(days=days_deadline)
+        for asgn, comp, issue in rows:
+            is_field = issue.is_field_executable if issue else True
+            dept_eps = eps_by_dept.get(asgn.department_id, [])
+
+            if comp.status in (ComplaintStatus.IN_PROGRESS, ComplaintStatus.RESOLVED, ComplaintStatus.CLOSED) and is_field and dept_eps:
+                c_idx = dept_prov_counter.get(asgn.department_id, 0)
+                dept_prov_counter[asgn.department_id] = c_idx + 1
+                prov = dept_eps[c_idx % len(dept_eps)]
+                prov_id = prov.user_id
+
+                tmpl = tmpl_by_issue_id.get(comp.issue_type_id) if comp.issue_type_id else None
+                duration_hours = tmpl.execution_duration_hours if tmpl else 24
+                instructions = tmpl.default_instructions if tmpl else f"Standard municipal maintenance for {comp.title}"
+
+                wo_stmt = select(WorkOrder).where(WorkOrder.assignment_id == asgn.assignment_id)
+                existing_wo = (await self.db.execute(wo_stmt)).scalars().first()
+
+                sched_date = comp.submission_date + timedelta(hours=4) if comp.submission_date else (now - timedelta(days=2))
+                deadline = sched_date + timedelta(hours=duration_hours)
+                completed_at = comp.resolution_date if comp.status in (ComplaintStatus.RESOLVED, ComplaintStatus.CLOSED) else None
+                wo_status = WorkStatus.COMPLETED if comp.status in (ComplaintStatus.RESOLVED, ComplaintStatus.CLOSED) else WorkStatus.IN_PROGRESS
+
+                if not existing_wo:
                     wo = WorkOrder(
                         assignment_id=asgn.assignment_id,
                         execution_provider_id=prov_id,
-                        work_status=status,
+                        work_status=wo_status,
                         instructions=instructions,
-                        scheduled_date=now - timedelta(days=5),
+                        scheduled_date=sched_date,
                         completion_deadline=deadline,
-                        completed_at=now - timedelta(days=2) if status == WorkStatus.COMPLETED else None,
+                        completed_at=completed_at,
                     )
                     self.db.add(wo)
                     created_wo += 1
                     asgn.execution_provider_id = prov_id
                 else:
-                    ep_obj = await self.db.scalar(select(ExecutionProvider).where(ExecutionProvider.user_id == existing.execution_provider_id))
-                    if not ep_obj or ep_obj.department_id != asgn.department_id:
-                        existing.execution_provider_id = prov_id
-                    asgn.execution_provider_id = existing.execution_provider_id
-
-            else:
+                    existing_wo.execution_provider_id = prov_id
+                    existing_wo.work_status = wo_status
+                    existing_wo.instructions = instructions
+                    asgn.execution_provider_id = prov_id
+            elif comp.status in (ComplaintStatus.CONFIRMED, ComplaintStatus.SUBMITTED):
                 asgn.execution_provider_id = None
-
 
         # Post-seed WorkOrder & Assignment Provider Department Reconciliation
         all_wos = (await self.db.execute(select(WorkOrder))).scalars().all()
@@ -2517,7 +2471,6 @@ class SeedService:
                         asgn.execution_provider_id = valid_ep.user_id
 
         # Recalculate and update current_workload on all ExecutionProviders based on active WorkOrders
-        all_eps = (await self.db.execute(select(ExecutionProvider))).scalars().all()
         for ep in all_eps:
             active_cnt = await self.db.scalar(
                 select(func.count(WorkOrder.work_order_id)).where(
@@ -3119,17 +3072,12 @@ class SeedService:
         try:
             await self._ensure_tables_exist()
 
-            stmt = select(DemoSeedMetadata).where(DemoSeedMetadata.seed_key == "civicsaathi_demo_dataset")
-            existing = (await self.db.execute(stmt)).scalars().first()
-            if existing and existing.seed_version >= version:
-                if verbose:
-                    logger.info("[DEMO SEED] Demo dataset version %s already initialized - skipping", version)
-                return
-
             if verbose:
                 logger.info("[DEMO SEED] Inserting/reconciling demonstration dataset version %s...", version)
             await self.ensure_development_data(verbose=verbose)
 
+            stmt = select(DemoSeedMetadata).where(DemoSeedMetadata.seed_key == "civicsaathi_demo_dataset")
+            existing = (await self.db.execute(stmt)).scalars().first()
             if existing:
                 existing.seed_version = version
                 existing.seeded_at = datetime.utcnow()

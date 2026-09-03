@@ -93,17 +93,27 @@ export function ProjectDetailPage() {
 
   /* Merge API data with rich details */
   const project = useMemo(() => {
-    const fallback = DETAILED_MOCK_PROJECTS[numericId] || DETAILED_MOCK_PROJECTS[601];
-    if (!apiProject) return { ...fallback, projectId: numericId };
+    if (!apiProject) {
+      const fallback = DETAILED_MOCK_PROJECTS[numericId] || DETAILED_MOCK_PROJECTS[601];
+      return fallback ? { ...fallback, projectId: numericId } : null;
+    }
+    const fallback = DETAILED_MOCK_PROJECTS[numericId] || DETAILED_MOCK_PROJECTS[601] || {};
+    const ap = apiProject as any;
     return {
       ...fallback,
-      projectId: apiProject.projectId || numericId,
-      projectName: apiProject.projectName || fallback.projectName,
-      progressPercentage: apiProject.progressPercentage || fallback.progressPercentage,
-      status: (apiProject.status as ProjectUiStatus) || fallback.status,
-      departmentName: apiProject.departmentName || fallback.departmentName,
-      teamName: apiProject.teamName || fallback.teamName,
-      targetCompletionDate: apiProject.targetCompletionDate || fallback.targetCompletionDate,
+      projectId: ap.projectId || numericId,
+      projectName: ap.projectName || fallback.projectName || `Project #${numericId}`,
+      progressPercentage: ap.progressPercentage ?? fallback.progressPercentage ?? 0,
+      status: (ap.status as ProjectUiStatus) || fallback.status || "IN_PROGRESS",
+      departmentName: ap.departmentName || fallback.departmentName || "Municipal Works",
+      teamName: ap.teamName || fallback.teamName || "Execution Team",
+      budgetAmount: ap.budgetAmount || fallback.budgetAmount || 0,
+      budgetSpent: ap.budgetSpent || fallback.budgetSpent || 0,
+      startDate: ap.startDate || fallback.startDate || "Recent",
+      targetCompletionDate: ap.targetCompletion || ap.targetCompletionDate || fallback.targetCompletionDate || "Scheduled",
+      ward: ap.ward || fallback.ward || "Assigned Ward",
+      projectManager: ap.projectManager || fallback.projectManager || "Assigned Engineer",
+      associatedTenderId: ap.associatedTenderId || fallback.associatedTenderId || "N/A",
     };
   }, [apiProject, numericId]);
 

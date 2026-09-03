@@ -2,6 +2,7 @@ import React, { useState, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useProjects, useCreateProject, useProjectDashboardSummary } from "../hooks/useProjects";
+import { useTenders } from "@/modules/tenders/hooks/useTenders";
 
 import { PriorityLevel, UserRole } from "@/types/enums";
 import { ProjectUiStatus } from "../types";
@@ -32,6 +33,7 @@ export function ProjectListPage() {
     search: searchQuery || undefined,
   });
 
+  const { data: tendersList = [] } = useTenders();
 
   const createProject = useCreateProject();
   const { user } = useAuth();
@@ -48,14 +50,14 @@ export function ProjectListPage() {
   /* Section 1: Project & Awarded Tender Info */
   const [newTitle, setNewTitle]                 = useState("Sector 4 Smart Grid LED Modernization & SCADA Upgrade");
   const [tenderId, setTenderId]                 = useState("501");
-  const [department, setDepartment]             = useState("Public Works & Electrical");
-  const [ward, setWard]                         = useState("Ward 174 — HSR Layout");
+  const [department]                            = useState("Public Works & Electrical");
+  const [ward]                                  = useState("Ward 174 — HSR Layout");
   const [projectCategory, setProjectCategory]   = useState("Electrical & Smart Grid");
   const [contractType, setContractType]         = useState("EPC Turnkey");
   const [scopeSummary, setScopeSummary]         = useState("Deployment of 4,200 IoT smart LED streetlights, automated transformer sensors, and central control room SCADA dashboard.");
 
   /* Section 2: Contractor Info (Auto-populated from Awarded Tender) */
-  const [contractorName, setContractorName]     = useState("Electra Corp Ltd");
+  const [contractorName]                        = useState("Electra Corp Ltd");
   const [contractorContact, setContractorContact] = useState("Karan Verma (+91 98765 43210)");
   const [contractorLicense, setContractorLicense] = useState("BBMP-CLASS-I-CIVIL-88401");
   const [contractorRating]                      = useState("4.9 / 5.0 ⭐ (Verified Provider)");
@@ -91,32 +93,24 @@ export function ProjectListPage() {
     return Math.round((filled / fields.length) * 100);
   }, [newTitle, tenderId, department, ward, scopeSummary, approvedBudget, projectManager]);
 
+  React.useEffect(() => {
+    if (tendersList && tendersList.length > 0 && (!tenderId || tenderId === "501")) {
+      const first = tendersList[0];
+      setTenderId(String(first.tenderId));
+      if (first.title) setNewTitle(`Project: ${first.title}`);
+      if (first.budgetAmount) setApprovedBudget(String(first.budgetAmount));
+    }
+  }, [tendersList]);
+
   /* Handle Tender Selection Auto-populate */
   const handleTenderSelect = (selectedId: string) => {
     setTenderId(selectedId);
-    if (selectedId === "501") {
-      setNewTitle("Zone West Smart Grid LED Retrofit & SCADA Upgrade");
-      setDepartment("Public Works & Electrical");
-      setWard("Ward 174 — HSR Layout");
-      setContractorName("Electra Corp Ltd");
-      setApprovedBudget("4500000");
-      setScopeSummary("Deployment of 4,200 IoT smart LED streetlights, automated transformer sensors, and central control room SCADA dashboard.");
-    } else if (selectedId === "502") {
-      setNewTitle("Central Ward Automated Water Pipeline Desalination Upgrade");
-      setDepartment("Water Supply & Sewerage");
-      setWard("Ward 150 — Bellandur");
-      setContractorName("BWSSB Hydro Technical Crew");
-      setApprovedBudget("7200000");
-      setScopeSummary("Installation of 500 KL/hr reverse osmosis filtration unit and replacement of 2.4 km trunk line ductile iron pipes.");
-    } else if (selectedId === "503") {
-      setNewTitle("Municipal Waste Collection Fleet Overhaul & Telematics");
-      setDepartment("Solid Waste Management");
-      setWard("Ward 160 — Koramangala");
-      setContractorName("Sanitation Squad Alpha");
-      setApprovedBudget("3100000");
-      setScopeSummary("Annual maintenance contract (AMC) for 85 compactor trucks, including real-time Telematics GPS tracking software subscription.");
+    const found = (tendersList || []).find((t: any) => String(t.tenderId) === String(selectedId));
+    if (found) {
+      if (found.title) setNewTitle(`Project: ${found.title}`);
+      if (found.budgetAmount) setApprovedBudget(String(found.budgetAmount));
     }
-    toast.info(`Auto-populated details from Awarded Tender #${selectedId}`);
+    toast.info(`Selected Tender #${selectedId}`);
   };
 
   /* Map API Data directly from PostgreSQL without mock fallbacks */
@@ -195,11 +189,14 @@ export function ProjectListPage() {
   };
 
   /* Create Project Form Submit */
-  const handleCreate = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTitle.trim()) return;
+  const handleCreate = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!newTitle.trim()) {
+      toast.error("Please enter a project title");
+      return;
+    }
     createProject.mutate(
-      { projectName: newTitle, tenderId: Number(tenderId) },
+      { projectName: newTitle, tenderId: Number(tenderId) || 501 },
       {
         onSuccess: () => {
           setIsCreating(false);
@@ -649,9 +646,11 @@ export function ProjectListPage() {
                         onChange={(e) => handleTenderSelect(e.target.value)}
                         className="w-full px-3.5 h-11 rounded-2xl bg-surface-container-low border border-outline-variant/60 text-xs font-bold text-on-surface font-mono focus:outline-none focus:ring-2 focus:ring-primary"
                       >
-                        <option value="501">#TND-501 &bull; Zone West Smart Grid LED Retrofit (Awarded to Electra Corp Ltd - ₹45,00,000)</option>
-                        <option value="502">#TND-502 &bull; Central Ward Water Pipeline Upgrade (Awarded to BWSSB Hydro - ₹72,00,000)</option>
-                        <option value="503">#TND-503 &bull; Solid Waste Fleet Telematics Overhaul (Awarded to Sanitation Squad - ₹31,00,000)</option>
+                        {(tendersList || []).map((t: any) => (
+                          <option key={t.tenderId} value={t.tenderId}>
+                            #TND-{t.tenderId} • {t.title} (₹{(t.budgetAmount || 0).toLocaleString("en-IN")})
+                          </option>
+                        ))}
                       </select>
                     </div>
 
@@ -1089,7 +1088,7 @@ export function ProjectListPage() {
                 <button
                   type="button"
                   disabled={createProject.isPending}
-                  onClick={() => document.getElementById("project-form-submit-btn")?.click()}
+                  onClick={() => handleCreate()}
                   className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-md uppercase tracking-wider flex items-center gap-1.5 disabled:opacity-50"
                 >
                   {createProject.isPending ? "Initiating..." : "Initiate Project"}

@@ -69,7 +69,7 @@ const MOCK_ACTIVITY_LOGS: ActivityLog[] = [
 export const WorkOrderDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const woId = id ?? "WO-2026-000815";
+  const woId = id ?? "1";
 
   const { data: workOrder, isLoading, isError } = useWorkOrderDetail(woId);
 
@@ -108,7 +108,7 @@ export const WorkOrderDetailPage: React.FC = () => {
   };
 
   const handleCopyInstructions = () => {
-    const text = "Repair the 2m × 1.5m pothole. Use M30 grade concrete. Ensure a smooth finish to match existing asphalt levels. Barricade area before work begins and deploy safety cones.";
+    const text = workOrder?.instructions || "Ensure site barricading and quality compliance according to standard municipal guidelines.";
     navigator.clipboard.writeText(text);
     setCopiedInstructions(true);
     toast.success("Officer directives copied to clipboard");
@@ -123,14 +123,17 @@ export const WorkOrderDetailPage: React.FC = () => {
     window.print();
   };
 
-  /* Fallbacks for display */
-  const orderNumber = workOrder?.orderNumber ?? (woId.startsWith("WO-") ? woId : `WO-2026-000${woId}`);
-  const complaintId = workOrder?.complaintId ? `CS-2026-000${workOrder.complaintId}` : "CS-2026-000501";
-  const category = workOrder?.category ?? "Roads & Potholes";
-  const description = workOrder?.description ?? "Large pothole on main road causing traffic congestion and safety hazards for two-wheelers. The cavity is expanding rapidly due to recent rainfall.";
-  const status = workOrder?.status ?? WorkStatus.IN_PROGRESS;
-  const deadlineDateStr = workOrder?.deadline ? new Date(workOrder.deadline).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "Jul 20, 2026";
-  const assignedDateStr = workOrder?.createdAt ? new Date(workOrder.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "Jul 18, 2026";
+  /* Dynamic fields from database */
+  const orderNumber = (workOrder as any)?.orderNumber ?? (workOrder as any)?.work_order_id ?? woId;
+  const complaintId = (workOrder as any)?.complaintId ?? (workOrder as any)?.complaint_id ?? "1";
+  const category = (workOrder as any)?.category ?? "Civic Grievance";
+  const description = (workOrder as any)?.description ?? (workOrder as any)?.instructions ?? "Operational work order dispatch ticket.";
+  const status = (workOrder as any)?.status ?? (workOrder as any)?.work_status ?? WorkStatus.IN_PROGRESS;
+  const providerName = (workOrder as any)?.providerName ?? (workOrder as any)?.provider_name ?? "Assigned Execution Team";
+  const departmentName = (workOrder as any)?.departmentName ?? (workOrder as any)?.department_name ?? "Municipal Works Department";
+  const wardName = (workOrder as any)?.ward ?? "Assigned Ward";
+  const deadlineDateStr = (workOrder as any)?.deadline ? new Date((workOrder as any).deadline).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "Scheduled SLA";
+  const assignedDateStr = (workOrder as any)?.createdAt ? new Date((workOrder as any).createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "Recent";
 
   if (isLoading) {
     return (
@@ -188,7 +191,7 @@ export const WorkOrderDetailPage: React.FC = () => {
             </span>
           </div>
           <p className="text-xs sm:text-body-sm text-on-surface-variant">
-            Assigned to <strong className="text-on-surface">Team Beta (Civic Repairs Ltd)</strong> &bull; BBMP Public Works Division &bull; Ward 174
+            Assigned to <strong className="text-on-surface">{providerName}</strong> &bull; {departmentName} &bull; {wardName}
           </p>
         </div>
 

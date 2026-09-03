@@ -16,7 +16,7 @@ from app.db.models.assignment import Assignment
 from app.db.models.work_order import WorkOrder
 from app.db.enums import ComplaintStatus, WorkStatus, PriorityLevel, SeverityLevel
 from app.core.security import create_access_token, utc_now_naive
-from sqlalchemy import select, func
+from sqlalchemy import select, text, func
 
 
 async def main():
@@ -268,6 +268,22 @@ async def main():
             assert res_unverified.status_code == 400, f"Expected 400 Bad Request for unverified complaint, got {res_unverified.status_code}"
             print(f"   Backend Response (400 Bad Request): {res_unverified.json()['error']['message']}")
             print("   [PASS] Backend strictly rejected Work Order creation for unverified complaint!")
+
+            # Clean up transient test complaints
+            c_ids = f"{c1.complaint_id}, {c_unverified.complaint_id}"
+            a_ids = f"{a1.assignment_id}, {a_unverified.assignment_id}"
+            await db.execute(text(f"DELETE FROM work_orders WHERE assignment_id IN ({a_ids})"))
+            await db.execute(text(f"DELETE FROM assignments WHERE assignment_id IN ({a_ids})"))
+            await db.execute(text(f"DELETE FROM notifications WHERE complaint_id IN ({c_ids})"))
+            await db.execute(text(f"DELETE FROM complaint_sla_history WHERE complaint_id IN ({c_ids})"))
+            await db.execute(text(f"DELETE FROM complaint_flags WHERE complaint_id IN ({c_ids})"))
+            await db.execute(text(f"DELETE FROM complaint_governance_feedback WHERE complaint_id IN ({c_ids})"))
+            await db.execute(text(f"DELETE FROM complaint_status_history WHERE complaint_id IN ({c_ids})"))
+            await db.execute(text(f"DELETE FROM complaint_reinforcements WHERE parent_complaint_id IN ({c_ids})"))
+            await db.execute(text(f"DELETE FROM evidence WHERE complaint_id IN ({c_ids})"))
+            await db.execute(text(f"DELETE FROM complaint_locations WHERE complaint_id IN ({c_ids})"))
+            await db.execute(text(f"DELETE FROM complaints WHERE complaint_id IN ({c_ids})"))
+            await db.commit()
 
     print("\n" + "=" * 70)
     print("ALL WORK ORDER CREATION WORKFLOW & STATE SEPARATION AUDITS PASSED 100% PERFECTLY!")

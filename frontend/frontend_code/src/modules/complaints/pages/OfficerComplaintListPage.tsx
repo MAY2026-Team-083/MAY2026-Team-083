@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 
@@ -56,6 +56,7 @@ export function OfficerComplaintListPage() {
   const [department, setDepartment]     = useState<string>(searchParams.get("department") || "");
   const [ward, setWard]                 = useState<string>(searchParams.get("ward") || "");
   const [slaStatus, setSlaStatus]       = useState<string>(searchParams.get("slaStatus") || "");
+  const [needsAssignment, setNeedsAssignment] = useState<boolean>(searchParams.get("needsAssignment") === "true");
   const [currentPage, setCurrentPage]   = useState<number>(Number(searchParams.get("page")) || 1);
 
   const [expandedId, setExpandedId]     = useState<number | null>(null);
@@ -73,9 +74,10 @@ export function OfficerComplaintListPage() {
     if (department) params.department = department;
     if (ward) params.ward = ward;
     if (slaStatus) params.slaStatus = slaStatus;
+    if (needsAssignment) params.needsAssignment = "true";
     if (currentPage > 1) params.page = String(currentPage);
     setSearchParams(params, { replace: true });
-  }, [search, status, priority, category, department, ward, slaStatus, currentPage, setSearchParams]);
+  }, [search, status, priority, category, department, ward, slaStatus, needsAssignment, currentPage, setSearchParams]);
 
   const [debouncedSearch, setDebouncedSearch] = useState(search);
 
@@ -91,7 +93,7 @@ export function OfficerComplaintListPage() {
   const deptOptionsQuery = useDepartmentOptions();
 
   const complaintsQuery = useQuery({
-    queryKey: ["complaints", "officer", { status, priority, category, department, ward, slaStatus, search: debouncedSearch, page: currentPage }],
+    queryKey: ["complaints", "officer", { status, priority, category, department, ward, slaStatus, needsAssignment, search: debouncedSearch, page: currentPage }],
     queryFn: () =>
       complaintsApi.list({
         status: (status as ComplaintStatus) || undefined,
@@ -101,12 +103,14 @@ export function OfficerComplaintListPage() {
         search: debouncedSearch || undefined,
         ward: ward || undefined,
         slaStatus: slaStatus || undefined,
+        needsAssignment: needsAssignment || undefined,
         page: currentPage,
         pageSize: PAGE_SIZE,
       }),
     placeholderData: keepPreviousData,
   });
   const complaintsData = complaintsQuery.data;
+
 
 
 
@@ -123,6 +127,7 @@ export function OfficerComplaintListPage() {
       citizenPhone: (c as any).citizenPhone || (c as any).citizen_phone || null,
 
       category: c.category || "General",
+      subIssue: (c as any).issueTypeName || (c as any).issue_type_name || (c as any).subIssue || (c as any).sub_issue || (c as any).issueType || null,
       priority: c.priority || "MEDIUM",
       department: (c as any).departmentName || (c as any).department_name || null,
       status: c.status || "SUBMITTED",
@@ -140,8 +145,12 @@ export function OfficerComplaintListPage() {
       slaHealth: (c as any).slaHealth || (c as any).sla_health || null,
       slaRemainingHours: (c as any).slaRemainingHours ?? (c as any).sla_remaining_hours ?? null,
       isOverdue: (c as any).slaHealth === "OVERDUE" || (c as any).sla_health === "OVERDUE",
+      isFieldExecutable: (c as any).isFieldExecutable ?? (c as any).is_field_executable ?? true,
+      requiresAssignment: Boolean((c as any).requiresAssignment ?? (c as any).requires_assignment ?? (!((c as any).contractorName || (c as any).contractor_name) && !((c as any).workOrderNumber || (c as any).work_order_number) && [ComplaintStatus.SUBMITTED, ComplaintStatus.CONFIRMED, ComplaintStatus.UNDER_REVIEW].includes(c.status as any))),
     };
   });
+
+
 
 
   const filteredComplaints = liveComplaints;
@@ -234,7 +243,7 @@ export function OfficerComplaintListPage() {
   };
 
   return (
-    <div className="space-y-6 pb-12 relative max-w-7xl mx-auto w-full font-sans text-on-surface">
+    <div className="space-y-6 pb-12 relative max-w-[1600px] mx-auto w-full px-2 sm:px-4 lg:px-6 font-sans text-on-surface">
       {/* ── 1. Modern Page Header ────────────────────────────────────────── */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-outline-variant/40">
         <div>
@@ -315,10 +324,10 @@ export function OfficerComplaintListPage() {
         >
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">ALL TICKETS</span>
-            <span className="material-symbols-outlined text-blue-600 text-[18px]">inbox</span>
+            <span className="material-symbols-outlined text-blue-600 dark:text-blue-400 text-[18px]">inbox</span>
           </div>
-          <p className="text-2xl font-black text-on-surface">{summary?.total ?? totalItems}</p>
-          <p className="text-[10px] font-bold text-emerald-600 flex items-center gap-0.5">
+          <p className="text-2xl font-black text-blue-600 dark:text-blue-400">{summary?.total ?? totalItems}</p>
+          <p className="text-[10px] font-bold text-blue-600 dark:text-blue-400 flex items-center gap-0.5">
             Active Registry
           </p>
         </div>
@@ -334,10 +343,10 @@ export function OfficerComplaintListPage() {
         >
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">NEW SUBMITTED</span>
-            <span className="material-symbols-outlined text-amber-600 text-[18px]">new_releases</span>
+            <span className="material-symbols-outlined text-amber-600 dark:text-amber-400 text-[18px]">new_releases</span>
           </div>
-          <p className="text-2xl font-black text-amber-600">{summary?.submitted ?? 0}</p>
-          <p className="text-[10px] font-bold text-amber-600">Awaiting Triage</p>
+          <p className="text-2xl font-black text-amber-600 dark:text-amber-400">{summary?.submitted ?? 0}</p>
+          <p className="text-[10px] font-bold text-amber-600 dark:text-amber-400">Awaiting Triage</p>
         </div>
 
         {/* KPI 3 — In Progress */}
@@ -345,16 +354,16 @@ export function OfficerComplaintListPage() {
           onClick={() => { setStatus(ComplaintStatus.IN_PROGRESS); setPriorityLevel(""); setSlaStatus(""); setSearch(""); setDepartment(""); setCategory(""); setWard(""); setCurrentPage(1); }}
           className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-1 ${
             status === ComplaintStatus.IN_PROGRESS
-              ? "bg-indigo-50/90 dark:bg-indigo-950/60 border-indigo-400 dark:border-indigo-700 shadow-md scale-[1.02]"
-              : "bg-surface border-outline-variant/60 hover:border-indigo-300 hover:shadow-sm"
+              ? "bg-blue-50/90 dark:bg-blue-950/60 border-blue-400 dark:border-blue-700 shadow-md scale-[1.02]"
+              : "bg-surface border-outline-variant/60 hover:border-blue-300 hover:shadow-sm"
           }`}
         >
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">IN PROGRESS</span>
-            <span className="material-symbols-outlined text-indigo-600 text-[18px]">engineering</span>
+            <span className="material-symbols-outlined text-blue-600 dark:text-blue-400 text-[18px]">engineering</span>
           </div>
-          <p className="text-2xl font-black text-indigo-600">{summary?.inProgress ?? 0}</p>
-          <p className="text-[10px] font-bold text-indigo-600">Field Dispatch Active</p>
+          <p className="text-2xl font-black text-blue-600 dark:text-blue-400">{summary?.inProgress ?? 0}</p>
+          <p className="text-[10px] font-bold text-blue-600 dark:text-blue-400">Field Dispatch Active</p>
         </div>
 
         {/* KPI 4 — Resolved */}
@@ -368,10 +377,10 @@ export function OfficerComplaintListPage() {
         >
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">RESOLVED</span>
-            <span className="material-symbols-outlined text-emerald-600 text-[18px]">task_alt</span>
+            <span className="material-symbols-outlined text-emerald-600 dark:text-emerald-400 text-[18px]">task_alt</span>
           </div>
-          <p className="text-2xl font-black text-emerald-600">{summary?.resolved ?? 0}</p>
-          <p className="text-[10px] font-bold text-emerald-600">Site Verified</p>
+          <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{summary?.resolved ?? 0}</p>
+          <p className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">Site Verified</p>
         </div>
 
         {/* KPI 5 — Overdue SLA */}
@@ -385,10 +394,10 @@ export function OfficerComplaintListPage() {
         >
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">SLA OVERDUE</span>
-            <span className="material-symbols-outlined text-red-600 text-[18px] animate-pulse">warning</span>
+            <span className="material-symbols-outlined text-red-600 dark:text-red-400 text-[18px] animate-pulse">warning</span>
           </div>
-          <p className="text-2xl font-black text-red-600">{summary?.overdue ?? 0}</p>
-          <p className="text-[10px] font-bold text-red-600">Needs Escalation</p>
+          <p className="text-2xl font-black text-red-600 dark:text-red-400">{summary?.overdue ?? 0}</p>
+          <p className="text-[10px] font-bold text-red-600 dark:text-red-400">Needs Escalation</p>
         </div>
 
         {/* KPI 6 — Critical PriorityLevel */}
@@ -396,16 +405,16 @@ export function OfficerComplaintListPage() {
           onClick={() => { setPriorityLevel(PriorityLevel.CRITICAL); setStatus(""); setSlaStatus(""); setSearch(""); setDepartment(""); setCategory(""); setWard(""); setCurrentPage(1); }}
           className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-1 ${
             priority === PriorityLevel.CRITICAL
-              ? "bg-purple-50/90 dark:bg-purple-950/60 border-purple-400 dark:border-purple-700 shadow-md scale-[1.02]"
-              : "bg-surface border-outline-variant/60 hover:border-purple-300 hover:shadow-sm"
+              ? "bg-red-50/90 dark:bg-red-950/60 border-red-400 dark:border-red-700 shadow-md scale-[1.02]"
+              : "bg-surface border-outline-variant/60 hover:border-red-300 hover:shadow-sm"
           }`}
         >
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">CRITICAL</span>
-            <span className="material-symbols-outlined text-purple-600 text-[18px]">e911_emergency</span>
+            <span className="material-symbols-outlined text-red-600 dark:text-red-400 text-[18px] animate-pulse">e911_emergency</span>
           </div>
-          <p className="text-2xl font-black text-purple-600">{summary?.critical ?? 0}</p>
-          <p className="text-[10px] font-bold text-purple-600">Immediate Action</p>
+          <p className="text-2xl font-black text-red-600 dark:text-red-400">{summary?.critical ?? 0}</p>
+          <p className="text-[10px] font-bold text-red-600 dark:text-red-400">Immediate Action</p>
         </div>
       </div>
 
@@ -438,15 +447,13 @@ export function OfficerComplaintListPage() {
           )}
         </div>
 
-        {/* Quick Filter Shortcuts (Compact, Colorful, Interactive Chips) */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black uppercase tracking-wider text-on-surface-variant/80">
-              QUICK FILTERS:
-            </span>
-          </div>
-
+        {/* Quick Filter Shortcuts (Grouped by QUEUE and ATTENTION) */}
+        <div className="space-y-3">
+          {/* QUEUE Group */}
           <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[10px] font-black uppercase tracking-wider text-on-surface-variant/80 shrink-0 min-w-[70px]">
+              QUEUE:
+            </span>
             {/* All Chips Shortcut */}
             <button
               type="button"
@@ -475,8 +482,8 @@ export function OfficerComplaintListPage() {
               }}
               className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all border flex items-center gap-1.5 ${
                 status === "ASSIGNED"
-                  ? "bg-violet-600 text-white border-violet-600 shadow-xs"
-                  : "bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/30 hover:bg-violet-500/20"
+                  ? "bg-blue-600 text-white border-blue-600 shadow-xs"
+                  : "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30 hover:bg-blue-500/20"
               }`}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-current" />
@@ -516,7 +523,13 @@ export function OfficerComplaintListPage() {
               <span className="w-1.5 h-1.5 rounded-full bg-current" />
               Resolved ({summaryQuery.isLoading ? "..." : summary?.resolved ?? 0})
             </button>
+          </div>
 
+          {/* ATTENTION Group */}
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-outline-variant/30">
+            <span className="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 shrink-0 min-w-[70px]">
+              ATTENTION:
+            </span>
             {/* High Priority Chip */}
             <button
               type="button"
@@ -551,6 +564,23 @@ export function OfficerComplaintListPage() {
               Critical ({summaryQuery.isLoading ? "..." : summary?.critical ?? 0})
             </button>
 
+            {/* Needs Assignment Chip */}
+            <button
+              type="button"
+              onClick={() => {
+                setNeedsAssignment((prev) => !prev);
+                setCurrentPage(1);
+              }}
+              className={`px-3 py-1 rounded-xl text-xs font-extrabold transition-all border flex items-center gap-1.5 ${
+                needsAssignment
+                  ? "bg-amber-600 text-white border-amber-600 shadow-xs"
+                  : "bg-amber-500/10 text-amber-900 dark:text-amber-200 border-amber-500/30 hover:bg-amber-500/20"
+              }`}
+            >
+              <span className="material-symbols-outlined text-[14px]">assignment_late</span>
+              Needs Assignment
+            </button>
+
             {/* Overdue SLA Chip */}
             <button
               type="button"
@@ -571,11 +601,26 @@ export function OfficerComplaintListPage() {
         </div>
 
         {/* Active Filter Badges Display with Removal Action (×) */}
-        {(status || priority || department || slaStatus || search) && (
+        {(status || priority || department || slaStatus || needsAssignment || search) && (
           <div className="pt-2 border-t border-outline-variant/30 flex flex-wrap items-center gap-2">
             <span className="text-[10px] font-black uppercase tracking-wider text-on-surface-variant/80 mr-1">
               ACTIVE FILTERS:
             </span>
+
+            {needsAssignment && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-500/15 text-amber-900 dark:text-amber-200 border border-amber-500/30">
+                Queue: Needs Assignment
+                <button
+                  type="button"
+                  onClick={() => { setNeedsAssignment(false); setCurrentPage(1); }}
+                  className="hover:text-red-600 font-black text-sm leading-none"
+                  aria-label="Remove needs assignment filter"
+                >
+                  &times;
+                </button>
+              </span>
+            )}
+
 
             {search && (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-surface-container border border-outline-variant/60 text-on-surface">
@@ -781,7 +826,7 @@ export function OfficerComplaintListPage() {
 
       {/* ── 5. Enterprise Complaints Table & Accordion ──────────────────── */}
       <div className="bg-surface rounded-3xl border border-outline-variant/60 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto lg:overflow-x-visible">
           <table className="w-full text-left text-body-sm text-on-surface border-collapse">
             <thead className="bg-surface-container-low text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider border-b border-outline-variant/50 sticky top-0 z-10">
               <tr>
@@ -793,28 +838,33 @@ export function OfficerComplaintListPage() {
                     className="w-4 h-4 rounded border-outline focus:ring-primary text-blue-600"
                   />
                 </th>
-                <th scope="col" className="py-4 px-4">DOCKET ID</th>
-                <th scope="col" className="py-4 px-4">CITIZEN</th>
-                <th scope="col" className="py-4 px-4">CATEGORY</th>
-                <th scope="col" className="py-4 px-4">PRIORITY</th>
-                <th scope="col" className="py-4 px-4">DEPARTMENT</th>
-                <th scope="col" className="py-4 px-4">STATUS</th>
-                <th scope="col" className="py-4 px-4">SUBMITTED</th>
-                <th scope="col" className="py-4 px-4 text-right">ACTION</th>
+                <th scope="col" className="py-2.5 px-2 text-left align-middle text-[10px] font-black text-on-surface-variant/80 tracking-wider whitespace-nowrap min-w-[100px]">CITIZEN</th>
+                <th scope="col" className="py-2.5 px-2.5 text-left align-middle text-[10px] font-black text-on-surface-variant/80 tracking-wider whitespace-nowrap min-w-[170px]">CATEGORY / ISSUE</th>
+                <th scope="col" className="py-2.5 px-2 text-left align-middle text-[10px] font-black text-on-surface-variant/80 tracking-wider whitespace-nowrap min-w-[75px]">PRIORITY</th>
+                <th scope="col" className="py-2.5 px-2 text-left align-middle text-[10px] font-black text-on-surface-variant/80 tracking-wider whitespace-nowrap min-w-[120px]">DEPARTMENT</th>
+                <th scope="col" className="py-2.5 px-2 text-left align-middle text-[10px] font-black text-on-surface-variant/80 tracking-wider whitespace-nowrap min-w-[90px]">PROVIDER</th>
+                <th scope="col" className="py-2.5 px-2 text-left align-middle text-[10px] font-black text-on-surface-variant/80 tracking-wider whitespace-nowrap min-w-[85px]">WORK ORDER</th>
+                <th scope="col" className="py-2.5 px-2 text-left align-middle text-[10px] font-black text-on-surface-variant/80 tracking-wider whitespace-nowrap min-w-[125px]">STATUS</th>
+                <th scope="col" className="py-2.5 px-2 text-left align-middle text-[10px] font-black text-on-surface-variant/80 tracking-wider whitespace-nowrap min-w-[80px]">SLA</th>
+                <th scope="col" className="py-2.5 px-3 text-right align-middle text-[10px] font-black text-on-surface-variant/80 tracking-wider whitespace-nowrap min-w-[135px]">ACTION</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-outline-variant/30">
               {filteredComplaints.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="p-12 text-center">
+                  <td colSpan={10} className="p-12 text-center">
                     <div className="flex flex-col items-center justify-center space-y-3">
                       <span className="material-symbols-outlined text-[48px] text-on-surface-variant/40">
-                        inbox
+                        assignment_turned_in
                       </span>
-                      <h3 className="text-title-md font-extrabold text-on-surface">No Complaints Found</h3>
+                      <h3 className="text-title-md font-extrabold text-on-surface">
+                        {needsAssignment ? "No Complaints Ready for Work Order Creation" : "No Complaints Found"}
+                      </h3>
                       <p className="text-body-sm text-on-surface-variant max-w-sm">
-                        No grievance dockets match your search or filter parameters. Try clearing your filters.
+                        {needsAssignment
+                          ? "No verified grievance dockets are currently waiting for Work Order creation."
+                          : "No grievance dockets match your search or filter parameters. Try clearing your filters."}
                       </p>
                       <Button
                         type="button"
@@ -834,11 +884,7 @@ export function OfficerComplaintListPage() {
                   const isSelected = selectedIds.includes(item.id);
 
                   return (
-                    <tr
-                      key={item.id}
-                      className="contents" // Fragment-like table row wrapper
-                    >
-                      {/* Main Table Row */}
+                    <React.Fragment key={item.id}>
                       <tr
                         onClick={() => setExpandedId(isExpanded ? null : item.id)}
                         className={`transition-all cursor-pointer ${
@@ -849,99 +895,147 @@ export function OfficerComplaintListPage() {
                             : "hover:bg-surface-container-low/40"
                         }`}
                       >
-                        {/* Checkbox */}
-                        <td className="p-4 text-center" onClick={(e) => handleSelectRow(e, item.id)}>
+                      {/* Checkbox */}
+                        <td className="p-3 text-center align-middle" onClick={(e) => handleSelectRow(e, item.id)}>
                           <input
                             type="checkbox"
                             checked={isSelected}
                             onChange={() => {}}
-                            className="w-4 h-4 rounded border-outline focus:ring-primary text-blue-600"
+                            className="w-4 h-4 rounded border-outline focus:ring-primary text-blue-600 cursor-pointer"
                           />
                         </td>
 
-                        {/* Docket ID */}
-                        <td className="py-4 px-4 font-extrabold text-blue-600 dark:text-blue-400 font-mono text-xs flex items-center gap-1.5">
-                          <span className="material-symbols-outlined text-[16px] text-on-surface-variant/60">
-                            {isExpanded ? "unfold_less" : "unfold_more"}
-                          </span>
-                          #{item.docket}
-                        </td>
+
 
                         {/* Citizen */}
-                        <td className="py-4 px-4">
-                          <div className="flex items-center gap-2">
-                            <div className="w-7 h-7 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-extrabold text-[11px] flex items-center justify-center shrink-0">
+                        <td className="py-2.5 px-2 text-left align-middle">
+                          <div className="flex items-center gap-1.5 max-w-[120px]" title={item.citizen}>
+                            <div className="w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-black text-[10px] flex items-center justify-center shrink-0 border border-blue-300/40">
                               {item.citizen[0]}
                             </div>
-                            <span className="font-bold text-on-surface text-xs">{item.citizen}</span>
+                            <span className="font-bold text-on-surface text-[11px] truncate">{item.citizen}</span>
                           </div>
                         </td>
 
-                        {/* Category */}
-                        <td className="py-4 px-4 font-bold text-xs text-on-surface-variant">
-                          {item.category}
+                        {/* Category & Sub-Issue */}
+                        <td className="py-2.5 px-2.5 text-left align-middle max-w-[165px]">
+                          <span className="font-extrabold text-xs text-on-surface block truncate" title={item.category}>
+                            {item.category}
+                          </span>
+                          <span className="text-[10px] text-on-surface-variant font-medium block truncate mt-0.5" title={item.subIssue || "Municipal Field Maintenance"}>
+                            {item.subIssue || "Municipal Field Maintenance"}
+                          </span>
                         </td>
 
-                        {/* PriorityLevel */}
-                        <td className="py-4 px-4">
-                          <span className={`inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                            item.priority === PriorityLevel.CRITICAL ? "bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 border border-red-300" :
-                            item.priority === PriorityLevel.HIGH ? "bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300" :
-                            item.priority === PriorityLevel.MEDIUM ? "bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300" :
-                            "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                        {/* Priority */}
+                        <td className="py-2.5 px-2 text-left align-middle">
+                          <span className={`inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full border whitespace-nowrap ${
+                            item.priority === PriorityLevel.CRITICAL ? "bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/40" :
+                            item.priority === PriorityLevel.HIGH ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40" :
+                            item.priority === PriorityLevel.MEDIUM ? "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/40" :
+                            "bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/40"
                           }`}>
-                            <span className={`w-1.5 h-1.5 rounded-full ${
-                              item.priority === PriorityLevel.CRITICAL ? "bg-red-600 animate-ping" : "bg-current"
+                            <span className={`w-1 h-1 rounded-full ${
+                              item.priority === PriorityLevel.CRITICAL ? "bg-red-500 animate-ping" : "bg-current"
                             }`} />
                             {item.priority}
                           </span>
                         </td>
 
                         {/* Department */}
-                        <td className="py-4 px-4">
-                          <span className="px-2 py-0.5 rounded-md bg-surface-container-low text-on-surface font-bold text-[11px] border border-outline-variant/30">
-                            {item.department}
+                        <td className="py-2.5 px-2 text-left align-middle max-w-[145px]">
+                          <span className="px-2 py-0.5 rounded-md bg-surface-container-low text-on-surface font-bold text-[11px] border border-outline-variant/40 block truncate" title={item.department ? (item.department.endsWith("Department") ? item.department : `${item.department} Department`) : "Unassigned Department"}>
+                            {item.department ? item.department : "Unassigned"}
                           </span>
                         </td>
 
-                        {/* Status */}
-                        <td className="py-4 px-4">
-                          <div className="flex flex-col items-start gap-0.5">
-                            <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wide flex items-center gap-1 ${
-                              item.status === ComplaintStatus.SUBMITTED ? "bg-amber-500/15 dark:bg-amber-950 text-amber-900 dark:text-amber-200 border border-amber-500/40" :
-                              item.status === ComplaintStatus.IN_PROGRESS ? "bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-200" :
-                              item.status === ComplaintStatus.ASSIGNED ? "bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-200" :
-                              item.status === ComplaintStatus.RESOLVED ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200" :
-                              "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
-                            }`}>
-                              {item.status === ComplaintStatus.SUBMITTED ? "⚠ ASSIGNMENT REQUIRED" : item.status}
+                        {/* Execution Provider */}
+                        <td className="py-2.5 px-2 text-left align-middle whitespace-nowrap">
+                          {item.contractorName ? (
+                            <span className="px-2 py-0.5 rounded-md bg-purple-500/15 text-purple-700 dark:text-purple-300 font-bold text-[11px] border border-purple-500/30 inline-flex items-center gap-1">
+                              <span className="material-symbols-outlined text-[12px]">engineering</span>
+                              <span className="truncate max-w-[100px]" title={item.contractorName}>{item.contractorName}</span>
                             </span>
-                            {item.isOverdue && (
-                              <span className="text-[9px] font-black text-red-600 flex items-center gap-0.5">
+                          ) : (
+                            <span className="text-[11px] text-on-surface-variant/60 italic font-medium">
+                              — Not assigned
+                            </span>
+                          )}
+                        </td>
+
+                        {/* Work Order */}
+                        <td className="py-2.5 px-2 text-left align-middle whitespace-nowrap">
+                          {item.workOrderNumber ? (
+                            <span className="px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-700 dark:text-blue-300 font-mono font-bold text-[11px] border border-blue-500/30">
+                              {item.workOrderNumber}
+                            </span>
+                          ) : (
+                            <span className="text-[11px] text-on-surface-variant/60 italic font-medium">
+                              — Not created
+                            </span>
+                          )}
+                        </td>
+
+                        {/* Status */}
+                        <td className="py-2.5 px-2 text-left align-middle whitespace-nowrap">
+                          {item.requiresAssignment ? (
+                            <span className="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-800 dark:text-amber-200 border border-amber-500/40 text-[9px] font-black uppercase tracking-wider inline-flex items-center gap-1">
+                              <span className="w-1 h-1 rounded-full bg-amber-500" />
+                              READY FOR WORK ORDER
+                            </span>
+                          ) : (
+                            <span className={`px-2 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wider inline-flex items-center gap-1 ${
+                              item.workOrderNumber || item.status === ComplaintStatus.IN_PROGRESS ? "bg-blue-500/15 text-blue-800 dark:text-blue-200 border border-blue-500/30" :
+                              item.status === ComplaintStatus.ASSIGNED ? "bg-purple-500/15 text-purple-800 dark:text-purple-200 border border-purple-500/30" :
+                              item.status === ComplaintStatus.RESOLVED ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border border-emerald-500/30" :
+                              "bg-slate-500/15 text-slate-700 dark:text-slate-300 border border-slate-500/30"
+                            }`}>
+                              <span className="w-1 h-1 rounded-full bg-current" />
+                              {item.workOrderNumber ? "IN_PROGRESS" : item.status}
+                            </span>
+                          )}
+                        </td>
+
+                        {/* SLA */}
+                        <td className="py-2.5 px-2 text-left align-middle text-[11px] font-semibold text-on-surface-variant whitespace-nowrap">
+                          <div className="flex flex-col gap-0.5">
+                            <span className="font-bold text-on-surface text-[11px]">{item.submitted}</span>
+                            {item.isOverdue ? (
+                              <span className="text-[9px] font-black text-rose-600 dark:text-rose-400 flex items-center gap-0.5">
                                 <span className="material-symbols-outlined text-[11px]">warning</span> Overdue
                               </span>
-                            )}
+                            ) : item.slaRemainingHours !== null ? (
+                              <span className="text-[9px] font-extrabold text-emerald-600 dark:text-emerald-400">
+                                Due in {Math.round(item.slaRemainingHours)}h
+                              </span>
+                            ) : null}
                           </div>
                         </td>
 
-                        {/* Submitted Date */}
-                        <td className="py-4 px-4 text-xs font-semibold text-on-surface-variant">
-                          {item.submitted}
-                        </td>
-
-                        {/* Action Right Cell */}
-                        <td className="py-4 px-4 text-right" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex items-center justify-end gap-1 relative">
-                            {item.status === ComplaintStatus.SUBMITTED ? (
+                        {/* Action Cell */}
+                        <td className="py-2.5 px-3 text-right align-middle whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center justify-end gap-1.5 relative">
+                            {item.requiresAssignment ? (
                               <Button
                                 type="button"
                                 variant="primary"
                                 size="sm"
-                                onClick={() => navigate(`/complaints/${item.id}`)}
-                                className="bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs h-8 px-3 rounded-xl shadow-sm flex items-center gap-1"
+                                onClick={() => navigate(`${ROUTES.CREATE_WORK_ORDER}?complaintId=${item.id}`, { state: { complaintId: item.id } })}
+                                className="bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-[11px] h-7 px-2.5 rounded-lg shadow-xs flex items-center gap-1 shrink-0"
                               >
-                                <span className="material-symbols-outlined text-[15px]">assignment_turned_in</span>
-                                Review & Assign
+                                <span className="material-symbols-outlined text-[14px]">add_task</span>
+                                Create Work Order
+                              </Button>
+                            ) : item.workOrderNumber ? (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => navigate(`/complaints/${item.id}`)}
+                                className="border-blue-500/40 text-blue-700 dark:text-blue-300 font-bold text-[11px] h-7 px-2.5 rounded-lg hover:bg-blue-50/50 flex items-center gap-1 shrink-0"
+                              >
+                                <span className="material-symbols-outlined text-[13px]">visibility</span>
+                                View Work Order
                               </Button>
                             ) : (
                               <Button
@@ -949,12 +1043,11 @@ export function OfficerComplaintListPage() {
                                 variant="outline"
                                 size="sm"
                                 onClick={() => navigate(`/complaints/${item.id}`)}
-                                className="border-outline-variant/60 text-primary font-bold text-xs h-7 px-3 rounded-lg hover:bg-surface-container"
+                                className="border-outline-variant/60 text-primary font-bold text-[11px] h-7 px-2.5 rounded-lg hover:bg-surface-container shrink-0"
                               >
-                                View
+                                View Ticket
                               </Button>
                             )}
-
 
                             {/* Dropdown Overflow Trigger */}
                             <button
@@ -1125,9 +1218,7 @@ export function OfficerComplaintListPage() {
                           </td>
                         </tr>
                       )}
-
-
-                    </tr>
+                    </React.Fragment>
                   );
                 })
               )}

@@ -2,16 +2,11 @@ import { apiClient } from "@/lib/api-client";
 import type { Envelope, ListEnvelope } from "@/types/api";
 import type {
   AnalyticsKpiSummary,
-  CategoryDistributionSlice,
-  ComplaintTrendPoint,
   CreateReportScheduleRequest,
   DepartmentOption,
-  DepartmentPerformance,
   GenerateReportRequest,
-  PriorityDistributionSlice,
   ReportHistoryFilters,
   ReportSummary,
-  ResolutionTrendPoint,
   ReportResponseBackend,
 } from "./types";
 
@@ -19,11 +14,16 @@ export const reportsApi = {
   kpiSummary: (params?: { departmentId?: number; dateFrom?: string; dateTo?: string }) =>
     apiClient.get<Envelope<AnalyticsKpiSummary>>("/dashboards/kpi", { params }).then((res) => res.data.data),
 
-  complaintTrends: () => Promise.resolve([] as ComplaintTrendPoint[]),
-  resolutionTrends: () => Promise.resolve([] as ResolutionTrendPoint[]),
-  departmentPerformance: () => Promise.resolve([] as DepartmentPerformance[]),
-  categoryDistribution: () => Promise.resolve([] as CategoryDistributionSlice[]),
-  priorityDistribution: () => Promise.resolve([] as PriorityDistributionSlice[]),
+  complaintTrends: () =>
+    apiClient.get<Envelope<any>>("/analytics/complaint-volume").then((res) => res.data.data?.data || []).catch(() => []),
+  resolutionTrends: () =>
+    apiClient.get<Envelope<any>>("/analytics/resolution-trends").then((res) => res.data.data?.points || []).catch(() => []),
+  departmentPerformance: () =>
+    apiClient.get<Envelope<any>>("/analytics/departments").then((res) => res.data.data?.departments || []).catch(() => []),
+  categoryDistribution: () =>
+    apiClient.get<Envelope<any>>("/analytics/categories").then((res) => res.data.data?.slices || []).catch(() => []),
+  priorityDistribution: () =>
+    apiClient.get<Envelope<any>>("/analytics/priority-distribution").then((res) => res.data.data?.slices || []).catch(() => []),
 
   generateReport: (body: GenerateReportRequest) =>
     apiClient.post<Envelope<ReportSummary>>("/reports", body).then((res) => res.data.data),

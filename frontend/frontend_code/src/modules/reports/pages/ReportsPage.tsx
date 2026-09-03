@@ -19,11 +19,6 @@ interface ReportItem {
   size: string;
 }
 
-const DEFAULT_REPORTS: ReportItem[] = [
-  { id: 1, name: "Department Performance Summary.pdf", category: "Performance", generatedBy: "Analyst Admin", date: "30 Jul 2026", department: "All Departments", status: "Completed", fileFormat: "PDF", size: "2.0 KB" },
-  { id: 2, name: "City-wide SLA Compliance Audit.xlsx", category: "SLA", generatedBy: "Dr. Ananya Roy", date: "28 Jul 2026", department: "Public Sanitation", status: "Completed", fileFormat: "XLSX", size: "5.1 KB" },
-];
-
 export function ReportsPage() {
   const queryClient = useQueryClient();
   const { data: rawHistory } = useQuery({
@@ -42,20 +37,18 @@ export function ReportsPage() {
   const [exportFormat, setExportFormat] = useState("PDF");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const apiReportList = (rawHistory as any)?.data ?? [];
-  const reportList: ReportItem[] = apiReportList.length > 0
-    ? apiReportList.map((r: any) => ({
-        id: r.reportId || r.id,
-        name: `${r.reportType || "Report"}_${r.reportId}.${(r.exportFormat || "PDF").toLowerCase()}`,
-        category: r.reportType || "General",
-        generatedBy: "Government Analyst",
-        date: r.generatedAt ? new Date(r.generatedAt).toLocaleDateString() : "Today",
-        department: "Municipal Board",
-        status: "Completed",
-        fileFormat: (r.exportFormat || "PDF").toUpperCase(),
-        size: "2.0 KB",
-      }))
-    : DEFAULT_REPORTS;
+  const apiReportList = (rawHistory as any)?.data ?? (Array.isArray(rawHistory) ? rawHistory : []);
+  const reportList: ReportItem[] = apiReportList.map((r: any) => ({
+    id: r.reportId || r.id,
+    name: `${r.reportType || "Report"}_${r.reportId || "doc"}.${(r.exportFormat || "PDF").toLowerCase()}`,
+    category: r.reportType || "General",
+    generatedBy: "Government Analyst",
+    date: r.generatedAt ? new Date(r.generatedAt).toLocaleDateString() : "Today",
+    department: "Municipal Board",
+    status: "Completed",
+    fileFormat: (r.exportFormat || "PDF").toUpperCase(),
+    size: "2.0 KB",
+  }));
 
   const filteredReports = reportList.filter((rpt) => {
     const matchesSearch =

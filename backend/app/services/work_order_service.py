@@ -267,6 +267,56 @@ class WorkOrderService:
             hp_stmt = hp_stmt.where(WorkOrder.execution_provider_id == execution_provider_id)
         high_priority_count = (await self.db.scalar(hp_stmt)) or 0
 
+        # --- Pre-Dispatch Complaint Pipeline Queries ---
+        from app.db.models.complaint import Complaint, ComplaintIssueType
+        from app.db.enums import ComplaintStatus
+
+        # 1. Needs Triage: Complaint status SUBMITTED
+        triage_stmt = select(func.count()).select_from(Complaint).where(
+            Complaint.status == ComplaintStatus.SUBMITTED
+        )
+        needs_triage_count = (await self.db.scalar(triage_stmt)) or 0
+
+        # 2. Needs Verification: Complaint status SUBMITTED or UNDER_REVIEW
+        verif_stmt = select(func.count()).select_from(Complaint).where(
+            Complaint.status.in_([ComplaintStatus.SUBMITTED, ComplaintStatus.UNDER_REVIEW])
+        )
+        needs_verification_count = (await self.db.scalar(verif_stmt)) or 0
+
+        # 3. Ready for Assignment: Verified field-executable complaint with no provider and no active WorkOrder
+        asgn_ready_stmt = (
+            select(func.count())
+            .select_from(Complaint)
+            .outerjoin(Assignment, Assignment.complaint_id == Complaint.complaint_id)
+            .outerjoin(ComplaintIssueType, ComplaintIssueType.issue_type_id == Complaint.issue_type_id)
+            .where(
+                Complaint.status.in_([ComplaintStatus.CONFIRMED, ComplaintStatus.UNDER_REVIEW]),
+                ComplaintIssueType.is_field_executable == True,
+                (Assignment.execution_provider_id.is_(None)) | (Assignment.assignment_id.is_(None)),
+                ~select(1).select_from(WorkOrder).where(
+                    WorkOrder.assignment_id == Assignment.assignment_id,
+                    WorkOrder.work_status.notin_([WorkStatus.CANCELLED, WorkStatus.RETURNED])
+                ).exists()
+            )
+        )
+        ready_for_assignment_count = (await self.db.scalar(asgn_ready_stmt)) or 0
+
+        # 4. Ready to Dispatch: Verified complaint with provider selected, but no active Work Order created yet
+        dispatch_ready_stmt = (
+            select(func.count())
+            .select_from(Complaint)
+            .join(Assignment, Assignment.complaint_id == Complaint.complaint_id)
+            .where(
+                Complaint.status.in_([ComplaintStatus.CONFIRMED, ComplaintStatus.UNDER_REVIEW]),
+                Assignment.execution_provider_id.isnot(None),
+                ~select(1).select_from(WorkOrder).where(
+                    WorkOrder.assignment_id == Assignment.assignment_id,
+                    WorkOrder.work_status.notin_([WorkStatus.CANCELLED, WorkStatus.RETURNED])
+                ).exists()
+            )
+        )
+        ready_to_dispatch_count = (await self.db.scalar(dispatch_ready_stmt)) or 0
+
         efficiency_pct = round((completed / total_all * 100), 1) if total_all else 100.0
         on_track_pct = round(((total_assigned - overdue) / total_assigned * 100), 1) if total_assigned > 0 else 100.0
         if on_track_pct < 0:
@@ -291,14 +341,33 @@ class WorkOrderService:
             "completedThisWeek": int(completed),
             "totalAll": int(total_all),
             "avgDispatchDays": avg_dispatch_days,
+            "preDispatchPipeline": {
+                "needsTriage": int(needs_triage_count),
+                "needsVerification": int(needs_verification_count),
+                "readyForAssignment": int(ready_for_assignment_count),
+                "readyToDispatch": int(ready_to_dispatch_count),
+            },
+            "workOrderExecution": {
+                "allActive": int(total_assigned),
+                "inProgress": int(in_progress_count),
+                "awaitingVerification": int(verification_count),
+                "completed": int(completed),
+                "overdueSla": int(overdue),
+                "highPriority": int(high_priority_count),
+            },
             "queueCounts": {
                 "ALL": int(total_all),
+                "NEEDS_TRIAGE": int(needs_triage_count),
+                "NEEDS_VERIFICATION": int(needs_verification_count),
+                "READY_ASSIGNMENT": int(ready_for_assignment_count),
+                "READY_DISPATCH": int(ready_to_dispatch_count),
+                "ALL_ACTIVE": int(total_assigned),
                 "IN_PROGRESS": int(in_progress_count),
-                "PENDING": int(pending_count),
                 "VERIFICATION": int(verification_count),
                 "COMPLETED": int(completed),
                 "OVERDUE": int(overdue),
                 "HIGH_PRIORITY": int(high_priority_count),
+                "PENDING": int(needs_triage_count),
             },
         }
 
@@ -552,7 +621,7 @@ class WorkOrderService:
         resolved_category_id = category_id
         resolved_dept_id = department_id
 
-        # Rule 3: Prefer complaint_id as primary lookup context
+        # Canonical taxonomy-based resolution
         if complaint_id:
             complaint = await self.db.scalar(select(Complaint).where(Complaint.complaint_id == complaint_id))
             if complaint:
@@ -564,7 +633,26 @@ class WorkOrderService:
                 asgn_dept_id = await self.db.scalar(
                     select(Assignment.department_id).where(Assignment.complaint_id == complaint_id)
                 )
-                if asgn_dept_id:
+
+                # Determine canonical department from operational templates / complaint taxonomy
+                tmpl_dept_stmt = select(OperationalTemplate.department_id).where(OperationalTemplate.is_active == True)
+                if resolved_issue_type_id:
+                    tmpl_dept_stmt = tmpl_dept_stmt.where(OperationalTemplate.issue_type_id == resolved_issue_type_id)
+                elif resolved_category_id:
+                    tmpl_dept_stmt = tmpl_dept_stmt.where(OperationalTemplate.category_id == resolved_category_id)
+
+                canonical_dept = await self.db.scalar(tmpl_dept_stmt)
+
+                if canonical_dept:
+                    if asgn_dept_id and asgn_dept_id != canonical_dept:
+                        import logging
+                        logger = logging.getLogger(__name__)
+                        logger.warning(
+                            "Assignment department mismatch for Complaint #%s: Assignment Dept %s != Canonical Taxonomy Dept %s. Enforcing canonical taxonomy department for template resolution.",
+                            complaint_id, asgn_dept_id, canonical_dept
+                        )
+                    resolved_dept_id = canonical_dept
+                elif asgn_dept_id:
                     resolved_dept_id = asgn_dept_id
 
         if not resolved_dept_id and department_name:

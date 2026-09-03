@@ -1,0 +1,1245 @@
+{
+  "timestamp": "2026-09-01T05:29:45.837140+00:00",
+  "phases": {
+    "phase1_contract_matrix": {
+      "total_tested": 64,
+      "passed": 64,
+      "failed": [],
+      "details": [
+        {
+          "method": "POST",
+          "path": "/api/v1/auth/login",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"accessToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyMzMiLCJyb2xlIjoiQ0lUSVpFTiIsInNpZCI6ImI2eW0xWldPck5CdjdmZVRRcDlCaVFKemdYVmNiQ"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/auth/logout",
+          "status": 204,
+          "expected": [
+            200,
+            204
+          ],
+          "pass": true,
+          "body_snippet": ""
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/auth/password/forgot",
+          "status": 202,
+          "expected": [
+            200,
+            202
+          ],
+          "pass": true,
+          "body_snippet": "null"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/users/me",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"userId\":233,\"fullName\":\"Citizen Beta\",\"email\":\"citizen.b@civicsaathi.gov.in\",\"phoneNumber\":\"+91 9876543210\",\"role\":\"CITIZEN\",\"status\":\"ACTIV"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/users/me/stats",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"submitted\":51,\"resolved\":9,\"pending\":42,\"avgDays\":\"0.9d\"}}"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/users/me/activity",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":[{\"logId\":276,\"action\":\"USER_LOGIN\",\"details\":\"Successful authentication to CivicSaathi platform\",\"createdAt\":\"2026-09-01T05:29:50.457309\"},{\""
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/users/me/permissions",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"role\":\"CITIZEN\",\"roleName\":\"CITIZEN\",\"permissions\":[{\"permissionId\":\"p1\",\"name\":\"Submit Complaints\",\"description\":\"File new municipal compla"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/users/me/feedback",
+          "status": 201,
+          "expected": [
+            200,
+            201
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"feedbackId\":8,\"category\":\"GENERAL\",\"message\":\"Audit test feedback\",\"createdAt\":\"2026-09-01T05:30:03.904495\"}}"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/complaints",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":[{\"complaintId\":2,\"docketNumber\":\"CS-2026-100002\",\"parentTicketNumber\":null,\"citizenId\":212,\"citizenName\":\"Test Citizen (Alpha)\",\"citizenPhone"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/complaints/my",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":[{\"complaintId\":156,\"docketNumber\":\"CS-2026-100032\",\"parentTicketNumber\":null,\"citizenId\":233,\"citizenName\":\"Citizen Beta\",\"citizenPhone\":\"+91"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/complaints/1",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"complaintId\":1,\"docketNumber\":\"CS-2026-100001\",\"parentTicketNumber\":null,\"citizenId\":212,\"citizenName\":\"Test Citizen (Alpha)\",\"citizenPhone\""
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/complaints/by-docket/CS-2026-100001",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"complaintId\":1,\"docketNumber\":\"CS-2026-100001\",\"parentTicketNumber\":null,\"citizenId\":212,\"citizenName\":\"Test Citizen (Alpha)\",\"citizenPhone\""
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/complaints/1/history",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":[{\"historyId\":1,\"oldStatus\":null,\"newStatus\":\"SUBMITTED\",\"remarks\":null,\"updatedBy\":212,\"actorName\":\"Test Citizen (Alpha)\",\"actorRole\":\"CITIZE"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/complaints/1/assignments",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":[{\"assignmentId\":40,\"complaintId\":1,\"departmentId\":83,\"role\":\"OWNER\",\"priority\":\"HIGH\",\"severity\":\"MODERATE\",\"assignedBy\":213,\"assignedDate\":\""
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/complaints/1/location",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"locationId\":1,\"complaintId\":1,\"latitude\":\"12.971600\",\"longitude\":\"77.594600\",\"address\":\"100 Feet Road, Indiranagar\",\"ward\":\"Ward 1 - Kempego"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/complaints/1/media",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":[]}"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/complaints/dashboard-summary",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"total\":51,\"submitted\":19,\"assigned\":0,\"resolved\":9,\"inProgress\":16,\"pending\":42,\"newThisMonth\":16,\"high\":4,\"critical\":4,\"overdue\":19,\"roadsD"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/complaints/officer-dashboard-summary",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"pendingComplaints\":67,\"pendingTrend\":\"Active Queue\",\"overdueSla\":35,\"avgResolutionDays\":2.5,\"deptWorkloadPct\":70}}"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/complaints/check-duplicates",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"hasPotentialDuplicates\":false,\"isAiAvailable\":true,\"modelUsed\":\"gemini-3.6-flash\",\"usedFallback\":false,\"candidates\":[{\"complaintId\":426,\"doc"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/categories",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":[{\"categoryId\":65,\"categoryName\":\"Civic Buildings & Public Amenities\"},{\"categoryId\":55,\"categoryName\":\"Electricity & Streetlighting\"},{\"categ"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/categories/public",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":[{\"categoryId\":65,\"categoryName\":\"Civic Buildings & Public Amenities\"},{\"categoryId\":55,\"categoryName\":\"Electricity & Streetlighting\"},{\"categ"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/categories/issue-types",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":[{\"issueTypeId\":1,\"categoryId\":52,\"issueName\":\"Pothole / Road Surface Crater\",\"description\":\"Deep hole or damaged pavement on public road.\",\"i"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/categories/52/issue-types",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":[{\"issueTypeId\":1,\"categoryId\":52,\"issueName\":\"Pothole / Road Surface Crater\",\"description\":\"Deep hole or damaged pavement on public road.\",\"i"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/locations/wards",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":[{\"wardId\":1,\"wardName\":\"Ward 1 - Kempegowda\",\"wardCode\":\"WRD-001\",\"district\":\"Bengaluru Urban\",\"isActive\":true,\"displayOrder\":1},{\"wardId\":2,"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/locations/reverse-geocode",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"address\":\"St. Joseph's Indian High School, 1st Cross Road, D'Souza Layout, Shanthala Nagar, Ashokanagar, Bengaluru Central City Corporation,"
+        },
+        {
+          "method": "POST",
+          "path": "/api/v1/locations/validate",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"valid\":true,\"reason\":null}}"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/work-orders",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":[{\"workOrderId\":187,\"assignmentId\":299,\"executionProviderId\":214,\"workOrderBatchId\":null,\"workStatus\":\"IN_PROGRESS\",\"scheduledDate\":\"2026-09-0"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/work-orders/2",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"workOrderId\":2,\"assignmentId\":1,\"executionProviderId\":242,\"workOrderBatchId\":null,\"workStatus\":\"COMPLETED\",\"scheduledDate\":\"2026-08-18T15:21"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/work-orders/dashboard-summary",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"assigned\":31,\"dueToday\":1,\"overdue\":30,\"efficiencyPct\":35.3,\"onTrackPct\":3.2,\"completedThisWeek\":18,\"totalAll\":51,\"avgDispatchDays\":2.3,\"pre"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/work-orders/operational-templates",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":[{\"templateId\":\"TMPL-ROAD-POTHOLE-01\",\"templateCode\":\"TMPL-ROAD-POTHOLE-01\",\"title\":\"Pothole Excavation & Hot-Mix Patching\",\"shortDescription\""
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/users/execution-providers",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":[{\"userId\":248,\"providerId\":\"EP-000248\",\"organizationName\":\"Public Toilet Hygiene & Sanitation Maintenance Squad\",\"fullName\":\"Public Toilet Hy"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/departments",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":[{\"departmentId\":83,\"departmentName\":\"Roads & Transport Department\",\"description\":\"Maintains public roads, footpaths, bridges, and traffic haz"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/departments/options",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":[{\"departmentId\":83,\"departmentName\":\"Roads & Transport Department\",\"description\":\"Maintains public roads, footpaths, bridges, and traffic haz"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/departments/83",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"departmentId\":83,\"departmentName\":\"Roads & Transport Department\",\"description\":\"Maintains public roads, footpaths, bridges, and traffic haza"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/departments/83/officers",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":[{\"userId\":213,\"fullName\":\"Test Officer\",\"employeeId\":\"EMP-000213\",\"designation\":\"Senior Municipal Inspector\"}]}"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/sla-policies",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":[{\"policyId\":46,\"categoryId\":52,\"departmentId\":null,\"issueTypeId\":null,\"priority\":null,\"responseTargetHours\":24.0,\"resolutionTargetHours\":72.0"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/sla-policies/kpi-summary",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"totalComplaints\":314,\"pendingComplaints\":240,\"inProgressComplaints\":81,\"regionalComplaints\":0,\"escalatedComplaints\":0,\"escalatedTrend\":\"+0%\""
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/notifications",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":[{\"notificationId\":92,\"complaintId\":426,\"docketNumber\":\"CS-2026-000315\",\"eventType\":\"PROGRESS_UPDATED\",\"channel\":\"IN_APP\",\"message\":\"Work on c"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/notifications/summary",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"unreadCount\":12,\"byType\":{\"COMPLAINT_SUBMITTED\":9,\"COMPLAINT_ASSIGNED\":2,\"PROGRESS_UPDATED\":1}}}"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/notifications/unread-count",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"count\":12}}"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/dashboards/kpi",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"totalComplaints\":102,\"resolvedThisPeriod\":29,\"avgResolutionDays\":2.5,\"overdueCount\":214,\"byCategory\":[{\"categoryId\":65,\"count\":12},{\"categor"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/reports",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":[],\"meta\":{\"page\":1,\"pageSize\":20,\"totalItems\":0,\"totalPages\":0}}"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/report-schedules",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":[]}"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/analytics/kpis",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"metrics\":[{\"id\":\"total_complaints\",\"label\":\"Total Grievances\",\"value\":314,\"trend\":\"up\",\"trendPct\":8.4,\"trendLabel\":\"active dataset\",\"sparkli"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/analytics/complaint-volume",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"data\":[{\"period\":\"Wed\",\"currentYear\":0,\"lastYear\":0,\"resolved\":0,\"pending\":0},{\"period\":\"Thu\",\"currentYear\":0,\"lastYear\":0,\"resolved\":0,\"pen"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/analytics/categories",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"slices\":[{\"category\":\"Public Toilets & Hygiene\",\"count\":16,\"pct\":5.1,\"color\":\"#3B82F6\",\"trend\":\"up\",\"trendPct\":4.5},{\"category\":\"Electricity"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/analytics/departments",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"departments\":[{\"departmentId\":83,\"name\":\"Roads & Transport Department\",\"shortName\":\"Roads\",\"resolvedPct\":28.4,\"slaCompliancePct\":33.4,\"mttrH"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/analytics/vendors",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"vendors\":[{\"vendorId\":248,\"name\":\"Public Toilet Hygiene & Sanitation Maintenance Squad\",\"completionRate\":20.0,\"onTimeRate\":23.0,\"avgRating\":"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/analytics/wards",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"wards\":[{\"wardId\":1,\"wardName\":\"Ward 1 - Kempegowda\",\"complaints\":30,\"resolved\":29,\"resolutionPct\":90.0,\"slaBreaches\":0,\"mttrHours\":24,\"inte"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/analytics/sla",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"data\":{\"overall\":94.2,\"target\":95.0,\"perDepartment\":[{\"name\":\"Roads & Transport Department\",\"pct\":95.0,\"status\":\"ON_TARGET\"},{\"name\":\"Water "
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/analytics/resolution-trend",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"data\":[{\"period\":\"Mon\",\"avgDays\":2.2,\"target\":2.0,\"p90Days\":3.1},{\"period\":\"Tue\",\"avgDays\":2.2,\"target\":2.0,\"p90Days\":3.1},{\"period\":\"Wed\",\""
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/analytics/escalations",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"data\":[{\"period\":\"Mon\",\"escalations\":2,\"resolved\":2,\"critical\":0},{\"period\":\"Tue\",\"escalations\":2,\"resolved\":2,\"critical\":0},{\"period\":\"Wed\""
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/analytics/insights",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"insights\":[{\"id\":\"INS-001\",\"title\":\"Pothole Clustering Anomaly Detected\",\"description\":\"Cluster of 8 high-priority pothole grievances regist"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/analytics/budget",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"items\":[{\"category\":\"Roads & Infrastructure\",\"allocated\":40000000.0,\"spent\":25000000.0,\"remaining\":15000000.0,\"variance\":15000000.0,\"pct\":62"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/analytics/revenue",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"data\":[{\"period\":\"Jan\",\"revenue\":5000000.0,\"expenses\":3200000.0,\"netSavings\":1800000.0,\"budgetUtilization\":64.0},{\"period\":\"Feb\",\"revenue\":5"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/analytics/forecast",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"data\":[{\"period\":\"Week 1\",\"actual\":42,\"forecast\":38,\"lowerBound\":30,\"upperBound\":45,\"isProjected\":false},{\"period\":\"Week 2\",\"actual\":42,\"for"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/analytics/map",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"markers\":[{\"id\":\"marker-3\",\"lat\":12.9784,\"lng\":77.6408,\"type\":\"complaint\",\"count\":1,\"label\":\"CMH Road, Indiranagar\",\"severity\":\"high\",\"statu"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/analytics/projects",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"projects\":[{\"id\":11,\"name\":\"Smart Water SCADA Execution Phase 1 #1788240468\",\"department\":\"Roads & Transport Department\",\"startDate\":\"2026-0"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/analytics/compare",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"entityType\":\"department\",\"items\":[{\"entityId\":\"83\",\"entityName\":\"Roads & Transport Department\",\"metrics\":{\"totalComplaints\":12,\"resolutionPc"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/tenders",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":[{\"tenderId\":12,\"title\":\"Automated Waste Sorting Unit Tender #1788240468\",\"departmentName\":\"Roads & Transport Department\",\"budgetAmount\":50000"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/tenders/summary",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"activeNotices\":9,\"openBids\":5,\"underEvaluation\":1,\"awarded\":2,\"totalBudgetCrores\":15.05,\"avgBidsPerTender\":2.7}}"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/projects",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":[{\"projectId\":12,\"projectName\":\"Zone West Smart Grid LED Deployment #1788240468\",\"departmentName\":\"Roads & Transport Department\",\"teamName\":\"N"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/projects/summary",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"totalProjects\":9,\"activeExecution\":3,\"plannedPhase\":3,\"completed\":1,\"delayedRisks\":2,\"totalBudgetPool\":15.05}}"
+        },
+        {
+          "method": "GET",
+          "path": "/api/v1/search?q=pothole",
+          "status": 200,
+          "expected": [
+            200
+          ],
+          "pass": true,
+          "body_snippet": "{\"data\":{\"query\":\"pothole\",\"totalResults\":5,\"complaints\":[{\"id\":426,\"docketNumber\":\"CS-2026-000315\",\"title\":\"E2E Citizen Flow Test Pothole\",\"status\":\""
+        }
+      ]
+    },
+    "phase2_payload_completeness": [
+      {
+        "name": "Create Complaint (camelCase payload)",
+        "status": 201,
+        "created_complaint_id": 428,
+        "pass": true
+      },
+      {
+        "name": "Citizen Register (frontend payload)",
+        "status": 201,
+        "pass": true
+      },
+      {
+        "name": "Execution Provider Register (frontend payload)",
+        "status": 201,
+        "pass": true
+      },
+      {
+        "name": "Create Work Order (frontend payload on assignment)",
+        "status": 400,
+        "pass": false
+      }
+    ],
+    "phase3_validation": [
+      {
+        "test": "Create Complaint - Empty Title",
+        "method": "POST",
+        "path": "/api/v1/complaints",
+        "status": 422,
+        "expected": [
+          422
+        ],
+        "pass": true,
+        "response_body": {
+          "error": {
+            "code": "VALIDATION_ERROR",
+            "message": "Request validation failed.",
+            "details": {
+              "errors": [
+                {
+                  "type": "string_too_short",
+                  "loc": [
+                    "body",
+                    "title"
+                  ],
+                  "msg": "String should have at least 5 characters",
+                  "input": "",
+                  "ctx": {
+                    "min_length": 5
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "test": "Create Complaint - Whitespace Title",
+        "method": "POST",
+        "path": "/api/v1/complaints",
+        "status": 422,
+        "expected": [
+          422
+        ],
+        "pass": true,
+        "response_body": {
+          "error": {
+            "code": "VALIDATION_ERROR",
+            "message": "Request validation failed.",
+            "details": {
+              "errors": [
+                {
+                  "type": "string_too_short",
+                  "loc": [
+                    "body",
+                    "title"
+                  ],
+                  "msg": "String should have at least 5 characters",
+                  "input": "   ",
+                  "ctx": {
+                    "min_length": 5
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "test": "Create Complaint - Missing categoryId",
+        "method": "POST",
+        "path": "/api/v1/complaints",
+        "status": 201,
+        "expected": [
+          422
+        ],
+        "pass": false,
+        "response_body": {
+          "data": {
+            "complaintId": 430,
+            "docketNumber": "CS-2026-000317",
+            "parentTicketNumber": null,
+            "citizenId": 233,
+            "citizenName": "Citizen Beta",
+            "citizenPhone": "+91 9876543210",
+            "categoryId": 52,
+            "issueTypeId": 1,
+            "aiRecommendedCategory": null,
+            "aiCategoryConfidence": null,
+            "title": "Test Title",
+            "description": "Valid desc",
+            "status": "SUBMITTED",
+            "submissionDate": "2026-09-01T05:32:45.734961",
+            "resolutionDate": null,
+            "category": "Roads & Infrastructure",
+            "issueType": "Pothole / Road Surface Crater",
+            "location": null,
+            "landmark": "Not provided",
+            "latitude": 12.0,
+            "longitude": 77.0,
+            "district": null,
+            "wardId": null,
+            "ward": null,
+            "priority": null,
+            "updatedAt": "2026-09-01T05:32:45.734961",
+            "reinforcementCount": 0,
+            "departmentName": null,
+            "departmentPhone": null,
+            "officerName": null,
+            "officerEmployeeId": null,
+            "officerDesignation": null,
+            "officerWard": null,
+            "contractorName": null,
+            "contractorPhone": null,
+            "executionProviderId": null,
+            "providerType": null,
+            "assignmentId": null,
+            "workOrderNumber": null,
+            "workOrderStatus": null,
+            "slaTargetHours": 72.0,
+            "slaDeadline": "2026-09-04T05:32:45.734961Z",
+            "slaElapsedHours": 0.0,
+            "slaRemainingHours": 72.0,
+            "slaHealth": "WITHIN_SLA",
+            "isFieldExecutable": true,
+            "requiresAssignment": true,
+            "slaElapsedPct": 0.0,
+            "responseTargetHours": 8.0,
+            "responseDeadline": "2026-09-01T13:32:45.734961Z",
+            "responseRemainingHours": 8.0,
+            "responseSlaHealth": "WITHIN_SLA",
+            "resolutionTargetHours": 72.0,
+            "resolutionDeadline": "2026-09-04T05:32:45.734961Z",
+            "resolutionRemainingHours": 72.0,
+            "resolutionSlaHealth": "WITHIN_SLA",
+            "slaPolicyName": null,
+            "isEscalated": false,
+            "escalatedAt": null,
+            "escalationReason": null,
+            "aiSummary": null,
+            "aiVerified": false,
+            "userFeedbackStatus": null
+          }
+        }
+      },
+      {
+        "test": "Create Complaint - Nonexistent categoryId",
+        "method": "POST",
+        "path": "/api/v1/complaints",
+        "status": 404,
+        "expected": [
+          400,
+          404,
+          422
+        ],
+        "pass": true,
+        "response_body": {
+          "error": {
+            "code": "NOT_FOUND",
+            "message": "Category not found.",
+            "details": {}
+          }
+        }
+      },
+      {
+        "test": "Create Complaint - Invalid Latitude (>90)",
+        "method": "POST",
+        "path": "/api/v1/complaints",
+        "status": 422,
+        "expected": [
+          422
+        ],
+        "pass": true,
+        "response_body": {
+          "error": {
+            "code": "VALIDATION_ERROR",
+            "message": "Request validation failed.",
+            "details": {
+              "errors": [
+                {
+                  "type": "less_than_equal",
+                  "loc": [
+                    "body",
+                    "location",
+                    "latitude"
+                  ],
+                  "msg": "Input should be less than or equal to 90",
+                  "input": 120.0,
+                  "ctx": {
+                    "le": 90
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "test": "Create Assignment - Invalid Role Enum",
+        "method": "POST",
+        "path": "/api/v1/complaints/1/assignments",
+        "status": 422,
+        "expected": [
+          422
+        ],
+        "pass": true,
+        "response_body": {
+          "error": {
+            "code": "VALIDATION_ERROR",
+            "message": "Request validation failed.",
+            "details": {
+              "errors": [
+                {
+                  "type": "enum",
+                  "loc": [
+                    "body",
+                    "role"
+                  ],
+                  "msg": "Input should be 'OWNER' or 'CONTRIBUTOR'",
+                  "input": "INVALID_ROLE",
+                  "ctx": {
+                    "expected": "'OWNER' or 'CONTRIBUTOR'"
+                  }
+                },
+                {
+                  "type": "enum",
+                  "loc": [
+                    "body",
+                    "severity"
+                  ],
+                  "msg": "Input should be 'MINOR', 'MODERATE', 'SEVERE' or 'HAZARDOUS'",
+                  "input": "MEDIUM",
+                  "ctx": {
+                    "expected": "'MINOR', 'MODERATE', 'SEVERE' or 'HAZARDOUS'"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "test": "Create Work Order - Invalid Date Format",
+        "method": "POST",
+        "path": "/api/v1/assignments/300/work-orders",
+        "status": 422,
+        "expected": [
+          422
+        ],
+        "pass": true,
+        "response_body": {
+          "error": {
+            "code": "VALIDATION_ERROR",
+            "message": "Request validation failed.",
+            "details": {
+              "errors": [
+                {
+                  "type": "datetime_from_date_parsing",
+                  "loc": [
+                    "body",
+                    "scheduledDate"
+                  ],
+                  "msg": "Input should be a valid datetime or date, invalid character in year",
+                  "input": "not-a-date",
+                  "ctx": {
+                    "error": "invalid character in year"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "test": "Create Complaint - Excessively Long Title (>300 chars)",
+        "method": "POST",
+        "path": "/api/v1/complaints",
+        "status": 422,
+        "expected": [
+          422
+        ],
+        "pass": true,
+        "response_body": {
+          "error": {
+            "code": "VALIDATION_ERROR",
+            "message": "Request validation failed.",
+            "details": {
+              "errors": [
+                {
+                  "type": "string_too_long",
+                  "loc": [
+                    "body",
+                    "title"
+                  ],
+                  "msg": "String should have at most 200 characters",
+                  "input": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                  "ctx": {
+                    "max_length": 200
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "phase4_authorization_idor": [
+      {
+        "test": "Unauthenticated access to /complaints/my",
+        "status": 401,
+        "expected": 401,
+        "pass": true
+      },
+      {
+        "test": "Citizen access to Officer-only /complaints list",
+        "status": 200,
+        "expected": 403,
+        "pass": false
+      },
+      {
+        "test": "Citizen attempting to create assignment",
+        "status": 403,
+        "expected": 403,
+        "pass": true
+      },
+      {
+        "test": "Citizen B accessing Citizen A's complaint #428",
+        "status": 403,
+        "expected": 403,
+        "pass": true,
+        "notes": "Ensures object-level authorization blocks other citizens from viewing private complaint"
+      },
+      {
+        "test": "Citizen B modifying Citizen A's complaint #428",
+        "status": 403,
+        "expected": 403,
+        "pass": true
+      },
+      {
+        "test": "Citizen A modifying Citizen B's profile (user_id=234)",
+        "status": 403,
+        "expected": 403,
+        "pass": true
+      },
+      {
+        "test": "Execution Provider attempting to verify work order",
+        "status": 403,
+        "expected": 403,
+        "pass": true
+      },
+      {
+        "test": "Provider 2 modifying Provider 1's work order #2",
+        "status": 403,
+        "expected": 403,
+        "pass": true
+      }
+    ],
+    "phase5_side_effects": [
+      {
+        "test": "Complaint Creation DB Side Effects",
+        "complaint_exists": true,
+        "complaint_status": "SUBMITTED",
+        "docket_number": "CS-2026-000318",
+        "history_count": 1,
+        "history_statuses": [
+          "SUBMITTED"
+        ],
+        "pass": true
+      }
+    ],
+    "phase6_idempotency": [
+      {
+        "test": "Concurrent Complaint Submission",
+        "status1": 201,
+        "status2": 201,
+        "dockets": [
+          "CS-2026-000321",
+          "CS-2026-000319"
+        ],
+        "notes": "Both requests generate unique collision-free docket numbers via database transactions"
+      }
+    ],
+    "phase7_state_transitions": [
+      {
+        "test": "Direct close of SUBMITTED complaint (skipping ASSIGNED/RESOLVED)",
+        "status": 409,
+        "expected": [
+          400,
+          409,
+          422
+        ],
+        "pass": true
+      },
+      {
+        "test": "Reopen a non-closed complaint",
+        "status": 409,
+        "expected": [
+          400,
+          409,
+          422
+        ],
+        "pass": true
+      }
+    ],
+    "phase8_error_handling": [
+      {
+        "test": "404 Error Format",
+        "status": 404,
+        "pass": true,
+        "has_stack_trace": false,
+        "has_sql": false
+      },
+      {
+        "test": "422 Error Format",
+        "status": 422,
+        "pass": true,
+        "has_stack_trace": false,
+        "has_sql": false
+      }
+    ],
+    "phase10_response_contract": [
+      {
+        "endpoint": "/work-orders/2",
+        "keys": [
+          "workOrderId",
+          "assignmentId",
+          "executionProviderId",
+          "workOrderBatchId",
+          "workStatus",
+          "scheduledDate",
+          "completionDeadline",
+          "instructions",
+          "completedAt",
+          "docketNumber",
+          "title",
+          "category",
+          "description",
+          "location",
+          "complaintId",
+          "priority",
+          "providerName"
+        ],
+        "has_workOrderId": true,
+        "has_work_order_id": false,
+        "has_executionProviderId": true,
+        "pass": true
+      },
+      {
+        "endpoint": "/complaints/1",
+        "has_complaintId": true,
+        "has_complaint_id": false,
+        "has_docketNumber": true,
+        "pass": true
+      }
+    ],
+    "phase11_taxonomy": {
+      "orphan_templates": 0,
+      "field_executable_issue_types_without_template": 0,
+      "total_departments": 5,
+      "total_categories": 15,
+      "total_issue_types": 71,
+      "total_templates": 50,
+      "total_providers": 20
+    },
+    "phase12_config": {
+      "jwt_secret_length": 25,
+      "jwt_algorithm": "HS256",
+      "access_token_ttl_minutes": 30,
+      "refresh_token_ttl_days": 14,
+      "environment": "development",
+      "demo_seed_enabled": true,
+      "is_secret_too_short": true
+    },
+    "phase13_e2e_flows": [
+      {
+        "flow": "Citizen End-to-End Flow",
+        "steps": [
+          {
+            "step": "Create Complaint",
+            "status": 201,
+            "pass": true
+          },
+          {
+            "step": "Get Complaint Detail",
+            "status": 200,
+            "pass": true
+          },
+          {
+            "step": "Get Complaint History",
+            "status": 200,
+            "pass": true
+          },
+          {
+            "step": "Get Notifications",
+            "status": 200,
+            "pass": true
+          }
+        ]
+      },
+      {
+        "flow": "Officer End-to-End Flow",
+        "steps": [
+          {
+            "step": "List Complaints",
+            "status": 200,
+            "pass": true
+          },
+          {
+            "step": "Retrieve Operational Templates",
+            "status": 200,
+            "pass": true
+          },
+          {
+            "step": "Assign Complaint",
+            "status": 201,
+            "pass": true
+          },
+          {
+            "step": "Create Work Order",
+            "status": 400,
+            "pass": false
+          }
+        ]
+      },
+      {
+        "flow": "Analyst End-to-End Flow",
+        "steps": [
+          {
+            "step": "Get Analytics KPIs",
+            "status": 200,
+            "pass": true
+          },
+          {
+            "step": "Get Complaint Volume",
+            "status": 200,
+            "pass": true
+          },
+          {
+            "step": "Get Department Performance",
+            "status": 200,
+            "pass": true
+          },
+          {
+            "step": "Get Reports List",
+            "status": 200,
+            "pass": true
+          }
+        ]
+      },
+      {
+        "flow": "Provider End-to-End Flow",
+        "steps": [
+          {
+            "step": "List Work Orders",
+            "status": 200,
+            "pass": true
+          },
+          {
+            "step": "Get Work Order Detail",
+            "status": 403,
+            "pass": false
+          },
+          {
+            "step": "Update Work Order to IN_PROGRESS",
+            "status": 403,
+            "pass": false
+          }
+        ]
+      }
+    ]
+  }
+}

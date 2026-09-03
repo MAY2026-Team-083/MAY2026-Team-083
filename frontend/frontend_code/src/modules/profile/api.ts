@@ -39,3 +39,10 @@ export async function getMyPermissions(): Promise<RolePermissionsResponse> {
   const response = await api.get<Envelope<RolePermissionsResponse>>("/users/me/permissions");
   return response.data.data;
 }
+
+export async function changePassword(
+  userId: number,
+  request: { currentPassword?: string; newPassword?: string }
+): Promise<void> {
+  await api.post(`/users/${userId}/password`, request);
+}

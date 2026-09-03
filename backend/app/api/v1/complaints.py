@@ -88,6 +88,7 @@ async def list_complaints(
     date_from: datetime | None = Query(default=None, alias="dateFrom"),
     date_to: datetime | None = Query(default=None, alias="dateTo"),
     sla_status: str | None = Query(default=None, alias="slaStatus"),
+    needs_assignment: bool | None = Query(default=None, alias="needsAssignment"),
     current_user: CurrentUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -105,7 +106,9 @@ async def list_complaints(
         date_from=date_from,
         date_to=date_to,
         sla_status=sla_status,
+        needs_assignment=needs_assignment,
     )
+
 
     return ListEnvelope(data=items, meta=build_meta(params=params, total_items=total))
 

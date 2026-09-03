@@ -518,6 +518,7 @@ export function ComplaintDetailView({
   const [assignConfirmed, setAssignConfirmed]   = useState<boolean>(false);
   const [assignNotes, setAssignNotes]           = useState<string>("");
   const [isAssigning, setIsAssigning]           = useState<boolean>(false);
+  const [isEscalating, setIsEscalating]         = useState<boolean>(false);
 
   const providersQuery = useQuery({
     queryKey: ["execution-providers", assignDeptId || complaint?.departmentId],
@@ -761,8 +762,6 @@ export function ComplaintDetailView({
     setIsReportModalOpen(true);
   };
 
-  const [isEscalating, setIsEscalating] = useState(false);
-
   const handleEscalateCase = async () => {
     const targetIdentifier = complaint?.docketNumber || complaint?.complaintId;
     if (!targetIdentifier || isEscalating) return;
@@ -986,12 +985,25 @@ export function ComplaintDetailView({
             </Button>
           )}
 
+          {user?.role === UserRole.DEPARTMENT_OFFICER && !hasAssignedProvider && (
+            <Button
+              type="button"
+              variant="primary"
+              size="md"
+              onClick={() => navigate(`${ROUTES.CREATE_WORK_ORDER}?complaintId=${complaint.complaintId}`, { state: { complaintId: complaint.complaintId } })}
+              className="h-10 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md flex items-center gap-1.5"
+            >
+              <span className="material-symbols-outlined text-[18px]">add_task</span>
+              Create Work Order
+            </Button>
+          )}
+
           <Button
             type="button"
             variant="primary"
             size="md"
             onClick={() => navigate(`/track?docket=${encodeURIComponent(docketNo)}&from=complaint&complaint=${encodeURIComponent(docketNo)}`)}
-            className="h-10 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md flex items-center gap-1.5"
+            className="h-10 px-4 bg-surface-container-high border border-outline-variant/60 text-on-surface hover:bg-surface-container font-bold text-xs rounded-xl flex items-center gap-1.5"
           >
             <span className="material-symbols-outlined text-[18px]">travel_explore</span>
             Public Tracker

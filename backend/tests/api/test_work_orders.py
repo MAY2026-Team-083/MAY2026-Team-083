@@ -209,3 +209,208 @@ async def test_create_work_order_nonexistent_assignment_not_found(client, db_ses
     )
     assert resp.status_code == 404
     assert "Assignment not found." in resp.json()["error"]["message"]
+
+
+# ------------------------------------------------------------------------------
+# REGRESSION TEST SUITE: OPERATIONAL TEMPLATE RESOLUTION & INTEGRITY (A - H)
+# ------------------------------------------------------------------------------
+
+async def test_scenario_a_pothole_returns_two_templates(client, db_session):
+    """Scenario A: Correct Pothole complaint (issue_type_id=1) -> returns 2 templates."""
+    from app.db.models.department import Department
+    from app.db.models.complaint import ComplaintCategory, ComplaintIssueType
+    from app.services.work_order_service import WorkOrderService
+
+    dept_roads = await db_session.get(Department, 83)
+    if not dept_roads:
+        dept_roads = Department(department_id=83, department_name="Roads & Transport Department")
+        db_session.add(dept_roads)
+        await db_session.flush()
+
+    cat_roads = await db_session.get(ComplaintCategory, 52)
+    if not cat_roads:
+        cat_roads = ComplaintCategory(category_id=52, category_name="Roads & Infrastructure")
+        db_session.add(cat_roads)
+        await db_session.flush()
+
+    issue_pothole = await db_session.get(ComplaintIssueType, 1)
+    if not issue_pothole:
+        issue_pothole = ComplaintIssueType(issue_type_id=1, category_id=52, issue_name="Pothole / Road Surface Crater", is_field_executable=True)
+        db_session.add(issue_pothole)
+        await db_session.flush()
+
+    svc = WorkOrderService(db_session)
+    templates = await svc.get_operational_templates(issue_type_id=1, category_id=52, department_id=83)
+    assert len(templates) == 2, f"Expected 2 templates for Pothole, got {len(templates)}"
+    codes = {t["templateCode"] for t in templates}
+    assert "TMPL-ROAD-POTHOLE-01" in codes
+    assert "TMPL-ROAD-POTHOLE-02" in codes
+
+
+async def test_scenario_b_water_leakage_returns_two_templates(client, db_session):
+    """Scenario B: Correct Water Leakage complaint (issue_type_id=7) -> returns 2 templates."""
+    from app.services.work_order_service import WorkOrderService
+
+    svc = WorkOrderService(db_session)
+    templates = await svc.get_operational_templates(issue_type_id=7, category_id=53, department_id=84)
+    assert len(templates) == 2, f"Expected 2 templates for Water Leakage, got {len(templates)}"
+    codes = {t["templateCode"] for t in templates}
+    assert "TMPL-WATER-LEAK-01" in codes
+    assert "TMPL-WATER-LEAK-02" in codes
+
+
+async def test_scenario_c_mismatched_assignment_follows_canonical_taxonomy(client, db_session):
+    """Scenario C: Complaint with mismatched assignment department -> template resolution follows canonical taxonomy."""
+    from app.db.enums import ComplaintStatus, PriorityLevel, SeverityLevel, AssignmentRole
+    from app.db.models.complaint import Complaint
+    from app.db.models.assignment import Assignment
+    from app.services.work_order_service import WorkOrderService
+
+    citizen = await create_citizen(db_session)
+
+    c = Complaint(
+        docket_number="CS-2026-TEST-MISMATCH",
+        citizen_id=citizen.user_id,
+        category_id=52,
+        issue_type_id=1,
+        title="Test Pothole Mismatched Dept",
+        status=ComplaintStatus.CONFIRMED,
+    )
+    db_session.add(c)
+    await db_session.flush()
+
+    asgn = Assignment(
+        complaint_id=c.complaint_id,
+        department_id=86, # Electrical (mismatched)
+        role=AssignmentRole.OWNER,
+        priority=PriorityLevel.MEDIUM,
+        severity=SeverityLevel.MODERATE,
+    )
+    db_session.add(asgn)
+    await db_session.commit()
+
+    svc = WorkOrderService(db_session)
+    templates = await svc.get_operational_templates(complaint_id=c.complaint_id)
+    assert len(templates) == 2, f"Expected canonical resolution to return 2 templates despite mismatched assignment dept 86, got {len(templates)}"
+
+
+async def test_scenario_d_unrelated_issue_department_returns_zero_templates(client, db_session):
+    """Scenario D: A genuinely unrelated issue/department combination -> returns 0 templates."""
+    from app.services.work_order_service import WorkOrderService
+
+    svc = WorkOrderService(db_session)
+    templates = await svc.get_operational_templates(issue_type_id=1, department_id=86)
+    assert len(templates) == 0, f"Expected 0 templates for unrelated issue/department combination, got {len(templates)}"
+
+
+async def test_scenario_e_single_template_issue_returns_one_template(client, db_session):
+    """Scenario E: Single-template issue (e.g. Issue 3 Damaged Road Divider) -> returns exactly 1 template."""
+    from app.services.work_order_service import WorkOrderService
+
+    svc = WorkOrderService(db_session)
+    templates = await svc.get_operational_templates(issue_type_id=3, category_id=52, department_id=83)
+    assert len(templates) == 1, f"Expected 1 template for single-template issue, got {len(templates)}"
+
+
+async def test_scenario_f_multi_template_issue_returns_all_valid_templates(client, db_session):
+    """Scenario F: Multi-template issue -> returns all valid templates."""
+    from app.services.work_order_service import WorkOrderService
+
+    svc = WorkOrderService(db_session)
+    templates = await svc.get_operational_templates(issue_type_id=1)
+    assert len(templates) == 2
+
+
+async def test_scenario_g_provider_from_wrong_department_rejected(client, db_session):
+    """Scenario G: Provider from wrong department -> existing backend rejection remains intact."""
+    from app.db.enums import ComplaintStatus, PriorityLevel, SeverityLevel, AssignmentRole
+    from app.db.models.complaint import Complaint
+    from app.db.models.assignment import Assignment
+    from app.db.models.department import Department
+
+    citizen = await create_citizen(db_session)
+    dept_roads = await db_session.get(Department, 83) or await create_department(db_session)
+    dept_water = await db_session.get(Department, 84) or await create_department(db_session)
+
+    officer_roads = await create_officer(db_session, department=dept_roads)
+    provider_water = await create_provider(db_session, department=dept_water)
+
+    c = Complaint(
+        docket_number="CS-2026-TEST-WRONG-EP",
+        citizen_id=citizen.user_id,
+        category_id=52,
+        issue_type_id=1,
+        title="Test Wrong Provider Dept",
+        status=ComplaintStatus.CONFIRMED,
+    )
+    db_session.add(c)
+    await db_session.flush()
+
+    asgn = Assignment(
+        complaint_id=c.complaint_id,
+        department_id=dept_roads.department_id,
+        role=AssignmentRole.OWNER,
+        priority=PriorityLevel.HIGH,
+        severity=SeverityLevel.MODERATE,
+    )
+    db_session.add(asgn)
+    await db_session.commit()
+
+    resp = await client.post(
+        f"/api/v1/assignments/{asgn.assignment_id}/work-orders",
+        json={"executionProviderId": provider_water.user_id, "instructions": "Hot mix patching"},
+        headers=make_headers(officer_roads.user_id, UserRole.DEPARTMENT_OFFICER),
+    )
+    assert resp.status_code == 400
+    assert "does not belong to the assigned department" in resp.json()["detail"]
+
+
+async def test_scenario_h_duplicate_work_order_prevention_intact(client, db_session):
+    """Scenario H: Duplicate Work Order -> existing duplicate prevention remains intact."""
+    from app.db.enums import ComplaintStatus, PriorityLevel, SeverityLevel, AssignmentRole
+    from app.db.models.complaint import Complaint
+    from app.db.models.assignment import Assignment
+    from app.db.models.department import Department
+
+    citizen = await create_citizen(db_session)
+    dept_roads = await db_session.get(Department, 83) or await create_department(db_session)
+    officer_roads = await create_officer(db_session, department=dept_roads)
+    provider_roads = await create_provider(db_session, department=dept_roads)
+
+    c = Complaint(
+        docket_number="CS-2026-TEST-DUP-WO",
+        citizen_id=citizen.user_id,
+        category_id=52,
+        issue_type_id=1,
+        title="Test Duplicate WO Creation",
+        status=ComplaintStatus.CONFIRMED,
+    )
+    db_session.add(c)
+    await db_session.flush()
+
+    asgn = Assignment(
+        complaint_id=c.complaint_id,
+        department_id=dept_roads.department_id,
+        role=AssignmentRole.OWNER,
+        priority=PriorityLevel.HIGH,
+        severity=SeverityLevel.MODERATE,
+    )
+    db_session.add(asgn)
+    await db_session.commit()
+
+    # Create 1st Work Order
+    resp1 = await client.post(
+        f"/api/v1/assignments/{asgn.assignment_id}/work-orders",
+        json={"executionProviderId": provider_roads.user_id, "instructions": "First work order"},
+        headers=make_headers(officer_roads.user_id, UserRole.DEPARTMENT_OFFICER),
+    )
+    assert resp1.status_code == 201
+
+    # Attempt 2nd active Work Order on same assignment -> must be rejected!
+    resp2 = await client.post(
+        f"/api/v1/assignments/{asgn.assignment_id}/work-orders",
+        json={"executionProviderId": provider_roads.user_id, "instructions": "Second work order duplicate"},
+        headers=make_headers(officer_roads.user_id, UserRole.DEPARTMENT_OFFICER),
+    )
+    assert resp2.status_code == 400
+    assert "already exists for this complaint" in resp2.json()["detail"]

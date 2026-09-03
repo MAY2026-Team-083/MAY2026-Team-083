@@ -10,6 +10,7 @@ from app.db.models.user import Citizen, ExecutionProvider, SystemFeedback, User,
 from app.db.models.complaint import Complaint
 from app.repositories.user_repo import UserRepository
 from app.schemas.user import (
+    ChangePasswordRequest,
     ExecutionProviderRegisterRequest,
     QuickStatsResponse,
     RegisterRequest,
@@ -126,9 +127,9 @@ class UserService:
         await self.users.flush()
 
         p_type = (
-            ExecutionProviderType.CONTRACTOR
+            ExecutionProviderType.CONTRACTED
             if (body.service_category or "").upper() != "MUNICIPAL"
-            else ExecutionProviderType.MUNICIPAL
+            else ExecutionProviderType.IN_HOUSE
         )
         ep = ExecutionProvider(
             user_id=user.user_id,
@@ -374,3 +375,23 @@ class UserService:
             role_name=role_name,
             permissions=perms,
         )
+
+    async def change_password(
+        self, *, target_user_id: int, requester: CurrentUser, body: ChangePasswordRequest
+    ) -> None:
+        if requester.user_id != target_user_id and requester.role != UserRole.GOVERNMENT_ANALYST:
+            raise ForbiddenError("Cannot change password for another user.")
+
+        user = await self.users.get_by_id(target_user_id)
+        if user is None:
+            raise NotFoundError("User not found.")
+
+        if user.password_hash is not None and not verify_password(body.current_password, user.password_hash):
+            raise BadRequestError("Current password is incorrect.")
+
+        if user.password_hash is not None and verify_password(body.new_password, user.password_hash):
+            raise BadRequestError("New password must be different from your current password.")
+
+        user.password_hash = hash_password(body.new_password)
+        user.must_change_password = False
+        await self.db.commit()

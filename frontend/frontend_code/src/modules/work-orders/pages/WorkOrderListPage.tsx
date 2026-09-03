@@ -178,17 +178,18 @@ export const WorkOrderListPage: React.FC = () => {
   const kpiDispatch    = summary.data?.avgDispatchDays != null ? `${summary.data.avgDispatchDays} Days` : "1.5 Days";
   const kpiEfficiency  = summary.data?.efficiencyPct   != null ? `${summary.data.efficiencyPct}%` : "100%";
 
-  /* Dynamic Quick Queue Counts */
+  /* Dynamic Work Order Queue Counts */
   const queueCounts = summary.data?.queueCounts || {};
+  const workOrderCounts = summary.data?.workOrderExecution || {};
   const totalCountFromApi = workOrdersData?.meta?.totalItems ?? (workOrdersData as any)?.total ?? 0;
-  const queueChips = [
-    { key: "ALL", label: "All Orders", count: queueCounts.ALL ?? totalCountFromApi, color: "blue" },
-    { key: "IN_PROGRESS", label: "In Progress", count: queueCounts.IN_PROGRESS ?? 0, color: "indigo" },
-    { key: "PENDING", label: "Pending Triage", count: queueCounts.PENDING ?? 0, color: "amber" },
-    { key: "VERIFICATION", label: "Awaiting Verification", count: queueCounts.VERIFICATION ?? 0, color: "emerald" },
-    { key: "COMPLETED", label: "Completed", count: queueCounts.COMPLETED ?? 0, color: "emerald" },
-    { key: "OVERDUE", label: "Overdue SLA", count: queueCounts.OVERDUE ?? 0, color: "rose" },
-    { key: "HIGH_PRIORITY", label: "High Priority", count: queueCounts.HIGH_PRIORITY ?? 0, color: "purple" },
+
+  const workOrderChips = [
+    { key: "ALL", label: "All Active", count: workOrderCounts.allActive ?? queueCounts.ALL ?? totalCountFromApi, color: "blue" },
+    { key: "IN_PROGRESS", label: "In Progress", count: workOrderCounts.inProgress ?? queueCounts.IN_PROGRESS ?? 0, color: "indigo" },
+    { key: "VERIFICATION", label: "Awaiting Verification", count: workOrderCounts.awaitingVerification ?? queueCounts.VERIFICATION ?? 0, color: "emerald" },
+    { key: "COMPLETED", label: "Completed", count: workOrderCounts.completed ?? queueCounts.COMPLETED ?? 0, color: "emerald" },
+    { key: "OVERDUE", label: "Overdue SLA", count: workOrderCounts.overdueSla ?? queueCounts.OVERDUE ?? 0, color: "rose" },
+    { key: "HIGH_PRIORITY", label: "High Priority", count: workOrderCounts.highPriority ?? queueCounts.HIGH_PRIORITY ?? 0, color: "purple" },
   ];
 
   /* Active Filter Badges helpers */
@@ -203,7 +204,7 @@ export const WorkOrderListPage: React.FC = () => {
   const endIndex     = Math.min(currentPage * 10, totalRecords);
 
   return (
-    <div className="space-y-6 pb-16 font-sans text-on-surface max-w-7xl mx-auto w-full">
+    <div className="space-y-6 pb-16 font-sans text-on-surface max-w-[1600px] mx-auto w-full px-2 sm:px-4 lg:px-6">
       {/* ── 1. Page Header ───────────────────────────────────────────── */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-outline-variant/40">
         <div className="space-y-1">
@@ -287,18 +288,18 @@ export const WorkOrderListPage: React.FC = () => {
           onClick={() => handleChipClick("IN_PROGRESS")}
           className={`p-4 rounded-2xl border transition-all cursor-pointer space-y-1 ${
             activeChip === "IN_PROGRESS"
-              ? "bg-indigo-50/90 dark:bg-indigo-950/60 border-indigo-400 dark:border-indigo-700 shadow-md scale-[1.02]"
-              : "bg-surface border-outline-variant/60 hover:border-indigo-300 hover:shadow-sm"
+              ? "bg-blue-50/90 dark:bg-blue-950/60 border-blue-400 dark:border-blue-700 shadow-md scale-[1.02]"
+              : "bg-surface border-outline-variant/60 hover:border-blue-300 hover:shadow-sm"
           }`}
         >
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">DUE TODAY</span>
-            <span className="material-symbols-outlined text-indigo-600 text-[18px]">calendar_today</span>
+            <span className="material-symbols-outlined text-blue-600 dark:text-blue-400 text-[18px]">calendar_today</span>
           </div>
-          <p className="text-2xl font-black text-indigo-600">
+          <p className="text-2xl font-black text-blue-600 dark:text-blue-400">
             {summary.isLoading ? <span className="w-8 h-6 bg-slate-200 dark:bg-slate-700 rounded animate-pulse inline-block" /> : kpiDueToday}
           </p>
-          <p className="text-[10px] font-bold text-indigo-600">Active deadlines today</p>
+          <p className="text-[10px] font-bold text-blue-600 dark:text-blue-400">Active deadlines today</p>
         </div>
 
         {/* Overdue */}
@@ -355,12 +356,12 @@ export const WorkOrderListPage: React.FC = () => {
         <div className="p-4 rounded-2xl bg-surface border border-outline-variant/60 space-y-1">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-extrabold text-on-surface-variant uppercase tracking-wider">CONTRACTOR RATIO</span>
-            <span className="material-symbols-outlined text-purple-500 text-[18px]">workspace_premium</span>
+            <span className="material-symbols-outlined text-blue-600 dark:text-blue-400 text-[18px]">workspace_premium</span>
           </div>
-          <p className="text-2xl font-black text-purple-600">
+          <p className="text-2xl font-black text-blue-600 dark:text-blue-400">
             {summary.isLoading ? <span className="w-12 h-6 bg-slate-200 dark:bg-slate-700 rounded animate-pulse inline-block" /> : kpiEfficiency}
           </p>
-          <p className="text-[10px] font-bold text-purple-600">Overall completion rate</p>
+          <p className="text-[10px] font-bold text-blue-600 dark:text-blue-400">Overall completion rate</p>
         </div>
       </div>
 
@@ -432,7 +433,7 @@ export const WorkOrderListPage: React.FC = () => {
           )}
         </div>
 
-        {/* Quick Filter Shortcuts (Pills with Dynamic Counts) */}
+        {/* Quick Work Order Queues */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-black uppercase tracking-wider text-on-surface-variant/80">
@@ -441,7 +442,7 @@ export const WorkOrderListPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {queueChips.map((chip) => {
+            {workOrderChips.map((chip) => {
               const isSelected = activeChip === chip.key && (chip.key !== "OVERDUE" || slaFilter === "OVERDUE");
               return (
                 <button
@@ -454,11 +455,9 @@ export const WorkOrderListPage: React.FC = () => {
                       : chip.key === "OVERDUE"
                       ? "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30 hover:bg-rose-500/20"
                       : chip.key === "HIGH_PRIORITY"
-                      ? "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/30 hover:bg-purple-500/20"
+                      ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 hover:bg-amber-500/20"
                       : chip.key === "VERIFICATION" || chip.key === "COMPLETED"
                       ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20"
-                      : chip.key === "PENDING"
-                      ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 hover:bg-amber-500/20"
                       : "bg-surface-container-low text-on-surface border-outline-variant/50 hover:bg-surface-container"
                   }`}
                 >
@@ -617,7 +616,7 @@ export const WorkOrderListPage: React.FC = () => {
             <option value="">All Statuses</option>
             <option value="SCHEDULED">Scheduled</option>
             <option value="IN_PROGRESS">In Progress</option>
-            <option value="PENDING">Pending Triage</option>
+            <option value="PENDING">Pending / Scheduled</option>
             <option value="COMPLETED">Completed</option>
             <option value="RETURNED">Returned</option>
           </select>

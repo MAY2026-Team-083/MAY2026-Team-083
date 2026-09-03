@@ -168,6 +168,10 @@ class ComplaintResponse(CamelModel):
     sla_deadline: datetime | None = None
     sla_elapsed_hours: float | None = None
     sla_remaining_hours: float | None = None
+    sla_health: str | None = None
+    is_field_executable: bool = True
+    requires_assignment: bool = False
+
     sla_elapsed_pct: float | None = None
     sla_health: str | None = None
 

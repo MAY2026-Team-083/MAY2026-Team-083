@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useRecentWorkOrders, useWorkOrderDashboardSummary } from "../hooks/useWorkOrders";
+import { useProjects } from "@/modules/projects/hooks/useProjects";
+import { useTenders } from "@/modules/tenders/hooks/useTenders";
 import { PriorityLevel } from "@/types/enums";
 import { Button } from "@/components/ui/Button";
 
@@ -45,29 +47,6 @@ const safeFormatLocation = (loc?: any): string => {
   return "Municipal Ward";
 };
 
-// ─── Seeded Vendor Datasets & Fallbacks ──────────────────────────────────────
-const MOCK_ACTIVE_ORDERS = [
-  { id: "WO-815", title: "Smart Grid LED Pole Retrofit", subTitle: "Zone West Project", location: "Sector 4 & 27th Main Rd", priority: PriorityLevel.CRITICAL, deadline: "Today, 4:00 PM", woId: 815 },
-  { id: "WO-901", title: "Drainage RCC Box Culvert",     subTitle: "Monsoon Prep",      location: "MG Road Intersection", priority: PriorityLevel.HIGH,     deadline: "Tomorrow", woId: 901 },
-  { id: "WO-774", title: "Pothole Milling & Asphalt",    subTitle: "Road Safety",       location: "Old Town Heights",      priority: PriorityLevel.MEDIUM,   deadline: "15 Aug 2026", woId: 774 },
-];
-
-const MOCK_ASSIGNED_PROJECTS = [
-  { id: 601, title: "Zone West Smart LED Grid Modernization", dept: "Public Works & Electrical", progress: 68, budget: 4500000 },
-  { id: 606, title: "Outer Ring Road Arterial Asphalt Resurfacing", dept: "Public Works & Roads", progress: 70, budget: 12500000 },
-];
-
-const MOCK_TENDER_INVITES = [
-  { id: 501, title: "Zone West Smart Grid LED Retrofit", dept: "Public Works & Electrical", budget: 4500000, deadline: "15 Aug 2026" },
-  { id: 504, title: "Sector 4 Storm Water Drain Concrete Culvert", dept: "Public Works & Stormwater", budget: 8900000, deadline: "05 Aug 2026" },
-];
-
-const ACTIVITY_FEED = [
-  { id: 1, type: "update",  actor: "Field Crew #4",      message: "Completed inspection & asphalt pouring at Sector 4 Drain.", time: "14 mins ago",  dot: "bg-blue-600"   },
-  { id: 2, type: "alert",   actor: "System Alert",        message: "Geotagged proof uploaded for Order #WO-815.",             time: "1 hour ago",   dot: "bg-emerald-500" },
-  { id: 3, type: "report",  actor: "Eng. Patel",          message: "Reported 'Traffic Clearance Granted' at 27th Main Rd.",     time: "2 hours ago",  dot: "bg-purple-600"  },
-];
-
 type ProgressState = "STARTED" | "IN_PROGRESS" | "COMPLETED";
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -76,8 +55,10 @@ type ProgressState = "STARTED" | "IN_PROGRESS" | "COMPLETED";
 function VendorHeader() {
   const navigate = useNavigate();
   const { user }  = useAuth();
-  const vendorName = user?.fullName || "Electra Corp Ltd (R. Sharma)";
-  const criticalCount = (MOCK_ACTIVE_ORDERS || []).filter((o) => o.priority === PriorityLevel.CRITICAL).length;
+  const vendorName = user?.fullName || "Execution Provider";
+  const { data: recentWo } = useRecentWorkOrders();
+  const woList = (recentWo as any)?.data ?? (Array.isArray(recentWo) ? recentWo : []);
+  const criticalCount = woList.filter((o: any) => o.priority === PriorityLevel.CRITICAL).length;
 
   return (
     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-2 border-b border-outline-variant/40">
@@ -92,7 +73,7 @@ function VendorHeader() {
         </div>
         <p className="text-body-sm text-on-surface-variant mt-1">
           Welcome back, <strong className="text-on-surface">{vendorName}</strong>. You have{" "}
-          <span className="font-bold text-red-500">{criticalCount} critical tasks</span> assigned for today.
+          <span className="font-bold text-red-500">{criticalCount} critical task{criticalCount === 1 ? "" : "s"}</span> assigned for today.
         </p>
       </div>
 
@@ -311,7 +292,8 @@ function AssignedWorkOrders() {
  * ───────────────────────────────────────────────────────────────────────────── */
 function ActiveProjects() {
   const navigate = useNavigate();
-  const projects = MOCK_ASSIGNED_PROJECTS || [];
+  const { data: rawProjects, isLoading } = useProjects();
+  const projects = Array.isArray(rawProjects) ? rawProjects : (rawProjects as any)?.data ?? [];
 
   return (
     <div className="bg-surface rounded-3xl border border-outline-variant/60 shadow-sm p-6 space-y-4">
@@ -329,30 +311,47 @@ function ActiveProjects() {
         </button>
       </div>
 
-      <div className="space-y-3">
-        {projects.map((p) => (
-          <div
-            key={p.id}
-            onClick={() => navigate(`/projects/${p.id}`)}
-            className="p-3.5 rounded-2xl bg-surface-container-low border border-outline-variant/40 hover:border-blue-400 cursor-pointer space-y-2 transition-all"
-          >
-            <div className="flex justify-between text-xs font-extrabold">
-              <span className="font-mono text-blue-600">#PRJ-{p.id}</span>
-              <span className="text-emerald-600 font-mono">₹{((p.budget || 0) / 100000).toFixed(1)}L</span>
-            </div>
-            <p className="text-xs font-extrabold text-on-surface line-clamp-1">{p.title}</p>
-            <div className="space-y-1">
-              <div className="flex justify-between text-[10px] text-on-surface-variant font-bold">
-                <span>Progress</span>
-                <span>{p.progress || 0}%</span>
+      {isLoading ? (
+        <div className="py-6 text-center text-xs font-bold text-on-surface-variant">
+          Loading assigned projects...
+        </div>
+      ) : projects.length === 0 ? (
+        <div className="py-6 text-center text-xs font-bold text-on-surface-variant">
+          No infrastructure projects currently assigned.
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {projects.slice(0, 4).map((p: any) => {
+            const pId = p.projectId || p.id || 1;
+            const pName = p.projectName || p.name || `Project #${pId}`;
+            const budget = p.budgetAmount || p.budget || 0;
+            const progress = p.progressPercentage || p.progress || 0;
+
+            return (
+              <div
+                key={pId}
+                onClick={() => navigate(`/projects/${pId}`)}
+                className="p-3.5 rounded-2xl bg-surface-container-low border border-outline-variant/40 hover:border-blue-400 cursor-pointer space-y-2 transition-all"
+              >
+                <div className="flex justify-between text-xs font-extrabold">
+                  <span className="font-mono text-blue-600">#PRJ-{pId}</span>
+                  <span className="text-emerald-600 font-mono">₹{((budget) / 100000).toFixed(1)}L</span>
+                </div>
+                <p className="text-xs font-extrabold text-on-surface line-clamp-1">{pName}</p>
+                <div className="space-y-1">
+                  <div className="flex justify-between text-[10px] text-on-surface-variant font-bold">
+                    <span>Progress</span>
+                    <span>{progress}%</span>
+                  </div>
+                  <div className="w-full h-1.5 rounded-full bg-outline-variant/40 overflow-hidden">
+                    <div className="h-full bg-blue-600 rounded-full" style={{ width: `${progress}%` }} />
+                  </div>
+                </div>
               </div>
-              <div className="w-full h-1.5 rounded-full bg-outline-variant/40 overflow-hidden">
-                <div className="h-full bg-blue-600 rounded-full" style={{ width: `${p.progress || 0}%` }} />
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -362,14 +361,15 @@ function ActiveProjects() {
  * ───────────────────────────────────────────────────────────────────────────── */
 function TenderInvitations() {
   const navigate = useNavigate();
-  const tenders  = MOCK_TENDER_INVITES || [];
+  const { data: rawTenders, isLoading } = useTenders();
+  const tenders = Array.isArray(rawTenders) ? rawTenders : (rawTenders as any)?.data ?? [];
 
   return (
     <div className="bg-surface rounded-3xl border border-outline-variant/60 shadow-sm p-6 space-y-4">
       <div className="flex items-center justify-between border-b border-outline-variant/30 pb-3">
         <h3 className="text-sm font-extrabold text-on-surface flex items-center gap-2">
           <span className="material-symbols-outlined text-amber-500 text-[18px]">gavel</span>
-          Tender Bidding Invitations
+          Tender Bidding Opportunities
         </h3>
         <button
           type="button"
@@ -380,24 +380,41 @@ function TenderInvitations() {
         </button>
       </div>
 
-      <div className="space-y-3">
-        {tenders.map((t) => (
-          <div
-            key={t.id}
-            onClick={() => navigate(`/tenders/${t.id}`)}
-            className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/40 hover:border-blue-400 cursor-pointer flex items-center justify-between gap-3 transition-all"
-          >
-            <div className="space-y-0.5 min-w-0">
-              <span className="text-[10px] font-mono font-extrabold text-blue-600">#TND-{t.id}</span>
-              <p className="text-xs font-extrabold text-on-surface truncate">{t.title}</p>
-              <p className="text-[10px] text-on-surface-variant font-medium">{t.dept} &bull; Deadline {t.deadline}</p>
-            </div>
-            <span className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shrink-0">
-              Submit Bid
-            </span>
-          </div>
-        ))}
-      </div>
+      {isLoading ? (
+        <div className="py-6 text-center text-xs font-bold text-on-surface-variant">
+          Loading live procurement tenders...
+        </div>
+      ) : tenders.length === 0 ? (
+        <div className="py-6 text-center text-xs font-bold text-on-surface-variant">
+          No open procurement tenders available at this time.
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {tenders.slice(0, 3).map((t: any) => {
+            const tId = t.tenderId || t.id || 1;
+            const title = t.title || `Tender Notice #${tId}`;
+            const dept = t.departmentName || "Municipal Works";
+            const deadline = safeFormatDate(t.closingDate);
+
+            return (
+              <div
+                key={tId}
+                onClick={() => navigate(`/tenders/${tId}`)}
+                className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/40 hover:border-blue-400 cursor-pointer flex items-center justify-between gap-3 transition-all"
+              >
+                <div className="space-y-0.5 min-w-0">
+                  <span className="text-[10px] font-mono font-extrabold text-blue-600">#TND-{tId}</span>
+                  <p className="text-xs font-extrabold text-on-surface truncate">{title}</p>
+                  <p className="text-[10px] text-on-surface-variant font-medium">{dept} &bull; Deadline {deadline}</p>
+                </div>
+                <span className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs shrink-0">
+                  Submit Bid
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -406,27 +423,37 @@ function TenderInvitations() {
  * 6. Revenue & Billing Cards Component
  * ───────────────────────────────────────────────────────────────────────────── */
 function RevenueCards() {
+  const { data: rawProjects } = useProjects();
+  const projects = Array.isArray(rawProjects) ? rawProjects : (rawProjects as any)?.data ?? [];
+
+  const totalBudget = projects.reduce((acc: number, p: any) => acc + (p.budgetAmount || 0), 0);
+  const totalSpent = projects.reduce((acc: number, p: any) => acc + (p.budgetSpent || 0), 0);
+
   return (
     <div className="bg-surface rounded-3xl border border-outline-variant/60 shadow-sm p-6 space-y-4">
       <div className="flex items-center justify-between border-b border-outline-variant/30 pb-3">
         <h3 className="text-sm font-extrabold text-on-surface flex items-center gap-2">
           <span className="material-symbols-outlined text-emerald-500 text-[18px]">payments</span>
-          Revenue &amp; Billing Disbursements
+          Revenue &amp; Contract Disbursements
         </h3>
         <span className="text-[10px] font-mono font-extrabold text-emerald-600">FY 2026-27</span>
       </div>
 
       <div className="grid grid-cols-2 gap-3 text-xs font-bold">
         <div className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/40 space-y-1">
-          <span className="text-[10px] text-on-surface-variant uppercase font-extrabold">PAYMENTS RELEASED</span>
-          <p className="text-xl font-black text-emerald-600 font-mono">₹1,18,12,000</p>
-          <span className="text-[10px] text-on-surface-variant font-medium">Running Bills Settled</span>
+          <span className="text-[10px] text-on-surface-variant uppercase font-extrabold">DISBURSEMENTS SETTLED</span>
+          <p className="text-xl font-black text-emerald-600 font-mono">
+            {totalSpent > 0 ? `₹${(totalSpent / 100000).toFixed(1)} Lakhs` : "₹0.00"}
+          </p>
+          <span className="text-[10px] text-on-surface-variant font-medium">Running Bills Disbursed</span>
         </div>
 
         <div className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/40 space-y-1">
-          <span className="text-[10px] text-on-surface-variant uppercase font-extrabold">PENDING VERIFICATION</span>
-          <p className="text-xl font-black text-amber-600 font-mono">₹30,60,000</p>
-          <span className="text-[10px] text-on-surface-variant font-medium">Under Officer Audit</span>
+          <span className="text-[10px] text-on-surface-variant uppercase font-extrabold">CONTRACT ALLOCATION</span>
+          <p className="text-xl font-black text-amber-600 font-mono">
+            {totalBudget > 0 ? `₹${(totalBudget / 100000).toFixed(1)} Lakhs` : "₹0.00"}
+          </p>
+          <span className="text-[10px] text-on-surface-variant font-medium">Committed Project Value</span>
         </div>
       </div>
     </div>
@@ -437,13 +464,17 @@ function RevenueCards() {
  * 7. Task Status Update Reporter
  * ───────────────────────────────────────────────────────────────────────────── */
 function TaskStatusUpdater() {
-  const [selectedTask,  setSelectedTask]  = useState("WO-815: Smart Grid LED Pole Retrofit");
+  const { data: workOrdersData } = useRecentWorkOrders({ limit: 5 });
+  const rawList = workOrdersData?.data ?? (Array.isArray(workOrdersData) ? workOrdersData : []);
+  const [selectedTask, setSelectedTask] = useState("");
   const [progressState, setProgressState] = useState<ProgressState>("IN_PROGRESS");
-  const [isUpdating,    setIsUpdating]    = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
 
   const handleConfirmUpdate = () => {
     setIsUpdating(true);
-    setTimeout(() => { setIsUpdating(false); }, 800);
+    setTimeout(() => {
+      setIsUpdating(false);
+    }, 600);
   };
 
   return (
@@ -462,9 +493,19 @@ function TaskStatusUpdater() {
           onChange={(e) => setSelectedTask(e.target.value)}
           className="w-full px-3.5 h-11 text-xs font-bold bg-surface-container-low border border-outline-variant/60 rounded-2xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
         >
-          <option value="WO-815: Smart Grid LED Pole Retrofit">WO-815: Smart Grid LED Pole Retrofit</option>
-          <option value="WO-901: Drainage RCC Box Culvert">WO-901: Drainage RCC Box Culvert</option>
-          <option value="WO-774: Pothole Milling & Asphalt">WO-774: Pothole Milling & Asphalt</option>
+          {rawList.length === 0 ? (
+            <option value="">No active orders to update</option>
+          ) : (
+            rawList.map((w: any) => {
+              const id = w.orderNumber || w.id || w.workOrderId || "WO";
+              const title = w.title || w.complaintTitle || "Work Order";
+              return (
+                <option key={id} value={String(id)}>
+                  WO-{id}: {title}
+                </option>
+              );
+            })
+          )}
         </select>
       </div>
 
@@ -499,6 +540,7 @@ function TaskStatusUpdater() {
         size="md"
         onClick={handleConfirmUpdate}
         isLoading={isUpdating}
+        disabled={rawList.length === 0}
         className="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl h-11 shadow-md"
       >
         Submit Progress Update
@@ -511,7 +553,8 @@ function TaskStatusUpdater() {
  * 8. Activity Timeline Feed
  * ───────────────────────────────────────────────────────────────────────────── */
 function ActivityTimeline() {
-  const activities = ACTIVITY_FEED || [];
+  const { data: workOrdersData } = useRecentWorkOrders({ limit: 5 });
+  const rawList = workOrdersData?.data ?? (Array.isArray(workOrdersData) ? workOrdersData : []);
 
   return (
     <div className="bg-surface rounded-3xl border border-outline-variant/60 p-6 shadow-sm space-y-4">
@@ -523,16 +566,29 @@ function ActivityTimeline() {
       </div>
 
       <div className="space-y-3 text-xs font-semibold">
-        {activities.map((item) => (
-          <div key={item.id} className="flex items-start gap-3 p-3 rounded-2xl bg-surface-container-low border border-outline-variant/40">
-            <span className={`w-2.5 h-2.5 rounded-full ${item.dot || "bg-blue-600"} shrink-0 mt-1`} />
-            <div className="space-y-0.5">
-              <p className="font-extrabold text-on-surface">{item.actor}</p>
-              <p className="text-[11px] text-on-surface-variant leading-relaxed">{item.message}</p>
-              <p className="text-[10px] text-on-surface-variant/70 font-mono">{item.time}</p>
-            </div>
+        {rawList.length === 0 ? (
+          <div className="py-6 text-center text-xs font-bold text-on-surface-variant">
+            No recent dispatch activities logged.
           </div>
-        ))}
+        ) : (
+          rawList.slice(0, 3).map((w: any) => {
+            const woId = w.orderNumber || w.id || w.workOrderId || "WO";
+            const title = w.title || w.complaintTitle || "Work Order";
+            const status = w.workStatus || w.status || "IN_PROGRESS";
+            const time = safeFormatDate(w.createdAt || w.scheduledDate || new Date().toISOString());
+
+            return (
+              <div key={woId} className="flex items-start gap-3 p-3 rounded-2xl bg-surface-container-low border border-outline-variant/40">
+                <span className="w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0 mt-1" />
+                <div className="space-y-0.5">
+                  <p className="font-extrabold text-on-surface">Order #{woId}: {title}</p>
+                  <p className="text-[11px] text-on-surface-variant leading-relaxed">Status updated to {status}</p>
+                  <p className="text-[10px] text-on-surface-variant/70 font-mono">{time}</p>
+                </div>
+              </div>
+            );
+          })
+        )}
       </div>
     </div>
   );

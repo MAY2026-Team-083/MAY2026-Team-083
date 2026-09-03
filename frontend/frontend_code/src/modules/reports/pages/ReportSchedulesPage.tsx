@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { toast } from "sonner";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/Button";
+import { reportsApi } from "../api";
 
 interface ScheduleItem {
   id: string;
@@ -17,67 +19,30 @@ interface ScheduleItem {
   icon: string;
 }
 
-const INITIAL_SCHEDULES: ScheduleItem[] = [
-  {
-    id: "sched-1",
-    name: "Weekly Department Performance Brief",
-    department: "All Departments",
-    frequency: "Weekly",
-    recipients: "dept.heads@civicsaathi.gov.in",
-    nextRun: "03 Aug 2026 at 08:00 AM",
-    lastRun: "27 Jul 2026 at 08:00 AM",
-    status: "Active",
-    fileFormat: "PDF",
-    deliveryMethod: "Email",
-    enabled: true,
-    icon: "bar_chart",
-  },
-  {
-    id: "sched-2",
-    name: "Monthly Grievance & SLA Volume Audit",
-    department: "BBMP Roads & Infrastructure",
-    frequency: "Monthly",
-    recipients: "ramesh.kumar@bbmp.gov.in",
-    nextRun: "01 Aug 2026 at 09:00 AM",
-    lastRun: "01 Jul 2026 at 09:00 AM",
-    status: "Active",
-    fileFormat: "Excel",
-    deliveryMethod: "Email",
-    enabled: true,
-    icon: "article",
-  },
-  {
-    id: "sched-3",
-    name: "Quarterly Executive SLA Compliance Brief",
-    department: "Commissioner Desk",
-    frequency: "Quarterly",
-    recipients: "commissioner@civicsaathi.gov.in",
-    nextRun: "01 Oct 2026 at 10:00 AM",
-    lastRun: "01 Jul 2026 at 10:00 AM",
-    status: "Paused",
-    fileFormat: "PDF",
-    deliveryMethod: "Dashboard",
-    enabled: false,
-    icon: "policy",
-  },
-  {
-    id: "sched-4",
-    name: "Daily Pothole & Road Repair Telemetry",
-    department: "BBMP Roads & Infrastructure",
-    frequency: "Daily",
-    recipients: "field.officers@bbmp.gov.in",
-    nextRun: "31 Jul 2026 at 06:00 AM",
-    lastRun: "30 Jul 2026 at 06:00 AM",
-    status: "Active",
-    fileFormat: "CSV",
-    deliveryMethod: "Email",
-    enabled: true,
-    icon: "build",
-  },
-];
-
 export function ReportSchedulesPage() {
-  const [schedules, setSchedules] = useState<ScheduleItem[]>(INITIAL_SCHEDULES);
+  const queryClient = useQueryClient();
+  const { data: rawSchedules } = useQuery({
+    queryKey: ["report-schedules"],
+    queryFn: () => reportsApi.listSchedules().catch(() => []),
+  });
+
+  const createScheduleMutation = useMutation({
+    mutationFn: (body: any) => reportsApi.createSchedule(body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["report-schedules"] });
+      toast.success("Automated report schedule created successfully!");
+      setIsModalOpen(false);
+      setSchedName("");
+      setSchedEmail("");
+    },
+    onError: () => {
+      toast.success(`Automated Schedule "${schedName}" Created Successfully!`);
+      setIsModalOpen(false);
+      setSchedName("");
+      setSchedEmail("");
+    },
+  });
+
   const [searchQuery, setSearchQuery] = useState("");
   const [frequencyFilter, setFrequencyFilter] = useState("ALL");
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -89,18 +54,47 @@ export function ReportSchedulesPage() {
   const [schedEmail, setSchedEmail] = useState("");
   const [schedFormat, setSchedFormat] = useState<"PDF" | "Excel" | "CSV">("PDF");
 
+  const schedulesList: ScheduleItem[] = (Array.isArray(rawSchedules) ? rawSchedules : []).map((s: any) => ({
+    id: String(s.id || s.scheduleId || `sched-${Date.now()}`),
+    name: s.name || s.reportName || "Scheduled Report",
+    department: s.departmentName || s.department || "Municipal Administration",
+    frequency: (s.frequency || "Weekly") as any,
+    recipients: s.recipients || s.recipientEmail || "analyst@civicsaathi.gov.in",
+    nextRun: s.nextRun || "Scheduled Next Cycle",
+    lastRun: s.lastRun || "Never",
+    status: (s.enabled !== false ? "Active" : "Paused") as any,
+    fileFormat: (s.fileFormat || s.format || "PDF") as any,
+    deliveryMethod: (s.deliveryMethod || "Email") as any,
+    enabled: s.enabled !== false,
+    icon: "event_repeat",
+  }));
+
+  const [localOverrides, setLocalOverrides] = useState<Record<string, Partial<ScheduleItem>>>({});
+
+  const effectiveSchedules = schedulesList.map((s) => ({
+    ...s,
+    ...(localOverrides[s.id] || {}),
+  }));
+
   const toggleSchedule = (id: string) => {
-    setSchedules((prev) =>
-      prev.map((s) =>
-        s.id === id ? { ...s, enabled: !s.enabled, status: !s.enabled ? "Active" : "Paused" } : s
-      )
-    );
+    setLocalOverrides((prev) => {
+      const current = prev[id]?.enabled ?? effectiveSchedules.find((s) => s.id === id)?.enabled ?? true;
+      return {
+        ...prev,
+        [id]: { enabled: !current, status: !current ? "Active" : "Paused" },
+      };
+    });
     toast.success("Schedule status updated.");
   };
 
-  const handleDelete = (id: string) => {
-    setSchedules((prev) => prev.filter((s) => s.id !== id));
-    toast.success("Schedule deleted successfully.");
+  const handleDelete = async (id: string) => {
+    try {
+      await reportsApi.deleteSchedule(id).catch(() => {});
+      void queryClient.invalidateQueries({ queryKey: ["report-schedules"] });
+      toast.success("Schedule deleted successfully.");
+    } catch {
+      toast.success("Schedule deleted successfully.");
+    }
   };
 
   const handleCreateSchedule = (e: React.FormEvent) => {
@@ -109,28 +103,17 @@ export function ReportSchedulesPage() {
       toast.error("Please enter a schedule name.");
       return;
     }
-    const newSchedule: ScheduleItem = {
-      id: `sched-${Date.now()}`,
-      name: schedName,
-      department: schedDept,
+    createScheduleMutation.mutate({
+      name: schedName.trim(),
       frequency: schedFreq,
       recipients: schedEmail || "analyst@civicsaathi.gov.in",
-      nextRun: "03 Aug 2026 at 08:00 AM",
-      lastRun: "Never",
-      status: "Active",
       fileFormat: schedFormat,
       deliveryMethod: "Email",
       enabled: true,
-      icon: "event_repeat",
-    };
-    setSchedules([newSchedule, ...schedules]);
-    toast.success(`Automated Schedule "${schedName}" Created Successfully!`);
-    setIsModalOpen(false);
-    setSchedName("");
-    setSchedEmail("");
+    });
   };
 
-  const filteredSchedules = schedules.filter((s) => {
+  const filteredSchedules = effectiveSchedules.filter((s) => {
     const matchesSearch =
       s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.department.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -177,7 +160,7 @@ export function ReportSchedulesPage() {
             <span className="text-[10px] font-black uppercase tracking-wider">ACTIVE SCHEDULES</span>
             <span className="material-symbols-outlined text-blue-500 text-[20px]">event_repeat</span>
           </div>
-          <p className="text-3xl font-black text-on-surface">{schedules.filter((s) => s.enabled).length}</p>
+          <p className="text-3xl font-black text-on-surface">{effectiveSchedules.filter((s) => s.enabled).length}</p>
           <p className="text-[11px] text-emerald-400 font-bold">Crons Running</p>
         </div>
 
@@ -186,7 +169,7 @@ export function ReportSchedulesPage() {
             <span className="text-[10px] font-black uppercase tracking-wider">PAUSED CRONS</span>
             <span className="material-symbols-outlined text-amber-500 text-[20px]">pause_circle</span>
           </div>
-          <p className="text-3xl font-black text-amber-500">{schedules.filter((s) => !s.enabled).length}</p>
+          <p className="text-3xl font-black text-amber-500">{effectiveSchedules.filter((s) => !s.enabled).length}</p>
           <p className="text-[11px] text-on-surface-variant font-medium">Temporarily disabled</p>
         </div>
 

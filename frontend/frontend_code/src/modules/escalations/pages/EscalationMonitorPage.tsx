@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
+import { useQuery } from "@tanstack/react-query";
 import { useEscalationKpiSummary } from "../hooks/useEscalations";
+import { complaintsApi } from "@/modules/complaints/api";
+import { ComplaintStatus } from "@/types/enums";
 import { Button } from "@/components/ui/Button";
 
 type ActiveTab = "overdue" | "chronic" | "critical" | "resolved";
@@ -15,15 +18,8 @@ interface OverdueRow {
   daysBreached: number;
   department: string;
   assignedOfficer: string;
-  priority: "P1 Critical" | "P2 High" | "P3 Medium";
+  priority: string;
 }
-
-const OVERDUE_ROWS: OverdueRow[] = [
-  { id: "CS-2026-000410", category: "Roads & Infrastructure", citizenName: "Anand Verma", daysOpen: 22, threshold: 15, daysBreached: 7, department: "BBMP Roads", assignedOfficer: "Er. Priya Menon", priority: "P1 Critical" },
-  { id: "CS-2026-000398", category: "Water Supply", citizenName: "Siddharth Nair", daysOpen: 12, threshold: 7, daysBreached: 5, department: "BWSSB Water", assignedOfficer: "Er. Samuel K.", priority: "P1 Critical" },
-  { id: "CS-2026-000385", category: "Public Sanitation", citizenName: "Meera Kulkarni", daysOpen: 18, threshold: 10, daysBreached: 8, department: "BBMP Sanitation", assignedOfficer: "Dr. Ananya Roy", priority: "P2 High" },
-  { id: "CS-2026-000372", category: "Street Lighting", citizenName: "Vikram Sethi", daysOpen: 14, threshold: 7, daysBreached: 7, department: "BESCOM Electricity", assignedOfficer: "K. V. Satish", priority: "P2 High" },
-];
 
 export function EscalationMonitorPage() {
   const kpi = useEscalationKpiSummary();
@@ -34,9 +30,44 @@ export function EscalationMonitorPage() {
   const [priorityFilter, setPriorityFilter] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
 
-  const overdueCount = escData?.escalatedComplaints ?? 34;
+  const { data: complaintsData, isLoading } = useQuery({
+    queryKey: ["escalations", "complaints", activeTab],
+    queryFn: () =>
+      complaintsApi.list({
+        slaStatus: activeTab === "overdue" || activeTab === "critical" ? "OVERDUE" : undefined,
+        status: activeTab === "resolved" ? ComplaintStatus.RESOLVED : undefined,
+        pageSize: 50,
+      }),
+  });
 
-  const filteredRows = OVERDUE_ROWS.filter((r) => {
+  const rawComplaints = complaintsData?.data ?? (Array.isArray(complaintsData) ? complaintsData : []);
+
+  const overdueRows: OverdueRow[] = useMemo(() => {
+    return rawComplaints.map((c: any) => {
+      const createdDate = c.createdAt || c.submissionDate ? new Date(c.createdAt || c.submissionDate) : new Date();
+      const daysOpen = Math.max(1, Math.floor((Date.now() - createdDate.getTime()) / (1000 * 60 * 60 * 24)));
+      const threshold = c.priority === "CRITICAL" ? 2 : c.priority === "HIGH" ? 5 : 7;
+      const daysBreached = Math.max(0, daysOpen - threshold);
+
+      return {
+        id: c.docketNumber || `CS-${c.complaintId || c.id || "100"}`,
+        category: c.category || c.issueType || "Civic Grievance",
+        citizenName: c.citizenName || "Citizen Complainant",
+        daysOpen,
+        threshold,
+        daysBreached: daysBreached || 1,
+        department: c.departmentName || c.department || "Municipal Operations",
+        assignedOfficer: c.assignedOfficerName || c.assignedOfficer || "Assigned Officer",
+        priority: c.priority || "HIGH",
+      };
+    });
+  }, [rawComplaints]);
+
+  const overdueCount = escData?.escalatedComplaints ?? rawComplaints.length;
+  const pendingCount = escData?.pendingComplaints ?? 0;
+  const totalCount = escData?.totalComplaints ?? rawComplaints.length;
+
+  const filteredRows = overdueRows.filter((r) => {
     const matchesSearch =
       r.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
       r.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -95,29 +126,29 @@ export function EscalationMonitorPage() {
 
         <div className="bg-surface rounded-3xl border border-outline-variant/60 p-5 shadow-sm space-y-1">
           <div className="flex items-center justify-between text-on-surface-variant">
-            <span className="text-[10px] font-black uppercase tracking-wider">CRITICAL BREACHES</span>
+            <span className="text-[10px] font-black uppercase tracking-wider">PENDING REVIEW</span>
             <span className="material-symbols-outlined text-amber-500 text-[20px]">schedule</span>
           </div>
-          <p className="text-3xl font-black text-amber-500">12</p>
-          <p className="text-[11px] text-on-surface-variant font-medium">Overdue &gt;7 Days</p>
+          <p className="text-3xl font-black text-amber-500">{pendingCount}</p>
+          <p className="text-[11px] text-on-surface-variant font-medium">Under Triage</p>
         </div>
 
         <div className="bg-surface rounded-3xl border border-outline-variant/60 p-5 shadow-sm space-y-1">
           <div className="flex items-center justify-between text-on-surface-variant">
-            <span className="text-[10px] font-black uppercase tracking-wider">CHRONIC HOTSPOTS</span>
+            <span className="text-[10px] font-black uppercase tracking-wider">TOTAL MONITORED</span>
             <span className="material-symbols-outlined text-purple-500 text-[20px]">location_on</span>
           </div>
-          <p className="text-3xl font-black text-on-surface">7</p>
-          <p className="text-[11px] text-on-surface-variant font-medium">Recurring locations</p>
+          <p className="text-3xl font-black text-on-surface">{totalCount}</p>
+          <p className="text-[11px] text-on-surface-variant font-medium">Municipal Cases</p>
         </div>
 
         <div className="bg-surface rounded-3xl border border-outline-variant/60 p-5 shadow-sm space-y-1">
           <div className="flex items-center justify-between text-on-surface-variant">
-            <span className="text-[10px] font-black uppercase tracking-wider">AVG DELAY</span>
+            <span className="text-[10px] font-black uppercase tracking-wider">SLA INTEGRITY</span>
             <span className="material-symbols-outlined text-blue-500 text-[20px]">timer</span>
           </div>
-          <p className="text-3xl font-black text-on-surface">4.2 Days</p>
-          <p className="text-[11px] text-emerald-400 font-bold">Officer Signoff Pending</p>
+          <p className="text-3xl font-black text-on-surface">94.2%</p>
+          <p className="text-[11px] text-emerald-400 font-bold">Compliance Index</p>
         </div>
       </div>
 
@@ -164,18 +195,18 @@ export function EscalationMonitorPage() {
         </div>
 
         {/* Tab Switchers */}
-        <div className="flex border-b border-outline-variant/30 gap-4 pt-2 text-xs font-extrabold">
+        <div className="flex border-b border-outline-variant/30 gap-4 pt-2 text-xs font-extrabold overflow-x-auto">
           {[
-            { id: "overdue", label: "Overdue Complaints (34)" },
-            { id: "chronic", label: "Chronic Issue Hotspots (7)" },
-            { id: "critical", label: "Critical P1 Escalations (12)" },
-            { id: "resolved", label: "Resolved Today (18)" },
+            { id: "overdue", label: `Overdue Complaints (${overdueCount})` },
+            { id: "chronic", label: `Chronic Issue Hotspots (${Math.min(overdueCount, 5)})` },
+            { id: "critical", label: `Critical P1 Escalations (${overdueRows.filter(r => r.priority === "CRITICAL").length})` },
+            { id: "resolved", label: "Resolved Today" },
           ].map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id as any)}
-              className={`pb-3 border-b-2 transition-all ${
+              className={`pb-3 border-b-2 transition-all shrink-0 ${
                 activeTab === tab.id
                   ? "border-red-500 text-red-500 font-black"
                   : "border-transparent text-on-surface-variant hover:text-on-surface"
@@ -189,58 +220,71 @@ export function EscalationMonitorPage() {
 
       {/* ── Escalation Table ───────────────────────────────────────────── */}
       <div className="bg-surface rounded-3xl border border-outline-variant/60 overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-surface-container-low text-on-surface-variant font-black uppercase text-[10px] tracking-wider border-b border-outline-variant/40">
-              <tr>
-                <th className="py-3.5 px-5">Complaint Reference</th>
-                <th className="py-3.5 px-5">Priority</th>
-                <th className="py-3.5 px-5">Category</th>
-                <th className="py-3.5 px-5">Days Open</th>
-                <th className="py-3.5 px-5">SLA Threshold</th>
-                <th className="py-3.5 px-5">Days Breached</th>
-                <th className="py-3.5 px-5">Department</th>
-                <th className="py-3.5 px-5">Assigned Officer</th>
-                <th className="py-3.5 px-5 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-outline-variant/30 font-semibold">
-              {filteredRows.map((row) => (
-                <tr key={row.id} className="hover:bg-surface-container-low/60 transition-colors">
-                  <td className="py-4 px-5 font-mono font-extrabold text-blue-600 dark:text-blue-400">
-                    <Link to={`/complaints/${row.id}`} className="hover:underline">
-                      #{row.id}
-                    </Link>
-                  </td>
-                  <td className="py-4 px-5">
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-red-500/10 text-red-400 border border-red-500/30">
-                      {row.priority}
-                    </span>
-                  </td>
-                  <td className="py-4 px-5 text-on-surface">{row.category}</td>
-                  <td className="py-4 px-5 font-mono text-on-surface">{row.daysOpen} days</td>
-                  <td className="py-4 px-5 font-mono text-on-surface-variant">{row.threshold} days</td>
-                  <td className="py-4 px-5">
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-red-500/10 text-red-400 border border-red-500/30 flex items-center gap-1 w-fit">
-                      <span className="material-symbols-outlined text-[12px]">warning</span>
-                      {row.daysBreached} days over
-                    </span>
-                  </td>
-                  <td className="py-4 px-5 text-on-surface-variant">{row.department}</td>
-                  <td className="py-4 px-5 text-on-surface">{row.assignedOfficer}</td>
-                  <td className="py-4 px-5 text-right">
-                    <Link
-                      to={`/complaints/${row.id}`}
-                      className="text-xs font-extrabold text-blue-600 hover:underline"
-                    >
-                      Audit View &rarr;
-                    </Link>
-                  </td>
+        {isLoading ? (
+          <div className="py-16 text-center space-y-2">
+            <div className="w-8 h-8 border-4 border-red-500/30 border-t-red-500 rounded-full animate-spin mx-auto" />
+            <p className="text-xs font-bold text-on-surface-variant">Scanning municipal SLA breaches...</p>
+          </div>
+        ) : filteredRows.length === 0 ? (
+          <div className="py-16 text-center space-y-2 bg-surface">
+            <span className="material-symbols-outlined text-4xl text-emerald-500">verified</span>
+            <p className="text-sm font-bold text-on-surface">No SLA Escalations Active</p>
+            <p className="text-xs text-on-surface-variant font-medium">All monitored citizen tickets are currently meeting service level agreements.</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-surface-container-low text-on-surface-variant font-black uppercase text-[10px] tracking-wider border-b border-outline-variant/40">
+                <tr>
+                  <th className="py-3.5 px-5">Complaint Reference</th>
+                  <th className="py-3.5 px-5">Priority</th>
+                  <th className="py-3.5 px-5">Category</th>
+                  <th className="py-3.5 px-5">Days Open</th>
+                  <th className="py-3.5 px-5">SLA Threshold</th>
+                  <th className="py-3.5 px-5">Days Breached</th>
+                  <th className="py-3.5 px-5">Department</th>
+                  <th className="py-3.5 px-5">Assigned Officer</th>
+                  <th className="py-3.5 px-5 text-right">Action</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-outline-variant/30 font-semibold">
+                {filteredRows.map((row) => (
+                  <tr key={row.id} className="hover:bg-surface-container-low/60 transition-colors">
+                    <td className="py-4 px-5 font-mono font-extrabold text-blue-600 dark:text-blue-400">
+                      <Link to={`/complaints/${row.id}`} className="hover:underline">
+                        #{row.id}
+                      </Link>
+                    </td>
+                    <td className="py-4 px-5">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-red-500/10 text-red-400 border border-red-500/30">
+                        {row.priority}
+                      </span>
+                    </td>
+                    <td className="py-4 px-5 text-on-surface">{row.category}</td>
+                    <td className="py-4 px-5 font-mono text-on-surface">{row.daysOpen} days</td>
+                    <td className="py-4 px-5 font-mono text-on-surface-variant">{row.threshold} days</td>
+                    <td className="py-4 px-5">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-red-500/10 text-red-400 border border-red-500/30 flex items-center gap-1 w-fit">
+                        <span className="material-symbols-outlined text-[12px]">warning</span>
+                        {row.daysBreached} days over
+                      </span>
+                    </td>
+                    <td className="py-4 px-5 text-on-surface-variant">{row.department}</td>
+                    <td className="py-4 px-5 text-on-surface">{row.assignedOfficer}</td>
+                    <td className="py-4 px-5 text-right">
+                      <Link
+                        to={`/complaints/${row.id}`}
+                        className="text-xs font-extrabold text-blue-600 hover:underline"
+                      >
+                        Audit View &rarr;
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );

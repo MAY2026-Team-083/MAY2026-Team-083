@@ -1,12 +1,29 @@
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import CurrentUser, PageParams, get_current_user, get_db, page_params
+from app.api.deps import CurrentUser, PageParams, get_current_user, get_db, page_params, require_roles
 from app.core.pagination import build_meta
 from app.core.schemas import Envelope, ListEnvelope
+from app.db.enums import UserRole
+from app.schemas.tender import TenderCreateRequest, TenderResponse
 from app.services.tender_service import TenderService
 
 router = APIRouter(prefix="/tenders", tags=["tenders"])
+
+
+@router.post(
+    "",
+    status_code=status.HTTP_201_CREATED,
+    response_model=Envelope[TenderResponse],
+    dependencies=[Depends(require_roles(UserRole.GOVERNMENT_ANALYST, UserRole.ADMIN))],
+)
+async def create_tender(
+    body: TenderCreateRequest,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    data = await TenderService(db).create_tender(current_user, body)
+    return Envelope(data=data)
 
 
 @router.get("/summary", response_model=Envelope[dict])

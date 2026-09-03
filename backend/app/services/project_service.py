@@ -1,10 +1,14 @@
+from datetime import date
+from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import CurrentUser
+from app.core.exceptions import NotFoundError
 from app.db.models.tender import Project, Tender
 from app.db.models.department import Department
 from app.db.models.user import User
 from app.db.enums import ProjectStatus, UserRole
+from app.schemas.project import ProjectCreateRequest
 
 
 
@@ -211,4 +215,93 @@ class ProjectService:
             "ward": ward_name,
             "projectManager": p.project_manager or "N/A",
             "associatedTenderId": f"TND-{p.tender_id}" if p.tender_id else "N/A",
+        }
+
+    async def create_project(self, requester: CurrentUser, body: ProjectCreateRequest) -> dict:
+        # 1. Validate tender existence
+        tender = await self.db.scalar(select(Tender).where(Tender.tender_id == body.tender_id))
+        if not tender:
+            raise NotFoundError("Tender not found.")
+
+        # 2. Determine department: body.department_id, or tender.department_id, or requester's department if officer
+        dept_id = body.department_id or tender.department_id
+        if dept_id is None and requester.role == UserRole.DEPARTMENT_OFFICER:
+            from app.repositories.user_repo import UserRepository
+            officer = await UserRepository(self.db).get_officer(requester.user_id)
+            if officer:
+                dept_id = officer.department_id
+
+        dept_name = "N/A"
+        if dept_id is not None:
+            dept = await self.db.scalar(select(Department).where(Department.department_id == dept_id))
+            if not dept:
+                raise NotFoundError("Department not found.")
+            dept_name = dept.department_name
+
+        # 3. Validate execution provider if provided
+        ep_id = body.execution_provider_id if body.execution_provider_id is not None else body.execution_team_id
+        team_name = "N/A"
+        if ep_id is not None:
+            from app.db.models.user import ExecutionProvider
+            ep = await self.db.scalar(select(ExecutionProvider).where(ExecutionProvider.user_id == ep_id))
+            if not ep:
+                raise NotFoundError("Execution provider not found.")
+            ep_user = await self.db.scalar(select(User).where(User.user_id == ep_id))
+            team_name = ep.organization_name or (ep_user.full_name if ep_user else "N/A")
+
+        # 4. Validate ward if provided
+        ward_name = "N/A"
+        if body.ward_id is not None:
+            from app.db.models.complaint import MunicipalWard
+            ward = await self.db.scalar(select(MunicipalWard).where(MunicipalWard.ward_id == body.ward_id))
+            if not ward:
+                raise NotFoundError("Municipal ward not found.")
+            ward_name = ward.ward_name
+
+        # 5. Handle dates
+        target_date = body.target_completion or body.target_completion_date
+        now_date = date.today()
+        start_date = body.start_date or now_date
+
+        budget_amt = body.budget_amount if body.budget_amount and body.budget_amount > 0 else float(tender.budget_amount or 0)
+
+        project = Project(
+            tender_id=body.tender_id,
+            execution_provider_id=ep_id,
+            department_id=dept_id,
+            ward_id=body.ward_id,
+            project_name=body.project_name.strip(),
+            project_manager=body.project_manager or (requester.email if hasattr(requester, "email") else "Project Director"),
+            budget_amount=Decimal(str(budget_amt)),
+            budget_spent=Decimal("0.00"),
+            start_date=start_date,
+            target_completion=target_date,
+            status=body.status or ProjectStatus.NOT_STARTED,
+            progress_percentage=0,
+        )
+        self.db.add(project)
+        await self.db.commit()
+        await self.db.refresh(project)
+
+        days_rem = max(0, (target_date - now_date).days) if target_date else 0
+
+        return {
+            "projectId": project.project_id,
+            "projectName": project.project_name,
+            "departmentName": dept_name,
+            "teamName": team_name,
+            "budgetAmount": float(project.budget_amount or 0),
+            "budgetSpent": float(project.budget_spent or 0),
+            "progressPercentage": project.progress_percentage or 0,
+            "completedMilestones": 0,
+            "totalMilestones": 0,
+            "status": project.status.value if hasattr(project.status, "value") else str(project.status),
+            "priority": "MEDIUM",
+            "currentPhase": project.status.value if hasattr(project.status, "value") else str(project.status),
+            "startDate": project.start_date.strftime("%Y-%m-%d") if project.start_date else "N/A",
+            "targetCompletion": project.target_completion.strftime("%Y-%m-%d") if project.target_completion else "N/A",
+            "daysRemaining": days_rem,
+            "ward": ward_name,
+            "projectManager": project.project_manager or "N/A",
+            "associatedTenderId": f"TND-{project.tender_id}",
         }

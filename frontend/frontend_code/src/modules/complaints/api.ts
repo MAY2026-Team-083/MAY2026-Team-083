@@ -32,9 +32,11 @@ export interface ListComplaintsParams {
   dateFrom?:   string;
   dateTo?:     string;
   slaStatus?:  string;
+  needsAssignment?: boolean;
   sortBy?:     string;
   sortOrder?:  "asc" | "desc";
 }
+
 
 
 

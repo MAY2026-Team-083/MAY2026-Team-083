@@ -105,6 +105,11 @@ class UserProfile(CamelModel):
     specialization: str | None = None
 
 
+class ChangePasswordRequest(CamelModel):
+    current_password: str
+    new_password: str = Field(min_length=8)
+
+
 class UserUpdateRequest(CamelModel):
     full_name: str | None = None
     phone_number: str | None = None

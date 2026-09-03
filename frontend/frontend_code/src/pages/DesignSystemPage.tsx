@@ -5,6 +5,7 @@
  */
 
 import { useState } from "react";
+import { Link } from "react-router-dom";
 
 // ── Section wrapper ───────────────────────────────────────────────────────────
 
@@ -461,9 +462,9 @@ export function DesignSystemPage() {
         <div className="mt-12 pt-6 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-400">
           <span>© 2024 CivicSaathi Systems — Version 2.1.0 — Internal</span>
           <div className="flex gap-4">
-            <a href="#" className="hover:text-blue-600 transition-colors">Documentation</a>
-            <a href="#" className="hover:text-blue-600 transition-colors">GitHub</a>
-            <a href="#" className="hover:text-blue-600 transition-colors">Support</a>
+            <Link to="/terms" className="hover:text-blue-600 transition-colors">Terms of Service</Link>
+            <Link to="/track" className="hover:text-blue-600 transition-colors">Track Grievance</Link>
+            <Link to="/privacy" className="hover:text-blue-600 transition-colors">Privacy Policy</Link>
           </div>
         </div>
       </div>

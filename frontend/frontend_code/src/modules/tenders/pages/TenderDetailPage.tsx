@@ -85,18 +85,26 @@ export function TenderDetailPage() {
 
   /* Merge API data with rich details */
   const tender = useMemo(() => {
-    const fallback = DETAILED_MOCK_TENDERS[numericId] || DETAILED_MOCK_TENDERS[501];
-    if (!apiTender) return { ...fallback, tenderId: numericId };
+    if (!apiTender) {
+      const fallback = DETAILED_MOCK_TENDERS[numericId] || DETAILED_MOCK_TENDERS[501];
+      return fallback ? { ...fallback, tenderId: numericId } : null;
+    }
+    const fallback = DETAILED_MOCK_TENDERS[numericId] || DETAILED_MOCK_TENDERS[501] || {};
+    const at = apiTender as any;
     return {
       ...fallback,
-      tenderId: apiTender.tenderId || numericId,
-      title: apiTender.title || fallback.title,
-      budgetAmount: apiTender.budgetAmount || fallback.budgetAmount,
-      status: (apiTender.status as TenderUiStatus) || fallback.status,
-      departmentName: apiTender.departmentName || fallback.departmentName,
-      publishDate: apiTender.publishDate || fallback.publishDate,
-      closingDate: apiTender.closingDate || fallback.closingDate,
-      createdByName: apiTender.createdByName || fallback.createdByName,
+      tenderId: at.tenderId || numericId,
+      title: at.title || fallback.title || `Tender Notice #${numericId}`,
+      budgetAmount: at.budgetAmount || fallback.budgetAmount || 0,
+      status: (at.status as TenderUiStatus) || fallback.status || "PUBLISHED",
+      departmentName: at.departmentName || fallback.departmentName || "Municipal Works",
+      publishDate: at.publishDate || fallback.publishDate || "Recent",
+      closingDate: at.closingDate || fallback.closingDate || "Scheduled",
+      createdByName: at.createdByName || fallback.createdByName || "Municipal Officer",
+      category: at.category || fallback.category || "Infrastructure",
+      ward: at.ward || fallback.ward || "Municipal Ward",
+      biddersCount: at.biddersCount ?? fallback.biddersCount ?? 0,
+      scopeDescription: at.description || fallback.scopeDescription || `Procurement notice for ${at.title || "Tender"}`,
     };
   }, [apiTender, numericId]);
 

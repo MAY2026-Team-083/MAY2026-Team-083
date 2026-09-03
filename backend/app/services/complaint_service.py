@@ -475,6 +475,22 @@ class ComplaintService:
                 governance_reason=fb_record.reason_category if fb_record else None,
             )
 
+        # 8. Field Executable & Actionable Assignment Requirement
+        is_field_exec = True
+        if complaint.issue_type_id:
+            issue_obj = await self.issue_types.get_by_id(complaint.issue_type_id)
+            if issue_obj:
+                is_field_exec = getattr(issue_obj, "is_field_executable", True)
+        resp.is_field_executable = is_field_exec
+
+        has_provider = bool(resp.execution_provider_id)
+        has_wo = bool(resp.work_order_number)
+        c_status_str = complaint.status.value if hasattr(complaint.status, "value") else str(complaint.status)
+        is_actionable_status = c_status_str in ("SUBMITTED", "CONFIRMED", "UNDER_REVIEW")
+        resp.requires_assignment = bool(is_field_exec and is_actionable_status and not has_provider and not has_wo)
+
+
+
     async def get_complaint(self, *, complaint_id: int, requester: CurrentUser) -> ComplaintResponse:
         complaint = await self.complaints.get_by_id(complaint_id)
         if complaint is None:
@@ -910,6 +926,21 @@ class ComplaintService:
                 resp.sla_health = "WITHIN_SLA"
                 resp.resolution_sla_health = "WITHIN_SLA"
 
+            # Field Executable & Actionable Assignment Requirement
+            is_field_exec = True
+            if c.issue_type_id:
+                issue_obj = issues_by_id.get(c.issue_type_id)
+                if issue_obj:
+                    is_field_exec = getattr(issue_obj, "is_field_executable", True) if not isinstance(issue_obj, str) else True
+            resp.is_field_executable = is_field_exec
+
+            has_provider = bool(resp.execution_provider_id)
+            has_wo = bool(resp.work_order_number)
+            c_status_str = c.status.value if hasattr(c.status, "value") else str(c.status)
+            is_actionable_status = c_status_str in ("SUBMITTED", "CONFIRMED", "UNDER_REVIEW")
+            resp.requires_assignment = bool(is_field_exec and is_actionable_status and not has_provider and not has_wo)
+
+
 
     async def list_complaints(
         self,
@@ -927,6 +958,7 @@ class ComplaintService:
         date_from: datetime | None,
         date_to: datetime | None,
         sla_status: str | None = None,
+        needs_assignment: bool | None = None,
     ) -> tuple[list[ComplaintResponse], int]:
         if requester.role == UserRole.CITIZEN:
             citizen_id = requester.user_id
@@ -950,7 +982,9 @@ class ComplaintService:
             date_from=date_from,
             date_to=date_to,
             sla_status=sla_status,
+            needs_assignment=needs_assignment,
         )
+
         items, total = await self.complaints.list(params, filters)
 
         result_items = [_to_response(c) for c in items]

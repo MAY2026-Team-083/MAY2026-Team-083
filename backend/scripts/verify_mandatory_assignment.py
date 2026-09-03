@@ -24,20 +24,21 @@ async def verify_mandatory_assignment_flow():
         cit_token = cit_login.json()["data"]["accessToken"]
         cit_headers = {"Authorization": f"Bearer {cit_token}"}
 
-        # Fetch categories and issue types
+        # Fetch categories and issue types properly matched to Roads & Infrastructure
         cat_res = await client.get("/api/v1/categories", headers=cit_headers)
         assert cat_res.status_code == 200, f"Categories failed: {cat_res.text}"
-        cat_id = cat_res.json()["data"][0]["categoryId"]
+        road_cat = next(c for c in cat_res.json()["data"] if c["categoryName"] == "Roads & Infrastructure")
+        cat_id = road_cat["categoryId"]
 
         issues_res = await client.get(f"/api/v1/categories/{cat_id}/issue-types", headers=cit_headers)
         assert issues_res.status_code == 200
-        issue_id = issues_res.json()["data"][0]["issueTypeId"]
+        pothole_issue = next(i for i in issues_res.json()["data"] if "Pothole" in i["issueName"])
+        issue_id = pothole_issue["issueTypeId"]
 
         # 2. Citizen creates a new complaint
         create_res = await client.post("/api/v1/complaints", json={
             "title": "Pothole Road Hazard Near Sector 4",
             "description": "Large dangerous pothole requiring mandatory officer triage and verification before work order dispatch.",
-
             "categoryId": cat_id,
             "issueTypeId": issue_id,
             "location": {

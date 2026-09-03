@@ -166,11 +166,14 @@ export function TenderListPage() {
   };
 
   /* Create Tender Form Submit */
-  const handleCreate = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTitle.trim()) return;
+  const handleCreate = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!newTitle.trim()) {
+      toast.error("Please enter a title for the tender");
+      return;
+    }
     createTender.mutate(
-      { title: newTitle, budgetAmount: Number(newBudget) },
+      { title: newTitle, budgetAmount: Number(newBudget) || 5000000 },
       {
         onSuccess: () => {
           setIsCreating(false);
@@ -1074,7 +1077,7 @@ export function TenderListPage() {
                 <button
                   type="button"
                   disabled={createTender.isPending}
-                  onClick={() => document.getElementById("tender-form-submit-btn")?.click()}
+                  onClick={() => handleCreate()}
                   className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-md uppercase tracking-wider flex items-center gap-1.5 disabled:opacity-50"
                 >
                   {createTender.isPending ? "Publishing..." : "Publish Tender"}

@@ -1,11 +1,14 @@
-from datetime import datetime
+from datetime import datetime, timedelta
+from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import CurrentUser
-from app.db.models.tender import Tender, Project
-from app.db.models.department import Department
-from app.db.enums import TenderStatus
+from app.core.exceptions import NotFoundError
 from app.core.security import utc_now_naive
+from app.db.enums import TenderStatus, UserRole
+from app.db.models.department import Department
+from app.db.models.tender import Project, Tender
+from app.schemas.tender import TenderCreateRequest
 
 
 class TenderService:
@@ -193,5 +196,54 @@ class TenderService:
             "daysRemaining": days_rem,
             "biddersCount": int(bids_count),
             "category": t.category or "N/A",
+            "ward": "N/A",
+        }
+
+    async def create_tender(self, requester: CurrentUser, body: TenderCreateRequest) -> dict:
+        dept_name = "N/A"
+        if body.department_id is not None:
+            dept = await self.db.scalar(select(Department).where(Department.department_id == body.department_id))
+            if not dept:
+                raise NotFoundError("Department not found.")
+            dept_name = dept.department_name
+
+        created_by_user_id = requester.user_id
+        from app.db.models.user import GovernmentAnalyst
+        analyst_record = await self.db.scalar(select(GovernmentAnalyst).where(GovernmentAnalyst.user_id == created_by_user_id))
+        if not analyst_record:
+            first_analyst = await self.db.scalar(select(GovernmentAnalyst))
+            if first_analyst:
+                created_by_user_id = first_analyst.user_id
+
+        now = utc_now_naive()
+        pub_date = body.publish_date or now
+        closing_date = body.closing_date or (pub_date + timedelta(days=30))
+
+        tender = Tender(
+            created_by=created_by_user_id,
+            title=body.title.strip(),
+            category=body.category or "General Infrastructure",
+            department_id=body.department_id,
+            budget_amount=Decimal(str(body.budget_amount or 0)),
+            status=body.status or TenderStatus.PUBLISHED,
+            publish_date=pub_date,
+            closing_date=closing_date,
+        )
+        self.db.add(tender)
+        await self.db.commit()
+        await self.db.refresh(tender)
+
+        days_rem = max(0, (closing_date - now).days) if closing_date else 0
+
+        return {
+            "tenderId": tender.tender_id,
+            "title": tender.title,
+            "departmentName": dept_name,
+            "budgetAmount": float(tender.budget_amount or 0),
+            "status": tender.status.value if hasattr(tender.status, "value") else str(tender.status),
+            "closingDate": tender.closing_date.strftime("%Y-%m-%d") if tender.closing_date else "N/A",
+            "daysRemaining": days_rem,
+            "biddersCount": 0,
+            "category": tender.category or "N/A",
             "ward": "N/A",
         }

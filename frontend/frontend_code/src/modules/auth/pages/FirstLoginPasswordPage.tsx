@@ -25,6 +25,7 @@ import { ROUTES } from "@/config/routes";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { useAuth } from "@/context/AuthContext";
+import { changePassword } from "@/modules/profile/api";
 
 /* ─── Types ─────────────────────────────────────────────────────────────── */
 
@@ -214,6 +215,7 @@ function PasswordForm({ onSuccess }: PasswordFormProps) {
       if (!user?.userId) {
         throw new Error("User session not found. Please log in first.");
       }
+      await changePassword(user.userId, { currentPassword: tempPassword, newPassword });
       updateUser({ mustChangePassword: false });
       setIsSubmitting(false);
       onSuccess();

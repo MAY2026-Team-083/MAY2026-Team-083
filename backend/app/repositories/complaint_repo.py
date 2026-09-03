@@ -25,6 +25,7 @@ class ComplaintFilters:
         date_from: datetime | None = None,
         date_to: datetime | None = None,
         sla_status: str | None = None,
+        needs_assignment: bool | None = None,
     ) -> None:
         self.status = status
         self.category_id = category_id
@@ -37,6 +38,7 @@ class ComplaintFilters:
         self.date_from = date_from
         self.date_to = date_to
         self.sla_status = sla_status
+        self.needs_assignment = needs_assignment
 
 
 class ComplaintRepository(BaseRepository):
@@ -56,6 +58,23 @@ class ComplaintRepository(BaseRepository):
         await self.db.commit()
 
     def _apply_filters(self, stmt, filters: ComplaintFilters):
+        if filters.needs_assignment:
+            from app.db.models.work_order import WorkOrder
+            from app.db.models.assignment import Assignment
+            from app.db.enums import WorkStatus
+            from sqlalchemy import exists, and_
+            stmt = stmt.where(
+                Complaint.status.in_([ComplaintStatus.SUBMITTED, ComplaintStatus.CONFIRMED, ComplaintStatus.UNDER_REVIEW]),
+                Assignment.execution_provider_id.is_(None),
+                ~exists().where(
+                    and_(
+                        WorkOrder.assignment_id == Assignment.assignment_id,
+                        WorkOrder.work_status.not_in([WorkStatus.CANCELLED, WorkStatus.RETURNED]),
+                    )
+                ),
+            )
+
+
         if filters.status is not None:
             stmt = stmt.where(Complaint.status == filters.status)
         if filters.category_id is not None:
@@ -96,18 +115,16 @@ class ComplaintRepository(BaseRepository):
         elif filters.sla_status == "COMPLETED":
             stmt = stmt.where(Complaint.status.in_([ComplaintStatus.CLOSED, ComplaintStatus.RESOLVED, ComplaintStatus.VERIFIED]))
 
-
-
         if filters.department_id is not None or filters.department or filters.priority:
             from app.db.models.assignment import Assignment
             from app.db.models.department import Department
 
-            stmt = stmt.outerjoin(Assignment, Assignment.complaint_id == Complaint.complaint_id).outerjoin(
-                Department, Department.department_id == Assignment.department_id
-            )
+            stmt = stmt.outerjoin(Department, Department.department_id == Assignment.department_id)
+
 
             if filters.department_id is not None:
                 stmt = stmt.where(Assignment.department_id == filters.department_id)
+
 
             if filters.department:
                 dept_str = str(filters.department).strip()
@@ -146,30 +163,98 @@ class ComplaintRepository(BaseRepository):
             )
         return stmt
 
-
-
-
     async def list(self, params: PageParams, filters: ComplaintFilters) -> tuple[list[Complaint], int]:
-        id_base = self._apply_filters(select(Complaint.complaint_id, Complaint.submission_date).distinct(), filters)
+        from sqlalchemy import case, and_, exists
+        from app.db.models.work_order import WorkOrder
+        from app.db.models.assignment import Assignment
+        from app.db.enums import WorkStatus, PriorityLevel
+
+        actionable_case = case(
+            (
+                and_(
+                    Complaint.status.in_([ComplaintStatus.SUBMITTED, ComplaintStatus.CONFIRMED, ComplaintStatus.UNDER_REVIEW]),
+                    Assignment.execution_provider_id.is_(None),
+                    ~exists().where(
+                        and_(
+                            WorkOrder.assignment_id == Assignment.assignment_id,
+                            WorkOrder.work_status.not_in([WorkStatus.CANCELLED, WorkStatus.RETURNED]),
+                        )
+                    ),
+                ),
+                1,
+            ),
+            else_=2,
+        )
+
+        priority_case = case(
+            (Assignment.priority == PriorityLevel.CRITICAL, 1),
+            (Assignment.priority == PriorityLevel.HIGH, 2),
+            (Assignment.priority == PriorityLevel.MEDIUM, 3),
+            (Assignment.priority == PriorityLevel.LOW, 4),
+            else_=5,
+        )
+
+        id_base = select(
+            Complaint.complaint_id,
+            Complaint.submission_date,
+            Complaint.resolution_deadline,
+            Complaint.response_deadline,
+            actionable_case.label("act_rank"),
+            priority_case.label("prio_rank"),
+        ).outerjoin(
+            Assignment, Assignment.complaint_id == Complaint.complaint_id
+        )
+        id_base = self._apply_filters(id_base, filters)
+
         subq = id_base.subquery()
-        total = await self.db.scalar(select(func.count(subq.c.complaint_id)))
+        total = await self.db.scalar(select(func.count(func.distinct(subq.c.complaint_id))))
         if not total:
             return [], 0
 
-        id_stmt = id_base.order_by(Complaint.submission_date.desc(), Complaint.complaint_id.desc()).offset(params.offset).limit(params.limit)
+        id_stmt = (
+            select(
+                subq.c.complaint_id,
+                subq.c.act_rank,
+                subq.c.prio_rank,
+                subq.c.resolution_deadline,
+                subq.c.response_deadline,
+                subq.c.submission_date,
+            )
+            .group_by(
+                subq.c.complaint_id,
+                subq.c.act_rank,
+                subq.c.prio_rank,
+                subq.c.resolution_deadline,
+                subq.c.response_deadline,
+                subq.c.submission_date,
+            )
+            .order_by(
+                subq.c.act_rank.asc(),
+                subq.c.prio_rank.asc(),
+                func.coalesce(subq.c.resolution_deadline, subq.c.response_deadline).asc().nullslast(),
+                subq.c.submission_date.asc(),
+                subq.c.complaint_id.asc(),
+            )
+            .offset(params.offset)
+            .limit(params.limit)
+        )
+
+
+
         page_rows = (await self.db.execute(id_stmt)).all()
         page_ids = [row[0] for row in page_rows]
 
         if not page_ids:
             return [], int(total or 0)
 
-        items_stmt = (
-            select(Complaint)
-            .where(Complaint.complaint_id.in_(page_ids))
-            .order_by(Complaint.submission_date.desc(), Complaint.complaint_id.desc())
-        )
-        items_result = await self.db.scalars(items_stmt)
-        return list(items_result.unique().all()), int(total)
+        # Retrieve entities and maintain exact order of page_ids
+        items_stmt = select(Complaint).where(Complaint.complaint_id.in_(page_ids))
+        items_raw = (await self.db.scalars(items_stmt)).unique().all()
+        items_by_id = {c.complaint_id: c for c in items_raw}
+        ordered_items = [items_by_id[cid] for cid in page_ids if cid in items_by_id]
+
+        return ordered_items, int(total)
+
 
 
 

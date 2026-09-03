@@ -4,7 +4,7 @@
  * Also exports standalone NotFoundPage and ForbiddenPage for use in the router.
  */
 
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation, Link } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { ROUTES } from "@/config/routes";
@@ -116,9 +116,9 @@ export function NotFoundPage() {
           <span>City Governance Infrastructure</span>
         </div>
         <div className="flex items-center gap-4 text-xs text-gray-500">
-          <a href="#" className="hover:text-blue-600 transition-colors">System Help</a>
-          <a href="#" className="hover:text-blue-600 transition-colors">Network Status</a>
-          <a href="#" className="hover:text-blue-600 transition-colors">Privacy Policy</a>
+          <Link to="/terms" className="hover:text-blue-600 transition-colors">Terms of Service</Link>
+          <Link to="/track" className="hover:text-blue-600 transition-colors">Track Grievance</Link>
+          <Link to="/privacy" className="hover:text-blue-600 transition-colors">Privacy Policy</Link>
         </div>
       </footer>
     </div>
